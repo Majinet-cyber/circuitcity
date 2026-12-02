@@ -51,7 +51,11 @@ def _make_user(business=None):
         password="testpass123",
     )
     if business:
-        business.users.add(user)
+        # Users belong to a business through an ACTIVE Membership (there is
+        # no Business.users relation); this fixture previously crashed.
+        from tenants.models import Membership
+
+        Membership.objects.create(user=user, business=business, role="MANAGER", status="ACTIVE")
     return user
 
 
@@ -305,6 +309,9 @@ class ButcheryViewsTest(TestCase):
             category=ButcheryCategory.SAUSAGE, unit="kg",
             selling_price=Decimal("5000.00"),
             cost_price=Decimal("3000.00"),
+            # The daily ledger now deducts stock and refuses to sell more than is
+            # on hand (it used to ignore stock entirely), so the product needs stock.
+            stock_quantity=Decimal("10.000"),
         )
         today = timezone.localdate().isoformat()
         url = reverse("butchery:daily_sales")
@@ -323,11 +330,27 @@ class ButcheryViewsTest(TestCase):
         self.assertEqual(sales.count(), 1)
         self.assertEqual(sales.first().quantity, Decimal("5.000"))
 
+    def test_daily_sales_over_stock_is_rejected(self):
+        product = ButcheryProduct.objects.create(
+            business=self.business, name="Goat",
+            category=ButcheryCategory.GOAT if hasattr(ButcheryCategory, "GOAT") else ButcheryCategory.BEEF,
+            unit="kg", selling_price=Decimal("10000.00"), stock_quantity=Decimal("2.000"),
+        )
+        today = timezone.localdate().isoformat()
+        self.client.post(reverse("butchery:daily_sales"), {
+            "action": "save_draft", "sale_date": today, "product_id": [str(product.pk)],
+            "mwk_sales": ["30000"], "unit_price": ["10000"], "line_notes": [""], "payment_method": "cash",
+        })
+        product.refresh_from_db()
+        self.assertEqual(product.stock_quantity, Decimal("2.000"))
+        self.assertFalse(ButcherySale.objects.filter(business=self.business).exists())
+
     def test_lock_ledger(self):
         product = ButcheryProduct.objects.create(
             business=self.business, name="Beef Steak",
             category=ButcheryCategory.BEEF, unit="kg",
             selling_price=Decimal("12000.00"),
+            stock_quantity=Decimal("10.000"),  # ledger deducts stock (see above)
         )
         today = timezone.localdate().isoformat()
         url = reverse("butchery:daily_sales")

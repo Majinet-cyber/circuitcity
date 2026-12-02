@@ -73,6 +73,7 @@
           <th style="text-align:right;">Total</th>
           <th>Payment</th>
           <th>Customer</th>
+          {% if can_reverse %}<th><span style="position:absolute;left:-9999px">Actions</span></th>{% endif %}
         </tr>
       </thead>
       <tbody>
@@ -89,6 +90,11 @@
           <td style="text-align:right;font-weight:800;">MWK {{ s.total_amount|floatformat:0|intcomma }}</td>
           <td><span style="background:#e0f2fe;color:#075985;padding:2px 8px;border-radius:99px;font-size:.75rem;font-weight:700;">{{ s.get_payment_method_display }}</span></td>
           <td style="color:#64748b;font-size:.83rem;">{{ s.customer_name|default:"—" }}</td>
+          {% if can_reverse %}<td>{% if s.receipt_ref %}{% ifchanged s.receipt_ref %}
+            <form method="post" action="{% url 'butchery:reverse_sale' s.receipt_ref %}" onsubmit="return confirm('Reverse every item on receipt {{ s.receipt_ref|escapejs }}? Stock and payments will be returned.');">
+              {% csrf_token %}<input type="hidden" name="reason" value="Reversed from sales history">
+              <button type="submit" style="padding:6px 10px;border:1px solid #d1d5db;background:#fff;border-radius:8px;font-size:.8rem;cursor:pointer;">Reverse</button>
+            </form>{% endifchanged %}{% endif %}</td>{% endif %}
         </tr>
         {% endfor %}
       </tbody>

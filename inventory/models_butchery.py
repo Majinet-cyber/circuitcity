@@ -218,7 +218,10 @@ class ButcheryIntake(models.Model):
 
     @property
     def remaining_kg(self) -> Decimal:
-        return max(Decimal("0.000"), self.intake_weight_kg - self.allocated_kg)
+        """Weight not yet moved into product stock by allocation OR processing."""
+        from inventory.services.butchery import intake_remaining_kg
+
+        return intake_remaining_kg(self)
 
 
 # ---------------------------------------------------------------------------
@@ -475,6 +478,7 @@ class ButcheryExpense(models.Model):
         ("equipment", "Equipment & Maintenance"),
         ("transport", "Transport / Delivery"),
         ("rent", "Rent / Premises"),
+        ("wastage", "Wastage / spoilage (stock at cost)"),
         ("other", "Other"),
     ]
 

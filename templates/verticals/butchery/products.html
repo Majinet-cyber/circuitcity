@@ -170,6 +170,22 @@
           <i class="bi bi-pencil"></i> Edit
         </a>
       </div>
+      {% if p.stock_quantity > 0 %}
+      <details style="margin-top:10px;font-size:.85rem;">
+        <summary style="cursor:pointer;color:#475569;">Record wastage</summary>
+        <form method="post" action="{% url 'butchery:wastage' %}" style="display:grid;grid-template-columns:1fr auto;gap:8px;margin-top:8px;">
+          {% csrf_token %}<input type="hidden" name="product_id" value="{{ p.pk }}">
+          <input name="quantity" inputmode="decimal" required placeholder="Quantity" aria-label="Wastage quantity" style="padding:8px;border:1px solid #d1d5db;border-radius:8px;min-width:0;">
+          <select name="qty_unit" aria-label="Unit" style="padding:8px;border:1px solid #d1d5db;border-radius:8px;">
+            {% if p.unit == "pcs" %}<option value="pcs">pcs</option>{% else %}<option value="kg">kg</option><option value="g">g</option>{% endif %}
+          </select>
+          <select name="reason" aria-label="Reason" style="grid-column:1/-1;padding:8px;border:1px solid #d1d5db;border-radius:8px;">
+            {% for val, label in wastage_reasons %}<option value="{{ val }}">{{ label }}</option>{% endfor %}
+          </select>
+          <button type="submit" style="grid-column:1/-1;padding:8px;border:1px solid #d1d5db;background:#fff;border-radius:8px;cursor:pointer;">Remove from stock (at cost MWK {{ p.cost_price|floatformat:0|intcomma }}/{{ p.unit }})</button>
+        </form>
+      </details>
+      {% endif %}
     </div>
     {% endfor %}
   </div>
