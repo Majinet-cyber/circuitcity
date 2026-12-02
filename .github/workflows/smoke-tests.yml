@@ -14,6 +14,7 @@ on:
     branches:
       - main
       - mobile-layout-v1
+      - "improve/**"
   pull_request:
     branches:
       - main
@@ -47,6 +48,9 @@ jobs:
       POSTGRES_PASSWORD: testpassword
       POSTGRES_HOST: localhost
       POSTGRES_PORT: 5432
+      DJANGO_SECRET_KEY: ci-only-insecure-test-key
+      TEST_DATABASE_URL: postgres://ccuser:testpassword@localhost:5432/circuitcity
+      DJANGO_ALLOW_ASYNC_UNSAFE: "true"  # Playwright sync API + Django ORM in live_server tests
 
     steps:
       - name: Checkout code
@@ -119,6 +123,9 @@ jobs:
       POSTGRES_PASSWORD: testpassword
       POSTGRES_HOST: localhost
       POSTGRES_PORT: 5432
+      DJANGO_SECRET_KEY: ci-only-insecure-test-key
+      TEST_DATABASE_URL: postgres://ccuser:testpassword@localhost:5432/circuitcity
+      DJANGO_ALLOW_ASYNC_UNSAFE: "true"  # Playwright sync API + Django ORM in live_server tests
       BASE_URL: http://localhost:8000
 
     steps:
@@ -138,7 +145,7 @@ jobs:
 
       - name: Install Playwright browsers
         run: |
-          playwright install --with-deps chromium
+          python -m playwright install --with-deps chromium
 
       - name: Run migrations
         run: |
@@ -159,7 +166,7 @@ jobs:
 
       - name: Run Playwright smoke tests
         run: |
-          pytest tests/e2e/ -v --tb=short --headed=false
+          pytest tests/e2e/ -v --tb=short
 
       - name: Upload screenshots on failure
         if: failure()

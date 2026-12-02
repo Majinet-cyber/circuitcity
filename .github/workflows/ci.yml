@@ -2,7 +2,7 @@ name: CI
 
 on:
   push:
-    branches: ["main", "mobile-layout-v1"]
+    branches: ["main", "mobile-layout-v1", "improve/**"]
   pull_request:
 
 concurrency:
@@ -32,13 +32,17 @@ jobs:
     env:
       # Adjust to your project (examples: "cc.settings", "circuitcity.settings")
       DJANGO_SETTINGS_MODULE: cc.settings
-      DJANGO_SECRET_KEY: ${{ secrets.DJANGO_SECRET_KEY_CI }}
+      # Test-only key; falls back to a fixed CI value when the secret is not set.
+      DJANGO_SECRET_KEY: ${{ secrets.DJANGO_SECRET_KEY_CI || 'ci-only-insecure-test-key' }}
 
       # Explicitly mark as CI environment (even though GitHub sets it, we want to be explicit)
       CI: "true"
 
       # If your app reads DATABASE_URL, use this:
       DATABASE_URL: postgres://postgres:postgres@localhost:5432/cc_test
+      # Tests run on PostgreSQL (production engine). Without this the test
+      # settings silently fall back to SQLite.
+      TEST_DATABASE_URL: postgres://postgres:postgres@localhost:5432/cc_test
 
       # Optional extra safety: explicitly disable SSL mode
       PGSSLMODE: disable
@@ -55,7 +59,7 @@ jobs:
       - name: Set up Python
         uses: actions/setup-python@v5
         with:
-          python-version: "3.11"
+          python-version: "3.12"  # matches render.yaml PYTHON_VERSION
           cache: "pip"
 
       - name: Install dependencies
@@ -67,6 +71,7 @@ jobs:
       - name: Django checks + migrate
         run: |
           python manage.py check
+          python manage.py makemigrations --check --dry-run
           python manage.py migrate --noinput
 
       # CRITICAL RELIABILITY GATE
@@ -107,7 +112,7 @@ jobs:
 
     env:
       DJANGO_SETTINGS_MODULE: cc.settings
-      DJANGO_SECRET_KEY: ${{ secrets.DJANGO_SECRET_KEY_CI }}
+      DJANGO_SECRET_KEY: ${{ secrets.DJANGO_SECRET_KEY_CI || 'ci-only-insecure-test-key' }}
 
       # Explicitly mark as CI environment
       CI: "true"
@@ -150,7 +155,7 @@ jobs:
       - name: Set up Python
         uses: actions/setup-python@v5
         with:
-          python-version: "3.11"
+          python-version: "3.12"  # matches render.yaml PYTHON_VERSION
           cache: "pip"
 
       - name: Install Python deps

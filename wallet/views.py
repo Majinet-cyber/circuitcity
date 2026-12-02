@@ -77,16 +77,36 @@ except Exception:  # pragma: no cover
 # ---------------------------------------------------------------------
 # Helpers / guards
 # ---------------------------------------------------------------------
-def _staff(user) -> bool:
+def _staff(user, request=None) -> bool:
     """
-    Manager-like users can access admin views:
-    - Admins: user.is_staff
-    - Managers: user.profile.is_manager  (if profile exists)
+    Manager-level access for the ACTIVE business:
+    - platform staff / superusers;
+    - an ACTIVE MANAGER membership in the request's active business;
+    - legacy profile.is_manager (only when there is no active business).
+    Previously only is_staff/profile.is_manager counted, so real business
+    managers (role on Membership) were refused or sent to the agent view.
     """
+    if not getattr(user, "is_authenticated", False):
+        return False
+    if user.is_staff or user.is_superuser:
+        return True
+    business = None
+    if request is not None:
+        try:
+            business = get_active_business(request)
+        except Exception:
+            business = None
+    if business is not None:
+        try:
+            from tenants.models import Membership
+
+            return Membership.objects.filter(user=user, business=business, role="MANAGER", status="ACTIVE").exists()
+        except Exception:
+            return False
     try:
-        return bool(user.is_authenticated and (user.is_staff or user.profile.is_manager))
+        return bool(user.profile.is_manager)
     except Exception:
-        return bool(user.is_authenticated and user.is_staff)
+        return False
 
 
 def _month_bounds(year: int, month: int) -> Tuple[date, date]:
@@ -1026,7 +1046,7 @@ def entry_detail(request: HttpRequest, pk: int) -> HttpResponse:
     """
     business = get_active_business(request)
     
-    if _staff(request.user):
+    if _staff(request.user, request):
         # Staff can see any transaction within their business
         if business:
             entry = get_object_or_404(WalletTransaction, pk=pk, business=business)
@@ -1164,9 +1184,9 @@ def _render_payslip_pdf(p: Payslip, requester) -> HttpResponse:
 @login_required
 def payslip_download_by_id(request: HttpRequest, pk: int) -> HttpResponse:
     p = get_object_or_404(Payslip.objects.select_related("agent", "created_by", "business"), pk=pk)
-    if not (_staff(request.user) or p.agent_id == request.user.id):
+    if not (_staff(request.user, request) or p.agent_id == request.user.id):
         return HttpResponse("Not allowed", status=403)
-    if _staff(request.user) and not request.user.is_superuser:
+    if _staff(request.user, request) and not request.user.is_superuser:
         biz = get_active_business(request)
         same_business = bool(biz and getattr(p, "business_id", None) == getattr(biz, "id", None))
         if not same_business and (not p.agent_id or not _agent_belongs_to_business(p.agent, biz)):
@@ -1177,7 +1197,7 @@ def payslip_download_by_id(request: HttpRequest, pk: int) -> HttpResponse:
 @otp_required
 @require_POST
 def payslip_set_status(request: HttpRequest, pk: int, action: str) -> HttpResponse:
-    if not _staff(request.user):
+    if not _staff(request.user, request):
         return redirect("wallet:agent_wallet")
     p = get_object_or_404(Payslip.objects.select_related("agent", "business"), pk=pk)
     biz = get_active_business(request)
@@ -1232,7 +1252,7 @@ class AdminWalletHome(LoginRequiredMixin, TemplateView):
     template_name = "wallet/admin_home.html"
 
     def dispatch(self, request, *args, **kwargs):
-        if not _staff(request.user):
+        if not _staff(request.user, request):
             return redirect("wallet:agent_wallet")
         return super().dispatch(request, *args, **kwargs)
 
@@ -1350,7 +1370,7 @@ class AdminAgentWallet(LoginRequiredMixin, TemplateView):
     template_name = "wallet/admin_agent.html"
 
     def dispatch(self, request, *args, **kwargs):
-        if not _staff(request.user):
+        if not _staff(request.user, request):
             return redirect("wallet:agent_wallet")
         return super().dispatch(request, *args, **kwargs)
 
@@ -1383,7 +1403,7 @@ class AdminIssueTxnView(LoginRequiredMixin, TemplateView):
     template_name = "wallet/admin_issue.html"
 
     def dispatch(self, request, *args, **kwargs):
-        if not _staff(request.user):
+        if not _staff(request.user, request):
             return redirect("wallet:agent_wallet")
         return super().dispatch(request, *args, **kwargs)
 
@@ -1428,7 +1448,7 @@ class AdminBudgetsView(LoginRequiredMixin, TemplateView):
     template_name = "wallet/admin_budgets.html"
 
     def dispatch(self, request, *args, **kwargs):
-        if not _staff(request.user):
+        if not _staff(request.user, request):
             return redirect("wallet:agent_wallet")
         return super().dispatch(request, *args, **kwargs)
 
@@ -1502,7 +1522,7 @@ class AdminBudgetsView(LoginRequiredMixin, TemplateView):
 # ---------------------------------------------------------------------
 @otp_required
 def admin_budget_list(request: HttpRequest) -> HttpResponse:
-    if not _staff(request.user):
+    if not _staff(request.user, request):
         return redirect("wallet:agent_wallet")
 
     qs = scope_qs_to_user(BudgetRequest.objects.all().select_related("agent"), request)
@@ -1515,7 +1535,7 @@ def admin_budget_list(request: HttpRequest) -> HttpResponse:
 
 @otp_required
 def admin_budget_set_status(request: HttpRequest, pk: int, action: str) -> HttpResponse:
-    if not _staff(request.user):
+    if not _staff(request.user, request):
         return redirect("wallet:agent_wallet")
 
     # SECURITY: Scope to business BEFORE fetching to prevent IDOR
@@ -1553,7 +1573,7 @@ def admin_budget_set_status(request: HttpRequest, pk: int, action: str) -> HttpR
 
 @otp_required
 def admin_entries_export_csv(request: HttpRequest) -> HttpResponse:
-    if not _staff(request.user):
+    if not _staff(request.user, request):
         return redirect("wallet:agent_wallet")
 
     qs = scope_qs_to_user(WalletTransaction.objects.all().select_related("agent"), request)
@@ -1595,7 +1615,7 @@ def issue_payslip(request, agent_id: int, year: int, month: int):
     Legacy single-agent endpoint. Now delegates to the bulk-capable helper.
     Returns JSON if explicitly requested.
     """
-    if not _staff(request.user):
+    if not _staff(request.user, request):
         return redirect("wallet:agent_wallet")
 
     U = get_user_model()
@@ -1629,7 +1649,7 @@ class AdminIssuePayslipView(LoginRequiredMixin, TemplateView):
     template_name = "wallet/admin_issue_payslip.html"
 
     def dispatch(self, request, *args, **kwargs):
-        if not _staff(request.user):
+        if not _staff(request.user, request):
             return redirect("wallet:agent_wallet")
         return super().dispatch(request, *args, **kwargs)
 
@@ -1744,7 +1764,7 @@ class AdminPayslipBulkView(LoginRequiredMixin, TemplateView):
     template_name = "wallet/admin_payslips.html"
 
     def dispatch(self, request, *args, **kwargs):
-        if not _staff(request.user):
+        if not _staff(request.user, request):
             return redirect("wallet:agent_wallet")
         return super().dispatch(request, *args, **kwargs)
 
@@ -1844,7 +1864,7 @@ class AdminPayoutSchedulesView(LoginRequiredMixin, TemplateView):
     template_name = "wallet/admin_schedules.html"
 
     def dispatch(self, request, *args, **kwargs):
-        if not _staff(request.user):
+        if not _staff(request.user, request):
             return redirect("wallet:agent_wallet")
         return super().dispatch(request, *args, **kwargs)
 
@@ -1907,7 +1927,7 @@ def run_payout_schedule(request: HttpRequest, schedule_id: int):
     
     SECURITY: PayoutSchedule is a global entity scoped by created_by.
     """
-    if not _staff(request.user):
+    if not _staff(request.user, request):
         return redirect("wallet:agent_wallet")
 
     # SECURITY: Only allow schedules created by users in the same business
@@ -1956,7 +1976,7 @@ class AdminPOListView(LoginRequiredMixin, TemplateView):
     template_name = "wallet/admin_pos.html"
 
     def dispatch(self, request, *args, **kwargs):
-        if not _staff(request.user):
+        if not _staff(request.user, request):
             return redirect("wallet:agent_wallet")
         return super().dispatch(request, *args, **kwargs)
 
@@ -1983,7 +2003,7 @@ def admin_po_new(request: HttpRequest):
     """
     Create a new PO header then redirect to detail page to add items.
     """
-    if not _staff(request.user):
+    if not _staff(request.user, request):
         return redirect("wallet:agent_wallet")
 
     if PurchaseOrderHeaderForm is None:
@@ -2012,7 +2032,7 @@ def admin_po_detail(request: HttpRequest, po_id: int):
     
     SECURITY: Scoped by created_by membership to prevent cross-tenant access.
     """
-    if not _staff(request.user):
+    if not _staff(request.user, request):
         return redirect("wallet:agent_wallet")
 
     # SECURITY: Scope to POs created by users in the same business
@@ -2090,7 +2110,7 @@ def admin_po_detail(request: HttpRequest, po_id: int):
 
 @otp_required
 def admin_po_pdf(request: HttpRequest, po_id: int):
-    if not _staff(request.user):
+    if not _staff(request.user, request):
         return redirect("wallet:agent_wallet")
     biz = get_active_business(request)
     qs = AdminPurchaseOrder.objects.all()
@@ -2273,7 +2293,7 @@ class AdminCostListView(LoginRequiredMixin, TemplateView):
     template_name = "wallet/admin_costs.html"
 
     def dispatch(self, request, *args, **kwargs):
-        if not _staff(request.user):
+        if not _staff(request.user, request):
             messages.error(request, "Access denied.")
             return redirect("wallet:agent_wallet")
         return super().dispatch(request, *args, **kwargs)
@@ -2339,7 +2359,7 @@ def admin_cost_create(request: HttpRequest):
     """
     Create a new cost transaction (once-off or recurring).
     """
-    if not _staff(request.user):
+    if not _staff(request.user, request):
         messages.error(request, "Access denied.")
         return redirect("wallet:agent_wallet")
     
@@ -2376,7 +2396,7 @@ def admin_cost_edit(request: HttpRequest, cost_id: int):
     
     SECURITY: Scoped to business BEFORE fetch to prevent IDOR.
     """
-    if not _staff(request.user):
+    if not _staff(request.user, request):
         messages.error(request, "Access denied.")
         return redirect("wallet:agent_wallet")
     
@@ -2437,7 +2457,7 @@ def admin_cost_delete(request: HttpRequest, cost_id: int):
     
     SECURITY: Scoped to business BEFORE fetch to prevent IDOR.
     """
-    if not _staff(request.user):
+    if not _staff(request.user, request):
         messages.error(request, "Access denied.")
         return redirect("wallet:agent_wallet")
     
@@ -2471,7 +2491,7 @@ def wallet_adjust_agent(request: HttpRequest, membership_id: int):
     Can add money (credit) or deduct money (debit) with a required reason.
     All adjustments are logged for audit trail.
     """
-    if not _staff(request.user):
+    if not _staff(request.user, request):
         messages.error(request, "Access denied. Only managers/admins can adjust agent wallets.")
         return redirect("dashboard:agent_dashboard")
     

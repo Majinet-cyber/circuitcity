@@ -115,8 +115,18 @@ def get_stock_overview_data(business: "Business", location=None) -> dict:
     # Get all active liquor products
     products = MerchProduct.objects.filter(business=business, kind=BusinessKind.LIQUOR, is_active=True)
 
+    # Stock per product comes from the liquor stock ledger (sealed units at the
+    # location, or across all locations). Products have no location field: the
+    # old filter crashed this page whenever a location was active, and the old
+    # "quantity" attribute did not exist, so every category showed 0.
+    from django.db.models import Sum
+
+    from inventory.models_liquor_stock import LiquorStockBalance
+
+    balances = LiquorStockBalance.objects.filter(business=business)
     if location:
-        products = products.filter(location=location)
+        balances = balances.filter(location=location)
+    units_by_product = dict(balances.values("product_id").annotate(u=Sum("units")).values_list("product_id", "u"))
 
     # Group by category and calculate current stock + targets
     category_data = {}
@@ -141,7 +151,9 @@ def get_stock_overview_data(business: "Business", location=None) -> dict:
             }
 
         # Add current stock
-        qty = getattr(product, "quantity", 0) or 0
+        qty = units_by_product.get(product.pk)
+        if qty is None:  # product not yet on the ledger
+            qty = 0 if location else (product.quantity_in_stock or 0)
         category_data[cat]["current"] += qty
 
         # Add per-product target if set
