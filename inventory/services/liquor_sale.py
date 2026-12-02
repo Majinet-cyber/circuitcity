@@ -117,6 +117,8 @@ def create_liquor_sale(
     client_txn_id: Optional[str] = None,
     location=None,
     _create_credit: bool = True,
+    _record_wallet: bool = True,
+    cart_ref: str = "",
 ) -> Dict[str, Any]:
     """
     Record one liquor sale line atomically.
@@ -222,6 +224,7 @@ def create_liquor_sale(
         client_txn_id=client_txn_id,
         stock_units_moved=take.units,
         stock_ml_moved=take.ml,
+        cart_ref=(cart_ref or "")[:64],
     )
     if product.track_inventory:
         liquor_stock.record_sale_movement(product, location, sale, take, unit, quantity, user=user)
@@ -241,7 +244,7 @@ def create_liquor_sale(
         )
         sale.linked_credit = credit
         sale.save(update_fields=["linked_credit"])
-    elif not is_credit:
+    elif not is_credit and _record_wallet:
         LiquorWalletEntry.objects.create(
             business=business,
             amount=total,
@@ -304,61 +307,187 @@ def create_liquor_sale_cart(
     customer_name: Optional[str] = None,
     customer_phone: Optional[str] = None,
     payment_method: Optional[str] = "cash",
+    payments: Optional[Dict[str, Any]] = None,
     notes: Optional[str] = None,
     client_txn_id: Optional[str] = None,
     location=None,
     shift=None,
 ) -> Dict[str, Any]:
     """
-    Record several lines (different products and units) as one transaction:
-    all lines succeed or none do. A credit cart creates one customer credit
-    for the whole amount.
+    Record several lines (different products and units) as ONE sale:
+    all lines succeed or none do.
+
+    Payment: either ``payments`` (a split such as {"cash": 200000, "bank":
+    150000, "airtel_money": 100000, "mpamba": 0, "credit": 150000}) or the
+    legacy ``payment_method`` / ``sale_type`` (one method or full credit).
+    The split must equal the cart total; a credit portion needs a customer.
+    Revenue and COGS are recognised once, at sale time (credit included);
+    only the received portion is posted to Cash & Bank; the credit portion
+    becomes ONE customer credit for the cart.
 
     lines: [{"product_id": int, "unit": str, "quantity": int, "unit_price": optional}]
     """
+    import uuid
+
+    from wallet import payment_allocation as PA
+
     if not lines:
         raise ValidationError("Add at least one item.")
     if len(lines) > 50:
         raise ValidationError("Too many items in one sale.")
     base_key = (client_txn_id or "").strip()[:56] or None
-    is_credit = sale_type == "credit"
-    results = []
+    cart_ref = base_key or uuid.uuid4().hex
+
+    # Idempotent replay of an already recorded cart
+    if base_key and LiquorSale.all_objects.filter(business=business, client_txn_id=f"{base_key}:0").exists():
+        existing = list(LiquorSale.all_objects.filter(business=business, cart_ref=cart_ref).order_by("pk"))
+        return {
+            "ok": True, "duplicate": True, "sale_ids": [x.pk for x in existing],
+            "total": sum((x.total_price for x in existing), Decimal("0.00")),
+            "credit_id": existing[0].linked_credit_id if existing else None,
+            "cart_ref": cart_ref,
+        }
+
+    full_credit_legacy = payments is None and sale_type == "credit"
+    if full_credit_legacy and not (customer_name or "").strip():
+        raise ValidationError("Customer name is required for credit sales")
+
+    sale_ids = []
     for i, line in enumerate(lines):
-        results.append(
-            create_liquor_sale(
-                business=business,
-                product_id=line["product_id"],
-                user=user,
-                quantity=line.get("quantity"),
-                unit=line.get("unit"),
-                unit_price=line.get("unit_price"),
-                sale_type=sale_type,
-                customer_name=customer_name,
-                customer_phone=customer_phone,
-                notes=notes,
-                payment_method=payment_method,
-                shift=shift,
-                location=location,
-                client_txn_id=f"{base_key}:{i}" if base_key else None,
-                _create_credit=False,
-            )
+        r = create_liquor_sale(
+            business=business,
+            product_id=line["product_id"],
+            user=user,
+            quantity=line.get("quantity"),
+            unit=line.get("unit"),
+            unit_price=line.get("unit_price"),
+            sale_type="credit" if full_credit_legacy else "cash",
+            customer_name=customer_name,
+            customer_phone=customer_phone,
+            notes=notes,
+            payment_method=payment_method if payments is None else "cash",
+            shift=shift,
+            location=location,
+            client_txn_id=f"{base_key}:{i}" if base_key else None,
+            _create_credit=False,
+            _record_wallet=False,
+            cart_ref=cart_ref,
         )
-    sale_ids = [r["sale_id"] for r in results]
-    duplicate = all(r.get("duplicate") for r in results)
-    total = sum((s.total_price for s in LiquorSale.all_objects.filter(pk__in=sale_ids)), Decimal("0.00"))
+        sale_ids.append(r["sale_id"])
+
+    sales = list(LiquorSale.objects.filter(pk__in=sale_ids).order_by("pk"))
+    total = sum((x.total_price for x in sales), Decimal("0.00"))
+
+    if payments is not None:
+        alloc = PA.validate(total, payments, customer_name=customer_name or "", customer_phone=customer_phone or "")
+    elif full_credit_legacy:
+        alloc = PA.validate(total, {"credit": total}, customer_name=customer_name or "",
+                            customer_phone=customer_phone or "")
+    else:
+        alloc = PA.single(total, payment_method or "cash")
+
+    # Spread the received amounts over the lines (proportionally, remainder on
+    # the last line) so per-line payment-mix reports stay consistent.
+    fields = {"cash": "cash_amount", "bank": "bank_amount", "airtel_money": "mobile_money_amount",
+              "mpamba": "mobile_money_amount"}
+    per_line = {x.pk: {"cash_amount": Decimal("0.00"), "bank_amount": Decimal("0.00"),
+                       "mobile_money_amount": Decimal("0.00")} for x in sales}
+    for method, amount in alloc.parts.items():
+        if method not in fields:
+            continue
+        remaining = amount
+        for idx, sale in enumerate(sales):
+            if idx == len(sales) - 1:
+                share = remaining
+            else:
+                share = min((amount * sale.total_price / total).quantize(Decimal("0.01")), remaining)
+            per_line[sale.pk][fields[method]] += share
+            remaining -= share
+    is_full_credit = alloc.received == 0
+    method_map = {"cash": "cash", "bank": "bank", "airtel_money": "mobile_money", "mpamba": "mobile_money",
+                  "credit": "cash"}
+    for sale in sales:
+        LiquorSale.all_objects.filter(pk=sale.pk).update(
+            sale_type=LiquorSaleType.CREDIT if is_full_credit else LiquorSaleType.SALE,
+            is_credit=is_full_credit,
+            payment_method=method_map[alloc.primary_method],
+            **per_line[sale.pk],
+        )
+
     credit_id = None
-    if is_credit and not duplicate:
-        first = LiquorSale.objects.get(pk=sale_ids[0])
+    if alloc.credit > 0:
         credit = LiquorCredit.objects.create(
-            business=business, customer_name=customer_name, customer_phone=customer_phone or "",
-            amount=total, amount_paid=Decimal("0.00"), status=LiquorCreditStatus.OPEN,
-            notes=notes or f"{len(sale_ids)} item(s)", related_sale=first, created_by=user,
+            business=business, customer_name=alloc.customer_name, customer_phone=alloc.customer_phone,
+            amount=alloc.credit, amount_paid=Decimal("0.00"), status=LiquorCreditStatus.OPEN,
+            notes=notes or f"{len(sales)} item(s), sale {cart_ref[:12]}", related_sale=sales[0], created_by=user,
         )
-        LiquorSale.objects.filter(pk__in=sale_ids).update(linked_credit=credit)
+        LiquorSale.all_objects.filter(pk__in=sale_ids).update(linked_credit=credit)
         credit_id = credit.id
-    elif is_credit:
-        credit_id = LiquorSale.all_objects.get(pk=sale_ids[0]).linked_credit_id
-    return {"ok": True, "duplicate": duplicate, "sale_ids": sale_ids, "total": total, "credit_id": credit_id}
+
+    PA.record(business, f"liquor:cart:{cart_ref}", alloc, created_by=user, category="Liquor sale")
+    if alloc.received > 0:
+        LiquorWalletEntry.objects.create(
+            business=business, amount=alloc.received,
+            description=(f"Sale {cart_ref[:12]}: " + ", ".join(f"{lbl} MK {amt:,.0f}" for lbl, amt in alloc.breakdown()))[:255],
+            entry_type="income", related_sale=sales[0], created_by=user,
+        )
+    return {
+        "ok": True, "duplicate": False, "sale_ids": sale_ids, "total": total, "credit_id": credit_id,
+        "received": alloc.received, "credit": alloc.credit, "breakdown": alloc.breakdown(), "cart_ref": cart_ref,
+    }
+
+
+@transaction.atomic
+def void_liquor_cart(*, business, cart_ref: str, user, reason: str, restore_stock: bool = True) -> Dict[str, Any]:
+    """
+    Reverse a whole sale (all lines of a cart): stock restored per line,
+    the cart's customer credit cancelled (refused if partly repaid), money
+    received refunded through Cash & Bank, and the payment split reversed.
+    """
+    from inventory.services import liquor_stock
+    from wallet import payment_allocation as PA
+
+    reason = (reason or "").strip()
+    if not reason:
+        raise ValidationError("A reason is required to void a sale")
+    sales = list(LiquorSale.all_objects.select_for_update().filter(business=business, cart_ref=cart_ref).order_by("pk"))
+    if not sales:
+        raise ValidationError("Sale not found")
+    if all(x.is_voided for x in sales):
+        raise SaleAlreadyVoidedError("This sale is already voided")
+    credit_ids = {x.linked_credit_id for x in sales if x.linked_credit_id}
+    credits = list(LiquorCredit.objects.select_for_update().filter(pk__in=credit_ids))
+    for c in credits:
+        if c.amount_paid > 0:
+            raise ValidationError(
+                f"The customer has already repaid MK {c.amount_paid:,.2f} on this credit. "
+                "Reverse or refund the repayment first."
+            )
+    restored = 0
+    total = Decimal("0.00")
+    for x in sales:
+        if x.is_voided:
+            continue
+        product = MerchProduct.objects.select_for_update().get(pk=x.product_id)
+        if restore_stock and product.track_inventory:
+            restored += liquor_stock.restore_for_sale(x, user=user, reason=reason)
+        total += x.total_price
+        LiquorSale.all_objects.filter(pk=x.pk).update(
+            is_voided=True, voided_at=timezone.now(), voided_by=user, void_reason=reason[:255],
+            stock_restored_units=0,
+        )
+    for c in credits:
+        c.status = LiquorCreditStatus.CANCELLED
+        c.save(update_fields=["status"])
+    refunded = PA.reverse(business, f"liquor:cart:{cart_ref}", created_by=user, reason=reason)
+    received = sum((amt for m, amt in refunded.items() if m != "credit"), Decimal("0.00"))
+    if received > 0:
+        LiquorWalletEntry.objects.create(
+            business=business, amount=received, description=f"Reversal of sale {cart_ref[:12]} - {reason}"[:255],
+            entry_type="expense", related_sale=sales[0], created_by=user,
+        )
+    return {"ok": True, "sale_id": sales[0].pk, "stock_restored": restored, "revenue_impact": -total,
+            "refunded": received, "credit_cancelled": bool(credits)}
 
 
 class SaleAlreadyVoidedError(ValidationError):
@@ -398,6 +527,35 @@ def void_liquor_sale(
         raise ValidationError("Sale not found")
     if sale.is_voided:
         raise SaleAlreadyVoidedError(f"Sale #{sale.id} is already voided")
+
+    # Sales made through the cart carry their payment split at cart level;
+    # reverse the whole sale so payments, credit and stock stay consistent.
+    if sale.cart_ref:
+        from wallet.models import SalePayment
+
+        ref = f"liquor:cart:{sale.cart_ref}"
+        cart_payments = SalePayment.objects.select_for_update().filter(business=business, reference=ref, is_reversed=False)
+        if cart_payments.exists():
+            siblings = LiquorSale.all_objects.filter(business=business, cart_ref=sale.cart_ref).exclude(pk=sale.pk)
+            if not siblings.filter(is_voided=False).exists():
+                return void_liquor_cart(business=business, cart_ref=sale.cart_ref, user=user, reason=reason,
+                                        restore_stock=restore_stock)
+            received = cart_payments.exclude(method="credit")
+            if received.exists():
+                raise ValidationError(
+                    "This item was sold together with other items and part of the sale was paid. Void the "
+                    "whole sale so the payments are refunded correctly."
+                )
+            # Entirely unpaid credit sale: returning one item reduces what the
+            # customer owes (handled below via the linked credit) and the
+            # recorded credit allocation by the same amount.
+            credit_row = cart_payments.filter(method="credit").first()
+            if credit_row is not None:
+                remaining = credit_row.amount - (sale.total_price or Decimal("0"))
+                if remaining > 0:
+                    SalePayment.objects.filter(pk=credit_row.pk).update(amount=remaining)
+                else:
+                    SalePayment.objects.filter(pk=credit_row.pk).update(is_reversed=True, reversed_at=timezone.now())
 
     if sale.linked_credit_id:
         credit = LiquorCredit.objects.select_for_update().get(pk=sale.linked_credit_id)

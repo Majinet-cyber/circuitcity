@@ -70,10 +70,22 @@
           <span class="em-label" id="pay-label">Payment</span>
           <div class="em-seg" role="radiogroup" aria-labelledby="pay-label">
             <label><input type="radio" name="payment_method" value="cash" checked><span>Cash</span></label>
-            <label><input type="radio" name="payment_method" value="mobile_money"><span>Mobile money</span></label>
+            <label><input type="radio" name="payment_method" value="airtel_money"><span>Airtel Money</span></label>
+            <label><input type="radio" name="payment_method" value="mpamba"><span>Mpamba</span></label>
             <label><input type="radio" name="payment_method" value="bank"><span>Bank</span></label>
             <label><input type="radio" name="sale_type" value="credit" id="credit"><span>Credit</span></label>
+            <label><input type="radio" name="split" value="1" id="split"><span>Split</span></label>
           </div>
+        </div>
+        <div id="split-fields" hidden>
+          <div class="em-row">
+            <div class="em-field"><label class="em-label" for="pc">Cash</label><div class="em-input-affix"><span>MK</span><input class="em-input num" id="pc" name="pay_cash" inputmode="decimal"></div></div>
+            <div class="em-field"><label class="em-label" for="pb">Bank transfer</label><div class="em-input-affix"><span>MK</span><input class="em-input num" id="pb" name="pay_bank" inputmode="decimal"></div></div>
+            <div class="em-field"><label class="em-label" for="pa">Airtel Money</label><div class="em-input-affix"><span>MK</span><input class="em-input num" id="pa" name="pay_airtel" inputmode="decimal"></div></div>
+            <div class="em-field"><label class="em-label" for="pm">TNM Mpamba</label><div class="em-input-affix"><span>MK</span><input class="em-input num" id="pm" name="pay_mpamba" inputmode="decimal"></div></div>
+            <div class="em-field"><label class="em-label" for="pcr">On credit</label><div class="em-input-affix"><span>MK</span><input class="em-input num" id="pcr" name="pay_credit" inputmode="decimal"></div></div>
+          </div>
+          <p class="em-help num" id="split-status" aria-live="polite"></p>
         </div>
         <div id="credit-fields" hidden>
           <div class="em-row">
@@ -176,14 +188,32 @@
   lineBox.addEventListener('change', function (e) { if (e.target.name === 'l-unit') onUnit(); });
   q.addEventListener('input', renderPicker);
 
+  function cartTotal() { return cart.reduce(function (t, l) { return t + l.quantity * l.unit_price; }, 0); }
+  function splitParts() { var v = {}; ['pc', 'pb', 'pa', 'pm', 'pcr'].forEach(function (id) { v[id] = money(document.getElementById(id).value); }); return v; }
+  function updateSplit() {
+    var on = document.getElementById('split').checked, el = document.getElementById('split-status');
+    if (!on) { el.textContent = ''; return true; }
+    var p = splitParts(), sum = p.pc + p.pb + p.pa + p.pm + p.pcr, left = Math.round((cartTotal() - sum) * 100) / 100;
+    el.textContent = left === 0 ? 'Payments match the total.' : (left > 0 ? mk(left) + ' still to allocate' : mk(-left) + ' more than the total');
+    el.style.color = left === 0 ? '' : '#b91c1c';
+    document.getElementById('credit-fields').hidden = !(p.pcr > 0);
+    return left === 0;
+  }
+  form.addEventListener('input', updateSplit);
   form.addEventListener('change', function (e) {
-    if (e.target.name === 'payment_method') { document.getElementById('credit').checked = false; }
-    if (e.target.id === 'credit') { form.querySelectorAll('input[name="payment_method"]').forEach(function (r) { r.checked = false; }); }
-    document.getElementById('credit-fields').hidden = !document.getElementById('credit').checked;
+    var credit = document.getElementById('credit'), split = document.getElementById('split');
+    if (e.target.name === 'payment_method') { credit.checked = false; split.checked = false; }
+    if (e.target.id === 'credit') { split.checked = false; form.querySelectorAll('input[name="payment_method"]').forEach(function (r) { r.checked = false; }); }
+    if (e.target.id === 'split') { credit.checked = false; form.querySelectorAll('input[name="payment_method"]').forEach(function (r) { r.checked = false; }); }
+    document.getElementById('split-fields').hidden = !split.checked;
+    document.getElementById('credit-fields').hidden = !(credit.checked || (split.checked && splitParts().pcr > 0));
+    updateSplit();
   });
   form.addEventListener('submit', function (e) {
     e.preventDefault(); show('pos-error');
-    if (document.getElementById('credit').checked && !document.getElementById('cn').value.trim()) { show('pos-error', 'Enter the customer name for a credit sale.'); return; }
+    var needsCustomer = document.getElementById('credit').checked || (document.getElementById('split').checked && splitParts().pcr > 0);
+    if (needsCustomer && !document.getElementById('cn').value.trim()) { show('pos-error', 'Enter the customer name for the credit amount.'); return; }
+    if (!updateSplit()) { show('pos-error', 'The payment amounts must add up to the sale total.'); return; }
     document.getElementById('lines').value = JSON.stringify(cart.map(function (l) { return { product_id: l.product_id, unit: l.unit, quantity: l.quantity, unit_price: String(l.unit_price) }; }));
     var btn = document.getElementById('pay'); btn.disabled = true; btn.textContent = 'Saving...';
     fetch(window.location.pathname, { method: 'POST', body: new FormData(form), headers: { 'Accept': 'application/json' }, credentials: 'same-origin' })

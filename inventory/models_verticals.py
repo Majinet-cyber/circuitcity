@@ -410,6 +410,10 @@ class LiquorSale(models.Model):
         default=0, help_text="Bottles (beer/cider) or sealed containers (spirits/wine) deducted"
     )
     stock_ml_moved = models.IntegerField(default=0, help_text="Millilitres poured from opened containers")
+    # Lines sold together share a cart reference; the cart's payment split
+    # (cash / bank / Airtel / Mpamba / credit) is in wallet.SalePayment
+    # under reference "liquor:cart:<cart_ref>".
+    cart_ref = models.CharField(max_length=64, blank=True, default="", db_index=True)
 
     class Meta:
         ordering = ["-sold_at"]
@@ -562,6 +566,7 @@ class LiquorCreditPaymentStatus(models.TextChoices):
     PENDING = "pending", "Pending"
     APPROVED = "approved", "Approved"
     REJECTED = "rejected", "Rejected"
+    REVERSED = "reversed", "Reversed"
 
 
 class LiquorCreditPayment(models.Model):
@@ -575,6 +580,12 @@ class LiquorCreditPayment(models.Model):
     # Payment details
     amount = models.DecimalField(max_digits=12, decimal_places=2, validators=[MinValueValidator(Decimal("0.01"))])
     transaction_id = models.CharField(max_length=100, blank=True, default="")
+    method = models.CharField(
+        max_length=20,
+        default="cash",
+        choices=[("cash", "Cash"), ("bank", "Bank transfer"), ("airtel_money", "Airtel Money"), ("mpamba", "TNM Mpamba")],
+        help_text="How the customer repaid (posted to Cash & Bank on approval)",
+    )
     proof_file = models.FileField(upload_to="liquor/credit_proofs/", null=True, blank=True)
 
     # Approval workflow
@@ -631,12 +642,65 @@ class LiquorCreditPayment(models.Model):
             payment.reviewed_at = timezone.now()
             payment.save(update_fields=["status", "reviewed_by", "reviewed_at"])
 
+            if payment.amount > credit.balance:
+                raise ValidationError(
+                    f"Payment MK {payment.amount:,.2f} is more than the outstanding balance MK {credit.balance:,.2f}."
+                )
             credit.amount_paid = (credit.amount_paid or Decimal("0.00")) + payment.amount
             credit.save(update_fields=["amount_paid"])
             credit.update_status(by_user=by_user)
 
+            # Repayment moves money from receivable to cash/bank; it is NOT
+            # new revenue (the sale was recognised when the credit was issued).
+            from wallet.business_memory import record_cash_bank_transaction
+            from wallet.models import CashBankTransaction
+
+            record_cash_bank_transaction(
+                business=credit.business, amount=payment.amount, direction=CashBankTransaction.Direction.CASH_IN,
+                category="Credit repayment", payment_method=payment.method,
+                description=f"Repayment from {credit.customer_name} (credit #{credit.pk})",
+                related_sale_reference=f"liquor:credit_payment:{payment.pk}", created_by=by_user,
+            )
+
         self.status, self.reviewed_by, self.reviewed_at = payment.status, payment.reviewed_by, payment.reviewed_at
         self.credit = credit
+
+    def reverse(self, by_user, reason: str = ""):
+        """
+        Reverse an APPROVED repayment (e.g. bounced transfer): the customer
+        owes the amount again and a matching cash-out is recorded.
+        """
+        from django.core.exceptions import ValidationError
+        from django.db import transaction
+        from wallet.business_memory import record_cash_bank_transaction
+        from wallet.models import CashBankTransaction
+
+        with transaction.atomic():
+            payment = LiquorCreditPayment.objects.select_for_update().get(pk=self.pk)
+            if payment.status != LiquorCreditPaymentStatus.APPROVED:
+                raise ValidationError("Only an approved repayment can be reversed.")
+            credit = LiquorCredit.objects.select_for_update().get(pk=payment.credit_id)
+            credit.amount_paid = max(Decimal("0.00"), (credit.amount_paid or Decimal("0.00")) - payment.amount)
+            credit.save(update_fields=["amount_paid"])
+            if credit.status == LiquorCreditStatus.SETTLED and credit.amount_paid < credit.amount:
+                credit.settled_at = None
+                credit.settled_by = None
+                credit.status = LiquorCreditStatus.PARTIAL
+                credit.save(update_fields=["settled_at", "settled_by", "status"])
+            credit.update_status()
+            payment.status = LiquorCreditPaymentStatus.REVERSED
+            payment.reviewed_by = by_user
+            payment.reviewed_at = timezone.now()
+            payment.review_reason = (reason or "Repayment reversed")[:500]
+            payment.save(update_fields=["status", "reviewed_by", "reviewed_at", "review_reason"])
+            record_cash_bank_transaction(
+                business=credit.business, amount=payment.amount, direction=CashBankTransaction.Direction.CASH_OUT,
+                category="Credit repayment reversed", payment_method=payment.method,
+                description=f"Reversal of repayment #{payment.pk} ({credit.customer_name}). {reason}".strip()[:255],
+                related_sale_reference=f"liquor:credit_payment:{payment.pk}:reversal", created_by=by_user,
+            )
+        self.status = payment.status
+        return payment
 
     @property
     def rejection_reason(self) -> str:

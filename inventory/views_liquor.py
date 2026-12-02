@@ -735,31 +735,37 @@ def clear_credit(request, credit_id):
     credit = get_object_or_404(LiquorCredit, pk=credit_id, business=business)
 
     # Check if already settled
-    if credit.status == LiquorCreditStatus.SETTLED:
-        messages.warning(request, f"Credit for {credit.customer_name} is already settled.")
+    if credit.status in (LiquorCreditStatus.SETTLED, LiquorCreditStatus.CANCELLED):
+        messages.warning(request, f"Credit for {credit.customer_name} is already {credit.get_status_display().lower()}.")
         return redirect("liquor:credits_list")
 
-    with transaction.atomic():
-        # Mark credit as settled
-        credit.status = LiquorCreditStatus.SETTLED
-        credit.amount_paid = credit.amount
-        credit.settled_at = timezone.now()
-        credit.settled_by = request.user
-        credit.save(update_fields=["status", "amount_paid", "settled_at", "settled_by"])
+    # Record the OUTSTANDING balance as an approved repayment through the
+    # normal path (Cash & Bank entry by method, settled_by, audit trail).
+    # Previously this set amount_paid = amount and booked the FULL credit as
+    # new income, double-counting anything already repaid, and nothing was
+    # posted to Cash & Bank.
+    method = request.POST.get("method", "cash")
+    if method not in ("cash", "bank", "airtel_money", "mpamba"):
+        method = "cash"
+    balance = credit.balance
+    try:
+        with transaction.atomic():
+            payment = LiquorCreditPayment.objects.create(
+                credit=credit, amount=balance, method=method, paid_by=request.user,
+                transaction_id=request.POST.get("transaction_id", "")[:100],
+                status=LiquorCreditPaymentStatus.PENDING,
+            )
+            payment.approve(request.user)
+            LiquorWalletEntry.objects.create(
+                business=business, amount=balance,
+                description=f"Credit repayment: {credit.customer_name} (credit #{credit.pk})"[:255],
+                entry_type="income", related_payment=payment, created_by=request.user,
+            )
+    except ValidationError as e:
+        messages.error(request, "; ".join(e.messages))
+        return redirect("liquor:credits_list")
 
-        # Create wallet entry for the cleared credit (now it's real income)
-        LiquorWalletEntry.objects.create(
-            business=business,
-            amount=credit.amount,
-            description=f"Credit cleared: {credit.customer_name} - {credit.notes or 'No notes'}",
-            entry_type="income",
-            created_by=request.user,
-        )
-
-        messages.success(
-            request, f"✅ Credit cleared for {credit.customer_name}! MK {credit.amount:,.2f} now included in revenue."
-        )
-
+    messages.success(request, f"Credit for {credit.customer_name} settled: MK {balance:,.2f} received.")
     return redirect("liquor:credits_list")
 
 
@@ -783,15 +789,23 @@ class CreditPaymentForm(forms.Form):
         widget=forms.TextInput(attrs={"class": "form-control", "placeholder": "e.g. TXN123456"}),
     )
     proof_file = forms.FileField(required=False, widget=forms.FileInput(attrs={"class": "form-control"}))
+    method = forms.ChoiceField(
+        choices=[("cash", "Cash"), ("bank", "Bank transfer"), ("airtel_money", "Airtel Money"), ("mpamba", "TNM Mpamba")],
+        initial="cash",
+        required=False,
+        widget=forms.Select(attrs={"class": "form-control"}),
+    )
 
     def clean(self):
         cleaned_data = super().clean()
         transaction_id = cleaned_data.get("transaction_id")
         proof_file = cleaned_data.get("proof_file")
+        method = cleaned_data.get("method") or "cash"
+        cleaned_data["method"] = method
 
-        # Require at least one: transaction ID or proof file
-        if not transaction_id and not proof_file:
-            raise forms.ValidationError("Please provide either a transaction ID or upload proof of payment.")
+        # Electronic payments need a reference or proof; cash does not.
+        if method != "cash" and not transaction_id and not proof_file:
+            raise forms.ValidationError("Enter the transaction reference or upload proof of payment.")
 
         return cleaned_data
 
@@ -818,6 +832,7 @@ def submit_credit_payment(request, credit_id):
                 amount=data["amount"],
                 transaction_id=data.get("transaction_id", ""),
                 proof_file=data.get("proof_file"),
+                method=data.get("method") or "cash",
                 paid_by=request.user,
                 status=LiquorCreditPaymentStatus.PENDING,
             )

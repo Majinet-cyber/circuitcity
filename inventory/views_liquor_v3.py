@@ -350,17 +350,27 @@ def pos(request: HttpRequest):
         else:
             try:
                 shift = get_or_start_active_shift(request.user, business, location)
+                split_keys = {"pay_cash": "cash", "pay_bank": "bank", "pay_airtel": "airtel_money",
+                              "pay_mpamba": "mpamba", "pay_credit": "credit"}
+                payments = None
+                if request.POST.get("split") == "1":
+                    payments = {m: request.POST.get(k, "") for k, m in split_keys.items()}
                 result = create_liquor_sale_cart(
                     business=business, user=request.user, lines=clean,
                     sale_type="credit" if request.POST.get("sale_type") == "credit" else "cash",
                     customer_name=request.POST.get("customer_name", "").strip() or None,
                     customer_phone=request.POST.get("customer_phone", "").strip() or None,
                     payment_method=request.POST.get("payment_method") or "cash",
+                    payments=payments,
                     client_txn_id=request.POST.get("client_txn_id"),
                     location=location, shift=shift,
                 )
-                msg = (f"Sale recorded: MK {result['total']:,.0f}" if not result["duplicate"]
-                       else "This sale was already recorded.")
+                if result["duplicate"]:
+                    msg = "This sale was already recorded."
+                else:
+                    msg = f"Sale recorded: MK {result['total']:,.0f}"
+                    if result.get("credit"):
+                        msg += f" (received MK {result['received']:,.0f}, on credit MK {result['credit']:,.0f})"
                 messages.success(request, msg)
                 if wants_json:
                     return JsonResponse({"ok": True, "message": msg, "sale_ids": result["sale_ids"]})

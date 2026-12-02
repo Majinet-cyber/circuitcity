@@ -486,6 +486,11 @@
   </script>
 
   <!-- Financial KPIs: Enhanced with cost breakdown -->
+  {% if sales_without_cost %}
+  <div class="msg msg-warning" role="status" style="margin-bottom:12px">
+    {{ sales_without_cost }} sale{{ sales_without_cost|pluralize }} in this period {{ sales_without_cost|pluralize:"has,have" }} no purchase cost recorded, so profit is overstated. Record stock deliveries with their cost on the Receive stock screen.
+  </div>
+  {% endif %}
   <section class="metrics-grid">
     <article class="metric-card">
       <h3>💰 Revenue ({{ period_days }} days)</h3>
@@ -623,9 +628,7 @@
         </div>
         <!-- Single data point message -->
         <div id="single-point-msg" style="display:none;text-align:center;padding:24px 16px;position:relative;z-index:1">
-          <div style="font-size:2.5rem;margin-bottom:10px">📈</div>
-          <div style="color:#e2e8f0;font-weight:700;font-size:1rem;margin-bottom:6px">Only one sale recorded so far.</div>
-          <div style="color:#94a3b8;font-size:.875rem">Keep selling to build a stronger trend.</div>
+          <div style="color:#64748b;font-size:.875rem">No sales in the last 30 days.</div>
         </div>
       </div>
       
@@ -737,15 +740,6 @@
         return;
       }
 
-      // Single data point — special state
-      if (data.length === 1) {
-        if (chartWrap) chartWrap.style.display = 'none';
-        if (singleMsg) singleMsg.style.display = 'block';
-        const rev = parseFloat(data[0].revenue || 0);
-        if (totalDisplay) totalDisplay.textContent = 'MK ' + Math.round(rev).toLocaleString();
-        return;
-      }
-
       // Show chart, hide single-point msg
       if (chartWrap) chartWrap.style.display = 'block';
       if (singleMsg) singleMsg.style.display = 'none';
@@ -785,7 +779,7 @@
       gradient.addColorStop(1, 'rgba(168,85,247,0)');
 
       revenueChart = new Chart(ctx, {
-        type: 'line',
+        type: data.length < 4 ? 'bar' : 'line',
         data: {
           labels: labels,
           datasets: [{

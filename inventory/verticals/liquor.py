@@ -72,34 +72,23 @@ def dashboard(request):
     # Financial KPIs
     sales_qs = LiquorSale.objects.filter(business=business, sold_at__gte=start_date)
 
-    # Revenue (exclude free sales AND outstanding credit sales)
-    # Credit sales only count as revenue when the credit is SETTLED (cleared/paid)
-    revenue = sales_qs.exclude(is_free=True).exclude(is_credit=True).aggregate(total=Sum("total_price"))[
-        "total"
-    ] or Decimal("0.00")
+    # Revenue and COGS are recognised when the sale is made, whether it was
+    # paid now or on credit (accrual). A later credit repayment only moves
+    # money from "owed by customers" to cash/bank and is never counted as
+    # revenue again. (Previously credit revenue was added only when the whole
+    # credit was settled, so partly repaid credit never showed as revenue and
+    # COGS for credit sales was mis-timed.)
+    revenue = sales_qs.exclude(is_free=True).aggregate(total=Sum("total_price"))["total"] or Decimal("0.00")
+    inventory_costs = sales_qs.exclude(is_free=True).aggregate(total=Sum("total_cost"))["total"] or Decimal("0.00")
 
-    # Add settled credit revenue (credits that have been cleared/paid)
-    settled_credits_revenue = LiquorCredit.objects.filter(
-        business=business, status=LiquorCreditStatus.SETTLED, settled_at__gte=start_date
-    ).aggregate(total=Sum("amount"))["total"] or Decimal("0.00")
-    revenue += settled_credits_revenue
+    # Data-quality guard: sales with no recorded purchase cost make profit look
+    # higher than it is (e.g. 700,000 revenue / 696,000 profit).
+    sales_without_cost = sales_qs.exclude(is_free=True).filter(total_cost__lte=0).count()
 
-    # Inventory costs (cost of goods sold - exclude outstanding credits)
-    inventory_costs = sales_qs.exclude(is_credit=True).aggregate(total=Sum("total_cost"))["total"] or Decimal("0.00")
-
-    # Add costs from settled credits: every (non-voided) sale linked to a
-    # settled credit, not only the first one (a credit can cover a whole cart).
-    settled_credit_ids = LiquorCredit.objects.filter(
-        business=business, status=LiquorCreditStatus.SETTLED, settled_at__gte=start_date
-    ).values_list("pk", flat=True)
-    settled_credits_cost = LiquorSale.objects.filter(
-        business=business, is_credit=True, linked_credit_id__in=list(settled_credit_ids)
-    ).aggregate(total=Sum("total_cost"))["total"] or Decimal("0.00")
-    legacy_credit_cost = LiquorCredit.objects.filter(
-        pk__in=list(settled_credit_ids), related_sale__isnull=False, related_sale__linked_credit__isnull=True,
-        related_sale__is_voided=False,
-    ).aggregate(total=Sum("related_sale__total_cost"))["total"] or Decimal("0.00")
-    inventory_costs += settled_credits_cost + legacy_credit_cost
+    # Money still owed by customers (all time), for the receivables figure.
+    _open = LiquorCredit.objects.filter(business=business, status__in=[LiquorCreditStatus.OPEN, LiquorCreditStatus.PARTIAL])
+    _owed = _open.aggregate(a=Sum("amount"), p=Sum("amount_paid"))
+    receivables = (_owed["a"] or Decimal("0.00")) - (_owed["p"] or Decimal("0.00"))
 
     # ========== LIQUOR COGS FIX: Inventory Purchases Cost (30 days) ==========
     # Liquor COGS card is inventory purchases cost when sales COGS is unavailable.
@@ -567,7 +556,9 @@ def dashboard(request):
             # Stock KPIs
             "total_bottle_skus": total_bottle_skus,
             "total_bottles_in_stock": total_bottles_in_stock,
-            "total_stock_value": total_stock_value,  # PART A: Consistent stock value
+            "total_stock_value": total_stock_value,
+            "receivables": receivables,
+            "sales_without_cost": sales_without_cost,  # PART A: Consistent stock value
             "days_of_cover": days_of_cover,
             # Safe subscription & membership
             "subscription": subscription,
