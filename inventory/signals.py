@@ -308,6 +308,8 @@ def _record_vertical_sale_cash(sender, instance, created: bool, **kwargs):
                 refs.append(f"liquor:cart:{sale.cart_ref}")
             if getattr(sale, "receipt_ref", "") and model_label == "inventory.ClothingSale":
                 refs.append(f"clothing:receipt:{sale.receipt_ref}")
+            if getattr(sale, "receipt_ref", "") and model_label == "inventory.PharmacySale":
+                refs.append(f"pharmacy:receipt:{sale.receipt_ref}")
             if refs and SalePayment.objects.filter(business=business, reference__in=refs).exists():
                 return
             if getattr(sale, "is_voided", False):

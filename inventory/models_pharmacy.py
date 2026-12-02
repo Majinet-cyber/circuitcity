@@ -138,11 +138,11 @@ class PharmacyBatchQuerySet(models.QuerySet):
 
     def expired(self):
         """Batches past expiry date."""
-        return self.filter(expiry_date__lt=timezone.now().date())
+        return self.filter(expiry_date__lt=timezone.localdate())
 
     def near_expiry(self, days: int = 30):
         """Batches expiring within N days."""
-        today = timezone.now().date()
+        today = timezone.localdate()
         future = today + timedelta(days=days)
         return self.filter(expiry_date__gte=today, expiry_date__lte=future)
 
@@ -198,10 +198,10 @@ class PharmacyBatch(CompatKwargsMixin, models.Model):
 
     # Pricing
     cost_price = models.DecimalField(
-        max_digits=10, decimal_places=2, validators=[MinValueValidator(0)], help_text="Cost per unit"
+        max_digits=14, decimal_places=4, validators=[MinValueValidator(0)], help_text="Cost per base unit"
     )
     selling_price = models.DecimalField(
-        max_digits=10, decimal_places=2, validators=[MinValueValidator(0)], help_text="Selling price per unit"
+        max_digits=14, decimal_places=4, validators=[MinValueValidator(0)], help_text="Selling price per base unit"
     )
 
     # Supplier info
@@ -240,7 +240,7 @@ class PharmacyBatch(CompatKwargsMixin, models.Model):
         """
         if not self.expiry_date:
             return None
-        delta = self.expiry_date - timezone.now().date()
+        delta = self.expiry_date - timezone.localdate()
         return delta.days
 
     @property
@@ -248,7 +248,7 @@ class PharmacyBatch(CompatKwargsMixin, models.Model):
         """Check if batch has expired. Returns False if no expiry date set."""
         if not self.expiry_date:
             return False
-        return self.expiry_date < timezone.now().date()
+        return self.expiry_date < timezone.localdate()
 
     @property
     def is_near_expiry(self, days: int = 30) -> bool:
@@ -302,16 +302,21 @@ class PharmacySale(models.Model):
     )
 
     # Sale details
-    quantity = models.PositiveIntegerField(validators=[MinValueValidator(1)], help_text="Quantity sold")
+    receipt_ref = models.CharField(max_length=40, blank=True, default="", db_index=True)
+    quantity = models.PositiveIntegerField(validators=[MinValueValidator(1)], help_text="Quantity sold (base units)")
+    sold_unit = models.CharField(max_length=20, blank=True, default="", help_text="Unit the cashier sold in")
+    sold_unit_qty = models.PositiveIntegerField(null=True, blank=True, help_text="Quantity in that unit")
     unit_price = models.DecimalField(
-        max_digits=10, decimal_places=2, validators=[MinValueValidator(0)], help_text="Selling price per unit"
+        max_digits=14, decimal_places=4, validators=[MinValueValidator(0)], help_text="Selling price per base unit"
     )
     unit_cost = models.DecimalField(
-        max_digits=10,
-        decimal_places=2,
+        max_digits=14,
+        decimal_places=4,
         validators=[MinValueValidator(0)],
-        help_text="Cost price per unit (for profit calculation)",
+        help_text="Cost price per base unit (for profit calculation)",
     )
+    total_cost = models.DecimalField(max_digits=14, decimal_places=2, null=True, blank=True,
+                                     help_text="COGS of this line at sale time")
     total_amount = models.DecimalField(
         max_digits=12,
         decimal_places=2,
@@ -325,6 +330,8 @@ class PharmacySale(models.Model):
         ("MOBILE_MONEY", "Mobile Money"),
         ("BANK", "Bank Transfer"),
         ("CREDIT", "Credit"),
+        ("AIRTEL_MONEY", "Airtel Money"),
+        ("TNM_MPAMBA", "TNM Mpamba"),
     ]
     payment_method = models.CharField(max_length=20, choices=PAYMENT_METHOD_CHOICES, default="CASH")
 
@@ -384,10 +391,12 @@ class PharmacySale(models.Model):
     @property
     def profit(self) -> Decimal:
         """Calculate profit for this sale."""
-        total_cost = self.unit_cost * Decimal(self.quantity)
+        total_cost = self.total_cost if self.total_cost is not None else self.unit_cost * Decimal(self.quantity)
         return self.total_amount - total_cost
 
     def save(self, *args, **kwargs):
-        # Auto-calculate total_amount
-        self.total_amount = self.unit_price * Decimal(self.quantity)
+        # total_amount is what was charged; only derive it when not given
+        # (it used to be recomputed on every save, overwriting the real total).
+        if self.total_amount in (None, ""):
+            self.total_amount = (self.unit_price * Decimal(self.quantity)).quantize(Decimal("0.01"))
         super().save(*args, **kwargs)

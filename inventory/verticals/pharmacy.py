@@ -37,7 +37,7 @@ def hub(request):
     from datetime import timedelta
     
     business: Business = request.business
-    today = timezone.now().date()
+    today = timezone.localdate()
 
     # Get basic counts for display
     batches = PharmacyBatch.objects.filter(business=business, is_archived=False).select_related("merch_product")
@@ -769,44 +769,32 @@ def rollback_sale(request, sale_id):
         messages.error(request, "Sale not found")
         return redirect("verticals:pharmacy_sales_history")
 
-    # Check if already deleted
-    if sale.is_deleted:
+    # Check if already deleted / reversed (an undone sale could be rolled back
+    # again here, restoring its stock twice)
+    if sale.is_deleted or sale.is_reversed:
         if request.method == "POST":
             return JsonResponse({"ok": False, "error": "Sale already cancelled"}, status=400)
         messages.error(request, "Sale already cancelled")
         return redirect("verticals:pharmacy_sales_history")
 
     if request.method == "POST":
-        with transaction.atomic():
-            # Restore batch inventory
-            batch = sale.batch
-            batch.quantity += sale.quantity
-            if batch.is_archived:
-                batch.is_archived = False
-            batch.save(update_fields=["quantity", "is_archived", "updated_at"])
+        from django.core.exceptions import ValidationError
+        from inventory.services import pharmacy_sale as svc
+        from inventory.views_pharmacy import _pharmacy_reverse_wallet
 
-            # Sync MerchProduct.quantity_in_stock
-            from django.db.models import Sum as _Sum
-            from inventory.models import MerchProduct as _MP
-            from inventory.models_pharmacy import PharmacyBatch as _PB
-            new_total = (
-                _PB.objects.filter(
-                    business=batch.business,
-                    merch_product=batch.merch_product,
-                    is_archived=False,
-                ).aggregate(t=_Sum("quantity"))["t"] or 0
-            )
-            _MP.objects.filter(pk=batch.merch_product_id).update(quantity_in_stock=new_total)
-
-            # Mark sale as deleted
-            sale.is_deleted = True
-            sale.deleted_at = timezone.now()
-            sale.deleted_by = request.user
-            sale.save(update_fields=["is_deleted", "deleted_at", "deleted_by"])
-
-        return JsonResponse(
-            {"ok": True, "message": f"Sale #{sale_id} rolled back successfully. Batch inventory restored."}
-        )
+        if not sale.receipt_ref:
+            PharmacySale.objects.filter(pk=sale.pk).update(receipt_ref=f"LEGACY-{sale.pk}")
+            sale.receipt_ref = f"LEGACY-{sale.pk}"
+        try:
+            with transaction.atomic():
+                res = svc.reverse_receipt(business=business, receipt_ref=sale.receipt_ref, user=request.user,
+                                          reason=request.POST.get("reason", "Rolled back by manager"),
+                                          sale_ids=[sale.pk])
+                _pharmacy_reverse_wallet(business, request.user, sale)
+        except ValidationError as exc:
+            return JsonResponse({"ok": False, "error": "; ".join(exc.messages)}, status=400)
+        return JsonResponse({"ok": True, "message": f"Sale #{sale_id} rolled back: stock restored, "
+                                                    f"MWK {res['refunded']:,.0f} refunded."})
 
     # GET request: show confirmation
     messages.error(request, "Invalid request method")

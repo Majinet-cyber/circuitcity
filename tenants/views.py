@@ -66,7 +66,12 @@ def _redirect_next_or_home(
     """
     nxt = request.GET.get("next") or request.POST.get("next")
     if nxt:
-        return redirect(nxt)
+        from django.utils.http import url_has_allowed_host_and_scheme
+
+        # Only same-site targets (an unchecked ?next= was an open redirect).
+        if url_has_allowed_host_and_scheme(nxt, allowed_hosts={request.get_host()},
+                                           require_https=request.is_secure()):
+            return redirect(nxt)
 
     user = getattr(request, "user", None)
     if user and user.is_authenticated and user.is_superuser:
@@ -192,7 +197,7 @@ def activate_mine(request: HttpRequest) -> HttpResponse:
     """
     # If we already have an active business, honor ?next= or chooser
     if get_active_business(request):
-        return _redirect_next_or_home(request, fallback="tenants:choose_business")
+        return _redirect_next_or_home(request, fallback="dashboard:home")
 
     if request.user.is_superuser:
         return _superuser_landing(request)
@@ -207,7 +212,7 @@ def activate_mine(request: HttpRequest) -> HttpResponse:
             _ensure_seed_on_switch(preferred)
             set_active_business(request, preferred)
             messages.success(request, f"Switched to {preferred.name}.")
-            return _redirect_next_or_home(request, fallback="tenants:choose_business")
+            return _redirect_next_or_home(request, fallback="dashboard:home")
 
     # Legacy logic: enumerate ACTIVE memberships (business ACTIVE too)
     active_memberships = list(
@@ -225,7 +230,7 @@ def activate_mine(request: HttpRequest) -> HttpResponse:
         _ensure_seed_on_switch(b)
         set_active_business(request, b)
         messages.success(request, f"Switched to {b.name}.")
-        return _redirect_next_or_home(request, fallback="tenants:choose_business")
+        return _redirect_next_or_home(request, fallback="dashboard:home")
 
     if len(active_memberships) > 1:
         return redirect_manager_safe_choose(request)
