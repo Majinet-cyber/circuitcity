@@ -171,6 +171,7 @@ def get_agent_earnings(
             location__business=business,
             created_at__gte=start_date,
             created_at__lt=end_date,
+            is_rolled_back=False,  # reversed sales earn nothing
         ).select_related("agent", "location")
 
         # Optional: filter by location
@@ -229,6 +230,10 @@ def get_agent_earnings(
 
         # Filter to only items with an agent assigned
         inv_qs = inv_qs.filter(assigned_agent__isnull=False)
+        # Only devices sold WITHOUT a Sale record (legacy data). Devices with a
+        # Sale are already counted above; counting both doubled every agent's
+        # units sold and revenue (and therefore commissions and rankings).
+        inv_qs = inv_qs.filter(sale__isnull=True)
 
         # Group by agent and aggregate
         inv_data = inv_qs.values(

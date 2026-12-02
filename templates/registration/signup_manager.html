@@ -184,7 +184,7 @@
             <option value="" {% if not request.POST.business_kind %}selected{% endif %}>---------</option>
             <option value="phones" {% if request.POST.business_kind == 'phones' %}selected{% endif %}>Phones & Electronics</option>
             <option value="clothing" {% if request.POST.business_kind == 'clothing' %}selected{% endif %}>Clothing & Fashion</option>
-            <option value="mixed_retail" {% if request.POST.business_kind == 'mixed_retail' %}selected{% endif %}>Mixed Retail (Multi-department)</option>
+            <option value="mixed_retail" {% if request.POST.business_kind == 'mixed_retail' %}selected{% endif %}>General Store (any mix of products)</option>
             <option value="mobile_money" {% if request.POST.business_kind == 'mobile_money' %}selected{% endif %}>Mobile Money Agent</option>
             <option value="consultancy" {% if request.POST.business_kind == 'consultancy' %}selected{% endif %}>Consultancy & Services</option>
             <option value="liquor" {% if request.POST.business_kind == 'liquor' %}selected{% endif %}>Liquor / Bar</option>
@@ -245,7 +245,7 @@
                 <span class="cc-icon">
                   <svg viewBox="0 0 24 24"><path d="M3 7h18M3 12h18M3 17h18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
                 </span>
-                Mixed Retail
+                General Store
               </div>
               <div class="cc-option" data-value="mobile_money">
                 <span class="cc-icon">

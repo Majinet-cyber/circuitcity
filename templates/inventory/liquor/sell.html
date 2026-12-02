@@ -398,7 +398,7 @@
                 <p class="small mb-3" style="opacity: 0.9;" id="confirm-category">Category</p>
                 
                 <form method="post" id="sell-form">
-                    {% csrf_token %}
+                    {% csrf_token %}{% load txn_tags %}{% txn_id_input %}
                     <input type="hidden" name="product_id" id="input-product-id">
                     <input type="hidden" name="mode" id="input-mode" value="bottle">
                     

@@ -1,0 +1,231 @@
+{% extends "base.html" %}
+{% load static txn_tags %}
+{% block title %}Sell · {{ business.name }}{% endblock %}
+{% block header_title %}Liquor{% endblock %}
+{% block extra_head %}<link rel="stylesheet" href="{% static 'css/em-ui.css' %}">{% endblock %}
+{% block content %}
+<div class="em">
+  {% include "liquor_v3/_nav.html" %}
+  <div class="em-head">
+    <div>
+      <h1>Sell</h1>
+      <p class="muted">{% if location %}{{ location.name }}{% endif %}</p>
+    </div>
+  </div>
+
+  <div class="em-alert em-alert-error" id="pos-error" role="alert" hidden></div>
+  {% for m in messages %}<div class="em-alert {% if m.tags == 'error' %}em-alert-error{% else %}em-alert-ok{% endif %}" role="status" id="pos-ok">{{ m }}</div>{% endfor %}
+
+  <div class="em-grid em-grid-2">
+    <div>
+      <section class="em-card">
+        <div class="em-field">
+          <label class="em-label" for="q">Product</label>
+          <input class="em-input" id="q" type="search" placeholder="Search by name" autocomplete="off">
+        </div>
+        <div class="em-picker" id="picker" role="listbox" aria-label="Products"></div>
+        <p class="em-empty" id="no-products" hidden>No products ready to sell. <a href="{% url 'liquor:v3_products' %}">Set up products</a>.</p>
+      </section>
+
+      <section class="em-card" id="line" hidden>
+        <div class="em-head" style="margin-bottom:12px">
+          <div><h2 id="l-name" style="margin:0"></h2><p class="muted" id="l-stock"></p></div>
+        </div>
+        <div class="em-field">
+          <span class="em-label" id="l-unit-label">Sell as</span>
+          <div class="em-seg" id="l-units" role="radiogroup" aria-labelledby="l-unit-label"></div>
+        </div>
+        <div class="em-row">
+          <div class="em-field">
+            <span class="em-label">Quantity</span>
+            <div class="em-stepper">
+              <button type="button" id="dec" aria-label="Decrease">&minus;</button>
+              <input id="qty" type="number" inputmode="numeric" min="1" value="1" aria-label="Quantity">
+              <button type="button" id="inc" aria-label="Increase">+</button>
+            </div>
+            <span class="em-help" id="l-avail"></span>
+          </div>
+          <div class="em-field">
+            <label class="em-label" for="price">Price each</label>
+            <div class="em-input-affix"><span>MK</span><input class="em-input num" id="price" inputmode="decimal"></div>
+          </div>
+        </div>
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:12px">
+          <span class="num" id="l-total"></span>
+          <button type="button" class="em-btn" id="add">Add to sale</button>
+        </div>
+      </section>
+    </div>
+
+    <aside>
+      <section class="em-card">
+        <h2>Current sale</h2>
+        <ul class="em-list" id="cart"><li class="muted" id="cart-empty">No items yet.</li></ul>
+      </section>
+
+      <form method="post" id="checkout" class="em-card">
+        {% csrf_token %}{% txn_id_input %}
+        <input type="hidden" name="lines" id="lines">
+        <div class="em-field">
+          <span class="em-label" id="pay-label">Payment</span>
+          <div class="em-seg" role="radiogroup" aria-labelledby="pay-label">
+            <label><input type="radio" name="payment_method" value="cash" checked><span>Cash</span></label>
+            <label><input type="radio" name="payment_method" value="airtel_money"><span>Airtel Money</span></label>
+            <label><input type="radio" name="payment_method" value="mpamba"><span>Mpamba</span></label>
+            <label><input type="radio" name="payment_method" value="bank"><span>Bank</span></label>
+            <label><input type="radio" name="sale_type" value="credit" id="credit"><span>Credit</span></label>
+            <label><input type="radio" name="split" value="1" id="split"><span>Split</span></label>
+          </div>
+        </div>
+        <div id="split-fields" hidden>
+          <div class="em-row">
+            <div class="em-field"><label class="em-label" for="pc">Cash</label><div class="em-input-affix"><span>MK</span><input class="em-input num" id="pc" name="pay_cash" inputmode="decimal"></div></div>
+            <div class="em-field"><label class="em-label" for="pb">Bank transfer</label><div class="em-input-affix"><span>MK</span><input class="em-input num" id="pb" name="pay_bank" inputmode="decimal"></div></div>
+            <div class="em-field"><label class="em-label" for="pa">Airtel Money</label><div class="em-input-affix"><span>MK</span><input class="em-input num" id="pa" name="pay_airtel" inputmode="decimal"></div></div>
+            <div class="em-field"><label class="em-label" for="pm">TNM Mpamba</label><div class="em-input-affix"><span>MK</span><input class="em-input num" id="pm" name="pay_mpamba" inputmode="decimal"></div></div>
+            <div class="em-field"><label class="em-label" for="pcr">On credit</label><div class="em-input-affix"><span>MK</span><input class="em-input num" id="pcr" name="pay_credit" inputmode="decimal"></div></div>
+          </div>
+          <p class="em-help num" id="split-status" aria-live="polite"></p>
+        </div>
+        <div id="credit-fields" hidden>
+          <div class="em-row">
+            <div class="em-field"><label class="em-label" for="cn">Customer name</label><input class="em-input" id="cn" name="customer_name" autocomplete="off"></div>
+            <div class="em-field"><label class="em-label" for="cp">Phone (optional)</label><input class="em-input" id="cp" name="customer_phone" inputmode="tel"></div>
+          </div>
+        </div>
+        <div class="em-actionbar">
+          <div class="em-actionbar-inner">
+            <div class="em-stat"><small>Total</small><b id="grand">MK 0</b></div>
+            <button class="em-btn em-btn-primary" type="submit" id="pay" disabled>Complete sale</button>
+          </div>
+        </div>
+      </form>
+    </aside>
+  </div>
+</div>
+{{ catalog_json|json_script:"catalog" }}
+<script>
+(function () {
+  var products = JSON.parse(document.getElementById('catalog').textContent);
+  var picker = document.getElementById('picker'), q = document.getElementById('q');
+  var lineBox = document.getElementById('line'), qty = document.getElementById('qty'), price = document.getElementById('price');
+  var cart = [], current = null;
+  var form = document.getElementById('checkout');
+  function mk(v) { return 'MK ' + Math.round(v).toLocaleString(); }
+  function money(v) { var n = parseFloat(String(v).replace(/,/g, '')); return isFinite(n) ? n : 0; }
+  function show(id, msg) { var el = document.getElementById(id); if (!el) return; el.textContent = msg || ''; el.hidden = !msg; }
+  if (!products.length) document.getElementById('no-products').hidden = false;
+
+  function inCart(pid, unit) { return cart.filter(function (l) { return l.product_id === pid && l.unit === unit; }).reduce(function (s, l) { return s + l.quantity; }, 0); }
+  function unitInfo() { var r = lineBox.querySelector('input[name="l-unit"]:checked'); return r && current ? current.units.filter(function (u) { return u.unit === r.value; })[0] : null; }
+
+  function renderPicker() {
+    var term = q.value.trim().toLowerCase(); picker.innerHTML = '';
+    products.filter(function (p) { return !term || (p.name + ' ' + p.brand + ' ' + p.category).toLowerCase().indexOf(term) >= 0; }).slice(0, 60).forEach(function (p) {
+      var b = document.createElement('button'); b.type = 'button'; b.setAttribute('role', 'option');
+      b.setAttribute('aria-pressed', current && current.id === p.id ? 'true' : 'false');
+      b.innerHTML = '<span><b></b><br><small></small></span><small></small>';
+      b.querySelector('b').textContent = p.name;
+      b.querySelectorAll('small')[0].textContent = p.stock_text;
+      b.querySelectorAll('small')[1].textContent = p.units.map(function (u) { return u.label; }).join(' · ');
+      b.addEventListener('click', function () { choose(p); }); picker.appendChild(b);
+    });
+  }
+  function choose(p) {
+    current = p; lineBox.hidden = false; renderPicker();
+    document.getElementById('l-name').textContent = p.name;
+    document.getElementById('l-stock').textContent = p.stock_text;
+    var box = document.getElementById('l-units'); box.innerHTML = '';
+    p.units.forEach(function (u, i) {
+      var lab = document.createElement('label'); var inp = document.createElement('input'); inp.type = 'radio'; inp.name = 'l-unit'; inp.value = u.unit;
+      var left = u.available - inCart(p.id, u.unit); if (left <= 0) inp.disabled = true;
+      var sp = document.createElement('span'); sp.textContent = u.label + (u.price ? ' · ' + mk(money(u.price)) : '');
+      lab.appendChild(inp); lab.appendChild(sp); box.appendChild(lab);
+    });
+    var first = box.querySelector('input:not([disabled])'); if (first) first.checked = true;
+    qty.value = 1; onUnit();
+    lineBox.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  }
+  function onUnit() { var u = unitInfo(); price.value = u && u.price ? Math.round(money(u.price)) : ''; updateLine(); }
+  function updateLine() {
+    var u = unitInfo(), n = parseInt(qty.value, 10) || 0;
+    var left = u ? u.available - inCart(current.id, u.unit) : 0;
+    document.getElementById('l-avail').textContent = u ? left + ' ' + (left === 1 ? u.label : u.plural).toLowerCase() + ' available' : 'Out of stock';
+    var ok = !!(u && n >= 1 && n <= left && money(price.value) > 0);
+    document.getElementById('add').disabled = !ok;
+    document.getElementById('l-total').textContent = u && n >= 1 ? n + ' x ' + mk(money(price.value)) + ' = ' + mk(n * money(price.value)) : '';
+    if (u && n > left) document.getElementById('l-avail').textContent = 'Only ' + left + ' available';
+  }
+  function renderCart() {
+    var ul = document.getElementById('cart'); ul.innerHTML = '';
+    if (!cart.length) { ul.innerHTML = '<li class="muted">No items yet.</li>'; }
+    var total = 0;
+    cart.forEach(function (l, i) {
+      total += l.quantity * l.unit_price;
+      var li = document.createElement('li');
+      li.innerHTML = '<span><b></b><br><small class="muted"></small></span><span style="display:flex;align-items:center;gap:8px"><b class="num"></b><button type="button" class="em-btn em-btn-ghost em-icon-btn" aria-label="Remove"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></span>';
+      li.querySelector('b').textContent = l.name;
+      li.querySelector('small').textContent = l.quantity + ' ' + (l.quantity === 1 ? l.label : l.plural).toLowerCase() + ' x ' + mk(l.unit_price);
+      li.querySelectorAll('b')[1].textContent = mk(l.quantity * l.unit_price);
+      li.querySelector('button').addEventListener('click', function () { cart.splice(i, 1); renderCart(); if (current) choose(current); });
+      ul.appendChild(li);
+    });
+    document.getElementById('grand').textContent = mk(total);
+    document.getElementById('pay').disabled = !cart.length;
+  }
+
+  document.getElementById('add').addEventListener('click', function () {
+    var u = unitInfo(), n = parseInt(qty.value, 10) || 0; if (!u || n < 1) return;
+    var p = money(price.value);
+    var existing = cart.filter(function (l) { return l.product_id === current.id && l.unit === u.unit && l.unit_price === p; })[0];
+    if (existing) existing.quantity += n;
+    else cart.push({ product_id: current.id, unit: u.unit, quantity: n, unit_price: p, name: current.name, label: u.label, plural: u.plural });
+    renderCart(); choose(current); show('pos-error'); show('pos-ok');
+  });
+  document.getElementById('dec').addEventListener('click', function () { qty.value = Math.max(1, (parseInt(qty.value, 10) || 1) - 1); updateLine(); });
+  document.getElementById('inc').addEventListener('click', function () { qty.value = (parseInt(qty.value, 10) || 0) + 1; updateLine(); });
+  qty.addEventListener('input', updateLine); price.addEventListener('input', updateLine);
+  lineBox.addEventListener('change', function (e) { if (e.target.name === 'l-unit') onUnit(); });
+  q.addEventListener('input', renderPicker);
+
+  function cartTotal() { return cart.reduce(function (t, l) { return t + l.quantity * l.unit_price; }, 0); }
+  function splitParts() { var v = {}; ['pc', 'pb', 'pa', 'pm', 'pcr'].forEach(function (id) { v[id] = money(document.getElementById(id).value); }); return v; }
+  function updateSplit() {
+    var on = document.getElementById('split').checked, el = document.getElementById('split-status');
+    if (!on) { el.textContent = ''; return true; }
+    var p = splitParts(), sum = p.pc + p.pb + p.pa + p.pm + p.pcr, left = Math.round((cartTotal() - sum) * 100) / 100;
+    el.textContent = left === 0 ? 'Payments match the total.' : (left > 0 ? mk(left) + ' still to allocate' : mk(-left) + ' more than the total');
+    el.style.color = left === 0 ? '' : '#b91c1c';
+    document.getElementById('credit-fields').hidden = !(p.pcr > 0);
+    return left === 0;
+  }
+  form.addEventListener('input', updateSplit);
+  form.addEventListener('change', function (e) {
+    var credit = document.getElementById('credit'), split = document.getElementById('split');
+    if (e.target.name === 'payment_method') { credit.checked = false; split.checked = false; }
+    if (e.target.id === 'credit') { split.checked = false; form.querySelectorAll('input[name="payment_method"]').forEach(function (r) { r.checked = false; }); }
+    if (e.target.id === 'split') { credit.checked = false; form.querySelectorAll('input[name="payment_method"]').forEach(function (r) { r.checked = false; }); }
+    document.getElementById('split-fields').hidden = !split.checked;
+    document.getElementById('credit-fields').hidden = !(credit.checked || (split.checked && splitParts().pcr > 0));
+    updateSplit();
+  });
+  form.addEventListener('submit', function (e) {
+    e.preventDefault(); show('pos-error');
+    var needsCustomer = document.getElementById('credit').checked || (document.getElementById('split').checked && splitParts().pcr > 0);
+    if (needsCustomer && !document.getElementById('cn').value.trim()) { show('pos-error', 'Enter the customer name for the credit amount.'); return; }
+    if (!updateSplit()) { show('pos-error', 'The payment amounts must add up to the sale total.'); return; }
+    document.getElementById('lines').value = JSON.stringify(cart.map(function (l) { return { product_id: l.product_id, unit: l.unit, quantity: l.quantity, unit_price: String(l.unit_price) }; }));
+    var btn = document.getElementById('pay'); btn.disabled = true; btn.textContent = 'Saving...';
+    fetch(window.location.pathname, { method: 'POST', body: new FormData(form), headers: { 'Accept': 'application/json' }, credentials: 'same-origin' })
+      .then(function (r) { return r.json().catch(function () { return { ok: false, error: 'Unexpected response. Check the sales list before trying again.' }; }); })
+      .then(function (res) {
+        if (res.ok) { window.location.replace(window.location.pathname); }
+        else { show('pos-error', res.error || 'Sale failed.'); btn.disabled = false; btn.textContent = 'Complete sale'; }
+      })
+      .catch(function () { show('pos-error', 'No connection. The sale was not confirmed; check the sales list before retrying.'); btn.disabled = false; btn.textContent = 'Complete sale'; });
+  });
+
+  renderPicker(); renderCart();
+})();
+</script>
+{% endblock %}

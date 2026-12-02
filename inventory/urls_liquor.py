@@ -6,6 +6,8 @@ from django.urls import path
 from django.http import JsonResponse
 from . import views_liquor
 from . import views_liquor_inventory
+from . import views_liquor_v3
+from django.views.generic import RedirectView
 
 # Category-aware stock-in views (PART B, C, D)
 try:
@@ -33,10 +35,10 @@ urlpatterns = [
     # Inventory Dashboard
     path("inventory/", views_liquor_inventory.liquor_inventory_dashboard, name="inventory_dashboard"),
     # Scan In
-    path("scan-in/", views_liquor_inventory.liquor_scan_in, name="scan_in"),
+    path("scan-in/", RedirectView.as_view(pattern_name="liquor:v3_stock_in", query_string=True), name="scan_in"),
     # Category-aware Stock-In (PART B, C, D)
-    path("stock-in/<str:category>/", views_liquor_stockin_v2.liquor_stock_in_category if views_liquor_stockin_v2 else views_liquor_inventory.liquor_scan_in, name="stock_in_category"),
-    path("stock-in/submit/v2/", views_liquor_stockin_v2.liquor_stock_in_submit_v2 if views_liquor_stockin_v2 else views_liquor_inventory.liquor_scan_in, name="liquor_stock_in_submit_v2"),
+    path("stock-in/<str:category>/", RedirectView.as_view(pattern_name="liquor:v3_stock_in", query_string=True), name="stock_in_category"),
+    path("stock-in/submit/v2/", RedirectView.as_view(pattern_name="liquor:v3_stock_in"), name="liquor_stock_in_submit_v2"),
     path("api/stock-in/calculator/", views_liquor_stockin_v2.liquor_stock_in_calculator_api if views_liquor_stockin_v2 else views_liquor_inventory.liquor_scan_in, name="stock_in_calculator"),
     # Stock List (detailed inventory with category filtering)
     path("stock/list/", views_liquor_inventory.liquor_stock_list, name="stock_list"),
@@ -54,7 +56,14 @@ urlpatterns = [
     path("shifts/<int:shift_id>/report/", views_liquor.shift_report, name="shift_report"),
     path("api/shifts/active/", views_liquor.active_shift_status, name="active_shift_status"),
     # Sales
-    path("sell/", views_liquor.sell_liquor, name="sell"),
+    path("sell/", views_liquor_v3.pos, name="sell"),
+    # Unified liquor workflows (inventory/liquor_rules.py + services/liquor_stock.py)
+    path("pos/", views_liquor_v3.pos, name="v3_pos"),
+    path("products/", views_liquor_v3.product_list, name="v3_products"),
+    path("products/new/", views_liquor_v3.product_form, name="v3_product_new"),
+    path("products/<int:product_id>/edit/", views_liquor_v3.product_form, name="v3_product_edit"),
+    path("receive/", views_liquor_v3.stock_in, name="v3_stock_in"),
+    path("products/<int:product_id>/stock/", views_liquor_v3.stock_detail, name="v3_stock_detail"),
     path("sales/", views_liquor.sales_list, name="sales_list"),
     path("api/product/<int:product_id>/pricing/", views_liquor.get_product_pricing, name="product_pricing"),
     # Price editing (manager-only)

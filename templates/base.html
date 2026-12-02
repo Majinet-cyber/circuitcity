@@ -674,6 +674,8 @@
   {% endif %}
   {% endwith %}
 
+  <!-- Emajinet theme layer: restrained design system, loads after all legacy layers -->
+  <link rel="stylesheet" href="{% static 'css/em-theme.css' %}?v={{ ASSET_V }}">
   {% block extra_head %}{% endblock %}
   {% block extra_css %}{% endblock %}
 
@@ -1442,8 +1444,15 @@
   ============================================================ */
   (function(){
     function readCookie(name){
-      const m = document.cookie.match(new RegExp('(?:^|; )' + name.replace(/[-[\]{}()*+?.,\\^$|#\\s]/g,'\\$&') + '=([^;]*)'));
-      return m ? decodeURIComponent(m[1]) : '';
+      // Plain split-based reader. (The previous regex-escaping version escaped
+      // every letter "s" as \s, so it could never read "cc_csrftoken" and the
+      // page always fell back to stale tokens -> 403 after login/logout.)
+      var parts = document.cookie ? document.cookie.split('; ') : [];
+      for (var k = 0; k < parts.length; k++) {
+        var eq = parts[k].indexOf('=');
+        if (eq > 0 && parts[k].slice(0, eq) === name) return decodeURIComponent(parts[k].slice(eq + 1));
+      }
+      return '';
     }
     function setCookie(name, value, days){
       try{
@@ -1457,25 +1466,28 @@
       if (!val || val === 'NOTPROVIDED') return '';
       return val;
     }
-    function ensureCookieFromMeta(){
-      // If neither cookie is present, but a meta token exists, seed csrftoken
-      const hasCsrftoken = !!readCookie('csrftoken');
-      const hasCC = !!readCookie('cc_csrftoken');
-      if (!hasCsrftoken && !hasCC){
-        const t = metaToken();
-        if (t && t.length > 20){
-          setCookie('csrftoken', t, 7);
-        } else {
-          // last resort: no token available yet; don't inject empty headers
-        }
-      }
+    var CSRF_COOKIE = "{{ CSRF_COOKIE_NAME|default:'cc_csrftoken'|escapejs }}";
+    // Remove the self-made "csrftoken" cookie earlier versions wrote from the
+    // page's meta tag; it went stale after every login and caused 403s.
+    if (CSRF_COOKIE !== 'csrftoken' && readCookie('csrftoken')) {
+      document.cookie = 'csrftoken=; path=/; expires=Thu, 01 Jan 1970 00:00:00 GMT; SameSite=Lax';
     }
-    ensureCookieFromMeta();
 
     function getCsrfToken(){
-      // Prefer cookies; fall back to meta if needed
-      return readCookie('cc_csrftoken') || readCookie('csrftoken') || metaToken() || '';
+      // Always the CURRENT token (the cookie Django rotates on login);
+      // the meta tag is only a fallback for the very first request.
+      return readCookie(CSRF_COOKIE) || metaToken() || '';
     }
+
+    // Long-open pages / other tabs: refresh every POST form's hidden token at
+    // submit time so a login or logout elsewhere never causes a 403.
+    document.addEventListener('submit', function (e) {
+      var f = e.target;
+      if (!f || (f.method || '').toLowerCase() !== 'post') return;
+      var t = readCookie(CSRF_COOKIE);
+      if (!t) return;
+      f.querySelectorAll('input[name="csrfmiddlewaretoken"]').forEach(function (i) { i.value = t; });
+    }, true);
 
     // Expose helper + URLs + user flags
     window.CC = Object.assign(window.CC || {}, {
@@ -2129,40 +2141,24 @@ document.addEventListener('DOMContentLoaded', function() {
   }
 })();
 </script>
-{# ===== bfcache guard: force reload if page restored from back/forward cache while logged out ===== #}
+{# ===== Back/forward cache: verify the session instead of force-reloading ===== #}
 <script>
 (function () {
-  // When the browser restores a page from the Back/Forward Cache (bfcache),
-  // the pageshow event fires with event.persisted === true.
-  // In that case the DOM is a frozen snapshot — HTTP cache-control headers are
-  // irrelevant.  We must re-validate auth state ourselves.
-  //
-  // Strategy:
-  //  - If the page was restored from bfcache AND we know the user was previously
-  //    authenticated (data-auth="1" on <body>) → hit /accounts/api/check/ (or the
-  //    login URL) with cache:no-store to see whether the session is still valid.
-  //  - If the server returns 401 / redirects to login → hard-navigate to login.
-  //  - If the user is now logged in but the page shows a guest state → reload.
-  //
-  // The simpler approach (reload on every pageshow restore) is used here to be
-  // 100% safe: one extra network request on back-navigation is acceptable.
-
+  // Authenticated pages are sent with Cache-Control: no-store, so browsers
+  // either skip the back/forward cache or evict it when cookies change (login /
+  // logout). As a final guard, if an authenticated page IS restored, ask the
+  // server whether the session is still valid and leave if it is not.
   var isAuthenticated = {{ request.user.is_authenticated|yesno:"true,false" }};
-
+  if (!isAuthenticated) return;
   window.addEventListener('pageshow', function (e) {
-    if (!e.persisted) return; // not a bfcache restore — nothing to do
-
-    if (isAuthenticated) {
-      // Page was rendered as authenticated and then restored from bfcache.
-      // Force a full reload so the server can re-render with fresh auth state.
-      // This is the fix for "avatar missing / still logged in after logout".
-      window.location.reload();
-    } else {
-      // Page was rendered as a guest (e.g. login page).
-      // If the user navigates back here while logged in they'll just see login,
-      // which is harmless; a reload would bounce them to the dashboard anyway.
-      window.location.reload();
-    }
+    if (!e.persisted) return;
+    fetch(window.location.href, { method: 'HEAD', cache: 'no-store', credentials: 'same-origin', redirect: 'manual' })
+      .then(function (r) {
+        if (r.type === 'opaqueredirect' || r.status === 401 || r.status === 403) {
+          window.location.replace('{% url "login" %}?next=' + encodeURIComponent(window.location.pathname));
+        }
+      })
+      .catch(function () {});
   });
 })();
 </script>

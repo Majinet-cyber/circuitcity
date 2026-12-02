@@ -29,7 +29,7 @@
   <canvas id="pie"></canvas>
 </div>
 
-<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
 <script>
 const work = {{ rows|json_script:"rowsjson" }};
 const totW = work.reduce((s,r)=>s+(r.work||0),0);

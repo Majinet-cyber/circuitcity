@@ -65,7 +65,7 @@ def get_all_verticals():
         },
         {
             'code': 'mixed_retail',
-            'name': 'Mixed Retail',
+            'name': 'General Store',
             'description': 'Universal multi-department retail — sell anything from one dashboard',
             'icon': _svg('<path d="M3 9l9-7 9 7v11a2 2 0 01-2 2H5a2 2 0 01-2-2V9z"/><polyline points="9 22 9 12 15 12 15 22"/>'),
         },

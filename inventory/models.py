@@ -173,9 +173,10 @@ try:
         RetailProduct,
         RetailSale,
         RetailExpense,
+        RetailSerialUnit,
     )
 except Exception:
-    RetailDepartment = RetailCategory = RetailProduct = RetailSale = RetailExpense = None
+    RetailDepartment = RetailCategory = RetailProduct = RetailSale = RetailExpense = RetailSerialUnit = None
 
 # Re-export Consultancy models for syncdb table creation
 try:
@@ -533,6 +534,26 @@ class MerchProduct(CompatKwargsMixin, models.Model):
     )
     cost_per_shot = models.DecimalField(
         max_digits=10, decimal_places=2, null=True, blank=True, help_text="Cost price per shot"
+    )
+
+    # Liquor volume model (see inventory/liquor_rules.py). For spirits, whisky
+    # and wine, stock is held as sealed containers + millilitres in opened
+    # containers; these settings define a container and a serving.
+    container_volume_ml = models.PositiveIntegerField(
+        null=True, blank=True, help_text="Volume of one bottle or cask in ml (spirits, whisky, wine)"
+    )
+    serving_size_ml = models.PositiveIntegerField(
+        null=True, blank=True, help_text="Shot or glass size in ml"
+    )
+    liquor_packaging = models.CharField(
+        max_length=10,
+        blank=True,
+        default="",
+        choices=[("bottle", "Bottle"), ("cask", "Cask / box")],
+        help_text="Wine packaging: bottled or cask",
+    )
+    price_per_pack = models.DecimalField(
+        max_digits=10, decimal_places=2, null=True, blank=True, help_text="Selling price for one six-pack (cider)"
     )
 
     # Smart stock targets (per-product) - for liquor "battery" and auto-adjust
@@ -1219,6 +1240,22 @@ class InventoryItem(CompatKwargsMixin, models.Model):
     objects = TenantInventoryItemManager()  # scoped to active tenant (has QuerySet helpers)
     active = TenantActiveItemManager()  # scoped + non-archived
     all_objects = UnscopedInventoryItemManager()  # global/admin (use sparingly)
+
+    @property
+    def sale(self):
+        """
+        The device's current sale: the active (not rolled back) sale if there
+        is one, otherwise the most recent one. Full history: sales_history.
+        Raises Sale.DoesNotExist (also an AttributeError) if never sold.
+        """
+        from sales.models import ItemHasNoSale, Sale
+
+        if self.pk is None:
+            raise ItemHasNoSale("Item has no sale")
+        s = Sale.objects.filter(item_id=self.pk).order_by("is_rolled_back", "-created_at", "-pk").first()
+        if s is None:
+            raise ItemHasNoSale("Item has no sale")
+        return s
 
     class Meta:
         indexes = [
@@ -2188,6 +2225,7 @@ from .models_gamification import *  # noqa: F401, F403, E402
 from .models_iot import *  # noqa: F401, F403, E402
 from .models_laptops import *  # noqa: F401, F403, E402
 from .models_liquor_assignment import *  # noqa: F401, F403, E402
+from .models_liquor_stock import *  # noqa: F401, F403, E402
 from .models_marketplace import *  # noqa: F401, F403, E402
 from .models_mixed_retail import *  # noqa: F401, F403, E402
 from .models_mobilemoney import *  # noqa: F401, F403, E402

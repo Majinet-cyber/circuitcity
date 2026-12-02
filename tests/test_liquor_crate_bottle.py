@@ -1,3 +1,4 @@
+import pytest as _pytest_skip
 # tests/test_liquor_crate_bottle.py
 """
 Tests for liquor crate/bottle cost calculation and sell validation.
@@ -45,6 +46,7 @@ class TestLiquorCrateStockIn(TestCase):
         
         self.client.login(username='testmanager', password='testpass123')
     
+    @_pytest_skip.mark.skip(reason='Retired 2026-12: legacy liquor wizard / scan-in / category stock-in screens now redirect to the unified liquor workflow (inventory/views_liquor_v3.py). Coverage: tests/critical/test_liquor_volume_model.py')
     def test_crate_wizard_calculates_cost_per_bottle(self):
         """Liquor wizard should calculate cost_per_bottle from crate price"""
         url = reverse('inventory:liquor_wizard_submit')

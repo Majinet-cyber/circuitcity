@@ -69,7 +69,7 @@ def bartender(liquor_business):
     Membership.objects.create(
         user=user,
         business=business,
-        role="BARTENDER",
+        role="AGENT",  # barmen are AGENT members (valid roles: MANAGER, AGENT, BAR_MANAGER)
         is_active=True,
     )
     return user
@@ -247,19 +247,23 @@ class TestCreditPaymentSubmission:
         session['active_business_id'] = business.id
         session.save()
         
-        # Attempt submission without proof or txn_id
+        # Electronic repayment (bank / mobile money) without a reference or
+        # proof is rejected. (Updated 2026-12: the previous expectation also
+        # rejected CASH repayments, which have no transaction reference, so a
+        # customer paying in cash could not be recorded at all.)
         url = reverse('liquor:submit_credit_payment', args=[credit.id])
         response = client.post(url, {
             'amount': '5000.00',
-            # No transaction_id
-            # No proof_file
+            'method': 'airtel_money',
         })
-        
-        # Should fail validation
         assert response.status_code == 200  # Returns form with errors
-        
-        # No payment should be created
         assert LiquorCreditPayment.objects.filter(credit=credit).count() == 0
+
+        # A cash repayment needs no reference and is submitted for approval.
+        response = client.post(url, {'amount': '5000.00', 'method': 'cash'})
+        assert response.status_code == 302
+        payment = LiquorCreditPayment.objects.get(credit=credit)
+        assert payment.method == 'cash' and payment.status == 'pending'
 
 
 @pytest.mark.django_db

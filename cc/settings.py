@@ -221,7 +221,14 @@ APP_VERSION = os.environ.get("APP_VERSION", "1.1.0")
 # --------------------------- session & csrf ---------------------------
 SESSION_COOKIE_NAME = os.environ.get("SESSION_COOKIE_NAME", "cc_sessionid")
 CSRF_COOKIE_NAME = os.environ.get("CSRF_COOKIE_NAME", "cc_csrftoken")
-CSRF_COOKIE_HTTPONLY = True
+# The CSRF cookie must be readable by the page's JavaScript so AJAX requests
+# and long-open forms always use the CURRENT token. Django rotates the token
+# on login; with an HttpOnly cookie the front-end fell back to the token
+# frozen into the page (and a self-made 7-day "csrftoken" cookie), so after
+# every login/logout requests failed with 403 until the user refreshed.
+# Django docs: HttpOnly on the CSRF cookie offers no practical protection,
+# because the token is also embedded in every rendered page.
+CSRF_COOKIE_HTTPONLY = False
 SESSION_COOKIE_HTTPONLY = True
 SESSION_EXPIRE_AT_BROWSER_CLOSE = True
 SESSION_COOKIE_SAMESITE = os.environ.get("SESSION_COOKIE_SAMESITE", "Lax")
@@ -531,7 +538,19 @@ SQLITE_TIMEOUT = env_int("SQLITE_TIMEOUT", 20)
 # CI variable is already defined above (line 85)
 IS_LOCAL_DB = any(h in (DATABASE_URL or "") for h in ["localhost", "127.0.0.1", "::1"])
 
-if TESTING:
+TEST_DATABASE_URL = os.environ.get("TEST_DATABASE_URL", "").strip()
+if TESTING and TEST_DATABASE_URL:
+    # Opt-in: run the test suite on a LOCAL PostgreSQL. Refuses anything that is
+    # not on this machine so destructive tests can never reach a real database.
+    import dj_database_url  # type: ignore
+    from urllib.parse import urlparse
+
+    if (urlparse(TEST_DATABASE_URL).hostname or "") not in ("localhost", "127.0.0.1", "::1"):
+        raise ImproperlyConfigured("TEST_DATABASE_URL must point at localhost.")
+    _test_cfg = dj_database_url.parse(TEST_DATABASE_URL, conn_max_age=0)
+    _test_cfg["OPTIONS"] = {"sslmode": "disable", "connect_timeout": 5}
+    DATABASES["default"] = _test_cfg
+elif TESTING:
     DATABASES["default"] = {
         "ENGINE": "django.db.backends.sqlite3",
         "NAME": BASE_DIR / "db.sqlite3",
@@ -779,6 +798,40 @@ STORAGES = {
     "default": {"BACKEND": "django.core.files.storage.FileSystemStorage"},
     "staticfiles": {"BACKEND": _static_backend},
 }
+
+# ----------------------------------------------------------------------------
+# Persistent media on Cloudflare R2 (S3-compatible), enabled when all four
+# R2_* variables are present. The bucket stays PRIVATE: files are served via
+# short-lived signed URLs (querystring auth), never a public bucket URL.
+# Static files are unaffected (WhiteNoise).
+# ----------------------------------------------------------------------------
+R2_ACCOUNT_ID = os.environ.get("R2_ACCOUNT_ID", "").strip()
+R2_ACCESS_KEY_ID = os.environ.get("R2_ACCESS_KEY_ID", "").strip()
+R2_SECRET_ACCESS_KEY = os.environ.get("R2_SECRET_ACCESS_KEY", "").strip()
+R2_BUCKET_NAME = os.environ.get("R2_BUCKET_NAME", "").strip()
+USE_R2_MEDIA = bool(R2_ACCOUNT_ID and R2_ACCESS_KEY_ID and R2_SECRET_ACCESS_KEY and R2_BUCKET_NAME) and not TESTING
+
+if USE_R2_MEDIA:
+    STORAGES["default"] = {
+        "BACKEND": "storages.backends.s3.S3Storage",
+        "OPTIONS": {
+            "bucket_name": R2_BUCKET_NAME,
+            "endpoint_url": f"https://{R2_ACCOUNT_ID}.r2.cloudflarestorage.com",
+            "access_key": R2_ACCESS_KEY_ID,
+            "secret_key": R2_SECRET_ACCESS_KEY,
+            "region_name": "auto",
+            "signature_version": "s3v4",
+            "location": os.environ.get("R2_MEDIA_PREFIX", "media").strip("/"),
+            "default_acl": None,          # R2 ignores ACLs; bucket remains private
+            "querystring_auth": True,     # signed, expiring URLs
+            "querystring_expire": env_int("R2_URL_EXPIRE_SECONDS", 3600),
+            "file_overwrite": False,      # never silently replace an existing upload
+            "object_parameters": {"CacheControl": "private, max-age=3600"},
+        },
+    }
+    # Media is served by R2 via signed URLs; Django must not try to serve it.
+    SERVE_MEDIA_FILES = False
+    print(f"[cc.settings] Media storage -> Cloudflare R2 bucket '{R2_BUCKET_NAME}' (private, signed URLs)")
 
 # WhiteNoise tuning
 WHITENOISE_AUTOREFRESH = DEBUG

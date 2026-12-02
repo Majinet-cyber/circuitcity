@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+{% load static humanize %}
+{% block title %}Liquor products · {{ business.name }}{% endblock %}
+{% block header_title %}Liquor{% endblock %}
+{% block extra_head %}<link rel="stylesheet" href="{% static 'css/em-ui.css' %}">{% endblock %}
+{% block content %}
+<div class="em">
+  {% include "liquor_v3/_nav.html" %}
+  <div class="em-head">
+    <div>
+      <h1>Products and stock</h1>
+      <p class="muted">{% if location %}{{ location.name }} · {% endif %}Stock value at cost: <b class="num">MK {{ valuation.value|floatformat:0|intcomma }}</b></p>
+    </div>
+    <a class="em-btn em-btn-primary" href="{% url 'liquor:v3_product_new' %}">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+      New product
+    </a>
+  </div>
+
+  <div class="em-card">
+    {% if rows %}
+    <table class="em-table em-table-stack">
+      <thead><tr><th>Product</th><th>Category</th><th>In stock</th><th>Sells as</th><th></th></tr></thead>
+      <tbody>
+      {% for r in rows %}
+        <tr>
+          <td data-label="Product"><b>{{ r.name }}</b>{% if r.brand %}<br><span class="muted">{{ r.brand }}</span>{% endif %}</td>
+          <td data-label="Category"><span class="em-tag">{{ r.category|title }}</span></td>
+          <td data-label="In stock">{% if r.configured %}{{ r.stock_text }}{% else %}<span class="em-error">Setup incomplete</span>{% endif %}</td>
+          <td data-label="Sells as">{% for u in r.units %}{{ u.label }}{% if u.price %} · MK {{ u.price|floatformat:0|intcomma }}{% endif %}{% if not forloop.last %}<br>{% endif %}{% endfor %}</td>
+          <td class="r">
+            <a class="em-btn em-btn-sm" href="{% url 'liquor:v3_stock_detail' r.id %}">Stock</a>
+            <a class="em-btn em-btn-sm em-btn-ghost" href="{% url 'liquor:v3_product_edit' r.id %}">Edit</a>
+          </td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+    {% else %}
+    <div class="em-empty">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M9 2h6v4l2 3v12a1 1 0 0 1-1 1H8a1 1 0 0 1-1-1V9l2-3z"/></svg>
+      <p>No liquor products yet.</p>
+      <p><a href="{% url 'liquor:v3_product_new' %}">Add your first product</a></p>
+    </div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

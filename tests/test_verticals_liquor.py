@@ -1032,7 +1032,7 @@ class TestLiquorDashboardMetrics:
             name="Test Whiskey",
             kind=BusinessKind.LIQUOR,
             category="whiskey",
-            quantity_in_stock=10,
+            quantity_in_stock=240,  # whisky stock is held in shots: 10 bottles x 24
             cost_per_bottle=Decimal("12000.00"),
             price_per_bottle=Decimal("15000.00"),
             is_active=True
@@ -1101,7 +1101,9 @@ class TestLiquorDashboardMetrics:
                 name=data["name"],
                 kind=BusinessKind.LIQUOR,
                 category="spirits",
-                quantity_in_stock=data["qty"],
+                # spirits stock is held in shots: qty bottles x 24 shots
+                quantity_in_stock=data["qty"] * 24,
+                shots_per_bottle=24,
                 cost_per_bottle=data["cost"],
                 price_per_bottle=data["cost"] * Decimal("1.5"),
                 is_active=True
@@ -1122,10 +1124,12 @@ class TestLiquorDashboardMetrics:
         assert response.status_code == 200
         assert response.context['total_stock_value'] == expected_stock_value
         
-        # Verify it's calculated as sum(quantity × cost_per_bottle)
+        # Verify it's calculated as sum(bottles on hand x cost_per_bottle);
+        # spirits stock is held in shots, so convert shots back to bottles.
         actual_stock_value = Decimal("0.00")
         for product in MerchProduct.objects.filter(business=business, kind=BusinessKind.LIQUOR):
-            actual_stock_value += product.quantity_in_stock * (product.cost_per_bottle or Decimal("0.00"))
+            bottles = Decimal(product.quantity_in_stock) / Decimal(product.shots_per_bottle or 1)
+            actual_stock_value += bottles * (product.cost_per_bottle or Decimal("0.00"))
         
         assert actual_stock_value == expected_stock_value
     
@@ -1148,7 +1152,7 @@ class TestLiquorDashboardMetrics:
             name="Test Whiskey",
             kind=BusinessKind.LIQUOR,
             category="whiskey",
-            quantity_in_stock=100,
+            quantity_in_stock=2400,  # whisky stock is held in shots: 100 bottles x 24
             cost_per_bottle=Decimal("10000.00"),
             price_per_bottle=Decimal("15000.00"),
             is_active=True
@@ -1237,7 +1241,8 @@ class TestLiquorDashboardMetrics:
             name="Product 2",
             kind=BusinessKind.LIQUOR,
             category="spirits",
-            quantity_in_stock=20,
+            quantity_in_stock=480,  # spirits stock is held in shots: 20 bottles x 24
+            shots_per_bottle=24,
             cost_per_bottle=Decimal("12000.00"),
             price_per_bottle=Decimal("15000.00"),
             is_active=True

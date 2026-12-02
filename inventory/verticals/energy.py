@@ -2456,7 +2456,7 @@ def _email_managers_on_energy_sale(sale_id: int, business_id: int) -> None:
         sale = _Sale.objects.select_related("business", "product", "sold_by").get(pk=sale_id)
         biz = Business.objects.get(pk=business_id)
         managers = Membership.objects.filter(
-            business=biz, role__in=["manager", "owner"], status="active"
+            business=biz, role__in=["manager", "owner", "MANAGER", "OWNER"], status__iexact="active"
         ).select_related("user")
         recipients = [m.user.email for m in managers if m.user.email]
         if not recipients:

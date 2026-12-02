@@ -2075,7 +2075,7 @@ def _email_managers_on_pharmacy_sale(sale_id: int, business_id: int) -> None:
         biz = Business.objects.get(pk=business_id)
 
         managers = Membership.objects.filter(
-            business=biz, role__in=["manager", "owner"], status="active"
+            business=biz, role__in=["manager", "owner", "MANAGER", "OWNER"], status__iexact="active"
         ).select_related("user")
 
         recipient_emails = [
@@ -2136,7 +2136,7 @@ def _send_sale_notifications(sale: PharmacySale, business: Business) -> None:
     }
 
     # Notify managers
-    manager_memberships = Membership.objects.filter(business=business, role__in=["manager", "owner"]).select_related(
+    manager_memberships = Membership.objects.filter(business=business, role__in=["manager", "owner", "MANAGER", "OWNER"]).select_related(
         "user"
     )
 
@@ -2176,7 +2176,7 @@ def _check_and_notify_low_stock(batch: PharmacyBatch, business: Business) -> Non
         return
 
     # Notify managers
-    manager_memberships = Membership.objects.filter(business=business, role__in=["manager", "owner"]).select_related(
+    manager_memberships = Membership.objects.filter(business=business, role__in=["manager", "owner", "MANAGER", "OWNER"]).select_related(
         "user"
     )
 

@@ -1,9 +1,10 @@
 {% extends "base.html" %}
+{% load humanize %}
 
 {% block title %}Liquor · Emajinet{% endblock %}
 
 {% block extra_head %}
-<script src="https://cdn.jsdelivr.net/npm/chart.js@4"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
 {% endblock %}
 
 {% block content %}
@@ -485,6 +486,11 @@
   </script>
 
   <!-- Financial KPIs: Enhanced with cost breakdown -->
+  {% if sales_without_cost %}
+  <div class="msg msg-warning" role="status" style="margin-bottom:12px">
+    {{ sales_without_cost }} sale{{ sales_without_cost|pluralize }} in this period {{ sales_without_cost|pluralize:"has,have" }} no purchase cost recorded, so profit is overstated. Record stock deliveries with their cost on the Receive stock screen.
+  </div>
+  {% endif %}
   <section class="metrics-grid">
     <article class="metric-card">
       <h3>💰 Revenue ({{ period_days }} days)</h3>
@@ -493,7 +499,7 @@
     </article>
     <article class="metric-card">
       <h3>📦 Stock Value</h3>
-      <p>MK {{ total_stock_value|floatformat:0|default:"0" }}</p>
+      <p>MK {{ total_stock_value|floatformat:2|intcomma|default:"0" }}</p>
       <small>Current inventory cost</small>
     </article>
     <article class="metric-card">
@@ -504,7 +510,7 @@
     <article class="metric-card">
       <h3>💸 COGS ({{ period_days }} days)</h3>
       <p style="color:#dc2626">MK {{ inventory_costs|floatformat:0|default:"0" }}</p>
-      <small>Inventory purchases (last {{ period_days }} days)</small>
+      <small>Cost of stock sold · Stock purchased: MK {{ inventory_purchases_30d_mwk|floatformat:2|intcomma }}</small>
       <!-- LIQUOR_DASH_COGS_V3 -->
     </article>
     <article class="metric-card" style="grid-column:span 1">
@@ -622,9 +628,7 @@
         </div>
         <!-- Single data point message -->
         <div id="single-point-msg" style="display:none;text-align:center;padding:24px 16px;position:relative;z-index:1">
-          <div style="font-size:2.5rem;margin-bottom:10px">📈</div>
-          <div style="color:#e2e8f0;font-weight:700;font-size:1rem;margin-bottom:6px">Only one sale recorded so far.</div>
-          <div style="color:#94a3b8;font-size:.875rem">Keep selling to build a stronger trend.</div>
+          <div style="color:#64748b;font-size:.875rem">No sales in the last 30 days.</div>
         </div>
       </div>
       
@@ -727,25 +731,12 @@
       // Destroy existing chart
       if (revenueChart) { revenueChart.destroy(); revenueChart = null; }
 
-      // Build fallback demo data if none
-      const DEMO = trend && trend.length >= 2;
-      let data = trend && trend.length > 0 ? trend : (() => {
-        const base = [2800, 3400, 2900, 4200, 3100, 5600, 4800, 6200, 5100, 7400, 6300, 8200,
-                      7100, 9500, 8400, 7800, 9100, 10200, 8900, 11400, 9800, 12100, 10500, 11800,
-                      10200, 13500, 11900, 12800, 14200, 15600];
-        const today = new Date();
-        return base.map((rev, i) => {
-          const d = new Date(today); d.setDate(today.getDate() - (29 - i));
-          return { date: d.toISOString().slice(0, 10), revenue: rev };
-        });
-      })();
-
-      // Single data point — special state
-      if (data.length === 1) {
+      // Real data only. No sales in the period -> empty state (never sample data).
+      const data = Array.isArray(trend) ? trend : [];
+      if (data.length === 0 || data.every(d => !parseFloat(d.revenue || 0))) {
         if (chartWrap) chartWrap.style.display = 'none';
-        if (singleMsg) singleMsg.style.display = 'block';
-        const rev = parseFloat(data[0].revenue || 0);
-        if (totalDisplay) totalDisplay.textContent = 'MK ' + Math.round(rev).toLocaleString();
+        if (singleMsg) { singleMsg.style.display = 'block'; singleMsg.textContent = 'No sales in the last 30 days yet. Revenue will appear here after your first sale.'; }
+        if (totalDisplay) totalDisplay.textContent = 'MK 0';
         return;
       }
 
@@ -771,7 +762,7 @@
 
       if (totalDisplay) {
         totalDisplay.textContent = 'MK ' + Math.round(totalRev).toLocaleString();
-        if (!DEMO) totalDisplay.style.color = '#fff';
+        totalDisplay.style.color = '#fff';
       }
       if (changeBadge && changePct !== null) {
         const up = parseFloat(changePct) >= 0;
@@ -788,7 +779,7 @@
       gradient.addColorStop(1, 'rgba(168,85,247,0)');
 
       revenueChart = new Chart(ctx, {
-        type: 'line',
+        type: data.length < 4 ? 'bar' : 'line',
         data: {
           labels: labels,
           datasets: [{
@@ -859,13 +850,6 @@
         }
       });
       
-      // Demo data watermark
-      if (!DEMO && (!trend || trend.length === 0)) {
-        const note = document.createElement('div');
-        note.style.cssText = 'text-align:center;margin-top:10px;font-size:.75rem;color:#475569;font-style:italic;position:relative;z-index:1';
-        note.textContent = 'Sample trend — start selling to see real data';
-        ctx.parentElement.appendChild(note);
-      }
     }
     
     function renderTopItems(items) {

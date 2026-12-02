@@ -24,21 +24,26 @@
       {% csrf_token %}
       <div style="margin-bottom:12px;">
         <label style="font-size:.82rem;font-weight:600;display:block;margin-bottom:4px;">Product</label>
-        <select name="product_id" class="form-control" required style="width:100%;padding:9px 12px;border:1px solid #d1d5db;border-radius:8px;font-size:.9rem;">
+        <select name="product_id" id="si-product" class="form-control" required style="width:100%;padding:9px 12px;border:1px solid #d1d5db;border-radius:8px;font-size:.9rem;">
           <option value="">— Select product —</option>
           {% for p in products %}
-          <option value="{{ p.id }}">{{ p.name }} {% if p.department %}({{ p.department.name }}{% if p.category %} › {{ p.category.name }}{% endif %}){% endif %} — Stock: {{ p.stock_quantity|floatformat:0 }} {{ p.unit }}</option>
+          <option value="{{ p.id }}" data-serial="{{ p.track_serials|yesno:'1,0' }}">{{ p.name }} {% if p.department %}({{ p.department.name }}{% if p.category %} › {{ p.category.name }}{% endif %}){% endif %} — Stock: {{ p.stock_quantity|floatformat:"-3" }} {{ p.unit }}{% if p.track_serials %} (serial){% endif %}</option>
           {% endfor %}
         </select>
       </div>
-      <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;">
-        <div>
+      <div id="si-serials" hidden style="margin-bottom:12px;">
+        <label for="si-serials-input" style="font-size:.82rem;font-weight:600;display:block;margin-bottom:4px;">Serial / IMEI numbers (one per line)</label>
+        <textarea id="si-serials-input" name="serials" rows="4" style="width:100%;padding:9px 12px;border:1px solid #d1d5db;border-radius:8px;font-size:.9rem;box-sizing:border-box;" placeholder="356789012345678&#10;356789012345679"></textarea>
+        <small style="color:#64748b;">Quantity is the number of serials entered.</small>
+      </div>
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:12px;">
+        <div id="si-qty">
           <label style="font-size:.82rem;font-weight:600;display:block;margin-bottom:4px;">Quantity to Add</label>
-          <input type="number" name="quantity" step="0.01" min="0.01" class="form-control" placeholder="e.g. 10" required style="width:100%;padding:9px 12px;border:1px solid #d1d5db;border-radius:8px;font-size:.9rem;">
+          <input type="text" inputmode="decimal" name="quantity" class="form-control" placeholder="e.g. 10" style="width:100%;padding:9px 12px;border:1px solid #d1d5db;border-radius:8px;font-size:.9rem;">
         </div>
         <div>
-          <label style="font-size:.82rem;font-weight:600;display:block;margin-bottom:4px;">New Cost Price (optional)</label>
-          <input type="number" name="new_cost_price" step="0.01" min="0" class="form-control" placeholder="Leave blank to keep current" style="width:100%;padding:9px 12px;border:1px solid #d1d5db;border-radius:8px;font-size:.9rem;">
+          <label style="font-size:.82rem;font-weight:600;display:block;margin-bottom:4px;">Cost per unit for this delivery (optional)</label>
+          <input type="text" inputmode="decimal" name="new_cost_price" step="0.01" min="0" class="form-control" placeholder="Blank = current average" style="width:100%;padding:9px 12px;border:1px solid #d1d5db;border-radius:8px;font-size:.9rem;">
         </div>
       </div>
       <button type="submit" style="margin-top:14px;width:100%;padding:11px;background:#10b981;color:#fff;border:none;border-radius:10px;font-weight:700;cursor:pointer;font-size:.95rem;">Add Stock</button>
@@ -64,7 +69,7 @@
             <div style="font-size:.72rem;color:#94a3b8;">{% if p.department %}{{ p.department.name }}{% endif %}{% if p.category %} › {{ p.category.name }}{% endif %}</div>
           </td>
           <td style="padding:10px 14px;text-align:right;font-weight:700;{% if p.is_out_of_stock %}color:#ef4444;{% elif p.is_low_stock %}color:#f59e0b;{% else %}color:#16a34a;{% endif %}">
-            {{ p.stock_quantity|floatformat:0 }} {{ p.unit }}
+            {{ p.stock_quantity|floatformat:"-3" }} {{ p.unit }}
           </td>
           <td style="padding:10px 14px;text-align:right;color:#64748b;">MWK {{ p.cost_price|floatformat:0|intcomma }}</td>
         </tr>
@@ -75,4 +80,16 @@
     </table>
   </div>
 </div>
+<script>
+(function () {
+  var sel = document.getElementById('si-product');
+  if (!sel) return;
+  function sync() {
+    var o = sel.options[sel.selectedIndex], serial = o && o.dataset.serial === '1';
+    document.getElementById('si-serials').hidden = !serial;
+    document.getElementById('si-qty').hidden = serial;
+  }
+  sel.addEventListener('change', sync); sync();
+})();
+</script>
 {% endblock %}

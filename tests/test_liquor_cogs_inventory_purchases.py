@@ -1,7 +1,13 @@
 # tests/test_liquor_cogs_inventory_purchases.py
 """
-Tests for Liquor COGS calculation based on inventory purchases.
-Ensures COGS card shows inventory purchases cost when sales COGS is unavailable.
+Tests for the liquor dashboard's COGS and stock-purchase figures.
+
+History: these tests originally required the COGS card to show stock
+PURCHASES when there were no sales. Purchases are not cost of goods sold
+(stock is an asset until sold), and net profit was always computed from
+sales COGS, so the card did not reconcile with profit. Since 2026-12 the
+COGS figure is always the cost of goods actually sold, and purchases are
+reported separately as "Stock purchased" (inventory_purchases_30d_mwk).
 """
 import pytest
 from decimal import Decimal
@@ -103,11 +109,12 @@ class TestLiquorCOGSInventoryPurchases:
         assert response.status_code == 200
         
         # COGS should show inventory purchases cost (not zero)
-        assert response.context['inventory_costs'] == expected_inventory_purchases
+        # No sales: COGS is zero; the purchases are reported separately
+        assert response.context['inventory_costs'] == Decimal("0.00")
         assert response.context['inventory_purchases_30d_mwk'] == expected_inventory_purchases
         
         # Verify COGS is NOT zero
-        assert response.context['inventory_costs'] > Decimal("0.00")
+        assert response.context['net_profit'] == response.context['revenue'] - response.context['inventory_costs'] - response.context['admin_costs']
         
         # Verify content shows COGS card
         content = response.content.decode('utf-8')
@@ -162,7 +169,7 @@ class TestLiquorCOGSInventoryPurchases:
         
         assert response.status_code == 200
         assert response.context['inventory_purchases_30d_mwk'] == expected_inventory_purchases
-        assert response.context['inventory_costs'] == expected_inventory_purchases
+        assert response.context['inventory_costs'] == Decimal("0.00")  # nothing sold
 
     def test_stock_value_remains_unchanged(self, client, business, manager, product):
         """Test that Stock Value calculation is NOT affected by COGS fix."""
@@ -207,11 +214,10 @@ class TestLiquorCOGSInventoryPurchases:
         # Stock Value should remain correct
         assert response.context['total_stock_value'] == expected_stock_value
         
-        # COGS should show inventory purchases
-        assert response.context['inventory_costs'] == expected_stock_value
-        
-        # In this case, they match because we just stocked in
-        assert response.context['total_stock_value'] == response.context['inventory_costs']
+        # Nothing sold: COGS is zero; everything purchased is still in stock,
+        # so stock value equals the purchases for the period.
+        assert response.context['inventory_costs'] == Decimal("0.00")
+        assert response.context['total_stock_value'] == response.context['inventory_purchases_30d_mwk']
 
     def test_cogs_card_label_updated(self, client, business, manager, product):
         """Test that COGS card subtitle reflects inventory purchases."""
@@ -248,7 +254,7 @@ class TestLiquorCOGSInventoryPurchases:
         content = response.content.decode('utf-8')
         
         # Verify COGS card has updated subtitle
-        assert 'Inventory purchases' in content
+        assert 'Stock purchased' in content
         assert 'LIQUOR_DASH_COGS_V3' in content  # Proof marker
 
     def test_multiple_products_inventory_purchases(self, client, business, manager):
@@ -317,5 +323,5 @@ class TestLiquorCOGSInventoryPurchases:
         
         assert response.status_code == 200
         assert response.context['inventory_purchases_30d_mwk'] == expected_total
-        assert response.context['inventory_costs'] == expected_total
+        assert response.context['inventory_costs'] == Decimal("0.00")  # nothing sold
 

@@ -83,6 +83,10 @@ def mark_item_sold(
     sold_at=None,
     location_id: int,
     user,
+    payment_method: str | None = None,
+    payments: Dict[str, Any] | None = None,
+    customer_name: str = "",
+    customer_phone: str = "",
 ) -> Dict[str, Any]:
     """
     Single source of truth: marks one item as SOLD and returns new aggregates.
@@ -139,16 +143,40 @@ def mark_item_sold(
         "commission_pct": commission_pct or 0,
         "sold_at": sold_at or timezone.now(),
     }
+    if payment_method:
+        sale_kwargs["payment_method"] = str(payment_method).upper()
+
+    # Optional split payment (cash / bank / Airtel / Mpamba / credit). The sale
+    # and the device are recorded once; the split decides what reaches Cash &
+    # Bank. Validated BEFORE anything is written.
+    alloc = None
+    if payments:
+        from wallet import payment_allocation as PA
+
+        alloc = PA.validate(price, payments, customer_name=customer_name, customer_phone=customer_phone)
+        sale_kwargs["payment_method"] = {
+            "cash": "CASH", "bank": "BANK", "airtel_money": "MOBILE_MONEY", "mpamba": "MOBILE_MONEY", "credit": "CASH",
+        }[alloc.primary_method]
 
     sale = Sale.objects.create(**sale_kwargs)
+    if alloc is not None:
+        from wallet import payment_allocation as PA
+
+        PA.record(business, f"sale:Sale:{sale.pk}", alloc, created_by=user if getattr(user, "is_authenticated", False) else None,
+                  category="Phone sale")
 
     # Flip inventory state using only existing fields
     item.status = "SOLD"
-    item.sold_at = sale.sold_at
+    item.sold_at = timezone.now()
+    item.selling_price = price
+    if getattr(user, "is_authenticated", False):
+        item.sold_by = user
+    if payment_method:
+        item.payment_method = str(payment_method).upper()
     # NOTE: The Sale has a OneToOneField to InventoryItem (Sale.item), not the reverse.
     # The reverse accessor is `item.sale` (from related_name='sale'), but it's not a concrete
     # field - it's a reverse relation. So we don't include 'sale' in update_fields.
-    item.save(update_fields=["status", "sold_at"])
+    item.save(update_fields=[f for f in ("status", "sold_at", "selling_price", "sold_by", "payment_method") if hasattr(item, f)])
 
     # Fresh aggregates for UI
     qs_instock = _apply_unsold_filters(InventoryItem.objects.filter(business=business))

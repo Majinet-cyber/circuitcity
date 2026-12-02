@@ -537,15 +537,8 @@
         animation: {
           duration: 800,
           easing: 'easeInOutCubic',
-          onComplete: function() {
-            // Add subtle pulse effect on bars
-            const meta = chart.getDatasetMeta(0);
-            meta.data.forEach((bar, index) => {
-              if (bar) {
-                bar.$animations = {};
-              }
-            });
-          }
+          // (removed: onComplete referenced `chart` before it was
+          // initialised, throwing "Cannot access 'chart' before initialization")
         }
       }
     });

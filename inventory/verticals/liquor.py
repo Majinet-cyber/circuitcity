@@ -72,26 +72,23 @@ def dashboard(request):
     # Financial KPIs
     sales_qs = LiquorSale.objects.filter(business=business, sold_at__gte=start_date)
 
-    # Revenue (exclude free sales AND outstanding credit sales)
-    # Credit sales only count as revenue when the credit is SETTLED (cleared/paid)
-    revenue = sales_qs.exclude(is_free=True).exclude(is_credit=True).aggregate(total=Sum("total_price"))[
-        "total"
-    ] or Decimal("0.00")
+    # Revenue and COGS are recognised when the sale is made, whether it was
+    # paid now or on credit (accrual). A later credit repayment only moves
+    # money from "owed by customers" to cash/bank and is never counted as
+    # revenue again. (Previously credit revenue was added only when the whole
+    # credit was settled, so partly repaid credit never showed as revenue and
+    # COGS for credit sales was mis-timed.)
+    revenue = sales_qs.exclude(is_free=True).aggregate(total=Sum("total_price"))["total"] or Decimal("0.00")
+    inventory_costs = sales_qs.exclude(is_free=True).aggregate(total=Sum("total_cost"))["total"] or Decimal("0.00")
 
-    # Add settled credit revenue (credits that have been cleared/paid)
-    settled_credits_revenue = LiquorCredit.objects.filter(
-        business=business, status=LiquorCreditStatus.SETTLED, settled_at__gte=start_date
-    ).aggregate(total=Sum("amount"))["total"] or Decimal("0.00")
-    revenue += settled_credits_revenue
+    # Data-quality guard: sales with no recorded purchase cost make profit look
+    # higher than it is (e.g. 700,000 revenue / 696,000 profit).
+    sales_without_cost = sales_qs.exclude(is_free=True).filter(total_cost__lte=0).count()
 
-    # Inventory costs (cost of goods sold - exclude outstanding credits)
-    inventory_costs = sales_qs.exclude(is_credit=True).aggregate(total=Sum("total_cost"))["total"] or Decimal("0.00")
-
-    # Add costs from settled credits
-    settled_credits_cost = LiquorCredit.objects.filter(
-        business=business, status=LiquorCreditStatus.SETTLED, settled_at__gte=start_date, related_sale__isnull=False
-    ).aggregate(total=Sum("related_sale__total_cost"))["total"] or Decimal("0.00")
-    inventory_costs += settled_credits_cost
+    # Money still owed by customers (all time), for the receivables figure.
+    _open = LiquorCredit.objects.filter(business=business, status__in=[LiquorCreditStatus.OPEN, LiquorCreditStatus.PARTIAL])
+    _owed = _open.aggregate(a=Sum("amount"), p=Sum("amount_paid"))
+    receivables = (_owed["a"] or Decimal("0.00")) - (_owed["p"] or Decimal("0.00"))
 
     # ========== LIQUOR COGS FIX: Inventory Purchases Cost (30 days) ==========
     # Liquor COGS card is inventory purchases cost when sales COGS is unavailable.
@@ -108,14 +105,12 @@ def dashboard(request):
         date_received__lte=timezone.localdate()
     ).aggregate(total=Sum("total_cost"))["total"] or Decimal("0.00")
     
-    # Use inventory purchases if sales COGS is zero or very low (may indicate no sales)
-    # This ensures the COGS card shows meaningful data for Liquor businesses
-    if inventory_costs == Decimal("0.00") or inventory_costs < Decimal("100.00"):
-        # Fallback to inventory purchases cost when there are no/minimal sales
-        display_cogs = inventory_purchases_30d_mwk
-    else:
-        # Use actual sales COGS when sales exist
-        display_cogs = inventory_costs
+    # COGS is always the cost of the goods actually sold in the period, so
+    # Revenue - COGS - expenses reconciles with the profit figure. Stock
+    # purchases are an asset until sold and are reported separately
+    # ("Stock purchased"). Previously the COGS card showed purchases when
+    # sales were low, which made the card disagree with net profit.
+    display_cogs = inventory_costs
 
     # Admin costs from wallet (if available)
     admin_costs_period = Decimal("0.00")
@@ -278,11 +273,18 @@ def dashboard(request):
     # ========== Stock Value Calculation (PART A: Consistent with Inventory Costs) ==========
     # Stock Value = Sum of (on-hand units * average unit cost) per product
     # This matches the "Inventory Costs" / "Total Costs" logic
-    total_stock_value = Decimal("0.00")
-    for product in liquor_products:
-        on_hand = product.quantity_in_stock or 0
-        unit_cost = product.cost_per_bottle or Decimal("0.00")
-        total_stock_value += Decimal(on_hand) * unit_cost
+    # Valued from the stock ledger: bottles / sealed containers at average
+    # cost plus opened liquid pro-rata by volume. (Previously
+    # quantity_in_stock x cost_per_bottle, which overstated spirits ~24x
+    # because their stock is counted in shots.)
+    from inventory.services import liquor_stock as _liquor_stock
+
+    for _p in liquor_products.filter(liquor_balances__isnull=True, quantity_in_stock__gt=0):
+        try:
+            _liquor_stock.ensure_ready(_p)
+        except Exception:
+            __import__("logging").getLogger(__name__).exception("Could not prepare stock balance for product %s", _p.pk)
+    total_stock_value = _liquor_stock.stock_valuation(business)["value"]
 
     # ========== GOAL 5: Monthly Sales Target (Stock-Aware) ==========
     # Get current year/month
@@ -554,7 +556,9 @@ def dashboard(request):
             # Stock KPIs
             "total_bottle_skus": total_bottle_skus,
             "total_bottles_in_stock": total_bottles_in_stock,
-            "total_stock_value": total_stock_value,  # PART A: Consistent stock value
+            "total_stock_value": total_stock_value,
+            "receivables": receivables,
+            "sales_without_cost": sales_without_cost,  # PART A: Consistent stock value
             "days_of_cover": days_of_cover,
             # Safe subscription & membership
             "subscription": subscription,
@@ -1448,42 +1452,34 @@ def rollback_sale(request, sale_id):
         messages.error(request, "Only managers can rollback sales")
         return redirect("verticals:liquor_sales_history")
 
-    # Get the sale
-    try:
-        sale = LiquorSale.objects.get(id=sale_id, business=business)
-    except LiquorSale.DoesNotExist:
-        if request.method == "POST":
-            return JsonResponse({"ok": False, "error": "Sale not found"}, status=404)
-        messages.error(request, "Sale not found")
-        return redirect("verticals:liquor_sales_history")
-
-    # Check if already cancelled (if field exists)
-    if hasattr(sale, "is_cancelled") and sale.is_cancelled:
-        if request.method == "POST":
-            return JsonResponse({"ok": False, "error": "Sale already cancelled"}, status=400)
-        messages.error(request, "Sale already cancelled")
-        return redirect("verticals:liquor_sales_history")
-
     if request.method == "POST":
-        with transaction.atomic():
-            # Restore inventory if product tracks inventory
-            product = sale.product
-            if product.track_inventory:
-                product.quantity_in_stock += sale.quantity
-                product.save(update_fields=["quantity_in_stock"])
+        from django.core.exceptions import ValidationError
+        from inventory.services.liquor_sale import void_liquor_sale, SaleAlreadyVoidedError
 
-            # Mark sale as cancelled (if field exists) or delete
-            if hasattr(sale, "is_cancelled"):
-                sale.is_cancelled = True
-                sale.cancelled_at = timezone.now()
-                sale.cancelled_by = request.user
-                sale.save(update_fields=["is_cancelled", "cancelled_at", "cancelled_by"])
-            else:
-                # Fallback: soft delete by adding notes
-                sale.notes = f"[CANCELLED by {request.user.username} on {timezone.now()}] {sale.notes}"
-                sale.save(update_fields=["notes"])
+        reason = (request.POST.get("reason") or "").strip() or "Rolled back by manager"
+        restore_stock = request.POST.get("return_to_stock", "yes") != "no"
+        try:
+            result = void_liquor_sale(
+                business=business,
+                sale_id=sale_id,
+                user=request.user,
+                reason=reason,
+                restore_stock=restore_stock,
+            )
+        except SaleAlreadyVoidedError as e:
+            return JsonResponse({"ok": False, "error": str(e)}, status=400)
+        except ValidationError as e:
+            msg = "; ".join(e.messages) if hasattr(e, "messages") else str(e)
+            status = 404 if msg == "Sale not found" else 400
+            return JsonResponse({"ok": False, "error": msg}, status=status)
 
-        return JsonResponse({"ok": True, "message": f"Sale #{sale_id} rolled back successfully. Inventory restored."})
+        return JsonResponse(
+            {
+                "ok": True,
+                "message": f"Sale #{sale_id} reversed. {result['stock_restored']} unit(s) returned to stock.",
+                "stock_restored": result["stock_restored"],
+            }
+        )
 
     # GET request: show confirmation
     messages.error(request, "Invalid request method")

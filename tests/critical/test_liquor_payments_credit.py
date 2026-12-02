@@ -1,0 +1,233 @@
+"""
+Mixed payments and customer credit (liquor), using the shared allocation
+service (wallet.payment_allocation).
+
+Accounting rules verified:
+- the sale (revenue, COGS, stock) is recorded once;
+- only money actually received is posted to Cash & Bank, per method;
+- the credit portion is a receivable owed by a named customer;
+- a repayment moves money from receivable to cash and never adds revenue;
+- reversals undo stock, credit and payments exactly; failures leave nothing.
+"""
+from decimal import Decimal
+
+import pytest
+from django.core.exceptions import ValidationError
+from django.db.models import Sum
+
+from inventory.business_kinds import BusinessKind
+from inventory.models import LiquorStockBalance, MerchProduct
+from inventory.models_verticals import (
+    LiquorCredit,
+    LiquorCreditPayment,
+    LiquorCreditPaymentStatus,
+    LiquorCreditStatus,
+    LiquorSale,
+)
+from inventory.services import liquor_stock as S
+from inventory.services.liquor_sale import create_liquor_sale_cart, void_liquor_cart, void_liquor_sale
+from tests.critical.conftest import bootstrap_business_with_user, setup_authenticated_client
+from wallet.models import CashBankTransaction, SalePayment
+
+pytestmark = pytest.mark.critical
+D = Decimal
+
+
+@pytest.fixture
+def bar(db):
+    user, business, location = bootstrap_business_with_user(BusinessKind.LIQUOR, role="MANAGER")
+    beer = MerchProduct(business=business, kind=BusinessKind.LIQUOR, name="Castle Lite", category="beer",
+                        bottles_per_crate=20, price_per_bottle=D("3000"), is_active=True, track_inventory=True)
+    S.configure_product(beer)
+    S.receive_stock(business=business, product_id=beer.pk, unit="crate", quantity=10, cost_per_unit=D("40000"),
+                    user=user)
+    return user, business, location, beer
+
+
+def cash_in(business, method=None):
+    qs = CashBankTransaction.objects.filter(business=business, direction="cash_in")
+    if method:
+        qs = qs.filter(payment_method=method)
+    return qs.aggregate(t=Sum("amount"))["t"] or D("0")
+
+
+def cash_out(business):
+    return CashBankTransaction.objects.filter(business=business, direction="cash_out").aggregate(t=Sum("amount"))["t"] or D("0")
+
+
+def bottles(beer):
+    return LiquorStockBalance.objects.filter(product=beer).aggregate(u=Sum("units"))["u"] or 0
+
+
+SPLIT = {"cash": "200000", "bank": "150000", "airtel_money": "100000", "mpamba": "", "credit": "150000"}
+
+
+def sell_split(business, user, beer, payments=SPLIT, customer="Kondwani Phiri", key="mix-1"):
+    return create_liquor_sale_cart(
+        business=business, user=user, client_txn_id=key, payments=payments, customer_name=customer,
+        lines=[{"product_id": beer.pk, "unit": "bottle", "quantity": 150},
+               {"product_id": beer.pk, "unit": "bottle", "quantity": 50}],
+    )
+
+
+def test_spec_example_600k_split(bar):
+    user, business, _, beer = bar
+    r = sell_split(business, user, beer)
+    assert r["total"] == D("600000.00") and r["received"] == D("450000.00") and r["credit"] == D("150000.00")
+
+    # recorded once: two lines, 200 bottles out, revenue 600k, COGS 400k
+    sales = LiquorSale.objects.filter(business=business)
+    assert sales.count() == 2
+    assert bottles(beer) == 0
+    assert sales.aggregate(t=Sum("total_price"))["t"] == D("600000.00")
+    assert sales.aggregate(t=Sum("total_cost"))["t"] == D("400000.00")
+
+    # cash & bank: only what was received, per method
+    assert cash_in(business) == D("450000.00")
+    assert cash_in(business, "cash") == D("200000.00")
+    assert cash_in(business, "bank") == D("150000.00")
+    assert cash_in(business, "airtel_money") == D("100000.00")
+
+    # one receivable for the customer
+    credit = LiquorCredit.objects.get(pk=r["credit_id"])
+    assert credit.amount == D("150000.00") and credit.customer_name == "Kondwani Phiri"
+    assert set(sales.values_list("linked_credit_id", flat=True)) == {credit.pk}
+
+    # line payment fields add up to the money received
+    paid = sales.aggregate(c=Sum("cash_amount"), b=Sum("bank_amount"), m=Sum("mobile_money_amount"))
+    assert (paid["c"], paid["b"], paid["m"]) == (D("200000.00"), D("150000.00"), D("100000.00"))
+
+    # breakdown stored for receipts/history
+    rows = dict(SalePayment.objects.filter(business=business).values_list("method", "amount"))
+    assert rows == {"cash": D("200000.00"), "bank": D("150000.00"), "airtel_money": D("100000.00"),
+                    "credit": D("150000.00")}
+
+
+@pytest.mark.parametrize("payments,error", [
+    ({"cash": "100000"}, "short"),
+    ({"cash": "700000"}, "exceed"),
+    ({"cash": "-1", "bank": "600001"}, "negative"),
+    ({"cash": "abc", "bank": "600000"}, "valid amount"),
+    ({"cash": "450000", "credit": "150000"}, "customer"),
+])
+def test_invalid_splits_leave_no_records(bar, payments, error):
+    user, business, _, beer = bar
+    with pytest.raises(ValidationError) as e:
+        sell_split(business, user, beer, payments=payments, customer="" if error == "customer" else "X")
+    assert error in " ".join(e.value.messages).lower()
+    assert LiquorSale.all_objects.filter(business=business).count() == 0
+    assert SalePayment.objects.filter(business=business).count() == 0
+    assert cash_in(business) == 0
+    assert bottles(beer) == 200
+
+
+def test_duplicate_submission_records_once(bar):
+    user, business, _, beer = bar
+    sell_split(business, user, beer)
+    again = sell_split(business, user, beer)
+    assert again["duplicate"] is True
+    assert LiquorSale.objects.filter(business=business).count() == 2
+    assert cash_in(business) == D("450000.00")
+
+
+def test_fully_paid_and_fully_credit(bar):
+    user, business, _, beer = bar
+    paid = create_liquor_sale_cart(business=business, user=user, payments={"mpamba": "30000"},
+                                   lines=[{"product_id": beer.pk, "unit": "bottle", "quantity": 10}])
+    assert paid["credit"] == 0 and cash_in(business, "mpamba") == D("30000.00")
+    on_credit = create_liquor_sale_cart(business=business, user=user, payments={"credit": "30000"},
+                                        customer_name="Tiwonge",
+                                        lines=[{"product_id": beer.pk, "unit": "bottle", "quantity": 10}])
+    assert on_credit["received"] == 0
+    assert cash_in(business) == D("30000.00")  # credit added no cash
+    assert all(s.is_credit for s in LiquorSale.objects.filter(cart_ref=on_credit["cart_ref"]))
+
+
+def test_repayment_moves_money_without_new_revenue(bar):
+    user, business, location, beer = bar
+    r = sell_split(business, user, beer)
+    revenue_before = LiquorSale.objects.filter(business=business).aggregate(t=Sum("total_price"))["t"]
+    credit = LiquorCredit.objects.get(pk=r["credit_id"])
+
+    p1 = LiquorCreditPayment.objects.create(credit=credit, amount=D("100000"), paid_by=user, method="bank")
+    p1.approve(user)
+    credit.refresh_from_db()
+    assert credit.balance == D("50000.00") and credit.status == LiquorCreditStatus.PARTIAL
+    assert cash_in(business, "bank") == D("250000.00")
+    assert LiquorSale.objects.filter(business=business).aggregate(t=Sum("total_price"))["t"] == revenue_before
+
+    # cannot overpay
+    over = LiquorCreditPayment.objects.create(credit=credit, amount=D("60000"), paid_by=user)
+    with pytest.raises(ValidationError):
+        over.approve(user)
+
+    p2 = LiquorCreditPayment.objects.create(credit=credit, amount=D("50000"), paid_by=user, method="cash")
+    p2.approve(user)
+    credit.refresh_from_db()
+    assert credit.status == LiquorCreditStatus.SETTLED and credit.settled_by == user
+    assert cash_in(business) == D("600000.00")  # everything collected
+
+    # dashboard: revenue counted once at sale time, receivables zero
+    client = setup_authenticated_client(user, business, location)
+    ctx = client.get("/verticals/liquor/dashboard/").context
+    assert ctx["revenue"] == D("600000.00")
+    assert ctx["receivables"] == D("0.00")
+
+
+def test_repayment_reversal_reinstates_debt(bar):
+    user, business, _, beer = bar
+    r = sell_split(business, user, beer)
+    credit = LiquorCredit.objects.get(pk=r["credit_id"])
+    pay = LiquorCreditPayment.objects.create(credit=credit, amount=D("150000"), paid_by=user, method="airtel_money")
+    pay.approve(user)
+    credit.refresh_from_db()
+    assert credit.status == LiquorCreditStatus.SETTLED
+
+    pay.reverse(user, reason="Transfer bounced")
+    credit.refresh_from_db()
+    pay.refresh_from_db()
+    assert pay.status == LiquorCreditPaymentStatus.REVERSED
+    assert credit.balance == D("150000.00") and credit.status == LiquorCreditStatus.OPEN
+    assert credit.settled_by is None
+    assert cash_out(business) == D("150000.00")
+
+
+def test_void_whole_mixed_sale(bar):
+    user, business, _, beer = bar
+    r = sell_split(business, user, beer)
+    credit = LiquorCredit.objects.get(pk=r["credit_id"])
+
+    # refused while the customer has repaid part of the credit
+    pay = LiquorCreditPayment.objects.create(credit=credit, amount=D("10000"), paid_by=user)
+    pay.approve(user)
+    with pytest.raises(ValidationError):
+        void_liquor_cart(business=business, cart_ref=r["cart_ref"], user=user, reason="Customer returned all")
+    pay.reverse(user, reason="Refunded")
+
+    # a single line of a multi-line split sale cannot be voided on its own
+    with pytest.raises(ValidationError):
+        void_liquor_sale(business=business, sale_id=r["sale_ids"][0], user=user, reason="x")
+
+    res = void_liquor_cart(business=business, cart_ref=r["cart_ref"], user=user, reason="Customer returned all")
+    assert res["refunded"] == D("450000.00")
+    assert bottles(beer) == 200
+    credit.refresh_from_db()
+    assert credit.status == LiquorCreditStatus.CANCELLED
+    assert LiquorSale.objects.filter(business=business).count() == 0  # out of revenue
+    assert cash_in(business) - cash_out(business) == D("0.00")  # 450k in + 10k in - 10k out - 450k out
+    assert not SalePayment.objects.filter(business=business, is_reversed=False).exists()
+
+
+def test_pos_split_over_http(bar):
+    import json
+
+    user, business, location, beer = bar
+    client = setup_authenticated_client(user, business, location)
+    r = client.post("/liquor/pos/", {
+        "lines": json.dumps([{"product_id": beer.pk, "unit": "bottle", "quantity": 10}]),
+        "split": "1", "pay_cash": "10000", "pay_mpamba": "5000", "pay_credit": "15000",
+        "customer_name": "Chisomo", "client_txn_id": "http-1",
+    }, HTTP_ACCEPT="application/json")
+    assert r.status_code == 200, r.content[:300]
+    assert cash_in(business) == D("15000.00")
+    assert LiquorCredit.objects.get(business=business).amount == D("15000.00")

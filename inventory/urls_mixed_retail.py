@@ -14,6 +14,7 @@ urlpatterns = [
     path("stock-in/", mixed_retail.stock_in, name="stock_in"),
     path("sell/", mixed_retail.sell, name="sell"),
     path("sales/", mixed_retail.sales_history, name="sales"),
+    path("sales/<str:receipt_ref>/reverse/", mixed_retail.reverse_sale, name="reverse_sale"),
     path("expenses/", mixed_retail.expenses, name="expenses"),
     path("departments/", mixed_retail.departments, name="departments"),
     path("reports/", mixed_retail.reports, name="reports"),

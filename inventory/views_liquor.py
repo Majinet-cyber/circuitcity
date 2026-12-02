@@ -248,9 +248,12 @@ def sell_liquor(request):
                     bank_amount=bank_amount,
                     mobile_money_amount=mobile_money_amount,
                     shift=active_shift,
+                    client_txn_id=request.POST.get("client_txn_id"),
                 )
 
-                if result["ok"]:
+                if result.get("duplicate"):
+                    messages.info(request, f"{result['message']} (duplicate submission ignored)")
+                elif result["ok"]:
                     messages.success(request, f"✅ {result['message']}")
                 else:
                     messages.error(request, f"❌ {result.get('error', 'Sale failed')}")
@@ -632,49 +635,31 @@ def record_credit_sale(request):
 
             total = Decimal(quantity) * unit_price
 
-            with transaction.atomic():
-                # Decrement stock
-                from django.db.models import F
-                updated = MerchProduct.objects.filter(
-                    pk=product.pk, quantity_in_stock__gte=quantity
-                ).update(quantity_in_stock=F("quantity_in_stock") - quantity)
+            # Same service as the POS: converts to base units (e.g. shots),
+            # locks the product row, prevents overselling and links the credit.
+            from inventory.services.liquor_sale import create_liquor_sale, OutOfStockError
+            from django.core.exceptions import ValidationError as _VE
 
-                if not updated and product.track_inventory:
-                    messages.error(request, f"Insufficient stock for {product.name}.")
-                    return redirect("liquor:record_credit_sale")
-
-                # Create sale record
-                sale = LiquorSale.objects.create(
+            try:
+                create_liquor_sale(
                     business=business,
-                    product=product,
-                    unit=unit,
+                    product_id=product.pk,
+                    user=request.user,
                     quantity=quantity,
+                    unit=unit if unit in ("bottle", "shot", "glass") else "bottle",
                     unit_price=unit_price,
-                    total_price=total,
-                    unit_cost=product.get_cost_for_unit(unit) or Decimal("0.00"),
-                    total_cost=(product.get_cost_for_unit(unit) or Decimal("0.00")) * quantity,
-                    sale_type=LiquorSaleType.CREDIT,
-                    is_credit=True,
-                    sold_by=request.user,
-                    notes=notes,
-                    payment_method="cash",  # placeholder
-                )
-
-                # Create credit record
-                credit = LiquorCredit.objects.create(
-                    business=business,
+                    sale_type="credit",
                     customer_name=customer_name,
                     customer_phone=customer_phone,
-                    amount=total,
-                    amount_paid=Decimal("0.00"),
-                    status=LiquorCreditStatus.OPEN,
-                    notes=notes or f"{product.name} - {quantity} {unit}",
-                    related_sale=sale,
-                    created_by=request.user,
+                    notes=notes,
+                    client_txn_id=request.POST.get("client_txn_id"),
                 )
-
-                sale.linked_credit = credit
-                sale.save(update_fields=["linked_credit"])
+            except OutOfStockError as e:
+                messages.error(request, str(e))
+                return redirect("liquor:record_credit_sale")
+            except _VE as e:
+                messages.error(request, "; ".join(e.messages))
+                return redirect("liquor:record_credit_sale")
 
             messages.success(request, f"Credit sale recorded: {customer_name} owes MK {total:,.0f} for {product.name}.")
             return redirect("liquor:credits_list")
@@ -750,31 +735,37 @@ def clear_credit(request, credit_id):
     credit = get_object_or_404(LiquorCredit, pk=credit_id, business=business)
 
     # Check if already settled
-    if credit.status == LiquorCreditStatus.SETTLED:
-        messages.warning(request, f"Credit for {credit.customer_name} is already settled.")
+    if credit.status in (LiquorCreditStatus.SETTLED, LiquorCreditStatus.CANCELLED):
+        messages.warning(request, f"Credit for {credit.customer_name} is already {credit.get_status_display().lower()}.")
         return redirect("liquor:credits_list")
 
-    with transaction.atomic():
-        # Mark credit as settled
-        credit.status = LiquorCreditStatus.SETTLED
-        credit.amount_paid = credit.amount
-        credit.settled_at = timezone.now()
-        credit.settled_by = request.user
-        credit.save(update_fields=["status", "amount_paid", "settled_at", "settled_by"])
+    # Record the OUTSTANDING balance as an approved repayment through the
+    # normal path (Cash & Bank entry by method, settled_by, audit trail).
+    # Previously this set amount_paid = amount and booked the FULL credit as
+    # new income, double-counting anything already repaid, and nothing was
+    # posted to Cash & Bank.
+    method = request.POST.get("method", "cash")
+    if method not in ("cash", "bank", "airtel_money", "mpamba"):
+        method = "cash"
+    balance = credit.balance
+    try:
+        with transaction.atomic():
+            payment = LiquorCreditPayment.objects.create(
+                credit=credit, amount=balance, method=method, paid_by=request.user,
+                transaction_id=request.POST.get("transaction_id", "")[:100],
+                status=LiquorCreditPaymentStatus.PENDING,
+            )
+            payment.approve(request.user)
+            LiquorWalletEntry.objects.create(
+                business=business, amount=balance,
+                description=f"Credit repayment: {credit.customer_name} (credit #{credit.pk})"[:255],
+                entry_type="income", related_payment=payment, created_by=request.user,
+            )
+    except ValidationError as e:
+        messages.error(request, "; ".join(e.messages))
+        return redirect("liquor:credits_list")
 
-        # Create wallet entry for the cleared credit (now it's real income)
-        LiquorWalletEntry.objects.create(
-            business=business,
-            amount=credit.amount,
-            description=f"Credit cleared: {credit.customer_name} - {credit.notes or 'No notes'}",
-            entry_type="income",
-            created_by=request.user,
-        )
-
-        messages.success(
-            request, f"✅ Credit cleared for {credit.customer_name}! MK {credit.amount:,.2f} now included in revenue."
-        )
-
+    messages.success(request, f"Credit for {credit.customer_name} settled: MK {balance:,.2f} received.")
     return redirect("liquor:credits_list")
 
 
@@ -798,15 +789,23 @@ class CreditPaymentForm(forms.Form):
         widget=forms.TextInput(attrs={"class": "form-control", "placeholder": "e.g. TXN123456"}),
     )
     proof_file = forms.FileField(required=False, widget=forms.FileInput(attrs={"class": "form-control"}))
+    method = forms.ChoiceField(
+        choices=[("cash", "Cash"), ("bank", "Bank transfer"), ("airtel_money", "Airtel Money"), ("mpamba", "TNM Mpamba")],
+        initial="cash",
+        required=False,
+        widget=forms.Select(attrs={"class": "form-control"}),
+    )
 
     def clean(self):
         cleaned_data = super().clean()
         transaction_id = cleaned_data.get("transaction_id")
         proof_file = cleaned_data.get("proof_file")
+        method = cleaned_data.get("method") or "cash"
+        cleaned_data["method"] = method
 
-        # Require at least one: transaction ID or proof file
-        if not transaction_id and not proof_file:
-            raise forms.ValidationError("Please provide either a transaction ID or upload proof of payment.")
+        # Electronic payments need a reference or proof; cash does not.
+        if method != "cash" and not transaction_id and not proof_file:
+            raise forms.ValidationError("Enter the transaction reference or upload proof of payment.")
 
         return cleaned_data
 
@@ -833,6 +832,7 @@ def submit_credit_payment(request, credit_id):
                 amount=data["amount"],
                 transaction_id=data.get("transaction_id", ""),
                 proof_file=data.get("proof_file"),
+                method=data.get("method") or "cash",
                 paid_by=request.user,
                 status=LiquorCreditPaymentStatus.PENDING,
             )
@@ -893,18 +893,20 @@ def approve_payment(request, payment_id):
         LiquorCreditPayment, pk=payment_id, credit__business=business, status=LiquorCreditPaymentStatus.PENDING
     )
 
-    with transaction.atomic():
-        payment.approve(request.user)
-
-        # Create wallet entry
-        LiquorWalletEntry.objects.create(
-            business=business,
-            amount=payment.amount,
-            description=f"Credit payment from {payment.credit.customer_name}",
-            entry_type="income",
-            related_payment=payment,
-            created_by=request.user,
-        )
+    try:
+        with transaction.atomic():
+            payment.approve(request.user)
+            LiquorWalletEntry.objects.create(
+                business=business,
+                amount=payment.amount,
+                description=f"Credit payment from {payment.credit.customer_name}",
+                entry_type="income",
+                related_payment=payment,
+                created_by=request.user,
+            )
+    except ValidationError as e:
+        messages.error(request, "; ".join(e.messages))
+        return redirect("liquor:pending_payments")
 
     messages.success(request, f"Payment of {payment.amount} approved and credit updated.")
     return redirect("liquor:pending_payments")
@@ -1783,10 +1785,13 @@ def business_insights_api(request):
         quantity_in_stock__gt=0
     )
     
-    total_stock_value = Decimal("0.00")
-    for product in products_with_stock:
-        if product.cost_per_bottle:
-            total_stock_value += product.quantity_in_stock * product.cost_per_bottle
+    # Same valuation as the dashboard: bottles / sealed containers at average
+    # cost plus opened liquid pro-rata by volume.
+    from inventory.services import liquor_stock as _liquor_stock
+
+    for product in products_with_stock.filter(liquor_balances__isnull=True):
+        _liquor_stock.ensure_ready(product)
+    total_stock_value = _liquor_stock.stock_valuation(business)["value"]
     
     # Total revenue / count for period
     total_revenue = sales.exclude(is_free=True).aggregate(total=Sum('total_price'))['total'] or Decimal("0.00")

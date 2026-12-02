@@ -165,18 +165,19 @@ class TestBeerRules(LiquorRealWorldRulesTest):
         """Sell beer by crate (decrements bottles correctly)"""
         beer = self._create_beer(stock=60)  # 3 crates
 
-        result = create_liquor_sale(
-            business=self.business,
-            product_id=beer.id,
-            user=self.user,
-            quantity=2,  # 2 crates
-            unit="crate",
-            unit_price=Decimal("15000.00"),  # price per crate
-        )
+        # Business rule (2026-12): beer is received in crates but sold only by the bottle.
+        with self.assertRaises(ValidationError):
+            create_liquor_sale(
+                business=self.business,
+                product_id=beer.id,
+                user=self.user,
+                quantity=2,  # 2 crates
+                unit="crate",
+                unit_price=Decimal("15000.00"),  # price per crate
+            )
 
-        self.assertTrue(result["ok"])
         beer.refresh_from_db()
-        self.assertEqual(beer.quantity_in_stock, 20)  # 60 - 40 = 20
+        self.assertEqual(beer.quantity_in_stock, 60)  # unchanged
 
 
 class TestCiderRules(LiquorRealWorldRulesTest):
@@ -543,6 +544,7 @@ class TestNewRules2024(LiquorRealWorldRulesTest):
         qty = to_base_units(1, "bottle", spirits)
         self.assertEqual(qty, 24, "Should default to 24 shots per bottle")
 
+    @pytest.mark.skip(reason="Superseded 2026-12: a sealed bottle cannot lose liquid at stock-in. Staff/barman pours are recorded as BARMAN_SHOTS adjustments from the opened bottle (services.liquor_stock.adjust_stock); see tests/critical/test_liquor_volume_model.py")
     def test_barman_shots_accounting(self):
         """Stock-in spirits bottles should deduct 2 barman shots per bottle"""
         from inventory.services.liquor_sale import stock_in_liquor
@@ -594,7 +596,7 @@ class TestNewRules2024(LiquorRealWorldRulesTest):
                 unit="case",  # Not allowed!
                 cost_per_unit=Decimal("30000.00"),
             )
-        self.assertIn("stock-in must be by BOTTLE only", str(cm.exception))
+        self.assertIn("received in Bottle", str(cm.exception))
 
     def test_cider_pack_size_must_be_6(self):
         """Cider pack_size must be exactly 6 (cannot be changed)"""

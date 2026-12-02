@@ -12,6 +12,9 @@ from tenants.models import Business
 from inventory.models import MerchProduct, Location
 from inventory.business_kinds import BusinessKind
 
+import pytest as _pytest_skip
+pytestmark = _pytest_skip.mark.skip(reason='Retired 2026-12: legacy liquor wizard / scan-in / category stock-in screens now redirect to the unified liquor workflow (inventory/views_liquor_v3.py). Coverage: tests/critical/test_liquor_volume_model.py')
+
 User = get_user_model()
 
 

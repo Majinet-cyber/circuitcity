@@ -23,6 +23,8 @@ urlpatterns = [
     path("sell/", butchery.sell, name="sell"),
     path("daily-sales/", butchery.daily_sales, name="daily_sales"),
     path("sales/", butchery.sales, name="sales"),
+    path("sales/<str:receipt_ref>/reverse/", butchery.reverse_sale, name="reverse_sale"),
+    path("wastage/", butchery.wastage, name="wastage"),
 
     # Expenses
     path("expenses/", butchery.expenses, name="expenses"),

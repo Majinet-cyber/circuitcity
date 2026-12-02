@@ -35,10 +35,26 @@ def _get_manager_email(business) -> str | None:
     """Get the manager/owner email for a business."""
     try:
         # Try to get manager email from membership
+        # Roles are stored upper-case ("MANAGER"); the previous lower-case
+        # filter never matched, so no sale or stock-alert email was sent.
+        from django.db.models import Q
         from tenants.models import Membership
-        mgr = Membership.objects.filter(business=business, role__in=["manager", "owner"]).select_related("user").first()
+        mgr = (
+            Membership.objects.filter(business=business)
+            .filter(Q(role__iexact="manager") | Q(role__iexact="owner"))
+            .exclude(user__email="")
+            .select_related("user")
+            .order_by("id")
+            .first()
+        )
         if mgr and mgr.user and mgr.user.email:
             return mgr.user.email
+    except Exception:
+        logger.exception("Could not look up manager email for business %s", getattr(business, "pk", None))
+    try:
+        creator = getattr(business, "created_by", None)
+        if creator is not None and creator.email:
+            return creator.email
     except Exception:
         pass
     # Fallback to business owner
@@ -61,8 +77,10 @@ def _send_stock_alert_if_needed(product, business) -> None:
         logger.warning(f"No manager email found for business {business.id}, skipping stock alert")
         return
 
+    if send_event_email is None or EmailEvent is None:
+        logger.warning("Email dispatcher unavailable; stock alert for %s not sent", product.pk)
+        return
     try:
-        from cc.services.email_dispatcher import send_event_email, EmailEvent
         if current_qty == 0:
             subject = f"🚨 OUT OF STOCK: {product.name} — {business.name}"
             alert_type = "out_of_stock"

@@ -263,7 +263,7 @@
       if (history.replaceState) {
         history.replaceState(null, document.title, location.pathname + location.search);
       }
-      addEventListener('pageshow', e => { if (e.persisted) location.reload(); });
+      // (bfcache: the login form's CSRF token is refreshed at submit time; no forced reload)
     } catch(e){}
   </script>
 

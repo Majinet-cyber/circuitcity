@@ -27,6 +27,9 @@ from django.db.models.functions import Coalesce, TruncDate
 from django.http import HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
+from django.views.decorators.http import require_POST
+
+from inventory.services.butchery import WASTAGE_REASONS
 
 from inventory.helpers import get_active_business
 from inventory.models_butchery import (
@@ -283,6 +286,7 @@ def products(request):
     ))
 
     ctx = {
+        "wastage_reasons": WASTAGE_REASONS.items(),
         "business": business,
         "active_tab": "products",
         "products": products_list,
@@ -415,31 +419,18 @@ def intake(request):
                 messages.error(request, f"Error recording intake: {exc}")
 
         elif action == "allocate":
+            from django.core.exceptions import ValidationError
+            from inventory.services import butchery as svc
+
             try:
-                intake_id = request.POST.get("intake_id")
-                intake_obj = get_object_or_404(ButcheryIntake, pk=intake_id, business=business)
-                product_ids = request.POST.getlist("product_id")
-                alloc_kgs = request.POST.getlist("alloc_kg")
-
-                with db_transaction.atomic():
-                    for pid, kg_str in zip(product_ids, alloc_kgs):
-                        kg = Decimal(kg_str.replace(",", "") or "0")
-                        if kg <= 0:
-                            continue
-                        prod = get_object_or_404(ButcheryProduct, pk=pid, business=business)
-                        ButcheryIntakeAllocation.objects.create(
-                            intake=intake_obj,
-                            product=prod,
-                            allocated_kg=kg,
-                        )
-                        prod.stock_quantity += kg
-                        if intake_obj.cost_per_kg > 0:
-                            prod.cost_price = intake_obj.cost_per_kg
-                        prod.save(update_fields=["stock_quantity", "cost_price"])
-
+                svc.allocate_intake(
+                    business=business, intake_id=request.POST.get("intake_id"), user=request.user,
+                    allocations=[{"product_id": pid, "kg": kg} for pid, kg in
+                                 zip(request.POST.getlist("product_id"), request.POST.getlist("alloc_kg"))],
+                )
                 messages.success(request, "Allocation saved. Stock updated.")
-            except Exception as exc:
-                messages.error(request, f"Error allocating: {exc}")
+            except ValidationError as exc:
+                messages.error(request, "; ".join(exc.messages))
 
         return redirect("butchery:intake")
 
@@ -486,64 +477,22 @@ def processing(request):
         action = request.POST.get("action", "create_batch")
 
         if action == "create_batch":
+            from django.core.exceptions import ValidationError
+            from inventory.services import butchery as svc
+
             try:
-                input_kg = Decimal(request.POST.get("input_kg", "0").replace(",", "") or "0")
-                if input_kg <= 0:
-                    messages.error(request, "Input weight must be greater than 0.")
-                    return redirect("butchery:processing")
-
-                intake_id = request.POST.get("intake_id") or None
-                waste_kg = Decimal(request.POST.get("waste_kg", "0").replace(",", "") or "0")
-
-                intake_obj = None
-                if intake_id:
-                    intake_obj = get_object_or_404(ButcheryIntake, pk=intake_id, business=business)
-
-                batch = ButcheryProcessingBatch.objects.create(
-                    business=business,
-                    batch_date=request.POST.get("batch_date") or timezone.localdate(),
-                    meat_type=request.POST.get("meat_type", "beef"),
-                    intake=intake_obj,
-                    input_kg=input_kg,
-                    waste_kg=waste_kg,
-                    notes=request.POST.get("notes", "").strip(),
-                    created_by=request.user,
+                res = svc.process_intake(
+                    business=business, intake_id=request.POST.get("intake_id") or None,
+                    input_kg=request.POST.get("input_kg", "0"), waste_kg=request.POST.get("waste_kg", "0"),
+                    meat_type=request.POST.get("meat_type", "beef"), batch_date=request.POST.get("batch_date") or None,
+                    notes=request.POST.get("notes", "").strip(), user=request.user,
+                    lines=[{"product_id": pid, "kg": kg, "cost_per_kg": c} for pid, kg, c in zip(
+                        request.POST.getlist("product_id"), request.POST.getlist("output_kg"),
+                        request.POST.getlist("cost_per_kg") + [""] * len(request.POST.getlist("product_id")))],
                 )
-
-                # Process lines
-                product_ids = request.POST.getlist("product_id")
-                output_kgs = request.POST.getlist("output_kg")
-                cost_per_kgs = request.POST.getlist("cost_per_kg")
-
-                with db_transaction.atomic():
-                    for pid, okg_str, cpkg_str in zip(product_ids, output_kgs, cost_per_kgs):
-                        okg = Decimal(okg_str.replace(",", "") or "0")
-                        cpkg = Decimal(cpkg_str.replace(",", "") or "0")
-                        if okg <= 0:
-                            continue
-                        prod = get_object_or_404(ButcheryProduct, pk=pid, business=business)
-                        ButcheryProcessingLine.objects.create(
-                            batch=batch,
-                            product=prod,
-                            output_kg=okg,
-                            cost_per_kg=cpkg,
-                        )
-                        prod.stock_quantity += okg
-                        if cpkg > 0:
-                            prod.cost_price = cpkg
-                        prod.save(update_fields=["stock_quantity", "cost_price"])
-
-                    batch.status = ButcheryProcessingBatch.STATUS_COMPLETE
-                    batch.completed_at = timezone.now()
-                    batch.save(update_fields=["status", "completed_at"])
-
-                messages.success(
-                    request,
-                    f"Processing batch saved: {batch.input_kg} kg {batch.get_meat_type_display()} "
-                    f"→ {batch.output_kg} kg cuts. Yield: {batch.yield_pct:.1f}%"
-                )
-            except Exception as exc:
-                messages.error(request, f"Error: {exc}")
+                messages.success(request, f"Processing saved: {res['output_kg']} kg of cuts.")
+            except ValidationError as exc:
+                messages.error(request, "; ".join(exc.messages))
 
         return redirect("butchery:processing")
 
@@ -609,77 +558,91 @@ def daily_sales(request):
             notes_list = request.POST.getlist("line_notes")
             payment_method = request.POST.get("payment_method", "cash")
 
-            with db_transaction.atomic():
-                # Remove previous draft entries for this date (allow re-submission)
-                ButcherySale.objects.filter(
-                    business=business,
-                    sale_date=sale_date,
-                    is_rolled_back=False,
-                ).delete()
+            try:
+                with db_transaction.atomic():
+                    receipt_ref = f"DL-{sale_date.strftime('%Y%m%d')}"
+                    # Replace only this day's previous LEDGER entries (allow re-submission)
+                    # and put their stock back first. Previously this deleted EVERY sale
+                    # of the day, including till sales, and never touched stock.
+                    for old in ButcherySale.objects.select_for_update().filter(
+                        business=business, sale_date=sale_date, receipt_ref=receipt_ref, is_rolled_back=False,
+                    ):
+                        ButcheryProduct.objects.filter(pk=old.product_id).update(
+                            stock_quantity=F("stock_quantity") + old.quantity
+                        )
+                        old.delete()
+                    saved_count = 0
 
-                receipt_ref = f"DL-{sale_date.strftime('%Y%m%d')}"
-                saved_count = 0
+                    for pid, mwk_str, price_str, note in zip(
+                        product_ids, mwk_sales_list, unit_prices, notes_list or [""] * len(product_ids)
+                    ):
+                        try:
+                            mwk_amount = Decimal(mwk_str.replace(",", "") or "0")
+                            unit_price = Decimal(price_str.replace(",", "") or "0")
+                        except Exception:
+                            continue
 
-                for pid, mwk_str, price_str, note in zip(
-                    product_ids, mwk_sales_list, unit_prices, notes_list or [""] * len(product_ids)
-                ):
-                    try:
-                        mwk_amount = Decimal(mwk_str.replace(",", "") or "0")
-                        unit_price = Decimal(price_str.replace(",", "") or "0")
-                    except Exception:
-                        continue
+                        if mwk_amount <= 0 or unit_price <= 0:
+                            continue
 
-                    if mwk_amount <= 0 or unit_price <= 0:
-                        continue
+                        try:
+                            product = ButcheryProduct.objects.get(pk=pid, business=business)
+                        except ButcheryProduct.DoesNotExist:
+                            continue
 
-                    try:
-                        product = ButcheryProduct.objects.get(pk=pid, business=business)
-                    except ButcheryProduct.DoesNotExist:
-                        continue
+                        # Calculate quantity from MWK amount / price per unit
+                        quantity = (mwk_amount / unit_price).quantize(Decimal("0.001"))
+                        product = ButcheryProduct.objects.select_for_update().get(pk=product.pk)
+                        if quantity > product.stock_quantity:
+                            raise ValueError(
+                                f"{product.name}: MWK {mwk_amount:,.0f} is {quantity} {product.unit} but only "
+                                f"{product.stock_quantity} {product.unit} is in stock."
+                            )
+                        product.stock_quantity -= quantity
+                        product.save(update_fields=["stock_quantity", "updated_at"])
 
-                    # Calculate quantity from MWK amount / price per unit
-                    quantity = (mwk_amount / unit_price).quantize(Decimal("0.001"))
+                        ButcherySale.objects.create(
+                            business=business,
+                            product=product,
+                            sold_at=timezone.make_aware(
+                                timezone.datetime.combine(sale_date, timezone.datetime.min.time())
+                            ),
+                            sale_date=sale_date,
+                            quantity=quantity,
+                            unit_price=unit_price,
+                            cost_price_snapshot=product.cost_price,
+                            payment_method=payment_method,
+                            receipt_ref=receipt_ref,
+                            notes=note.strip(),
+                            created_by=request.user,
+                        )
+                        saved_count += 1
 
-                    ButcherySale.objects.create(
-                        business=business,
-                        product=product,
-                        sold_at=timezone.make_aware(
-                            timezone.datetime.combine(sale_date, timezone.datetime.min.time())
-                        ),
-                        sale_date=sale_date,
-                        quantity=quantity,
-                        unit_price=unit_price,
-                        cost_price_snapshot=product.cost_price,
-                        payment_method=payment_method,
-                        receipt_ref=receipt_ref,
-                        notes=note.strip(),
-                        created_by=request.user,
+                    # Update or create ledger status
+                    status = (
+                        ButcheryDailyLedger.STATUS_LOCKED
+                        if action == "save_lock"
+                        else ButcheryDailyLedger.STATUS_DRAFT
                     )
-                    saved_count += 1
+                    obj, _ = ButcheryDailyLedger.objects.get_or_create(
+                        business=business, date=sale_date,
+                        defaults={"status": status},
+                    )
+                    if action == "save_lock":
+                        obj.status = ButcheryDailyLedger.STATUS_LOCKED
+                        obj.locked_by = request.user
+                        obj.locked_at = timezone.now()
+                    else:
+                        obj.status = ButcheryDailyLedger.STATUS_DRAFT
+                    obj.save(update_fields=["status", "locked_by", "locked_at"])
 
-                # Update or create ledger status
-                status = (
-                    ButcheryDailyLedger.STATUS_LOCKED
-                    if action == "save_lock"
-                    else ButcheryDailyLedger.STATUS_DRAFT
-                )
-                obj, _ = ButcheryDailyLedger.objects.get_or_create(
-                    business=business, date=sale_date,
-                    defaults={"status": status},
-                )
-                if action == "save_lock":
-                    obj.status = ButcheryDailyLedger.STATUS_LOCKED
-                    obj.locked_by = request.user
-                    obj.locked_at = timezone.now()
-                else:
-                    obj.status = ButcheryDailyLedger.STATUS_DRAFT
-                obj.save(update_fields=["status", "locked_by", "locked_at"])
-
-                verb = "locked" if action == "save_lock" else "saved as draft"
-                messages.success(
-                    request,
-                    f"{saved_count} sales entries {verb} for {sale_date.strftime('%d %b %Y')}."
-                )
+                    verb = "locked" if action == "save_lock" else "saved as draft"
+                    messages.success(
+                        request,
+                        f"{saved_count} sales entries {verb} for {sale_date.strftime('%d %b %Y')}."
+                    )
+            except ValueError as exc:
+                messages.error(request, str(exc))
 
             return redirect(f"{request.path}?date={sale_date}")
 
@@ -758,55 +721,39 @@ def sell(request):
     business = get_active_business(request)
 
     if request.method == "POST":
+        from django.core.exceptions import ValidationError
+        from inventory.services import butchery as svc
+
+        product_ids = request.POST.getlist("product_id")
+        quantities = request.POST.getlist("quantity")
+        unit_prices = request.POST.getlist("unit_price")
+        units = request.POST.getlist("qty_unit") or ["kg"] * len(product_ids)
+        lines = [
+            {"product_id": pid, "quantity": q, "unit": (u or "kg"), "unit_price": (p or None)}
+            for pid, q, p, u in zip(product_ids, quantities, unit_prices + [""] * len(product_ids), units + ["kg"] * len(product_ids))
+            if str(q).strip()
+        ]
+        split_keys = {"pay_cash": "cash", "pay_bank": "bank", "pay_airtel": "airtel_money", "pay_mpamba": "mpamba",
+                      "pay_credit": "credit"}
+        payments = None
+        if request.POST.get("split") == "1":
+            payments = {m: request.POST.get(k, "") for k, m in split_keys.items()}
+        pm = request.POST.get("payment_method", "cash")
+        pm = {"tnm_mpamba": "mpamba", "other": "cash"}.get(pm, pm)
         try:
-            with db_transaction.atomic():
-                receipt_ref = request.POST.get("receipt_ref") or str(uuid.uuid4())[:8].upper()
-                product_ids = request.POST.getlist("product_id")
-                quantities = request.POST.getlist("quantity")
-                unit_prices = request.POST.getlist("unit_price")
-                payment_method = request.POST.get("payment_method", "cash")
-                customer_name = request.POST.get("customer_name", "").strip()
-                customer_phone = request.POST.get("customer_phone", "").strip()
-                notes = request.POST.get("notes", "").strip()
-                sale_date = timezone.localdate()
-
-                if not product_ids:
-                    messages.error(request, "Add at least one product to the sale.")
-                    return redirect("butchery:sell")
-
-                total_created = 0
-                for pid, qty_str, price_str in zip(product_ids, quantities, unit_prices):
-                    product = get_object_or_404(ButcheryProduct, pk=pid, business=business)
-                    qty = Decimal(qty_str.replace(",", "") or "1")
-                    price = Decimal(price_str.replace(",", "") or str(product.selling_price))
-                    if qty <= 0:
-                        continue
-
-                    product.stock_quantity = max(Decimal("0"), product.stock_quantity - qty)
-                    product.save(update_fields=["stock_quantity"])
-
-                    ButcherySale.objects.create(
-                        business=business,
-                        product=product,
-                        sale_date=sale_date,
-                        quantity=qty,
-                        unit_price=price,
-                        cost_price_snapshot=product.cost_price,
-                        payment_method=payment_method,
-                        receipt_ref=receipt_ref,
-                        customer_name=customer_name,
-                        customer_phone=customer_phone,
-                        notes=notes,
-                        created_by=request.user,
-                    )
-                    total_created += 1
-
-                messages.success(
-                    request, f"Sale recorded — {total_created} item(s). Receipt: {receipt_ref}"
-                )
-                return redirect("butchery:sell")
-        except Exception as exc:
-            messages.error(request, f"Error: {exc}")
+            result = svc.sell(
+                business=business, user=request.user, lines=lines, payments=payments, payment_method=pm,
+                customer_name=request.POST.get("customer_name", "").strip(),
+                customer_phone=request.POST.get("customer_phone", "").strip(),
+                receipt_ref=request.POST.get("receipt_ref", ""), notes=request.POST.get("notes", "").strip(),
+            )
+            if result["duplicate"]:
+                messages.info(request, f"Sale {result['receipt_ref']} was already recorded.")
+            else:
+                messages.success(request, f"Sale recorded: MWK {result['total']:,.0f}. Receipt {result['receipt_ref']}.")
+        except ValidationError as exc:
+            messages.error(request, "; ".join(exc.messages))
+        return redirect("butchery:sell")
 
     products_qs = ButcheryProduct.objects.filter(
         business=business, is_active=True, stock_quantity__gt=0
@@ -816,8 +763,13 @@ def sell(request):
         "business": business,
         "active_tab": "sell",
         "products": products_qs,
-        "payment_methods": ButcheryPaymentMethod.choices,
+        "payment_methods": [c for c in ButcheryPaymentMethod.choices if c[0] not in ("other",)],
         "today": timezone.localdate(),
+        "receipt_ref": uuid.uuid4().hex[:10].upper(),  # one ref per page = double-submit safe
+        "product_data": [
+            {"id": p.pk, "name": p.name, "unit": p.unit, "price": str(p.selling_price), "stock": str(p.stock_quantity)}
+            for p in products_qs
+        ],
     }
     return render(request, "verticals/butchery/sell.html", ctx)
 
@@ -860,6 +812,7 @@ def sales(request):
         "count": qs.count(),
         "date_from": date_from,
         "date_to": date_to,
+        "can_reverse": _is_manager(request, business),
     }
     return render(request, "verticals/butchery/sales.html", ctx)
 
@@ -875,6 +828,8 @@ def expenses(request):
 
     if request.method == "POST":
         try:
+            if request.POST.get("category") == "wastage":
+                raise ValueError("Record wastage from Cuts & Products so the stock is reduced too.")
             ButcheryExpense.objects.create(
                 business=business,
                 description=request.POST.get("description", "").strip(),
@@ -897,7 +852,8 @@ def expenses(request):
         "active_tab": "expenses",
         "expenses": expense_qs.order_by("-expense_date")[:100],
         "total_expenses": total_expenses,
-        "category_choices": ButcheryExpense.CATEGORY_CHOICES,
+        # Wastage is recorded from Cuts & Products so stock and cost move together.
+        "category_choices": [c for c in ButcheryExpense.CATEGORY_CHOICES if c[0] != "wastage"],
         "today": timezone.localdate(),
     }
     return render(request, "verticals/butchery/expenses.html", ctx)
@@ -1277,3 +1233,58 @@ def reports_export_pdf(request):
     except ImportError:
         messages.error(request, "PDF generation requires ReportLab. Please install it: pip install reportlab")
         return redirect("butchery:reports")
+
+
+# ---------------------------------------------------------------------------
+# Wastage / spoilage and sale reversal
+# ---------------------------------------------------------------------------
+
+@login_required
+@require_business
+@require_POST
+def wastage(request):
+    """Record spoilage, expiry, trimming or weight loss (stock out, expense at cost)."""
+    from django.core.exceptions import ValidationError
+    from inventory.services import butchery as svc
+
+    business = get_active_business(request)
+    try:
+        res = svc.record_wastage(
+            business=business, product_id=request.POST.get("product_id"), quantity=request.POST.get("quantity"),
+            unit=request.POST.get("qty_unit", "kg"), reason=request.POST.get("reason", "spoilage"),
+            user=request.user, notes=request.POST.get("notes", "").strip(),
+        )
+        messages.success(request, f"Wastage recorded: {res['quantity']} removed, MWK {res['value']:,.0f} at cost.")
+    except ValidationError as exc:
+        messages.error(request, "; ".join(exc.messages))
+    return redirect("butchery:products")
+
+
+@login_required
+@require_business
+@require_POST
+def reverse_sale(request, receipt_ref):
+    """Manager reverses a whole receipt: stock and payments restored."""
+    from django.core.exceptions import ValidationError
+    from inventory.services import butchery as svc
+
+    business = get_active_business(request)
+    if not _is_manager(request, business):
+        messages.error(request, "Only managers can reverse sales.")
+        return redirect("butchery:sales")
+    try:
+        svc.reverse_sale(business=business, receipt_ref=receipt_ref, user=request.user,
+                         reason=request.POST.get("reason", "Reversed"))
+        messages.success(request, f"Sale {receipt_ref} reversed; stock returned.")
+    except ValidationError as exc:
+        messages.error(request, "; ".join(exc.messages))
+    return redirect("butchery:sales")
+
+
+def _is_manager(request, business) -> bool:
+    from core.context import _extract_roles_for
+
+    try:
+        return bool(request.user.is_superuser or _extract_roles_for(request.user, business).is_manager)
+    except Exception:
+        return False

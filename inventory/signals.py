@@ -1,11 +1,14 @@
 ﻿# inventory/signals.py
 from __future__ import annotations
 
+import logging
 from datetime import date, datetime
 from typing import Dict, List, Optional, Any
 
 from django.conf import settings
 from django.apps import apps
+
+logger = logging.getLogger(__name__)
 from django.contrib.auth import get_user_model
 from django.db import transaction
 from django.db.models.signals import pre_save, post_save, post_delete
@@ -605,9 +608,10 @@ if Sale is not None:
                     except Exception:
                         exists = False
 
-                    if not exists:
+                    agent_obj = getattr(instance, "agent", None)
+                    if not exists and agent_obj is not None:
                         amt = _compute_commission_amount(instance)
-                        if amt is not None:
+                        if amt is not None and amt > 0:
                             create_kwargs: Dict[str, Any] = {memo_key: memo, "amount": amt}
                             create_kwargs[agent_key] = getattr(instance, "agent", None)
                             if reason_key:
@@ -618,9 +622,14 @@ if Sale is not None:
                             if when_key:
                                 create_kwargs[when_key] = _ensure_aware_datetime(getattr(instance, "sold_at", None))
                             try:
-                                WalletTxn.objects.create(**create_kwargs)
+                                # Savepoint: a failure here must not poison
+                                # the sale's transaction.
+                                from django.db import transaction as _tx
+
+                                with _tx.atomic():
+                                    WalletTxn.objects.create(**create_kwargs)
                             except Exception:
-                                pass
+                                logger.exception("Commission wallet entry failed for sale %s", getattr(instance, "pk", None))
             except Exception:
                 pass
 

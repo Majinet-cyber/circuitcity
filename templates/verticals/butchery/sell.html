@@ -1,160 +1,166 @@
 {% extends "base.html" %}
-{% load humanize %}
-
-{% block title %}Quick Sell · {{ business.name }}{% endblock %}
-
-{% block extra_css %}
+{% load static humanize %}
+{% block title %}Sell · {{ business.name }}{% endblock %}
+{% block header_title %}Butchery{% endblock %}
+{% block extra_head %}<link rel="stylesheet" href="{% static 'css/em-ui.css' %}">
 <style>
-.bt-wrap { max-width: 900px; margin: 0 auto; padding: 20px 14px; }
-.form-card { background: #fff; border: 1px solid #e2e8f0; border-radius: 16px; padding: 24px; box-shadow: 0 1px 4px rgba(15,23,42,.06); }
-.form-label { display: block; font-size: .78rem; font-weight: 700; color: #374151; margin-bottom: 5px; text-transform: uppercase; letter-spacing: .05em; }
-.form-input { width: 100%; padding: 9px 12px; border: 1px solid #d1d5db; border-radius: 8px; font-size: .9rem; box-sizing: border-box; }
-.form-input:focus { outline: none; border-color: #10b981; box-shadow: 0 0 0 3px rgba(16,185,129,.1); }
-.cut-row { display: grid; grid-template-columns: 2fr 1fr 1fr auto; gap: 10px; align-items: end; margin-bottom: 10px; }
-.empty-state { text-align: center; padding: 60px 20px; color: #94a3b8; }
-.empty-state h3 { font-size: 1rem; font-weight: 700; color: #64748b; margin-bottom: 6px; }
-</style>
-{% endblock %}
-
+  #rows select, #rows input { width: 100%; min-width: 0; }
+  #rows .qty-wrap { display: flex; gap: 6px; }
+  #rows .qty-wrap select { width: auto; }
+  @media (max-width: 640px) {
+    #items thead { display: none; }
+    #items, #items tbody, #items tfoot { display: block; }
+    #rows tr { display: grid; grid-template-columns: 1fr 1fr auto; gap: 8px; padding: 12px 0; border-bottom: 1px solid var(--em-border); }
+    #rows td { padding: 0; border: 0; }
+    #rows td:nth-child(1) { grid-column: 1 / 3; grid-row: 1; }
+    #rows td:nth-child(5) { grid-column: 3; grid-row: 1; }
+    #rows td:nth-child(2) { grid-column: 1 / -1; grid-row: 2; }
+    #rows td:nth-child(3) { grid-column: 1 / 3; grid-row: 3; }
+    #rows td:nth-child(4) { grid-column: 3; grid-row: 3; align-self: center; text-align: right; white-space: nowrap; }
+    #rows .qty-wrap select { min-width: 5em; }
+    #items tfoot tr { display: flex; justify-content: space-between; align-items: center; }
+    #items tfoot td { border: 0; padding: 8px 0; }
+  }
+</style>{% endblock %}
 {% block content %}
-<div class="bt-wrap">
-  <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:20px;flex-wrap:wrap;gap:10px;">
+<div class="em">
+  <div class="em-head">
     <div>
-      <h1 style="font-size:1.4rem;font-weight:900;margin:0 0 4px;color:#0f172a;">Quick Sell</h1>
-      <p style="color:#64748b;font-size:.85rem;margin:0;">{{ business.name }} &middot; {{ today|date:"d M Y" }}</p>
+      <h1>Sell</h1>
+      <p class="muted">{{ today|date:"d M Y" }}</p>
     </div>
-    <a href="{% url 'butchery:sales' %}" style="display:inline-flex;align-items:center;gap:6px;padding:8px 16px;border:1px solid #e2e8f0;border-radius:9px;background:#fff;font-size:.85rem;font-weight:600;text-decoration:none;color:#374151;">
-      <i class="bi bi-receipt"></i> Sales History
-    </a>
+    <a class="em-btn" href="{% url 'butchery:sales' %}">Sales history</a>
   </div>
 
-  {% if messages %}
-  {% for msg in messages %}
-  <div style="padding:10px 14px;border-radius:8px;margin-bottom:12px;background:{% if msg.tags == 'error' %}#fee2e2{% else %}#dcfce7{% endif %};color:{% if msg.tags == 'error' %}#991b1b{% else %}#166534{% endif %};font-size:.85rem;border:1px solid {% if msg.tags == 'error' %}#fca5a5{% else %}#86efac{% endif %};">{{ msg }}</div>
-  {% endfor %}
-  {% endif %}
+  {% for m in messages %}<div class="em-alert {% if m.tags == 'error' %}em-alert-error{% else %}em-alert-ok{% endif %}" role="status">{{ m }}</div>{% endfor %}
+  <div class="em-alert em-alert-error" id="sell-error" role="alert" hidden></div>
 
   {% if products %}
-  <div class="form-card">
-    <form method="post" id="sellForm">
-      {% csrf_token %}
+  <form method="post" id="sellForm" class="em-card" novalidate>
+    {% csrf_token %}
+    <input type="hidden" name="receipt_ref" value="{{ receipt_ref }}">
 
-      <h2 style="font-size:1rem;font-weight:800;color:#0f172a;margin:0 0 16px;">Items</h2>
-      <div id="cutRows">
-        <div class="cut-row">
-          <div>
-            <label class="form-label">Cut / Product</label>
-            <select name="product_id" class="form-input product-select" onchange="fillPrice(this)">
-              <option value="">— Select cut —</option>
-              {% for p in products %}
-              <option value="{{ p.id }}" data-price="{{ p.selling_price }}" data-unit="{{ p.unit }}" data-stock="{{ p.stock_quantity }}">
-                {{ p.name }} ({{ p.stock_quantity|floatformat:2 }} {{ p.unit }} in stock)
-              </option>
-              {% endfor %}
-            </select>
-          </div>
-          <div>
-            <label class="form-label">Quantity</label>
-            <input type="number" name="quantity" class="form-input" step="0.001" min="0.001" value="1" placeholder="Qty">
-          </div>
-          <div>
-            <label class="form-label">Unit Price (MWK)</label>
-            <input type="number" name="unit_price" class="form-input" step="0.01" min="0" value="0" placeholder="Price">
-          </div>
-          <div>
-            <label class="form-label">&nbsp;</label>
-            <button type="button" onclick="removeCutRow(this)" style="padding:9px 12px;background:#fee2e2;color:#991b1b;border:1px solid #fca5a5;border-radius:8px;cursor:pointer;font-size:.85rem;">
-              <i class="bi bi-trash"></i>
-            </button>
-          </div>
-        </div>
+    <div class="em-scroll"><table class="em-table" id="items" aria-label="Items">
+      <thead><tr><th>Cut</th><th>Quantity</th><th>Price</th><th class="num">Amount</th><th><span class="sr-only">Remove</span></th></tr></thead>
+      <tbody id="rows"></tbody>
+      <tfoot><tr><td colspan="3"><button type="button" class="em-btn em-btn-ghost" id="add-row">Add item</button></td>
+        <td class="num"><strong id="total">MK 0</strong></td><td></td></tr></tfoot>
+    </table></div>
+
+    <div class="em-field" style="margin-top:16px">
+      <span class="em-label" id="pay-label">Payment</span>
+      <div class="em-seg" role="radiogroup" aria-labelledby="pay-label">
+        {% for val, label in payment_methods %}
+        <label><input type="radio" name="payment_method" value="{{ val }}" {% if forloop.first %}checked{% endif %}><span>{{ label }}</span></label>
+        {% endfor %}
+        <label><input type="radio" name="split" value="1" id="split"><span>Split</span></label>
       </div>
-
-      <button type="button" onclick="addCutRow()" style="margin-top:6px;padding:8px 16px;background:#f0fdf4;color:#15803d;border:1px solid #86efac;border-radius:8px;font-size:.83rem;font-weight:700;cursor:pointer;">
-        <i class="bi bi-plus-lg"></i> Add Another Cut
-      </button>
-
-      <hr style="border:none;border-top:1px solid #e2e8f0;margin:20px 0;">
-
-      <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:14px;">
-        <div>
-          <label class="form-label">Payment Method</label>
-          <select name="payment_method" class="form-input">
-            {% for val, label in payment_methods %}<option value="{{ val }}">{{ label }}</option>{% endfor %}
-          </select>
-        </div>
-        <div>
-          <label class="form-label">Customer Name (optional)</label>
-          <input type="text" name="customer_name" class="form-input" placeholder="e.g. John Banda">
-        </div>
-        <div>
-          <label class="form-label">Customer Phone (optional)</label>
-          <input type="text" name="customer_phone" class="form-input" placeholder="e.g. 0888 000 000">
-        </div>
-        <div>
-          <label class="form-label">Notes (optional)</label>
-          <input type="text" name="notes" class="form-input" placeholder="e.g. Delivery order">
-        </div>
-      </div>
-
-      <div style="margin-top:20px;">
-        <button type="submit" style="padding:12px 32px;background:#10b981;color:#fff;border:none;border-radius:10px;font-size:.95rem;font-weight:800;cursor:pointer;letter-spacing:.03em;">
-          <i class="bi bi-check-circle"></i> Record Sale
-        </button>
-      </div>
-    </form>
-  </div>
-  {% else %}
-  <div class="empty-state">
-    <i class="bi bi-box-seam" style="font-size:3rem;display:block;margin-bottom:12px;opacity:.4;"></i>
-    <h3>No products in stock</h3>
-    <p style="font-size:.85rem;">Add cuts to your product list first, then record intake to bring stock in.</p>
-    <div style="display:flex;gap:10px;justify-content:center;margin-top:16px;flex-wrap:wrap;">
-      <a href="{% url 'butchery:product_add' %}" style="padding:9px 18px;background:#10b981;color:#fff;border-radius:9px;font-size:.85rem;font-weight:700;text-decoration:none;">Add Cut</a>
-      <a href="{% url 'butchery:intake' %}" style="padding:9px 18px;background:#fff;color:#374151;border:1px solid #d1d5db;border-radius:9px;font-size:.85rem;font-weight:700;text-decoration:none;">Record Intake</a>
     </div>
+
+    <div id="split-fields" hidden>
+      <div class="em-row">
+        <div class="em-field"><label class="em-label" for="pc">Cash</label><div class="em-input-affix"><span>MK</span><input class="em-input num" id="pc" name="pay_cash" inputmode="decimal"></div></div>
+        <div class="em-field"><label class="em-label" for="pb">Bank transfer</label><div class="em-input-affix"><span>MK</span><input class="em-input num" id="pb" name="pay_bank" inputmode="decimal"></div></div>
+        <div class="em-field"><label class="em-label" for="pa">Airtel Money</label><div class="em-input-affix"><span>MK</span><input class="em-input num" id="pa" name="pay_airtel" inputmode="decimal"></div></div>
+        <div class="em-field"><label class="em-label" for="pm">TNM Mpamba</label><div class="em-input-affix"><span>MK</span><input class="em-input num" id="pm" name="pay_mpamba" inputmode="decimal"></div></div>
+        <div class="em-field"><label class="em-label" for="pcr">On credit</label><div class="em-input-affix"><span>MK</span><input class="em-input num" id="pcr" name="pay_credit" inputmode="decimal"></div></div>
+      </div>
+      <p class="em-help num" id="split-status" aria-live="polite"></p>
+    </div>
+
+    <div class="em-row">
+      <div class="em-field"><label class="em-label" for="cn">Customer name <span class="muted" id="cn-hint">(optional)</span></label><input class="em-input" id="cn" name="customer_name" autocomplete="off"></div>
+      <div class="em-field"><label class="em-label" for="cp">Phone (optional)</label><input class="em-input" id="cp" name="customer_phone" inputmode="tel"></div>
+      <div class="em-field"><label class="em-label" for="nt">Notes (optional)</label><input class="em-input" id="nt" name="notes"></div>
+    </div>
+
+    <button type="submit" class="em-btn em-btn-primary" id="submit">Record sale</button>
+  </form>
+  {% else %}
+  <div class="em-card">
+    <h2>No stock to sell</h2>
+    <p class="muted">Add cuts, then record an intake or processing batch to bring stock in.</p>
+    <p><a class="em-btn em-btn-primary" href="{% url 'butchery:product_add' %}">Add cut</a>
+       <a class="em-btn" href="{% url 'butchery:intake' %}">Record intake</a></p>
   </div>
   {% endif %}
 </div>
-
+{{ product_data|json_script:"product-data" }}
 <script>
-// Product select options JSON (for adding new rows)
-const productOptions = [
-  {% for p in products %}
-  { id: "{{ p.id }}", name: "{{ p.name }} ({{ p.stock_quantity|floatformat:2 }} {{ p.unit }} in stock)", price: "{{ p.selling_price }}", unit: "{{ p.unit }}", stock: "{{ p.stock_quantity }}" },
-  {% endfor %}
-];
+(function () {
+  var form = document.getElementById('sellForm');
+  if (!form) return;
+  var products = JSON.parse(document.getElementById('product-data').textContent);
+  var byId = {}; products.forEach(function (p) { byId[p.id] = p; });
+  var rows = document.getElementById('rows');
+  function money(v) { var n = parseFloat(String(v || '').replace(/,/g, '')); return isFinite(n) ? n : 0; }
+  function fmt(n) { return 'MK ' + Math.round(n).toLocaleString(); }
 
-function fillPrice(sel) {
-  const opt = sel.options[sel.selectedIndex];
-  const row = sel.closest('.cut-row');
-  const priceInput = row.querySelector('input[name="unit_price"]');
-  if (opt.dataset.price) priceInput.value = opt.dataset.price;
-}
+  function el(tag, attrs, text) { var e = document.createElement(tag); for (var k in attrs) e.setAttribute(k, attrs[k]); if (text) e.textContent = text; return e; }
 
-function addCutRow() {
-  const container = document.getElementById('cutRows');
-  const row = document.createElement('div');
-  row.className = 'cut-row';
-  let opts = '<option value="">— Select cut —</option>';
-  productOptions.forEach(p => {
-    opts += `<option value="${p.id}" data-price="${p.price}">${p.name}</option>`;
+  function addRow() {
+    var tr = document.createElement('tr');
+    var sel = el('select', {name: 'product_id', 'class': 'em-select', 'aria-label': 'Cut'});
+    sel.appendChild(el('option', {value: ''}, 'Choose…'));
+    products.forEach(function (p) { sel.appendChild(el('option', {value: p.id}, p.name + ' (' + (+p.stock).toLocaleString() + ' ' + p.unit + ')')); });
+    var qty = el('input', {name: 'quantity', 'class': 'em-input num', inputmode: 'decimal', 'aria-label': 'Quantity', placeholder: 'Qty'});
+    var unit = el('select', {name: 'qty_unit', 'class': 'em-select', 'aria-label': 'Unit'});
+    var price = el('input', {name: 'unit_price', 'class': 'em-input num', inputmode: 'decimal', 'aria-label': 'Price per unit', placeholder: 'Default'});
+    var amount = el('td', {'class': 'num'}, '—');
+    var rm = el('button', {type: 'button', 'class': 'em-btn em-btn-ghost', 'aria-label': 'Remove item'}, '×');
+    function setUnits() {
+      var p = byId[sel.value]; unit.innerHTML = '';
+      (p && p.unit === 'pcs' ? [['pcs', 'pcs']] : [['kg', 'kg'], ['g', 'g']]).forEach(function (u) { unit.appendChild(el('option', {value: u[0]}, u[1])); });
+      price.placeholder = p ? (+p.price).toLocaleString() + ' / ' + p.unit : 'Default';
+    }
+    sel.addEventListener('change', function () { setUnits(); update(); });
+    [qty, unit, price].forEach(function (i) { i.addEventListener('input', update); i.addEventListener('change', update); });
+    rm.addEventListener('click', function () { if (rows.children.length > 1) { tr.remove(); update(); } });
+    setUnits();
+    var c1 = el('td', {}); c1.appendChild(sel);
+    var c2 = el('td', {}); var wrap = el('div', {'class': 'qty-wrap'}); wrap.appendChild(qty); wrap.appendChild(unit); c2.appendChild(wrap);
+    var c3 = el('td', {}); c3.appendChild(price);
+    var c5 = el('td', {}); c5.appendChild(rm);
+    [c1, c2, c3, amount, c5].forEach(function (c) { tr.appendChild(c); });
+    tr._calc = function () {
+      var p = byId[sel.value]; if (!p) { amount.textContent = '—'; return 0; }
+      var q = money(qty.value); if (unit.value === 'g') q = q / 1000;
+      var a = q * (money(price.value) || money(p.price)); amount.textContent = q > 0 ? fmt(a) : '—'; return a;
+    };
+    rows.appendChild(tr);
+  }
+  function total() { var t = 0; Array.prototype.forEach.call(rows.children, function (r) { t += r._calc(); }); return Math.round(t * 100) / 100; }
+  function parts() { return ['pc', 'pb', 'pa', 'pm', 'pcr'].reduce(function (s, id) { return s + money(document.getElementById(id).value); }, 0); }
+  function update() {
+    var t = total(); document.getElementById('total').textContent = fmt(t);
+    var split = document.getElementById('split').checked;
+    var credit = form.querySelector('input[name="payment_method"][value="credit"]');
+    document.getElementById('split-fields').hidden = !split;
+    var needsName = (credit && credit.checked) || (split && money(document.getElementById('pcr').value) > 0);
+    document.getElementById('cn-hint').textContent = needsName ? '(required for credit)' : '(optional)';
+    if (split) {
+      var left = Math.round((t - parts()) * 100) / 100;
+      document.getElementById('split-status').textContent = left === 0 ? 'Payments match the total.' : (left > 0 ? fmt(left) + ' still to allocate.' : fmt(-left) + ' more than the total.');
+    }
+  }
+  form.addEventListener('change', function (e) {
+    if (e.target.name === 'payment_method') document.getElementById('split').checked = false;
+    if (e.target.id === 'split') form.querySelectorAll('input[name="payment_method"]').forEach(function (r) { r.checked = false; });
+    update();
   });
-  row.innerHTML = `
-    <div><label class="form-label">Cut / Product</label>
-    <select name="product_id" class="form-input product-select" onchange="fillPrice(this)">${opts}</select></div>
-    <div><label class="form-label">Quantity</label>
-    <input type="number" name="quantity" class="form-input" step="0.001" min="0.001" value="1" placeholder="Qty"></div>
-    <div><label class="form-label">Unit Price (MWK)</label>
-    <input type="number" name="unit_price" class="form-input" step="0.01" min="0" value="0" placeholder="Price"></div>
-    <div><label class="form-label">&nbsp;</label>
-    <button type="button" onclick="removeCutRow(this)" style="padding:9px 12px;background:#fee2e2;color:#991b1b;border:1px solid #fca5a5;border-radius:8px;cursor:pointer;font-size:.85rem;"><i class="bi bi-trash"></i></button></div>`;
-  container.appendChild(row);
-}
-
-function removeCutRow(btn) {
-  const rows = document.querySelectorAll('.cut-row');
-  if (rows.length > 1) btn.closest('.cut-row').remove();
-}
+  form.addEventListener('input', update);
+  document.getElementById('add-row').addEventListener('click', addRow);
+  form.addEventListener('submit', function (e) {
+    var err = document.getElementById('sell-error'), t = total(), msg = '';
+    var split = document.getElementById('split').checked;
+    var credit = form.querySelector('input[name="payment_method"][value="credit"]');
+    if (t <= 0) msg = 'Add at least one item with a quantity.';
+    else if (split && Math.abs(t - parts()) > 0.009) msg = 'Split payments must add up to ' + fmt(t) + '.';
+    else if (((credit && credit.checked) || (split && money(document.getElementById('pcr').value) > 0)) && !document.getElementById('cn').value.trim()) msg = 'Enter the customer name for a credit sale.';
+    if (msg) { e.preventDefault(); err.textContent = msg; err.hidden = false; err.scrollIntoView({block: 'center'}); return; }
+    document.getElementById('submit').disabled = true;
+  });
+  addRow();
+})();
 </script>
 {% endblock %}

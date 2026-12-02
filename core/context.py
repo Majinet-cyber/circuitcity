@@ -50,6 +50,23 @@ def _extract_roles_for(user, business) -> SimpleNamespace:
             continue
         found.append(role.upper())
 
+    # The ACTIVE Membership for this business is the authoritative,
+    # tenant-scoped role record. Manager sign-up creates a Membership but no
+    # biz:{id}:MANAGER group, so relying on groups alone denied real managers
+    # (e.g. liquor sale rollback returned "Only managers can rollback sales").
+    try:
+        from tenants.models import Membership
+
+        mem_role = (
+            Membership.objects.filter(user=user, business=business, status__iexact="ACTIVE")
+            .values_list("role", flat=True)
+            .first()
+        )
+        if mem_role:
+            found.append(str(mem_role).upper())
+    except Exception:
+        pass
+
     roles = sorted(set(found))
     is_owner = "OWNER" in roles
     is_manager = is_owner or ("MANAGER" in roles)  # OWNER implies manager privileges

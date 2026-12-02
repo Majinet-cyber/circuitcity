@@ -129,6 +129,12 @@ class TestAgentRanking(TestCase):
         
     def test_agent_ranking_single_agent(self):
         """Test ranking when there's only one agent."""
+        # setUp creates three active agents; ranking counts every active agent
+        # at the location (an agent with no sales is still "#1 of 3"), so make
+        # this genuinely a single-agent shop.
+        for m in self.memberships[1:]:
+            m.status = "PENDING"
+            m.save(update_fields=["status"])
         add_commission(self.memberships[0], Decimal("10.00"), "Sale")
         
         ranking = get_agent_ranking(self.memberships[0])
@@ -254,7 +260,11 @@ class TestAgentRanking(TestCase):
         from datetime import timedelta
         
         membership = self.memberships[0]
-        wallet = AgentWallet.objects.get(membership=membership)
+        # Wallets are created on first use (get_or_create_agent_wallet), not
+        # when the membership is created.
+        from wallet.agent_models import get_or_create_agent_wallet
+
+        wallet = get_or_create_agent_wallet(membership)
         
         # Add old commission (2 months ago)
         old_date = timezone.localdate().replace(day=1) - timedelta(days=60)

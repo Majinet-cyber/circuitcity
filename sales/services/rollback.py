@@ -204,6 +204,11 @@ class RollbackService:
                     logger.error(f"Error restoring inventory for sale {sale.pk}: {e}", exc_info=True)
                     raise RollbackError(f"Failed to restore inventory: {str(e)}")
 
+            # Reverse the money: split payments via the allocation service,
+            # otherwise the single Cash & Bank entry posted for the sale.
+            # (Previously a rolled-back sale stayed in Cash & Bank as received.)
+            RollbackService._reverse_payments(sale, business, user, reason)
+
             # Reverse commissions (with error handling)
             try:
                 RollbackService._reverse_commissions(sale)
@@ -238,6 +243,24 @@ class RollbackService:
             # Catch any unexpected errors and wrap them
             logger.error(f"Unexpected error rolling back sale {sale.pk}: {e}", exc_info=True)
             raise RollbackError(f"Unexpected error during rollback: {str(e)}")
+
+    @staticmethod
+    def _reverse_payments(sale: Sale, business: Business, user, reason: str) -> None:
+        from wallet import payment_allocation as PA
+        from wallet.business_memory import record_cash_bank_transaction
+        from wallet.models import CashBankTransaction, SalePayment
+
+        ref = f"sale:Sale:{sale.pk}"
+        if SalePayment.objects.filter(business=business, reference=ref, is_reversed=False).exists():
+            PA.reverse(business, ref, created_by=user, reason=str(reason))
+            return
+        for tx in CashBankTransaction.objects.filter(business=business, related_sale_reference=ref, direction="cash_in"):
+            record_cash_bank_transaction(
+                business=business, amount=tx.amount, direction=CashBankTransaction.Direction.CASH_OUT,
+                category="Sale reversal refund", payment_method=tx.payment_method,
+                description=f"Reversal of sale #{sale.pk} ({reason})"[:255],
+                related_sale_reference=f"{ref}:reversal", created_by=user,
+            )
 
     @staticmethod
     def _restore_inventory(sale: Sale, business: Business) -> None:

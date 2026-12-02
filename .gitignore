@@ -92,3 +92,17 @@ restore_remaining.ps1
 test_import.py
 verify_compile.py
 test_results.txt
+
+# Secrets and data that must never be committed
+*.key
+*.pem
+*.crt
+*.keystore
+*.jks
+*.p12
+db.sqlite3*
+*.sqlite3.*
+.env.demo-credentials
+
+# Browser-test output (screenshots, reports)
+artifacts/e2e*/

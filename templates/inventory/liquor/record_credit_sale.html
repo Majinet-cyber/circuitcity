@@ -40,7 +40,7 @@
   {% endif %}
 
   <form method="post" id="credit-form">
-    {% csrf_token %}
+    {% csrf_token %}{% load txn_tags %}{% txn_id_input %}
 
     <!-- Customer Details -->
     <div class="form-card">

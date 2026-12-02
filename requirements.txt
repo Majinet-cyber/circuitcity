@@ -60,3 +60,7 @@ xyzservices==2025.1.0
 user-agents==2.2.0
 
 
+
+# Persistent media storage (Cloudflare R2, S3-compatible)
+django-storages[s3]==1.14.4
+boto3==1.35.36

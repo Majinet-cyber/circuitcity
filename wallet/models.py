@@ -604,3 +604,54 @@ class AdminPurchaseOrderItem(models.Model):
         super().save(*args, **kwargs)
 
 
+
+
+class SalePayment(models.Model):
+    """
+    How one sale (or cart) was settled: one row per payment method.
+
+    Shared by every vertical (reference identifies the sale, e.g.
+    "liquor:cart:<id>" or "sale:Sale:<id>"). Received methods (cash, bank,
+    Airtel Money, TNM Mpamba) are also posted to the Cash & Bank ledger;
+    "credit" is a receivable and never touches cash. Reversal marks the rows
+    reversed and posts matching cash-out entries.
+    """
+
+    class Method(models.TextChoices):
+        CASH = "cash", "Cash"
+        BANK = "bank", "Bank transfer"
+        AIRTEL = "airtel_money", "Airtel Money"
+        MPAMBA = "mpamba", "TNM Mpamba"
+        CREDIT = "credit", "Credit"
+
+    business = models.ForeignKey("tenants.Business", on_delete=models.CASCADE, related_name="sale_payments")
+    reference = models.CharField(max_length=80, db_index=True)
+    method = models.CharField(max_length=20, choices=Method.choices)
+    amount = models.DecimalField(max_digits=14, decimal_places=2)
+    customer_name = models.CharField(max_length=120, blank=True, default="")
+    is_reversed = models.BooleanField(default=False, db_index=True)
+    reversed_at = models.DateTimeField(null=True, blank=True)
+    created_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL, related_name="+"
+    )
+    created_at = models.DateTimeField(default=timezone.now, db_index=True)
+
+    class Meta:
+        ordering = ["reference", "id"]
+        indexes = [models.Index(fields=["business", "reference"])]
+        constraints = [
+            models.CheckConstraint(condition=models.Q(amount__gt=0), name="salepayment_amount_positive"),
+            models.UniqueConstraint(
+                fields=["business", "reference", "method"],
+                condition=models.Q(is_reversed=False),
+                name="uniq_active_salepayment_method",
+            ),
+        ]
+
+    def __str__(self):
+        return f"{self.reference} {self.method} {self.amount}"
+
+
+# Agent wallet models live in agent_models.py; importing them here registers
+# them with the wallet app so they get migrations (they never had tables).
+from .agent_models import AgentWallet, AgentWalletTransaction  # noqa: E402,F401

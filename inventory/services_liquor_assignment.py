@@ -55,17 +55,18 @@ def assign_stock_to_agent(
     if bottles_count <= 0:
         raise ValidationError("Bottles count must be positive")
 
-    # Get product
-    product = MerchProduct.objects.select_for_update().get(id=product_id, business=business)
+    # Move whole bottles (unopened containers for spirits/wine) out of the
+    # main stock through the liquor stock service (ledgered, never negative).
+    from inventory.services import liquor_stock
 
-    # Check stock availability
-    available_bottles = product.quantity_in_stock or 0
-    if available_bottles < bottles_count:
-        raise ValidationError(f"Insufficient stock. Available: {available_bottles}, Requested: {bottles_count}")
-
-    # Deduct from main stock
-    product.quantity_in_stock -= bottles_count
-    product.save(update_fields=["quantity_in_stock"])
+    try:
+        liquor_stock.transfer_units(
+            business=business, product_id=product_id, units=bottles_count, direction="out",
+            user=assigned_by, notes=f"Assigned to {getattr(agent, 'username', agent)}",
+        )
+    except liquor_stock.InsufficientStockError as e:
+        raise ValidationError("; ".join(e.messages))
+    product = MerchProduct.objects.get(id=product_id, business=business)
 
     # Create assignment
     assignment = LiquorStockAssignment.objects.create(
@@ -145,9 +146,14 @@ def return_bottles_to_stock(*, assignment: LiquorStockAssignment, bottles_count:
         assignment.status = "RETURNED"
     assignment.save()
 
-    # Return to main stock
-    product.quantity_in_stock += bottles_count
-    product.save(update_fields=["quantity_in_stock"])
+    # Return to main stock (ledgered)
+    from inventory.services import liquor_stock
+
+    liquor_stock.transfer_units(
+        business=assignment.business, product_id=product.pk, units=bottles_count, direction="in",
+        user=returned_by, notes=f"Returned from assignment #{assignment.pk}",
+    )
+    product.refresh_from_db()
 
     return {
         "assignment": assignment,

@@ -127,6 +127,10 @@ def create_cash_memory_on_sale(sender, instance, created, **kwargs):
             from tenants.models import Business
             from wallet.business_memory import record_sale_cash_memory
 
+            from wallet.models import SalePayment
+
+            if SalePayment.objects.filter(business_id=business_id, reference=f"sale:Sale:{sale_id}").exists():
+                return  # split payment already posted per method
             sale = SaleModel.objects.select_related("agent", "location__business").get(pk=sale_id)
             business = Business.objects.get(pk=business_id)
             record_sale_cash_memory(

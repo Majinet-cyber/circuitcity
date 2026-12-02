@@ -632,14 +632,20 @@ def phone_scan_sell(request: HttpRequest) -> HttpResponse:
         for warning in validation["warnings"]:
             messages.warning(request, warning)
 
-    # Mark as sold and track who sold it (for commission attribution)
+    # Record the sale through the shared, atomic phone sale service: creates
+    # the Sale record (commission, cash ledger, reversal history) and marks
+    # the device sold. Previously this view only flipped the device to SOLD,
+    # so no Sale/commission/cash entry existed and it could not be reversed.
     try:
-        item.status = "SOLD"
-        item.selling_price = selling_price
-        item.sold_at = timezone.now()
-        item.payment_method = payment_method
-        item.sold_by = request.user  # Track selling agent for commission
-        item.save(update_fields=["status", "selling_price", "sold_at", "payment_method", "sold_by", "updated_at"])
+        from inventory.services.sales import mark_item_sold
+
+        mark_item_sold(
+            code=item.imei,
+            price=selling_price,
+            location_id=item.current_location_id,
+            user=request.user,
+            payment_method=payment_method,
+        )
 
         # Premium success message with profit
         sales_left = max(0, daily_sales_target - (sold_today + 1))
