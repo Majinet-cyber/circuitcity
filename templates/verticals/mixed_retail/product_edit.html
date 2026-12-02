@@ -41,7 +41,7 @@
         <div><label style="font-size:.82rem;font-weight:600;display:block;margin-bottom:4px;">Selling Price (MWK)</label>
           <input type="number" name="selling_price" value="{{ product.selling_price }}" step="0.01" min="0" style="width:100%;padding:9px 12px;border:1px solid #d1d5db;border-radius:8px;font-size:.9rem;box-sizing:border-box;"></div>
         <div><label style="font-size:.82rem;font-weight:600;display:block;margin-bottom:4px;">Stock Quantity</label>
-          <input type="number" name="stock_quantity" value="{{ product.stock_quantity }}" step="0.01" min="0" style="width:100%;padding:9px 12px;border:1px solid #d1d5db;border-radius:8px;font-size:.9rem;box-sizing:border-box;"></div>
+          <input type="number" name="stock_quantity" value="{{ product.stock_quantity }}" step="0.001" min="0" {% if product.track_serials %}disabled title="Serial stock is the number of serials in stock"{% endif %} style="width:100%;padding:9px 12px;border:1px solid #d1d5db;border-radius:8px;font-size:.9rem;box-sizing:border-box;"></div>
         <div><label style="font-size:.82rem;font-weight:600;display:block;margin-bottom:4px;">Reorder Level</label>
           <input type="number" name="reorder_level" value="{{ product.reorder_level }}" step="0.01" min="0" style="width:100%;padding:9px 12px;border:1px solid #d1d5db;border-radius:8px;font-size:.9rem;box-sizing:border-box;"></div>
       </div>

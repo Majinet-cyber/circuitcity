@@ -51,6 +51,15 @@ def _coalesce(qs, field: str) -> Decimal:
     return Decimal(str(val or 0))
 
 
+def _dept_and_cat(business, dept_id, cat_id):
+    scope = Q(business__isnull=True) | Q(business=business)
+    department = RetailDepartment.objects.filter(scope, pk=dept_id).first() if dept_id else None
+    category = RetailCategory.objects.filter(scope, pk=cat_id).first() if cat_id else None
+    if (dept_id and department is None) or (cat_id and category is None):
+        raise ValueError("Choose a department and category from your own list.")
+    return department, category
+
+
 # ---------------------------------------------------------------------------
 # Dashboard
 # ---------------------------------------------------------------------------
@@ -321,8 +330,18 @@ def product_add(request):
 
             dept_id = request.POST.get("department_id") or None
             cat_id = request.POST.get("category_id") or None
-            department = RetailDepartment.objects.get(pk=dept_id) if dept_id else None
-            category = RetailCategory.objects.get(pk=cat_id) if cat_id else None
+            department, category = _dept_and_cat(business, dept_id, cat_id)
+            track_serials = request.POST.get("track_serials") in ("1", "on", "true")
+            if track_serials:  # check serials before anything is saved
+                from inventory.models_mixed_retail import RetailSerialUnit
+                from inventory.services.mixed_retail import parse_serials
+
+                wanted = parse_serials(request.POST.get("serials", "") or "\n".join(
+                    x for x in (request.POST.get("imei", "").strip(), request.POST.get("serial_number", "").strip()) if x))
+                clash = list(RetailSerialUnit.objects.filter(business=business, serial__in=wanted)
+                             .values_list("serial", flat=True))
+                if clash:
+                    raise ValueError(f"Already recorded: {', '.join(clash[:5])}")
 
             product = RetailProduct.objects.create(
                 business=business,
@@ -334,7 +353,8 @@ def product_add(request):
                 model_number=request.POST.get("model_number", "").strip(),
                 cost_price=Decimal(request.POST.get("cost_price", "0").replace(",", "") or "0"),
                 selling_price=Decimal(request.POST.get("selling_price", "0").replace(",", "") or "0"),
-                stock_quantity=Decimal(request.POST.get("stock_quantity", "0").replace(",", "") or "0"),
+                stock_quantity=Decimal("0") if track_serials else Decimal(request.POST.get("stock_quantity", "0").replace(",", "") or "0"),
+                track_serials=track_serials,
                 reorder_level=Decimal(request.POST.get("reorder_level", "5").replace(",", "") or "5"),
                 unit=request.POST.get("unit", "pcs"),
                 # Optional attributes
@@ -349,6 +369,14 @@ def product_add(request):
                 notes=request.POST.get("notes", "").strip(),
                 created_by=request.user,
             )
+            if track_serials:
+                from inventory.services import mixed_retail as svc
+
+                initial = request.POST.get("serials", "") or "\n".join(
+                    x for x in (product.imei, product.serial_number) if x)
+                if initial.strip():
+                    svc.receive_stock(business=business, product_id=product.pk, serials=initial,
+                                      unit_cost=product.cost_price, user=request.user)
             messages.success(request, f"Product '{product.name}' added successfully.")
             return redirect("mixed_retail:products")
         except Exception as exc:
@@ -401,13 +429,13 @@ def product_edit(request, product_id):
             dept_id = request.POST.get("department_id") or None
             cat_id = request.POST.get("category_id") or None
             product.name = request.POST.get("name", product.name).strip()
-            product.department = RetailDepartment.objects.get(pk=dept_id) if dept_id else None
-            product.category = RetailCategory.objects.get(pk=cat_id) if cat_id else None
+            product.department, product.category = _dept_and_cat(business, dept_id, cat_id)
             product.sku = request.POST.get("sku", product.sku).strip()
             product.brand = request.POST.get("brand", product.brand).strip()
             product.cost_price = Decimal(request.POST.get("cost_price", str(product.cost_price)).replace(",", ""))
             product.selling_price = Decimal(request.POST.get("selling_price", str(product.selling_price)).replace(",", ""))
-            product.stock_quantity = Decimal(request.POST.get("stock_quantity", str(product.stock_quantity)).replace(",", ""))
+            if not product.track_serials:  # serial stock = serials in stock, never typed
+                product.stock_quantity = Decimal(request.POST.get("stock_quantity", str(product.stock_quantity)).replace(",", ""))
             product.reorder_level = Decimal(request.POST.get("reorder_level", str(product.reorder_level)).replace(",", ""))
             product.unit = request.POST.get("unit", product.unit)
             product.size = request.POST.get("size", product.size).strip()
@@ -449,22 +477,21 @@ def stock_in(request):
     business = get_active_business(request)
 
     if request.method == "POST":
+        from django.core.exceptions import ValidationError
+        from inventory.services import mixed_retail as svc
+
         try:
-            product_id = request.POST.get("product_id")
-            product = get_object_or_404(RetailProduct, pk=product_id, business=business)
-            qty = Decimal(request.POST.get("quantity", "0").replace(",", ""))
-            new_cost = request.POST.get("new_cost_price", "").replace(",", "").strip()
-            if qty <= 0:
-                messages.error(request, "Quantity must be greater than 0.")
-                return redirect("mixed_retail:stock_in")
-            product.stock_quantity += qty
-            if new_cost:
-                product.cost_price = Decimal(new_cost)
-            product.save(update_fields=["stock_quantity", "cost_price"])
-            messages.success(request, f"Restocked {qty} × {product.name}. New stock: {product.stock_quantity}")
-            return redirect("mixed_retail:stock_in")
-        except Exception as exc:
-            messages.error(request, f"Error: {exc}")
+            res = svc.receive_stock(
+                business=business, product_id=request.POST.get("product_id"),
+                quantity=request.POST.get("quantity"), unit_cost=request.POST.get("new_cost_price", "").strip(),
+                serials=request.POST.get("serials", ""), user=request.user,
+            )
+            p = res["product"]
+            messages.success(request, f"Restocked {res['added'].normalize():f} x {p.name}. "
+                                      f"Stock now {p.stock_quantity.normalize():f}; average cost MWK {p.cost_price:,.0f}.")
+        except ValidationError as exc:
+            messages.error(request, "; ".join(exc.messages))
+        return redirect("mixed_retail:stock_in")
 
     products = RetailProduct.objects.filter(
         business=business, is_active=True
@@ -485,98 +512,111 @@ def stock_in(request):
 @login_required
 @require_business
 def sell(request):
-    """Quick sales entry page."""
+    """Till: mixed cart (quantity + serial items), one receipt, one payment split."""
+    from django.core.exceptions import ValidationError
+    from inventory.services import mixed_retail as svc
+
     business = get_active_business(request)
 
     if request.method == "POST":
+        import json
+
         try:
-            with db_transaction.atomic():
-                # Support single item or basket (multiple items same receipt)
-                receipt_ref = request.POST.get("receipt_ref") or str(uuid.uuid4())[:8].upper()
-                product_ids = request.POST.getlist("product_id")
-                quantities = request.POST.getlist("quantity")
-                unit_prices = request.POST.getlist("unit_price")
-                payment_method = request.POST.get("payment_method", "cash")
-                customer_name = request.POST.get("customer_name", "").strip()
-                customer_phone = request.POST.get("customer_phone", "").strip()
-                amount_paid_str = request.POST.get("amount_paid", "").replace(",", "").strip()
-                credit_due_date_str = request.POST.get("credit_due_date", "").strip()
-                notes = request.POST.get("notes", "").strip()
+            raw_lines = json.loads(request.POST.get("lines") or "[]")
+        except ValueError:
+            raw_lines = []
+        if not raw_lines:  # classic form fields (older clients / tests)
+            ids = request.POST.getlist("product_id")
+            qtys = request.POST.getlist("quantity")
+            prices = request.POST.getlist("unit_price")
+            raw_lines = [{"product_id": pid, "quantity": q, "unit_price": (prices[i] if i < len(prices) else "")}
+                         for i, (pid, q) in enumerate(zip(ids, qtys))]
+        payments = None
+        if request.POST.get("split") == "1":
+            payments = {m: request.POST.get(k, "") for k, m in {
+                "pay_cash": "cash", "pay_bank": "bank", "pay_airtel": "airtel_money", "pay_mpamba": "mpamba",
+                "pay_credit": "credit"}.items()}
+        pm = request.POST.get("payment_method", "cash")
+        amount_paid = request.POST.get("amount_paid", "").replace(",", "").strip()
+        if pm == "credit" and amount_paid and not payments:
+            payments = {"cash": amount_paid, "credit": "rest"}  # deposit now, rest on credit
+        due = None
+        if request.POST.get("credit_due_date"):
+            from datetime import date as dt_date
+            try:
+                due = dt_date.fromisoformat(request.POST["credit_due_date"])
+            except ValueError:
+                due = None
+        try:
+            result = svc.sell(
+                business=business, user=request.user, lines=raw_lines, payments=payments, payment_method=pm,
+                customer_name=request.POST.get("customer_name", "").strip(),
+                customer_phone=request.POST.get("customer_phone", "").strip(),
+                receipt_ref=request.POST.get("receipt_ref", ""), notes=request.POST.get("notes", "").strip(),
+                credit_due_date=due,
+            )
+            if result["duplicate"]:
+                messages.info(request, f"Sale {result['receipt_ref']} was already recorded.")
+            else:
+                extra = f" MWK {result['credit']:,.0f} on credit." if result["credit"] else ""
+                messages.success(request, f"Sale recorded: MWK {result['total']:,.0f}. Receipt {result['receipt_ref']}.{extra}")
+        except ValidationError as exc:
+            messages.error(request, "; ".join(exc.messages))
+        return redirect("mixed_retail:sell")
 
-                if not product_ids:
-                    messages.error(request, "Please add at least one product.")
-                    return redirect("mixed_retail:sell")
-
-                total_created = 0
-                for pid, qty_str, price_str in zip(product_ids, quantities, unit_prices):
-                    product = get_object_or_404(RetailProduct, pk=pid, business=business)
-                    qty = Decimal(qty_str.replace(",", "") or "1")
-                    price = Decimal(price_str.replace(",", "") or str(product.selling_price))
-
-                    if qty <= 0:
-                        continue
-
-                    # Deduct stock
-                    product.stock_quantity = max(Decimal("0"), product.stock_quantity - qty)
-                    product.save(update_fields=["stock_quantity"])
-
-                    amount_paid = None
-                    if amount_paid_str and payment_method == "credit":
-                        amount_paid = Decimal(amount_paid_str)
-
-                    credit_due_date = None
-                    if credit_due_date_str:
-                        from datetime import date as dt_date
-                        try:
-                            credit_due_date = dt_date.fromisoformat(credit_due_date_str)
-                        except ValueError:
-                            pass
-
-                    RetailSale.objects.create(
-                        business=business,
-                        product=product,
-                        quantity=qty,
-                        unit_price=price,
-                        cost_price_snapshot=product.cost_price,
-                        payment_method=payment_method,
-                        receipt_ref=receipt_ref,
-                        customer_name=customer_name,
-                        customer_phone=customer_phone,
-                        amount_paid=amount_paid,
-                        credit_due_date=credit_due_date,
-                        notes=notes,
-                        created_by=request.user,
-                    )
-                    total_created += 1
-
-                messages.success(
-                    request,
-                    f"Sale recorded — {total_created} item(s). Receipt: {receipt_ref}"
-                )
-                return redirect("mixed_retail:sell")
-
-        except Exception as exc:
-            messages.error(request, f"Error recording sale: {exc}")
-
-    products = RetailProduct.objects.filter(
+    products = list(RetailProduct.objects.filter(
         business=business, is_active=True, stock_quantity__gt=0
-    ).select_related("department", "category").order_by("department__sort_order", "name")
-
-    departments = get_departments_for_business(business)
-
+    ).select_related("department", "category").order_by("name"))
+    serials = svc.available_serials(business, [p.pk for p in products if p.track_serials])
+    product_data = [{
+        "id": p.pk, "name": p.name, "brand": p.brand, "sku": p.sku, "unit": p.unit,
+        "unit_label": p.get_unit_display(), "price": str(p.selling_price), "stock": f"{p.stock_quantity.normalize():f}",
+        "dept": p.department.name if p.department else "", "cat": p.category.name if p.category else "",
+        "whole": p.unit in svc.WHOLE_UNITS, "serials": serials.get(p.pk, []) if p.track_serials else None,
+    } for p in products]
     total_products = RetailProduct.objects.filter(business=business, is_active=True).count()
 
     ctx = {
         "business": business,
         "active_tab": "sell",
-        "products": products,
-        "departments": departments,
-        "payment_methods": RetailPaymentMethod.choices,
+        "product_data": product_data,
+        "payment_methods": [c for c in RetailPaymentMethod.choices if c[0] != "other"],
         "today": timezone.localdate(),
+        "receipt_ref": uuid.uuid4().hex[:10].upper(),
         "has_any_products": total_products > 0,
-        "has_stocked_products": products.count() > 0,
+        "has_stocked_products": bool(products),
     }
     return render(request, "verticals/mixed_retail/sell.html", ctx)
+
+
+@login_required
+@require_business
+@require_POST
+def reverse_sale(request, receipt_ref):
+    """Manager reverses a whole receipt: stock, serials and payments restored."""
+    from django.core.exceptions import ValidationError
+    from inventory.services import mixed_retail as svc
+
+    business = get_active_business(request)
+    if not _is_manager(request, business):
+        messages.error(request, "Only managers can reverse sales.")
+        return redirect("mixed_retail:sales")
+    try:
+        svc.reverse_sale(business=business, receipt_ref=receipt_ref, user=request.user,
+                         reason=request.POST.get("reason", "Reversed"))
+        messages.success(request, f"Sale {receipt_ref} reversed; stock returned.")
+    except ValidationError as exc:
+        messages.error(request, "; ".join(exc.messages))
+    return redirect("mixed_retail:sales")
+
+
+def _is_manager(request, business) -> bool:
+    from core.context import _extract_roles_for
+
+    try:
+        return bool(request.user.is_superuser or _extract_roles_for(request.user, business).is_manager)
+    except Exception:
+        return False
 
 
 # ---------------------------------------------------------------------------
@@ -618,6 +658,7 @@ def sales_history(request):
         "count": qs.count(),
         "date_from": date_from,
         "date_to": date_to,
+        "can_reverse": _is_manager(request, business),
     }
     return render(request, "verticals/mixed_retail/sales_history.html", ctx)
 

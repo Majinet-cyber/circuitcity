@@ -297,7 +297,7 @@ def get_vertical_display_name(vertical_kind: str) -> str:
         "car_dealer": "Car Dealer",  # Vehicle dealership and marketplace
         "energy": "Renewable Energy",  # Solar, battery, and energy management
         "mobile_money": "Mobile Money Agent",  # Agent float management
-        "mixed_retail": "Mixed Retail",  # Multi-department retail
+        "mixed_retail": "General Store",  # any mix of products in one store
         "consultancy": "Consultancy & Services",  # Consulting, freelance, agencies
         "butchery": "Butchery",  # Butchery / meat shop
         "generic": "Business",

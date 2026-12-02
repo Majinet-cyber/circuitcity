@@ -183,8 +183,13 @@ class RetailProduct(models.Model):
 
     # Stock
     stock_quantity = models.DecimalField(
-        max_digits=10, decimal_places=2, default=Decimal("0"),
+        max_digits=12, decimal_places=3, default=Decimal("0"),
         help_text="Current quantity in stock",
+    )
+    track_serials = models.BooleanField(
+        default=False,
+        help_text="Each unit has its own serial / IMEI (phones, laptops, appliances). "
+                  "Stock is the number of serials in stock.",
     )
     reorder_level = models.DecimalField(
         max_digits=10, decimal_places=2, default=Decimal("5"),
@@ -284,7 +289,8 @@ class RetailSale(models.Model):
     )
 
     # Sale details
-    quantity = models.DecimalField(max_digits=10, decimal_places=2, default=Decimal("1"))
+    quantity = models.DecimalField(max_digits=12, decimal_places=3, default=Decimal("1"))
+    serials = models.TextField(blank=True, help_text="Serials / IMEIs sold on this line (comma separated)")
     unit_price = models.DecimalField(
         max_digits=14, decimal_places=2,
         help_text="Actual selling price at time of sale (may differ from product price)",
@@ -348,6 +354,28 @@ class RetailSale(models.Model):
         if self.payment_method == RetailPaymentMethod.CREDIT and self.amount_paid is not None:
             self.balance_due = self.total_amount - self.amount_paid
         super().save(*args, **kwargs)
+
+
+class RetailSerialUnit(models.Model):
+    """One physical unit of a serial-tracked product (IMEI / serial number)."""
+    IN_STOCK, SOLD, REMOVED = "in_stock", "sold", "removed"
+    STATUS_CHOICES = [(IN_STOCK, "In stock"), (SOLD, "Sold"), (REMOVED, "Removed")]
+
+    business = models.ForeignKey(Business, on_delete=models.CASCADE, related_name="retail_serial_units")
+    product = models.ForeignKey(RetailProduct, on_delete=models.CASCADE, related_name="serial_units")
+    serial = models.CharField(max_length=100)
+    status = models.CharField(max_length=12, choices=STATUS_CHOICES, default=IN_STOCK, db_index=True)
+    cost_price = models.DecimalField(max_digits=14, decimal_places=2, default=Decimal("0"))
+    received_at = models.DateTimeField(default=timezone.now)
+    sale = models.ForeignKey(RetailSale, on_delete=models.SET_NULL, null=True, blank=True, related_name="serial_units")
+    sold_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        ordering = ["received_at", "pk"]
+        constraints = [models.UniqueConstraint(fields=["business", "serial"], name="uniq_retail_serial_per_business")]
+
+    def __str__(self):
+        return f"{self.product.name} {self.serial}"
 
 
 # ---------------------------------------------------------------------------

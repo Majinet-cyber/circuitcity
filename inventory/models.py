@@ -173,9 +173,10 @@ try:
         RetailProduct,
         RetailSale,
         RetailExpense,
+        RetailSerialUnit,
     )
 except Exception:
-    RetailDepartment = RetailCategory = RetailProduct = RetailSale = RetailExpense = None
+    RetailDepartment = RetailCategory = RetailProduct = RetailSale = RetailExpense = RetailSerialUnit = None
 
 # Re-export Consultancy models for syncdb table creation
 try:

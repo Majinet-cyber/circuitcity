@@ -337,7 +337,7 @@
       <div class="form-row" style="margin-top:8px;">
         <div class="form-group">
           <label class="form-label">Opening Stock</label>
-          <input type="number" name="stock_quantity" id="stock_qty" step="0.01" min="0" class="form-control" value="0" oninput="updateMargin()">
+          <input type="number" name="stock_quantity" id="stock_qty" step="0.001" min="0" class="form-control" value="0" oninput="updateMargin()">
           <div class="form-hint">Leave 0 and stock in later via Stock In</div>
         </div>
         <div class="form-group">
@@ -398,6 +398,18 @@
               <option value="{{ val }}">{{ label }}</option>
               {% endfor %}
             </select>
+          </div>
+        </div>
+        <div class="form-group">
+          <label style="display:flex;gap:8px;align-items:center;font-weight:600;">
+            <input type="checkbox" name="track_serials" value="1" id="track_serials"
+                   onchange="document.getElementById('serials_box').hidden=!this.checked;document.getElementById('stock_qty').disabled=this.checked;">
+            Track each unit by serial / IMEI
+          </label>
+          <small style="color:#64748b;">For phones, laptops, TVs and appliances. Stock becomes the number of serials.</small>
+          <div id="serials_box" hidden style="margin-top:8px;">
+            <label class="form-label" for="serials">Serials in stock now (one per line)</label>
+            <textarea name="serials" id="serials" rows="3" class="form-control"></textarea>
           </div>
         </div>
         <div class="form-row">
