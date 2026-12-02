@@ -780,6 +780,40 @@ STORAGES = {
     "staticfiles": {"BACKEND": _static_backend},
 }
 
+# ----------------------------------------------------------------------------
+# Persistent media on Cloudflare R2 (S3-compatible), enabled when all four
+# R2_* variables are present. The bucket stays PRIVATE: files are served via
+# short-lived signed URLs (querystring auth), never a public bucket URL.
+# Static files are unaffected (WhiteNoise).
+# ----------------------------------------------------------------------------
+R2_ACCOUNT_ID = os.environ.get("R2_ACCOUNT_ID", "").strip()
+R2_ACCESS_KEY_ID = os.environ.get("R2_ACCESS_KEY_ID", "").strip()
+R2_SECRET_ACCESS_KEY = os.environ.get("R2_SECRET_ACCESS_KEY", "").strip()
+R2_BUCKET_NAME = os.environ.get("R2_BUCKET_NAME", "").strip()
+USE_R2_MEDIA = bool(R2_ACCOUNT_ID and R2_ACCESS_KEY_ID and R2_SECRET_ACCESS_KEY and R2_BUCKET_NAME) and not TESTING
+
+if USE_R2_MEDIA:
+    STORAGES["default"] = {
+        "BACKEND": "storages.backends.s3.S3Storage",
+        "OPTIONS": {
+            "bucket_name": R2_BUCKET_NAME,
+            "endpoint_url": f"https://{R2_ACCOUNT_ID}.r2.cloudflarestorage.com",
+            "access_key": R2_ACCESS_KEY_ID,
+            "secret_key": R2_SECRET_ACCESS_KEY,
+            "region_name": "auto",
+            "signature_version": "s3v4",
+            "location": os.environ.get("R2_MEDIA_PREFIX", "media").strip("/"),
+            "default_acl": None,          # R2 ignores ACLs; bucket remains private
+            "querystring_auth": True,     # signed, expiring URLs
+            "querystring_expire": env_int("R2_URL_EXPIRE_SECONDS", 3600),
+            "file_overwrite": False,      # never silently replace an existing upload
+            "object_parameters": {"CacheControl": "private, max-age=3600"},
+        },
+    }
+    # Media is served by R2 via signed URLs; Django must not try to serve it.
+    SERVE_MEDIA_FILES = False
+    print(f"[cc.settings] Media storage -> Cloudflare R2 bucket '{R2_BUCKET_NAME}' (private, signed URLs)")
+
 # WhiteNoise tuning
 WHITENOISE_AUTOREFRESH = DEBUG
 # In DEBUG mode, disable caching to prevent stale assets causing "warped" layouts

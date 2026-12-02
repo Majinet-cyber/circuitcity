@@ -225,7 +225,14 @@ support@emajinet.africa
             # Only attach if file size < 5MB
             file_size = invoice.pdf_file.size
             if file_size < 5 * 1024 * 1024:  # 5MB limit
-                email.attach_file(invoice.pdf_file.path)
+                # Read through the storage backend (works for local disk
+                # and for R2/S3, which has no local .path).
+                invoice.pdf_file.open("rb")
+                try:
+                    pdf_bytes = invoice.pdf_file.read()
+                finally:
+                    invoice.pdf_file.close()
+                email.attach(invoice.pdf_file.name.rsplit("/", 1)[-1], pdf_bytes, "application/pdf")
                 logger.info(f"Attached PDF to email: {invoice.pdf_file.name} ({file_size} bytes)")
             else:
                 logger.warning(f"PDF too large to attach ({file_size} bytes), using download link only")
