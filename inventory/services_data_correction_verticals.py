@@ -146,17 +146,43 @@ class VerticalDataCorrectionService:
                 old_quantity = sale.quantity or 0
                 
                 if new_quantity is not None and new_quantity != old_quantity:
-                    if new_quantity < 0:
+                    if new_quantity <= 0:
                         return CorrectionResult(
                             success=False,
-                            message="Quantity cannot be negative.",
+                            message="Quantity must be at least 1. Void the sale to remove it entirely.",
                             errors=["Invalid quantity"],
                         )
+                    # Keep stock consistent with the corrected quantity
+                    # (difference converted to base units, e.g. shots).
+                    from django.db.models import F
+                    from inventory.liquor_config import to_base_units
+                    from inventory.models import MerchProduct
+
+                    product = MerchProduct.objects.select_for_update().get(pk=sale.product_id)
+                    if product.track_inventory:
+                        delta_units = abs(new_quantity - old_quantity)
+                        delta_base = to_base_units(delta_units, sale.unit, product)
+                        if new_quantity > old_quantity:
+                            updated = MerchProduct.objects.filter(
+                                pk=product.pk, quantity_in_stock__gte=delta_base
+                            ).update(quantity_in_stock=F("quantity_in_stock") - delta_base)
+                            if not updated:
+                                return CorrectionResult(
+                                    success=False,
+                                    message=f"Not enough stock to increase this sale by {delta_units} {sale.unit}(s).",
+                                    errors=["Insufficient stock"],
+                                )
+                        else:
+                            MerchProduct.objects.filter(pk=product.pk).update(
+                                quantity_in_stock=F("quantity_in_stock") + delta_base
+                            )
                     field_changes["quantity"] = {
                         "old": old_quantity,
                         "new": new_quantity,
                     }
                     sale.quantity = new_quantity
+                    # Cost of goods follows the quantity (unit cost recorded at sale time)
+                    sale.total_cost = Decimal(new_quantity) * (sale.unit_cost or Decimal("0"))
                 
                 if new_unit_price is not None:
                     old_price = sale.unit_price or Decimal("0")
@@ -193,7 +219,19 @@ class VerticalDataCorrectionService:
                     sale.recalculate_total()
                 else:
                     sale.total_price = sale.quantity * (sale.unit_price or Decimal("0"))
-                
+
+                # Keep the payment split equal to the corrected total for
+                # paid sales (credit sales carry no payment mix).
+                if not sale.is_credit and not sale.is_free:
+                    mix = (sale.cash_amount or 0) + (sale.bank_amount or 0) + (sale.mobile_money_amount or 0)
+                    if mix != sale.total_price:
+                        method = (sale.payment_method or "cash").lower()
+                        sale.cash_amount = sale.total_price if method == "cash" else Decimal("0.00")
+                        sale.bank_amount = sale.total_price if method == "bank" else Decimal("0.00")
+                        sale.mobile_money_amount = sale.total_price if method == "mobile_money" else Decimal("0.00")
+                        if method not in ("cash", "bank", "mobile_money"):
+                            sale.cash_amount = sale.total_price
+
                 sale.save()
                 
                 # Calculate impact
@@ -240,35 +278,27 @@ class VerticalDataCorrectionService:
             from inventory.models_verticals import LiquorSale
             from inventory.models import MerchProduct
             
+            from inventory.services.liquor_sale import void_liquor_sale, SaleAlreadyVoidedError
+
             with transaction.atomic():
-                sale = LiquorSale.objects.select_for_update().get(
-                    pk=sale_id,
-                    business=self.business,
-                )
-                
-                if getattr(sale, 'is_voided', False):
+                try:
+                    result = void_liquor_sale(
+                        business=self.business,
+                        sale_id=sale_id,
+                        user=self.user,
+                        reason=reason,
+                        restore_stock=True,
+                    )
+                except SaleAlreadyVoidedError:
                     return CorrectionResult(
                         success=False,
                         message="Sale is already voided.",
                         errors=["Already voided"],
                     )
-                
-                # Calculate impact
-                revenue_impact = -(sale.total_price or Decimal("0"))
-                stock_restored = sale.quantity or 0
-                
-                # Restore stock
-                if sale.product_id:
-                    try:
-                        product = MerchProduct.objects.select_for_update().get(
-                            pk=sale.product_id
-                        )
-                        product.quantity_in_stock += stock_restored
-                        product.save(update_fields=["quantity_in_stock"])
-                    except MerchProduct.DoesNotExist:
-                        pass
-                
-                # Create void record
+                sale = LiquorSale.all_objects.get(pk=sale_id, business=self.business)
+                revenue_impact = result["revenue_impact"]
+                stock_restored = result["stock_restored"]
+
                 VoidedRecord.void_record(
                     business=self.business,
                     model_name="LiquorSale",
@@ -277,14 +307,7 @@ class VerticalDataCorrectionService:
                     reason=reason.strip(),
                     revenue_impact=revenue_impact,
                 )
-                
-                # Mark as voided
-                sale.is_voided = True
-                sale.voided_at = timezone.now()
-                sale.voided_by = self.user
-                sale.save(update_fields=["is_voided", "voided_at", "voided_by"])
-                
-                # Create correction log
+
                 correction_log = DataCorrectionLog.log_correction(
                     business=self.business,
                     model_name="LiquorSale",
@@ -296,7 +319,7 @@ class VerticalDataCorrectionService:
                     revenue_impact=revenue_impact,
                     request=self.request,
                 )
-                
+
                 return CorrectionResult(
                     success=True,
                     message=f"Successfully voided sale. Stock restored: {stock_restored} units.",

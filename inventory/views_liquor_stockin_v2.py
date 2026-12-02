@@ -137,7 +137,9 @@ def liquor_stock_in_submit_v2(request):
         # Get adapter and convert user inputs
         adapter = get_adapter_for_category(category)
         user_inputs = form.cleaned_data.copy()
-        
+        # Product's configured pack size (beer crates are not always 20)
+        user_inputs['_bottles_per_crate'] = product.bottles_per_crate
+
         try:
             adapted_data = adapter.adapt(user_inputs)
         except ValueError as e:

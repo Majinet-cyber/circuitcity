@@ -248,9 +248,12 @@ def sell_liquor(request):
                     bank_amount=bank_amount,
                     mobile_money_amount=mobile_money_amount,
                     shift=active_shift,
+                    client_txn_id=request.POST.get("client_txn_id"),
                 )
 
-                if result["ok"]:
+                if result.get("duplicate"):
+                    messages.info(request, f"{result['message']} (duplicate submission ignored)")
+                elif result["ok"]:
                     messages.success(request, f"✅ {result['message']}")
                 else:
                     messages.error(request, f"❌ {result.get('error', 'Sale failed')}")
@@ -632,49 +635,31 @@ def record_credit_sale(request):
 
             total = Decimal(quantity) * unit_price
 
-            with transaction.atomic():
-                # Decrement stock
-                from django.db.models import F
-                updated = MerchProduct.objects.filter(
-                    pk=product.pk, quantity_in_stock__gte=quantity
-                ).update(quantity_in_stock=F("quantity_in_stock") - quantity)
+            # Same service as the POS: converts to base units (e.g. shots),
+            # locks the product row, prevents overselling and links the credit.
+            from inventory.services.liquor_sale import create_liquor_sale, OutOfStockError
+            from django.core.exceptions import ValidationError as _VE
 
-                if not updated and product.track_inventory:
-                    messages.error(request, f"Insufficient stock for {product.name}.")
-                    return redirect("liquor:record_credit_sale")
-
-                # Create sale record
-                sale = LiquorSale.objects.create(
+            try:
+                create_liquor_sale(
                     business=business,
-                    product=product,
-                    unit=unit,
+                    product_id=product.pk,
+                    user=request.user,
                     quantity=quantity,
+                    unit=unit if unit in ("bottle", "shot", "glass") else "bottle",
                     unit_price=unit_price,
-                    total_price=total,
-                    unit_cost=product.get_cost_for_unit(unit) or Decimal("0.00"),
-                    total_cost=(product.get_cost_for_unit(unit) or Decimal("0.00")) * quantity,
-                    sale_type=LiquorSaleType.CREDIT,
-                    is_credit=True,
-                    sold_by=request.user,
-                    notes=notes,
-                    payment_method="cash",  # placeholder
-                )
-
-                # Create credit record
-                credit = LiquorCredit.objects.create(
-                    business=business,
+                    sale_type="credit",
                     customer_name=customer_name,
                     customer_phone=customer_phone,
-                    amount=total,
-                    amount_paid=Decimal("0.00"),
-                    status=LiquorCreditStatus.OPEN,
-                    notes=notes or f"{product.name} - {quantity} {unit}",
-                    related_sale=sale,
-                    created_by=request.user,
+                    notes=notes,
+                    client_txn_id=request.POST.get("client_txn_id"),
                 )
-
-                sale.linked_credit = credit
-                sale.save(update_fields=["linked_credit"])
+            except OutOfStockError as e:
+                messages.error(request, str(e))
+                return redirect("liquor:record_credit_sale")
+            except _VE as e:
+                messages.error(request, "; ".join(e.messages))
+                return redirect("liquor:record_credit_sale")
 
             messages.success(request, f"Credit sale recorded: {customer_name} owes MK {total:,.0f} for {product.name}.")
             return redirect("liquor:credits_list")

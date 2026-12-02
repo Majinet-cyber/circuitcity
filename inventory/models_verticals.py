@@ -303,11 +303,26 @@ class PaymentMethod(models.TextChoices):
     MOBILE_MONEY = "mobile_money", "Mobile Money"
 
 
+class LiquorSaleManager(models.Manager):
+    """
+    Default manager: excludes voided sales so every revenue, COGS and profit
+    aggregation (dashboards, reports, shift totals) ignores reversed sales.
+    Use ``LiquorSale.all_objects`` when voided rows are explicitly required
+    (audit trails, data correction, backups).
+    """
+
+    def get_queryset(self):
+        return super().get_queryset().filter(is_voided=False)
+
+
 class LiquorSale(models.Model):
     """
     Records a sale of liquor product.
     Can be bottle or shot, cash or credit or free.
     """
+
+    objects = LiquorSaleManager()
+    all_objects = models.Manager()
 
     business = models.ForeignKey(Business, on_delete=models.CASCADE, related_name="liquor_sales", db_index=True)
     product = models.ForeignKey("inventory.MerchProduct", on_delete=models.PROTECT, related_name="liquor_sales")
@@ -366,8 +381,26 @@ class LiquorSale(models.Model):
     sold_at = models.DateTimeField(default=timezone.now, db_index=True)
     notes = models.TextField(blank=True, default="")
 
+    # Reversal (void) tracking. Voided sales stay in the table for the audit
+    # trail but are excluded from the default manager and therefore from
+    # revenue / profit figures.
+    is_voided = models.BooleanField(default=False, db_index=True)
+    voided_at = models.DateTimeField(null=True, blank=True)
+    voided_by = models.ForeignKey(
+        User, null=True, blank=True, on_delete=models.SET_NULL, related_name="liquor_sales_voided"
+    )
+    void_reason = models.CharField(max_length=255, blank=True, default="")
+    stock_restored_units = models.IntegerField(
+        default=0, help_text="Base units returned to stock when the sale was voided"
+    )
+
+    # Idempotency key supplied by the sell form so a double-submitted or
+    # retried request cannot create a second sale.
+    client_txn_id = models.CharField(max_length=64, null=True, blank=True)
+
     class Meta:
         ordering = ["-sold_at"]
+        base_manager_name = "all_objects"
         indexes = [
             models.Index(fields=["business", "-sold_at"]),
             models.Index(fields=["business", "sale_type", "-sold_at"]),
@@ -375,6 +408,13 @@ class LiquorSale(models.Model):
             models.Index(fields=["shift", "-sold_at"]),
             models.Index(fields=["business", "is_free", "-sold_at"]),
             models.Index(fields=["business", "payment_method", "-sold_at"]),
+        ]
+        constraints = [
+            models.UniqueConstraint(
+                fields=["business", "client_txn_id"],
+                condition=models.Q(client_txn_id__isnull=False),
+                name="uniq_liquorsale_business_client_txn",
+            )
         ]
 
     def __str__(self):

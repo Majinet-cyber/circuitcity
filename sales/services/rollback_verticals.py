@@ -42,128 +42,60 @@ class LiquorRollbackService:
         notes: str = "",
     ) -> Dict[str, Any]:
         """
-        Rollback a liquor sale atomically.
+        Rollback a liquor sale. Delegates to the liquor void service, which
+        restores stock in base units, cancels linked credits, writes a
+        reversing wallet entry and excludes the sale from revenue.
 
-        Returns:
-            Dict with rollback details
-
-        Raises:
-            VerticalRollbackError: If rollback fails
+        (Previous implementation altered the table at runtime and restored
+        stock in sale units; see inventory.services.liquor_sale.void_liquor_sale.)
         """
-        try:
-            from inventory.models_verticals import LiquorSale
+        from django.core.exceptions import ValidationError
+        from inventory.models_verticals import LiquorSale
+        from inventory.services.liquor_sale import void_liquor_sale, SaleAlreadyVoidedError
+        from tenants.models import Membership
 
-            # Get the liquor sale
-            try:
-                sale = LiquorSale.objects.select_for_update().get(id=sale_id, business=business)
-            except LiquorSale.DoesNotExist:
-                raise VerticalRollbackError("Liquor sale not found")
+        membership = Membership.objects.filter(user=user, business=business).first()
+        if membership is None:
+            raise VerticalRollbackError("User is not a member of this business")
+        if (membership.role or "").upper() not in ["MANAGER", "OWNER", "ADMIN"]:
+            raise VerticalRollbackError("Only managers can rollback liquor sales")
 
-            # Check if already rolled back (idempotent)
-            if hasattr(sale, "is_rolled_back") and sale.is_rolled_back:
-                logger.info(f"Liquor sale {sale_id} already rolled back (idempotent)")
-                return {
-                    "success": True,
-                    "message": "Sale was already rolled back",
-                    "sale_id": sale_id,
-                }
-
-            # Check permissions
-            from tenants.models import Membership
-
-            try:
-                membership = Membership.objects.get(user=user, business=business)
-                role = membership.role.upper()
-
-                if role not in ["MANAGER", "OWNER", "ADMIN"]:
-                    raise VerticalRollbackError("Only managers can rollback liquor sales")
-            except Membership.DoesNotExist:
-                raise VerticalRollbackError("User is not a member of this business")
-
-            # Validate refund amount
-            if refunded and refunded_amount <= 0:
-                raise VerticalRollbackError("Refunded amount must be greater than 0")
-
-            if refunded_amount > sale.total_price:
-                raise VerticalRollbackError(
-                    f"Refunded amount (MK {refunded_amount:,.2f}) cannot exceed "
-                    f"sale price (MK {sale.total_price:,.2f})"
-                )
-
-            # Restore stock if requested
-            if return_to_stock:
-                product = sale.product
-
-                if sale.unit == "bottle":
-                    # Restore bottles to stock
-                    if hasattr(product, "quantity_in_stock"):
-                        product.quantity_in_stock += sale.quantity
-                        product.save(update_fields=["quantity_in_stock"])
-                        logger.info(
-                            f"Restored {sale.quantity} bottles of {product.name} "
-                            f"(new stock: {product.quantity_in_stock})"
-                        )
-                elif sale.unit == "shot":
-                    # For shots, we can't easily restore (open bottles)
-                    logger.info(f"Liquor sale {sale_id} was shots - stock restoration skipped")
-
-            # Mark sale as rolled back (add fields if they don't exist)
-            if not hasattr(sale, "is_rolled_back"):
-                # Add rollback tracking fields dynamically
-                from django.db import connection
-
-                with connection.cursor() as cursor:
-                    table_name = sale._meta.db_table
-
-                    # Check if columns exist
-                    cursor.execute(
-                        f"""
-                        SELECT column_name 
-                        FROM information_schema.columns 
-                        WHERE table_name='{table_name}' 
-                        AND column_name IN ('is_rolled_back', 'rolled_back_at', 'rolled_back_by_id', 'rollback_reason', 'rollback_notes')
-                    """
-                    )
-                    existing_cols = {row[0] for row in cursor.fetchall()}
-
-                    # Add missing columns
-                    if "is_rolled_back" not in existing_cols:
-                        cursor.execute(f"ALTER TABLE {table_name} ADD COLUMN is_rolled_back BOOLEAN DEFAULT FALSE")
-                    if "rolled_back_at" not in existing_cols:
-                        cursor.execute(f"ALTER TABLE {table_name} ADD COLUMN rolled_back_at TIMESTAMP NULL")
-                    if "rolled_back_by_id" not in existing_cols:
-                        cursor.execute(f"ALTER TABLE {table_name} ADD COLUMN rolled_back_by_id INTEGER NULL")
-                    if "rollback_reason" not in existing_cols:
-                        cursor.execute(f"ALTER TABLE {table_name} ADD COLUMN rollback_reason VARCHAR(50) NULL")
-                    if "rollback_notes" not in existing_cols:
-                        cursor.execute(f"ALTER TABLE {table_name} ADD COLUMN rollback_notes TEXT NULL")
-
-            # Update sale record
-            sale.is_rolled_back = True
-            sale.rolled_back_at = timezone.now()
-            sale.rolled_back_by = user
-            sale.rollback_reason = reason
-            sale.rollback_notes = notes
-            sale.save()
-
-            logger.info(
-                f"Liquor sale {sale_id} rolled back successfully by {user.username} "
-                f"(reason: {reason}, refunded: {refunded_amount})"
+        sale = LiquorSale.all_objects.filter(id=sale_id, business=business).first()
+        if sale is None:
+            raise VerticalRollbackError("Liquor sale not found")
+        if refunded and refunded_amount <= 0:
+            raise VerticalRollbackError("Refunded amount must be greater than 0")
+        if refunded_amount > sale.total_price:
+            raise VerticalRollbackError(
+                f"Refunded amount (MK {refunded_amount:,.2f}) cannot exceed "
+                f"sale price (MK {sale.total_price:,.2f})"
             )
 
-            return {
-                "success": True,
-                "message": "Liquor sale rolled back successfully",
-                "sale_id": sale_id,
-                "refunded_amount": float(refunded_amount),
-                "stock_restored": return_to_stock,
-            }
+        full_reason = reason if not notes else f"{reason}: {notes}"
+        try:
+            result = void_liquor_sale(
+                business=business,
+                sale_id=sale_id,
+                user=user,
+                reason=full_reason,
+                restore_stock=return_to_stock,
+            )
+        except SaleAlreadyVoidedError:
+            return {"success": True, "message": "Sale was already rolled back", "sale_id": sale_id}
+        except ValidationError as e:
+            raise VerticalRollbackError("; ".join(e.messages))
 
-        except VerticalRollbackError:
-            raise
-        except Exception as e:
-            logger.error(f"Error rolling back liquor sale {sale_id}: {e}", exc_info=True)
-            raise VerticalRollbackError(f"Unexpected error: {str(e)}")
+        logger.info(
+            f"Liquor sale {sale_id} rolled back by {user.username} "
+            f"(reason: {reason}, refunded: {refunded_amount})"
+        )
+        return {
+            "success": True,
+            "message": "Liquor sale rolled back successfully",
+            "sale_id": sale_id,
+            "refunded_amount": float(refunded_amount),
+            "stock_restored": result["stock_restored"] > 0,
+        }
 
 
 class ClothingRollbackService:

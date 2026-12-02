@@ -5,7 +5,8 @@ Tests for liquor sale transaction safety - ensures select_for_update never fails
 from decimal import Decimal
 from django.test import TestCase
 from django.contrib.auth import get_user_model
-from django.db import transaction, TransactionManagementError
+from django.db import transaction
+from django.db.transaction import TransactionManagementError
 from django.db.models import F
 
 from inventory.models import MerchProduct

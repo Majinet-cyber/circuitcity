@@ -17,6 +17,7 @@ import logging
 from django.db import transaction
 from django.db.models import F
 from django.core.exceptions import ValidationError
+from django.utils import timezone
 
 from inventory.models import MerchProduct
 from inventory.models_verticals import (
@@ -218,9 +219,14 @@ def create_liquor_sale(
     mobile_money_amount: Decimal = Decimal("0.00"),
     payment_method: Optional[str] = None,  # "cash", "bank", "mobile_money"
     shift=None,
+    client_txn_id: Optional[str] = None,
 ) -> Dict[str, Any]:
     """
     Create a liquor sale atomically.
+
+    ``client_txn_id`` is an optional idempotency key (one per rendered sell
+    form). If a sale with the same key already exists for this business the
+    existing sale is returned and no stock is deducted again.
 
     This function ensures:
     - All database operations happen in a single transaction
@@ -255,6 +261,8 @@ def create_liquor_sale(
         OutOfStockError: If insufficient stock
         ValidationError: If validation fails
     """
+    client_txn_id = (client_txn_id or "").strip()[:64] or None
+
     # Lock and fetch product within transaction
     try:
         product = MerchProduct.objects.select_for_update().get(
@@ -262,6 +270,19 @@ def create_liquor_sale(
         )
     except MerchProduct.DoesNotExist:
         raise ValidationError("Product not found or not available")
+
+    # Idempotency: the product row lock above serialises concurrent requests
+    # for the same product, so this check cannot race with itself.
+    if client_txn_id:
+        existing = LiquorSale.all_objects.filter(business=business, client_txn_id=client_txn_id).first()
+        if existing is not None:
+            return {
+                "ok": True,
+                "duplicate": True,
+                "sale_id": existing.id,
+                "credit_id": existing.linked_credit_id,
+                "message": f"Sale #{existing.id} was already recorded",
+            }
 
     # Validate sale type
     is_credit = sale_type == "credit"
@@ -392,6 +413,7 @@ def create_liquor_sale(
         cash_amount=cash_amount,
         bank_amount=bank_amount,
         mobile_money_amount=mobile_money_amount,
+        client_txn_id=client_txn_id,
     )
 
     # Create credit record if needed
@@ -408,6 +430,8 @@ def create_liquor_sale(
             related_sale=sale,
             created_by=user,
         )
+        sale.linked_credit = credit
+        sale.save(update_fields=["linked_credit"])
     else:
         # Create wallet entry for cash sale
         try:
@@ -454,6 +478,97 @@ def create_liquor_sale(
         "message": f"Sold {quantity} × {product.name} ({unit})"
         if not is_credit
         else f"Credit sale recorded: {quantity} × {product.name} ({unit}) for {customer_name}",
+    }
+
+
+class SaleAlreadyVoidedError(ValidationError):
+    """Raised when a void is requested for a sale that is already voided."""
+
+
+@transaction.atomic
+def void_liquor_sale(
+    *,
+    business,
+    sale_id: int,
+    user,
+    reason: str,
+    restore_stock: bool = True,
+) -> Dict[str, Any]:
+    """
+    Reverse (void) a liquor sale. Single source of truth for every rollback /
+    void entry point in the liquor vertical.
+
+    - Locks the sale row, so concurrent or repeated requests cannot void twice.
+    - Restores stock in BASE units (a 1-bottle spirits sale returns
+      shots_per_bottle shots, not 1), using the same conversion as the sale.
+    - Cancels the linked credit (an unpaid IOU no longer exists once the sale
+      is reversed). Credits that already have payments are refused, because
+      the customer's money must be refunded explicitly first.
+    - Records a reversing wallet entry for paid sales so the cash book balances.
+    - Keeps the sale row (is_voided=True) for the audit trail; the default
+      manager hides it from revenue, COGS and profit aggregations.
+    """
+    reason = (reason or "").strip()
+    if not reason:
+        raise ValidationError("A reason is required to void a sale")
+
+    try:
+        sale = LiquorSale.all_objects.select_for_update().get(pk=sale_id, business=business)
+    except LiquorSale.DoesNotExist:
+        raise ValidationError("Sale not found")
+
+    if sale.is_voided:
+        raise SaleAlreadyVoidedError(f"Sale #{sale.id} is already voided")
+
+    credit = LiquorCredit.objects.select_for_update().filter(business=business, related_sale=sale).first()
+    if credit is not None and credit.amount_paid > 0:
+        raise ValidationError(
+            f"Customer has already paid MK {credit.amount_paid:,.2f} on this credit. "
+            f"Record the refund before voiding the sale."
+        )
+
+    stock_restored = 0
+    product = MerchProduct.objects.select_for_update().get(pk=sale.product_id)
+    if restore_stock and product.track_inventory:
+        try:
+            stock_restored = to_base_units(sale.quantity, sale.unit, product)
+        except ValidationError:
+            # Product configuration changed since the sale (e.g. shot selling
+            # disabled). Fall back to the quantity recorded on the sale rather
+            # than silently skipping the restore.
+            stock_restored = sale.quantity
+        MerchProduct.objects.filter(pk=product.pk).update(quantity_in_stock=F("quantity_in_stock") + stock_restored)
+
+    if credit is not None:
+        credit.status = LiquorCreditStatus.CANCELLED
+        credit.save(update_fields=["status"])
+    elif not sale.is_free and sale.total_price > 0:
+        LiquorWalletEntry.objects.create(
+            business=business,
+            amount=sale.total_price,
+            description=f"Reversal of sale #{sale.id}: {product.name} ({sale.quantity} {sale.unit}) - {reason}"[:255],
+            entry_type="expense",
+            related_sale=sale,
+            created_by=user,
+        )
+
+    sale.is_voided = True
+    sale.voided_at = timezone.now()
+    sale.voided_by = user
+    sale.void_reason = reason[:255]
+    sale.stock_restored_units = stock_restored
+    sale.save(update_fields=["is_voided", "voided_at", "voided_by", "void_reason", "stock_restored_units"])
+
+    logger.info(
+        "Liquor sale %s voided by user %s (business %s): stock_restored=%s reason=%s",
+        sale.id, getattr(user, "id", None), business.id, stock_restored, reason,
+    )
+    return {
+        "ok": True,
+        "sale_id": sale.id,
+        "stock_restored": stock_restored,
+        "revenue_impact": -sale.total_price,
+        "credit_cancelled": credit is not None,
     }
 
 
@@ -630,17 +745,10 @@ def create_liquor_sale_by_barcode(
 
         if unit_price == Decimal("0.00"):
             raise ValidationError(f"{product.name} does not have a price per {unit} set")
-    else:
-        # If unit_price is provided, update the product's price for this unit
-        if unit == "shot":
-            product.price_per_shot = unit_price
-        elif unit == "glass":
-            product.price_per_glass = unit_price
-        else:
-            product.price_per_bottle = unit_price
-        # Also update selling_price for backward compatibility
-        product.selling_price = unit_price
-        product.save(update_fields=["price_per_shot", "price_per_glass", "price_per_bottle", "selling_price"])
+    # A price supplied at the till applies to this sale only. It is recorded on
+    # the LiquorSale row; the product's catalogue prices are not modified
+    # (previously a one-off shot price overwrote selling_price, which is the
+    # per-pack price used for beer/cider unit pricing).
 
     # Use the main sale creation function
     return create_liquor_sale(

@@ -1448,42 +1448,34 @@ def rollback_sale(request, sale_id):
         messages.error(request, "Only managers can rollback sales")
         return redirect("verticals:liquor_sales_history")
 
-    # Get the sale
-    try:
-        sale = LiquorSale.objects.get(id=sale_id, business=business)
-    except LiquorSale.DoesNotExist:
-        if request.method == "POST":
-            return JsonResponse({"ok": False, "error": "Sale not found"}, status=404)
-        messages.error(request, "Sale not found")
-        return redirect("verticals:liquor_sales_history")
-
-    # Check if already cancelled (if field exists)
-    if hasattr(sale, "is_cancelled") and sale.is_cancelled:
-        if request.method == "POST":
-            return JsonResponse({"ok": False, "error": "Sale already cancelled"}, status=400)
-        messages.error(request, "Sale already cancelled")
-        return redirect("verticals:liquor_sales_history")
-
     if request.method == "POST":
-        with transaction.atomic():
-            # Restore inventory if product tracks inventory
-            product = sale.product
-            if product.track_inventory:
-                product.quantity_in_stock += sale.quantity
-                product.save(update_fields=["quantity_in_stock"])
+        from django.core.exceptions import ValidationError
+        from inventory.services.liquor_sale import void_liquor_sale, SaleAlreadyVoidedError
 
-            # Mark sale as cancelled (if field exists) or delete
-            if hasattr(sale, "is_cancelled"):
-                sale.is_cancelled = True
-                sale.cancelled_at = timezone.now()
-                sale.cancelled_by = request.user
-                sale.save(update_fields=["is_cancelled", "cancelled_at", "cancelled_by"])
-            else:
-                # Fallback: soft delete by adding notes
-                sale.notes = f"[CANCELLED by {request.user.username} on {timezone.now()}] {sale.notes}"
-                sale.save(update_fields=["notes"])
+        reason = (request.POST.get("reason") or "").strip() or "Rolled back by manager"
+        restore_stock = request.POST.get("return_to_stock", "yes") != "no"
+        try:
+            result = void_liquor_sale(
+                business=business,
+                sale_id=sale_id,
+                user=request.user,
+                reason=reason,
+                restore_stock=restore_stock,
+            )
+        except SaleAlreadyVoidedError as e:
+            return JsonResponse({"ok": False, "error": str(e)}, status=400)
+        except ValidationError as e:
+            msg = "; ".join(e.messages) if hasattr(e, "messages") else str(e)
+            status = 404 if msg == "Sale not found" else 400
+            return JsonResponse({"ok": False, "error": msg}, status=status)
 
-        return JsonResponse({"ok": True, "message": f"Sale #{sale_id} rolled back successfully. Inventory restored."})
+        return JsonResponse(
+            {
+                "ok": True,
+                "message": f"Sale #{sale_id} reversed. {result['stock_restored']} unit(s) returned to stock.",
+                "stock_restored": result["stock_restored"],
+            }
+        )
 
     # GET request: show confirmation
     messages.error(request, "Invalid request method")

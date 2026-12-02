@@ -407,7 +407,11 @@ class TestStockInTransactionSave(LiquorCategoryStockInTestCase):
         product.refresh_from_db()
         # Should only add sellable shots (50), not reserved (10)
         self.assertEqual(product.quantity_in_stock, 50)
-        self.assertEqual(product.cost_per_bottle, Decimal('500'))
+        # Stock is in shots, so the adapter's unit cost is a cost PER SHOT.
+        # (Previously asserted cost_per_bottle == 500, i.e. the per-shot cost
+        # stored in the per-bottle field, which understated bottle-sale COGS.)
+        self.assertEqual(product.cost_per_shot, Decimal('500'))
+        self.assertNotEqual(product.cost_per_bottle, Decimal('500'))
 
 
 class TestStockValueCalculation(LiquorCategoryStockInTestCase):

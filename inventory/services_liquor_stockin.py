@@ -66,8 +66,13 @@ class BeerStockInAdapter(StockInAdapter):
         if loose_bottles < 0:
             raise ValueError("Loose bottles cannot be negative")
         
-        # Calculate total bottles
-        total_bottles = number_of_crates * BeerStockInAdapter.BOTTLES_PER_CRATE + loose_bottles
+        # Calculate total bottles using the product's configured crate size
+        # (injected by the caller as _bottles_per_crate); 20 is only the
+        # fallback for products without a configured pack size.
+        bottles_per_crate = int(user_inputs.get('_bottles_per_crate') or BeerStockInAdapter.BOTTLES_PER_CRATE)
+        if bottles_per_crate <= 0:
+            raise ValueError("Bottles per crate must be greater than 0")
+        total_bottles = number_of_crates * bottles_per_crate + loose_bottles
         
         if total_bottles == 0:
             raise ValueError("Total bottles must be greater than 0")
@@ -448,9 +453,13 @@ def save_stock_in_transaction(product, adapted_data: Dict[str, Any], user, busin
         date_received: Date when stock was received (optional, defaults to today)
     """
     with transaction.atomic():
-        # Update product stock
-        current_stock = product.quantity_in_stock or 0
-        product.quantity_in_stock = current_stock + adapted_data['quantity_units_added']
+        # Lock the product row and read the current stock inside the
+        # transaction, so two simultaneous stock-ins cannot overwrite each
+        # other (previously a stale in-memory quantity was saved back).
+        from inventory.models import MerchProduct
+
+        locked = MerchProduct.objects.select_for_update().get(pk=product.pk)
+        product.quantity_in_stock = (locked.quantity_in_stock or 0) + adapted_data['quantity_units_added']
 
         metadata = adapted_data.get('metadata', {})
 
@@ -469,8 +478,29 @@ def save_stock_in_transaction(product, adapted_data: Dict[str, Any], user, busin
                 'quantity_in_stock', 'cost_per_bottle', 'cost_per_glass',
                 'has_glasses', 'glasses_per_bottle', 'price_per_glass', 'price_per_bottle',
             ])
+        elif metadata.get('category') in ('spirits', 'whisky'):
+            # Spirits/whisky stock is held in SHOTS and unit_cost is the cost
+            # per shot. Previously this per-shot cost was written into
+            # cost_per_bottle and cost_per_shot was never set, so shot sales
+            # recorded a stale/zero cost and bottle sales ~1/24 of the cost.
+            cost_per_shot = adapted_data['unit_cost']
+            product.cost_per_shot = cost_per_shot
+            shots_per_bottle = metadata.get('shots_per_bottle') or product.shots_per_bottle
+            if metadata.get('cost_per_bottle'):
+                product.cost_per_bottle = Decimal(str(metadata['cost_per_bottle']))
+            elif shots_per_bottle:
+                product.cost_per_bottle = quantize_2dp(cost_per_shot * Decimal(int(shots_per_bottle)))
+            fields = ['quantity_in_stock', 'cost_per_shot', 'cost_per_bottle']
+            if metadata.get('shots_per_bottle'):
+                product.shots_per_bottle = int(metadata['shots_per_bottle'])
+                product.has_shots = True
+                fields += ['shots_per_bottle', 'has_shots']
+            if metadata.get('price_per_shot'):
+                product.price_per_shot = Decimal(str(metadata['price_per_shot']))
+                fields.append('price_per_shot')
+            product.save(update_fields=fields)
         else:
-            # All other categories: unit_cost is cost per base unit (bottle/shot)
+            # Beer / cider / bottle-only wine: unit_cost is cost per bottle
             product.cost_per_bottle = adapted_data['unit_cost']
             product.save(update_fields=['quantity_in_stock', 'cost_per_bottle'])
         
