@@ -25,12 +25,15 @@ except ImportError:
         return func
 
 
-def _is_manager(user) -> bool:
-    """Check if user is manager/staff."""
-    try:
-        return bool(user.is_authenticated and (user.is_staff or user.profile.is_manager))
-    except Exception:
-        return bool(user.is_authenticated and user.is_staff)
+def _is_manager(user, business=None) -> bool:
+    """Manager of the active business (active MANAGER membership), or staff.
+
+    Previously only is_staff / profile.is_manager counted, so a business's
+    own managers were refused ("Access denied") when editing costs.
+    """
+    from wallet.views_costs import _is_manager as _membership_manager
+
+    return _membership_manager(user, business)
 
 
 @otp_required
@@ -46,7 +49,7 @@ def update_commission_config(request: HttpRequest):
     Returns:
         JSON response with success/error
     """
-    if not _is_manager(request.user):
+    if not _is_manager(request.user, get_active_business(request)):
         return JsonResponse({
             "ok": False,
             "error": "Access denied. Only managers can update commission config."
@@ -122,7 +125,7 @@ def admin_costs_list(request: HttpRequest):
     List and manage admin costs for current business.
     Shows cost transactions with CRUD operations.
     """
-    if not _is_manager(request.user):
+    if not _is_manager(request.user, get_active_business(request)):
         messages.error(request, "Access denied. Only managers can manage costs.")
         return redirect('dashboard:home')
     
@@ -157,7 +160,7 @@ def admin_costs_create(request: HttpRequest):
         - amount: Cost amount (positive number)
         - is_recurring: Boolean (1 if recurring, 0 if once-off)
     """
-    if not _is_manager(request.user):
+    if not _is_manager(request.user, get_active_business(request)):
         messages.error(request, "Access denied. Only managers can create costs.")
         return redirect('dashboard:home')
     
@@ -224,7 +227,7 @@ def admin_costs_update(request: HttpRequest, pk: int):
         - amount: Updated amount
         - is_recurring: Boolean
     """
-    if not _is_manager(request.user):
+    if not _is_manager(request.user, get_active_business(request)):
         messages.error(request, "Access denied. Only managers can edit costs.")
         return redirect('dashboard:home')
     
@@ -281,7 +284,7 @@ def admin_costs_delete(request: HttpRequest, pk: int):
     """
     Delete an admin cost.
     """
-    if not _is_manager(request.user):
+    if not _is_manager(request.user, get_active_business(request)):
         messages.error(request, "Access denied. Only managers can delete costs.")
         return redirect('dashboard:home')
     

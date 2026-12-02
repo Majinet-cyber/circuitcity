@@ -650,3 +650,8 @@ class SalePayment(models.Model):
 
     def __str__(self):
         return f"{self.reference} {self.method} {self.amount}"
+
+
+# Agent wallet models live in agent_models.py; importing them here registers
+# them with the wallet app so they get migrations (they never had tables).
+from .agent_models import AgentWallet, AgentWalletTransaction  # noqa: E402,F401

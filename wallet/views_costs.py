@@ -187,17 +187,16 @@ def admin_cost_create(request: HttpRequest) -> HttpResponse:
             name = request.POST.get('name', '').strip()
             amount_str = request.POST.get('amount', '0').strip()
             cost_category = request.POST.get('cost_category', 'variable')
-            is_recurring = request.POST.get('is_recurring') == 'on'
+            # The form sends 1/0 (select); checkboxes send 'on'. Only 'on' was
+            # accepted, so every recurring cost was saved as once-off.
+            is_recurring = str(request.POST.get('is_recurring', '')).strip().lower() in ('1', 'on', 'true', 'yes')
             effective_date_str = request.POST.get('effective_date', '')
             note = request.POST.get('note', '').strip()
             
             # Validate
             if not name:
                 messages.error(request, "Cost name is required")
-                return render(request, 'wallet/admin_cost_form.html', {
-                    'business': business,
-                    'form_data': request.POST,
-                })
+                return redirect("wallet:admin_cost_list")  # form lives on the list page (no separate template)
             
             try:
                 amount = Decimal(amount_str)
@@ -205,10 +204,7 @@ def admin_cost_create(request: HttpRequest) -> HttpResponse:
                     raise InvalidOperation("Amount must be positive")
             except (InvalidOperation, ValueError):
                 messages.error(request, "Invalid amount")
-                return render(request, 'wallet/admin_cost_form.html', {
-                    'business': business,
-                    'form_data': request.POST,
-                })
+                return redirect("wallet:admin_cost_list")  # form lives on the list page (no separate template)
             
             # Parse effective date
             if effective_date_str:
@@ -239,16 +235,10 @@ def admin_cost_create(request: HttpRequest) -> HttpResponse:
             
         except Exception as e:
             messages.error(request, f"Error creating cost: {str(e)}")
-            return render(request, 'wallet/admin_cost_form.html', {
-                'business': business,
-                'form_data': request.POST,
-            })
+            return redirect("wallet:admin_cost_list")  # form lives on the list page (no separate template)
     
     # GET request - show form
-    return render(request, 'wallet/admin_cost_form.html', {
-        'business': business,
-        'today': timezone.localdate().isoformat(),
-    })
+    return redirect("wallet:admin_cost_list")  # form lives on the list page (no separate template)
 
 
 @login_required
@@ -283,19 +273,16 @@ def admin_cost_edit(request: HttpRequest, cost_id: int) -> HttpResponse:
             name = request.POST.get('name', '').strip()
             amount_str = request.POST.get('amount', '0').strip()
             cost_category = request.POST.get('cost_category', 'variable')
-            is_recurring = request.POST.get('is_recurring') == 'on'
+            # The form sends 1/0 (select); checkboxes send 'on'. Only 'on' was
+            # accepted, so every recurring cost was saved as once-off.
+            is_recurring = str(request.POST.get('is_recurring', '')).strip().lower() in ('1', 'on', 'true', 'yes')
             effective_date_str = request.POST.get('effective_date', '')
             note = request.POST.get('note', '').strip()
             
             # Validate
             if not name:
                 messages.error(request, "Cost name is required")
-                return render(request, 'wallet/admin_cost_form.html', {
-                    'business': business,
-                    'cost': cost,
-                    'form_data': request.POST,
-                    'is_edit': True,
-                })
+                return redirect("wallet:admin_cost_list")  # form lives on the list page (no separate template)
             
             try:
                 amount = Decimal(amount_str)
@@ -303,12 +290,7 @@ def admin_cost_edit(request: HttpRequest, cost_id: int) -> HttpResponse:
                     raise InvalidOperation("Amount must be positive")
             except (InvalidOperation, ValueError):
                 messages.error(request, "Invalid amount")
-                return render(request, 'wallet/admin_cost_form.html', {
-                    'business': business,
-                    'cost': cost,
-                    'form_data': request.POST,
-                    'is_edit': True,
-                })
+                return redirect("wallet:admin_cost_list")  # form lives on the list page (no separate template)
             
             # Parse effective date
             if effective_date_str:
@@ -355,7 +337,8 @@ def admin_cost_edit(request: HttpRequest, cost_id: int) -> HttpResponse:
         'is_edit': True,
     }
     
-    return render(request, 'wallet/admin_cost_form.html', context)
+    # Editing happens inline on the cost list (there is no separate form template).
+    return redirect("wallet:admin_cost_list")
 
 
 @login_required
