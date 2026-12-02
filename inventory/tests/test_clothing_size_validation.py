@@ -35,11 +35,29 @@ class TestShoesSizeValidation:
             assert "numeric only" in error.lower(), f"Error should mention 'numeric only', got: {error}"
 
     def test_shoes_out_of_range_invalid(self):
-        """Shoes with numeric size outside 30-50 range should be invalid"""
-        for size in ["20", "25", "55", "60"]:
+        """Only nonsense shoe sizes are rejected.
+
+        The range used to be 30-50 whole sizes, which refused children's
+        shoes (EU 20-29) and UK/US sizes (7, 9.5). Valid range is now 1-60
+        with half sizes; see test_shoes_children_and_uk_sizes_valid.
+        """
+        for size in ["0", "61", "75", "100"]:
             is_valid, error = validate_clothing_size(size, "shoes", "")
             assert not is_valid, f"Size {size} should be invalid (out of range)"
-            assert "30" in error and "50" in error, f"Error should mention range, got: {error}"
+            assert "1" in error and "60" in error, f"Error should mention range, got: {error}"
+
+    def test_shoes_children_and_uk_sizes_valid(self):
+        for size in ["7", "7.5", "9.5", "20", "25", "42.5", "55"]:
+            is_valid, error = validate_clothing_size(size, "shoes", "")
+            assert is_valid, f"Size {size} should be valid for shoes, got: {error}"
+
+    def test_free_form_garment_sizes_valid(self):
+        for size in ["2XL", "One Size", "2-3Y", "6-12M", "10/12"]:
+            is_valid, error = validate_clothing_size(size, "shirt", "")
+            assert is_valid, f"Size {size} should be valid, got: {error}"
+        for size in ["<script>", "", "x" * 25]:
+            is_valid, _ = validate_clothing_size(size, "shirt", "")
+            assert not is_valid
 
     def test_shoes_subcategories(self):
         """All shoe subcategories (sneaker, boot, etc) should follow numeric rule"""
@@ -67,7 +85,7 @@ class TestShoesSizeValidation:
         # Out of range
         is_valid, error = validate_shoe_size("100")
         assert not is_valid
-        assert "30" in error and "50" in error
+        assert "1" in error and "60" in error  # range widened to 1-60 (see above)
 
 
 class TestOtherClothingSizeValidation:
@@ -184,23 +202,11 @@ class TestEdgeCases:
         assert is_valid
 
     def test_shoes_boundary_sizes(self):
-        """Test exact boundaries for shoes"""
-        # 30 should be valid (minimum)
-        is_valid, _ = validate_shoe_size("30")
-        assert is_valid
-
-        # 50 should be valid (maximum)
-        is_valid, _ = validate_shoe_size("50")
-        assert is_valid
-
-        # 29 should be invalid (below minimum)
-        is_valid, _ = validate_shoe_size("29")
-        assert not is_valid
-
-        # 51 should be invalid (above maximum)
-        is_valid, _ = validate_shoe_size("51")
-        assert not is_valid
-
-
-if __name__ == "__main__":
-    pytest.main([__file__, "-v"])
+        """Exact boundaries for shoes: 1-60 (was 30-50, which refused
+        children's and UK/US sizes)."""
+        for ok in ("1", "30", "50", "60", "29", "51"):
+            is_valid, _ = validate_shoe_size(ok)
+            assert is_valid, ok
+        for bad in ("0", "61", "60.5"):
+            is_valid, _ = validate_shoe_size(bad)
+            assert not is_valid, bad
