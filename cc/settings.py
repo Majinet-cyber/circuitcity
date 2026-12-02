@@ -834,7 +834,9 @@ if USE_R2_MEDIA:
     print(f"[cc.settings] Media storage -> Cloudflare R2 bucket '{R2_BUCKET_NAME}' (private, signed URLs)")
 
 # WhiteNoise tuning
-WHITENOISE_AUTOREFRESH = DEBUG
+# Tests serve static files straight from the finders (no collectstatic needed;
+# otherwise WhiteNoise warns "No directory at staticfiles", an error under -W error).
+WHITENOISE_AUTOREFRESH = DEBUG or TESTING
 # In DEBUG mode, disable caching to prevent stale assets causing "warped" layouts
 # In production, cache for 1 year for performance
 WHITENOISE_MAX_AGE = 0 if DEBUG else (60 * 60 * 24 * 365)

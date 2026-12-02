@@ -12,7 +12,7 @@ from __future__ import annotations
 
 from decimal import Decimal
 from typing import Optional, Dict, Any, List
-from django.db import transaction
+from django.db import models, transaction
 from django.core.exceptions import ValidationError
 from django.utils import timezone
 
@@ -122,13 +122,20 @@ def stock_in_clothing(
         )
         created = False
 
+        # Re-average cost over what is on hand (was overwritten)
+        on_hand = (product.quantity_in_stock or 0) + (ClothingVariant.objects.filter(product=product).aggregate(
+            t=models.Sum("quantity_in_stock"))["t"] or 0)
+        if cost_price is not None:
+            old_cost = Decimal(product.cost_price or 0)
+            product.cost_price = Decimal(cost_price) if on_hand <= 0 or not old_cost else (
+                (on_hand * old_cost + quantity * Decimal(cost_price)) / (on_hand + quantity)).quantize(Decimal("0.01"))
+
         # Update existing product
         if not has_sizes and not has_colors:
             # Simple product: update stock directly
             product.quantity_in_stock += quantity
 
         # Update prices
-        product.cost_price = cost_price
         if selling_price:
             product.selling_price = selling_price
 
@@ -251,138 +258,19 @@ def sell_clothing(
     location=None,
     variant_id: Optional[int] = None,
 ) -> Dict[str, Any]:
-    """
-    Sell clothing product with atomic transaction and concurrency safety.
+    """Sell a product or one of its sizes/colours (delegates to the shared
+    clothing sales service: locking, receipt, payments, returns)."""
+    from inventory.services import clothing_sales
 
-    Args:
-        business: Business instance
-        user: User performing the sale
-        product_id: Product ID
-        quantity: Quantity to sell
-        selling_price: Override selling price (optional, uses product price if None)
-        payment_method: Payment method (cash, mobile, card, etc.)
-        notes: Optional notes
-        location: Location instance (optional)
-        variant_id: Variant ID (optional, for products with variants)
-
-    Returns:
-        Dict with {ok: True, sale: ClothingSale, message: str}
-
-    Raises:
-        ValidationError: On validation failures
-    """
-    # Validate business kind
-    if not hasattr(business, "kind") or business.kind != BusinessKind.CLOTHING:
-        raise ValidationError("This business is not a clothing business")
-
-    # Validate inputs
-    if quantity <= 0:
-        raise ValidationError("Quantity must be greater than 0")
-
-    # Get product with lock
-    try:
-        product = MerchProduct.objects.select_for_update().get(
-            id=product_id,
-            business=business,
-            kind=BusinessKind.CLOTHING,
-            is_active=True,
-        )
-    except MerchProduct.DoesNotExist:
-        raise ValidationError("Product not found or not available")
-
-    # Determine effective selling price
-    if selling_price is None:
-        if variant_id:
-            # Get variant price
-            try:
-                variant = ClothingVariant.objects.get(id=variant_id, product=product)
-                selling_price = variant.get_selling_price()
-            except ClothingVariant.DoesNotExist:
-                raise ValidationError("Variant not found")
-        else:
-            selling_price = product.selling_price or Decimal("0.00")
-
-    if selling_price <= Decimal("0"):
-        raise ValidationError("Selling price must be greater than 0")
-
-    # Check stock availability
-    if variant_id:
-        # Variant-based stock check
-        try:
-            variant = ClothingVariant.objects.select_for_update().get(
-                id=variant_id,
-                product=product,
-                is_active=True,
-            )
-            available_stock = variant.quantity_in_stock
-        except ClothingVariant.DoesNotExist:
-            raise ValidationError("Variant not found or not available")
-    else:
-        # Simple product stock check
-        available_stock = product.quantity_in_stock
-
-    if available_stock < quantity:
-        raise ValidationError(f"Insufficient stock! Only {available_stock} available. Cannot sell {quantity} units.")
-
-    # Reduce stock
-    if variant_id:
-        variant.quantity_in_stock -= quantity
-        variant.save(update_fields=["quantity_in_stock"])
-        cost_price = variant.get_cost_price()
-    else:
-        product.quantity_in_stock -= quantity
-        product.save(update_fields=["quantity_in_stock"])
-        cost_price = product.cost_price or Decimal("0.00")
-
-    # Calculate totals
-    total_price = Decimal(quantity) * selling_price
-    total_cost = Decimal(quantity) * cost_price
-
-    # Create sale record
-    sale = ClothingSale.objects.create(
-        business=business,
-        product=product,
-        quantity=quantity,
-        unit_price=selling_price,
-        total_price=total_price,
-        unit_cost=cost_price,
-        total_cost=total_cost,
-        payment_method=payment_method,
-        sold_by=user,
-        notes=notes,
-    )
-
-    # Log the action
-    ClothingProductLog.objects.create(
-        product=product,
-        action=ClothingProductAction.SOLD,
-        changes={
-            "quantity_sold": quantity,
-            "selling_price": str(selling_price),
-            "total_revenue": str(total_price),
-            "remaining_stock": product.quantity_in_stock if not variant_id else None,
-            "variant_id": variant_id,
-        },
-        performed_by=user,
-    )
-
-    profit = total_price - total_cost
-
-    message = (
-        f"🟢 Sale recorded! {quantity} × {product.name} | " f"Revenue: K {total_price:,.2f} | Profit: K {profit:,.2f}"
-    )
-
-    return {
-        "ok": True,
-        "sale": sale,
-        "profit": profit,
-        "message": message,
-    }
-
-
-# ============================================================================
-# QUERY HELPERS (with proper scoping)
-# ============================================================================
+    line = {"variant_id": variant_id} if variant_id else {"product_id": product_id}
+    line.update({"quantity": quantity, "unit_price": selling_price})
+    r = clothing_sales.sell(business=business, user=user, lines=[line], payment_method=payment_method or "cash",
+                            notes=notes)
+    sale = ClothingSale.objects.filter(business=business, receipt_ref=r["receipt_ref"]).first()
+    return {"ok": True, "sale": sale, "receipt_ref": r["receipt_ref"],
+            "message": f"Sold {quantity} x {sale.product.name if sale and sale.product else 'item'} "
+                       f"for MWK {r['total']:,.0f}",
+            "remaining_stock": sale.product.quantity_in_stock if sale and sale.product and not variant_id else None}
 
 
 def get_top_sellers(business, location=None, days: int = 7, limit: int = 10) -> List[Dict]:

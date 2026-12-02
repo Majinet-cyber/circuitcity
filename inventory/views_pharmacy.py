@@ -40,6 +40,47 @@ logger = logging.getLogger(__name__)
 # ==============================================================================
 
 
+
+def _pharmacy_post_wallet_and_commission(business, user, sales):
+    """Admin-wallet SALE entry and agent commission for a pharmacy receipt.
+
+    Commission only when the business has an active CommissionConfig (no
+    invented default rate) and the seller holds an ACTIVE AGENT membership
+    (the old lookup used lowercase role/status values that never matched).
+    """
+    from wallet.models import Ledger, TxnType
+    from wallet.services import add_txn
+    from tenants.models import Membership
+
+    if not sales:
+        return
+    total = sum((s.total_amount for s in sales), Decimal("0.00"))
+    ref = sales[0].receipt_ref or str(sales[0].pk)
+    try:
+        add_txn(agent=user, amount=total, type=TxnType.SALE, note=f"Pharmacy sale {ref}",
+                reference=f"PHARM-SALE-{ref}", effective_date=sales[0].sold_at.date(), ledger=Ledger.ADMIN,
+                meta={"receipt_ref": ref, "sale_ids": [s.pk for s in sales]})
+        if Membership.objects.filter(business=business, user=user, role="AGENT", status="ACTIVE").exists():
+            from sales.models import CommissionConfig
+
+            config = CommissionConfig.objects.filter(business=business, is_active=True).first()
+            if config and config.default_rate:
+                commission = (total * config.default_rate / Decimal("100")).quantize(Decimal("0.01"))
+                if commission > 0:
+                    add_txn(agent=user, amount=commission, type=TxnType.COMMISSION,
+                            note=f"Commission for pharmacy sale {ref}", reference=f"PHARM-COMM-{ref}",
+                            effective_date=sales[0].sold_at.date(), ledger=Ledger.AGENT,
+                            meta={"receipt_ref": ref, "rate": str(config.default_rate)})
+    except Exception:
+        logger.exception("Pharmacy wallet/commission posting failed for receipt %s", ref)
+
+
+def _pharmacy_payments_from_post(post):
+    if post.get("split") != "1":
+        return None
+    return {m: post.get(k, "") for k, m in {"pay_cash": "cash", "pay_bank": "bank", "pay_airtel": "airtel_money",
+                                             "pay_mpamba": "mpamba", "pay_credit": "credit"}.items()}
+
 @login_required
 @require_business
 def pharmacy_dashboard(request: HttpRequest) -> HttpResponse:
@@ -1781,7 +1822,7 @@ def pharmacy_stock_in(request: HttpRequest) -> HttpResponse:
                     cost_price=cost,
                     selling_price=selling,
                     supplier=supplier,
-                    received_date=manufacture_date or timezone.now().date(),
+                    received_date=manufacture_date or timezone.localdate(),
                     reorder_level=int(reorder_level),
                 )
                 messages.success(
@@ -1939,7 +1980,7 @@ def batch_create(request: HttpRequest) -> HttpResponse:
         cost_price = request.POST.get("cost_price", "0")
         selling_price = request.POST.get("selling_price", "0")
         supplier = request.POST.get("supplier", "").strip()
-        received_date_str = request.POST.get("received_date") or str(timezone.now().date())
+        received_date_str = request.POST.get("received_date") or str(timezone.localdate())
 
         # Validation
         if not product_id or not batch_number or not expiry_date_str:
@@ -2204,135 +2245,47 @@ def pharmacy_sell(request: HttpRequest) -> HttpResponse:
     business: Business = request.business
 
     if request.method == "POST":
-        batch_id = request.POST.get("batch_id")
-        quantity = request.POST.get("quantity", "1")
-        payment_method = request.POST.get("payment_method", "CASH")
-        customer_name = request.POST.get("customer_name", "").strip()
-        customer_phone = request.POST.get("customer_phone", "").strip()
-        prescription_number = request.POST.get("prescription_number", "").strip()
-        notes = request.POST.get("notes", "").strip()
+        from inventory.services import pharmacy_sale as svc
 
-        # Validation
+        batch_id = request.POST.get("batch_id")
         if not batch_id:
             messages.error(request, "Please select a product to sell.")
             return redirect(request.path)
-
         try:
-            qty = int(quantity)
-            if qty <= 0:
-                messages.error(request, "Quantity must be at least 1.")
-                return redirect(request.path)
-        except (ValueError, TypeError):
-            messages.error(request, "Invalid quantity.")
-            return redirect(request.path)
-
-        try:
-            batch = PharmacyBatch.objects.get(id=batch_id, business=business)
-        except PharmacyBatch.DoesNotExist:
-            messages.error(request, "Invalid product selected.")
-            return redirect(request.path)
-
-        # Check expiry
-        if batch.is_expired:
-            messages.error(request, f"Cannot sell expired product (expired on {batch.expiry_date}).")
-            return redirect(request.path)
-
-        # Check stock
-        if qty > batch.quantity:
-            messages.error(request, f"Insufficient stock. Requested {qty}, available {batch.quantity}.")
-            return redirect(request.path)
-
-        # Create sale with wallet & commission integration
-        with transaction.atomic():
-            sale = PharmacySale.objects.create(
-                business=business,
-                batch=batch,
-                quantity=qty,
-                unit_price=batch.selling_price,
-                unit_cost=batch.cost_price,
-                payment_method=payment_method,
-                customer_name=customer_name,
-                customer_phone=customer_phone,
-                prescription_number=prescription_number,
-                sold_by=request.user,
-                notes=notes,
+            result = svc.checkout(
+                business=business, user=request.user,
+                lines=[{"batch_id": batch_id, "quantity": request.POST.get("quantity", "1"),
+                        "unit": request.POST.get("unit", ""), "unit_price": request.POST.get("unit_price", "")}],
+                payments=_pharmacy_payments_from_post(request.POST),
+                payment_method=request.POST.get("payment_method", "CASH"),
+                customer_name=request.POST.get("customer_name", "").strip(),
+                customer_phone=request.POST.get("customer_phone", "").strip(),
+                prescription_number=request.POST.get("prescription_number", "").strip(),
+                notes=request.POST.get("notes", "").strip(),
+                receipt_ref=request.POST.get("receipt_ref", ""),
             )
-
-            # Decrement stock
-            batch.decrement_stock(qty)
-
-            # ===== WALLET & COMMISSION INTEGRATION =====
-            # Wire into existing wallet/commission system similar to phones
-            try:
-                from wallet.services import add_txn
-                from wallet.models import TxnType, Ledger
-                from tenants.models import Membership
-
-                # Add revenue to business admin wallet
-                add_txn(
-                    agent=request.user,
-                    amount=sale.total_amount,
-                    type=TxnType.SALE,
-                    note=f"Pharmacy sale: {batch.merch_product.name} x{qty}",
-                    reference=f"PHARM-SALE-{sale.id}",
-                    effective_date=sale.sold_at.date(),
-                    ledger=Ledger.ADMIN,
-                    meta={"sale_id": sale.id, "product": batch.merch_product.name},
-                )
-
-                # Calculate and add agent commission if user is an agent
-                membership = Membership.objects.filter(
-                    business=business, user=request.user, role="agent", status="active"
-                ).first()
-
-                if membership:
-                    # Get commission rate (default 12% of selling price)
-                    from sales.models import CommissionConfig
-
-                    config = CommissionConfig.objects.filter(business=business, is_active=True).first()
-
-                    commission_rate = config.default_rate if config else Decimal("12.00")
-                    commission_amount = (sale.total_amount * commission_rate / Decimal("100.00")).quantize(
-                        Decimal("0.01")
-                    )
-
-                    if commission_amount > Decimal("0.00"):
-                        add_txn(
-                            agent=request.user,
-                            amount=commission_amount,
-                            type=TxnType.COMMISSION,
-                            note=f"Commission for pharmacy sale #{sale.id}",
-                            reference=f"PHARM-COMM-{sale.id}",
-                            effective_date=sale.sold_at.date(),
-                            ledger=Ledger.AGENT,
-                            meta={"sale_id": sale.id, "rate": str(commission_rate)},
-                        )
-            except Exception as e:
-                logger.warning(f"Failed to create wallet transactions for pharmacy sale {sale.id}: {e}")
-
-            # Send WhatsApp notifications
+        except (ValidationError, svc.OutOfStockError) as exc:
+            messages.error(request, "; ".join(getattr(exc, "messages", [str(exc)])))
+            return redirect(request.path)
+        if result["duplicate"]:
+            messages.info(request, f"Sale {result['receipt_ref']} was already recorded.")
+            return redirect("pharmacy:sell")
+        sales = list(PharmacySale.objects.filter(pk__in=result["sale_ids"]).select_related("batch__merch_product"))
+        _pharmacy_post_wallet_and_commission(business, request.user, sales)
+        for sale in sales:
             _send_sale_notifications(sale, business)
+            _check_and_notify_low_stock(sale.batch, business)
+        _sale_id, _biz_id = sales[0].id, business.id
+        transaction.on_commit(lambda: _email_managers_on_pharmacy_sale(_sale_id, _biz_id))
 
-            # Check and notify low stock
-            _check_and_notify_low_stock(batch, business)
-
-            # Email managers after successful DB commit (never blocks the sale)
-            _sale_id = sale.id
-            _biz_id = business.id
-            transaction.on_commit(
-                lambda: _email_managers_on_pharmacy_sale(_sale_id, _biz_id)
-            )
-
-        # Store success data in session
+        product_name = sales[0].batch.merch_product.name
         request.session["sell_success"] = True
-        request.session["last_sale_product"] = batch.merch_product.name
-        request.session["last_sale_qty"] = qty
-        request.session["last_sale_amount"] = float(sale.total_amount)
-        request.session["last_sale_profit"] = float(sale.profit)
-
-        messages.success(
-            request, f"✅ Sale completed: {batch.merch_product.name} x{qty} for MWK {sale.total_amount:,.2f}"
-        )
+        request.session["last_sale_product"] = product_name
+        request.session["last_sale_qty"] = int(request.POST.get("quantity", "1") or 1)
+        request.session["last_sale_amount"] = float(result["total"])
+        request.session["last_sale_profit"] = float(result["profit"])
+        extra = f" MWK {result['credit']:,.0f} on credit." if result["credit"] else ""
+        messages.success(request, f"Sale completed: {product_name} for MWK {result['total']:,.0f}.{extra}")
         return redirect("pharmacy:sell")
 
     # GET: Show form
@@ -2350,9 +2303,10 @@ def pharmacy_sell(request: HttpRequest) -> HttpResponse:
                 del request.session[key]
 
     # Get available batches (in stock, not expired)
-    today = timezone.now().date()
+    today = timezone.localdate()
     batches = (
-        PharmacyBatch.objects.filter(business=business, is_archived=False, quantity__gt=0, expiry_date__gte=today)
+        PharmacyBatch.objects.filter(business=business, is_archived=False, quantity__gt=0)
+        .filter(Q(expiry_date__isnull=True) | Q(expiry_date__gte=today))  # no-expiry products were hidden
         .select_related("merch_product")
         .order_by("expiry_date", "merch_product__name")
     )
@@ -2398,78 +2352,43 @@ def sale_create(request: HttpRequest) -> HttpResponse:
     business: Business = request.business
 
     if request.method == "POST":
+        from inventory.services import pharmacy_sale as svc
+
         batch_id = request.POST.get("batch")
-        payment_method = request.POST.get("payment_method", "CASH")
-        customer_name = request.POST.get("customer_name", "").strip()
-        customer_phone = request.POST.get("customer_phone", "").strip()
-        prescription_number = request.POST.get("prescription_number", "").strip()
-        notes = request.POST.get("notes", "").strip()
-
-        try:
-            quantity = int(request.POST.get("quantity", 1))
-        except (ValueError, TypeError):
-            messages.error(request, "Invalid quantity.")
-            return redirect(request.path)
-
-        # Validation
         if not batch_id:
             messages.error(request, "Please select a batch.")
             return redirect(request.path)
-
         try:
-            batch = PharmacyBatch.objects.get(id=batch_id, business=business)
-        except PharmacyBatch.DoesNotExist:
-            messages.error(request, "Invalid batch selected.")
-            return redirect(request.path)
-
-        # Check expiry
-        if batch.is_expired:
-            messages.error(request, f"Cannot sell expired batch (expired on {batch.expiry_date}).")
-            return redirect(request.path)
-
-        # Check stock
-        if quantity > batch.quantity:
-            messages.error(request, f"Insufficient stock. Requested {quantity}, available {batch.quantity}.")
-            return redirect(request.path)
-
-        # Create sale and decrement stock
-        with transaction.atomic():
-            sale = PharmacySale.objects.create(
-                business=business,
-                batch=batch,
-                quantity=quantity,
-                unit_price=batch.selling_price,
-                unit_cost=batch.cost_price,
-                payment_method=payment_method,
-                customer_name=customer_name,
-                customer_phone=customer_phone,
-                prescription_number=prescription_number,
-                sold_by=request.user,
-                notes=notes,
+            result = svc.checkout(
+                business=business, user=request.user,
+                lines=[{"batch_id": batch_id, "quantity": request.POST.get("quantity", "1"),
+                        "unit": request.POST.get("unit", ""), "unit_price": request.POST.get("unit_price", "")}],
+                payments=_pharmacy_payments_from_post(request.POST),
+                payment_method=request.POST.get("payment_method", "CASH"),
+                customer_name=request.POST.get("customer_name", "").strip(),
+                customer_phone=request.POST.get("customer_phone", "").strip(),
+                prescription_number=request.POST.get("prescription_number", "").strip(),
+                notes=request.POST.get("notes", "").strip(),
+                receipt_ref=request.POST.get("receipt_ref", ""),
             )
-
-            batch.decrement_stock(quantity)
-
-            # Send WhatsApp notifications
-            _send_sale_notifications(sale, business)
-
-            # Check and notify low stock
-            _check_and_notify_low_stock(batch, business)
-
-        # Gamified success message
-        messages.success(
-            request,
-            f"🟢 Sale recorded 🎉\n"
-            f"Stock updated · Revenue added · Well done!\n"
-            f"{batch.merch_product.name} x{quantity} | Total: MWK {sale.total_amount:,.2f}",
-        )
+        except (ValidationError, svc.OutOfStockError) as exc:
+            messages.error(request, "; ".join(getattr(exc, "messages", [str(exc)])))
+            return redirect(request.path)
+        sales = list(PharmacySale.objects.filter(pk__in=result.get("sale_ids", [])).select_related("batch"))
+        if sales:
+            _pharmacy_post_wallet_and_commission(business, request.user, sales)
+            for sale in sales:
+                _send_sale_notifications(sale, business)
+                _check_and_notify_low_stock(sale.batch, business)
+        messages.success(request, f"Sale recorded: MWK {result['total']:,.0f}. Receipt {result['receipt_ref']}.")
         return redirect("verticals:pharmacy_dashboard")
 
     # GET: show form
     # Only show batches with stock, not expired
-    today = timezone.now().date()
+    today = timezone.localdate()
     batches = (
-        PharmacyBatch.objects.filter(business=business, is_archived=False, quantity__gt=0, expiry_date__gte=today)
+        PharmacyBatch.objects.filter(business=business, is_archived=False, quantity__gt=0)
+        .filter(Q(expiry_date__isnull=True) | Q(expiry_date__gte=today))  # no-expiry products were hidden
         .select_related("merch_product")
         .order_by("expiry_date", "merch_product__name")
     )
@@ -2527,7 +2446,7 @@ def near_expiry_list(request: HttpRequest) -> HttpResponse:
     """List batches near expiry (next 30 days)."""
     business: Business = request.business
 
-    today = timezone.now().date()
+    today = timezone.localdate()
     days = int(request.GET.get("days", 30))
 
     batches = (
@@ -2558,7 +2477,7 @@ def expired_list(request: HttpRequest) -> HttpResponse:
     """List expired batches."""
     business: Business = request.business
 
-    today = timezone.now().date()
+    today = timezone.localdate()
     batches = (
         PharmacyBatch.objects.filter(business=business, expiry_date__lt=today, quantity__gt=0)  # Still have stock
         .select_related("merch_product")
@@ -2672,12 +2591,23 @@ def sale_edit(request: HttpRequest, sale_id: int) -> HttpResponse:
             messages.error(request, "Quantity must be at least 1.")
             return redirect(request.path)
 
+        # Split / credit receipts are corrected by undoing and re-selling, so the
+        # payment allocation stays consistent.
+        from wallet.models import SalePayment
+
+        receipt_payments = SalePayment.objects.filter(
+            business=business, reference=f"pharmacy:receipt:{sale.receipt_ref}", is_reversed=False
+        ) if sale.receipt_ref else SalePayment.objects.none()
+        if receipt_payments.count() > 1 or receipt_payments.filter(method="credit").exists():
+            messages.error(request, "This sale was split or on credit: undo it and sell again to correct it.")
+            return redirect(request.path)
+
         # Calculate stock change
         qty_delta = new_quantity - sale.quantity
 
         with transaction.atomic():
-            # Adjust batch stock
-            batch = sale.batch
+            # Adjust batch stock (locked)
+            batch = PharmacyBatch.objects.select_for_update().get(pk=sale.batch_id)
             if qty_delta > 0:
                 # Selling more - check if enough stock
                 if qty_delta > batch.quantity:
@@ -2690,13 +2620,18 @@ def sale_edit(request: HttpRequest, sale_id: int) -> HttpResponse:
 
             batch.save()
 
-            # Update sale
+            # Update sale; money follows the correction (it used to change the
+            # sale total only, leaving Cash & Bank with the old amount/method)
             old_qty = sale.quantity
             old_payment = sale.payment_method
+            old_total = sale.total_amount
 
             sale.quantity = new_quantity
             sale.payment_method = new_payment_method
-            sale.save()  # This will recalculate total_amount via save() override
+            sale.total_amount = (sale.unit_price * Decimal(new_quantity)).quantize(Decimal("0.01"))
+            sale.total_cost = (sale.unit_cost * Decimal(new_quantity)).quantize(Decimal("0.01"))
+            sale.save()
+            _pharmacy_post_correction(business, request.user, sale, old_total, old_payment)
 
             # Log the edit in audit logs
             try:
@@ -2741,58 +2676,102 @@ def sale_delete(request: HttpRequest, sale_id: int) -> HttpResponse:
 
     sale = get_object_or_404(PharmacySale, id=sale_id, business=business)
 
-    # Don't allow deleting already deleted sales
-    if sale.is_deleted:
-        messages.warning(request, "Sale is already deleted.")
+    # Don't allow deleting already deleted / reversed sales (stock would be
+    # restored a second time)
+    if sale.is_deleted or sale.is_reversed:
+        messages.warning(request, "Sale is already deleted or reversed.")
         return redirect("pharmacy:sale_list")
 
-    with transaction.atomic():
-        # Restock the batch
-        batch = sale.batch
-        batch.quantity += sale.quantity
-        batch.save()
+    try:
+        with transaction.atomic():
+            result = _pharmacy_reverse_line(request, business, sale, reason=request.POST.get("reason", "Deleted"))
+            PharmacySale.objects.filter(pk=sale.pk).update(is_deleted=True, deleted_at=timezone.now(),
+                                                           deleted_by=request.user)
+            try:
+                from audit.models import AuditLog
 
-        # Soft delete the sale
-        sale.is_deleted = True
-        sale.deleted_at = timezone.now()
-        sale.deleted_by = request.user
-        sale.save()
-
-        # Reverse wallet transactions if they exist
-        try:
-            from wallet.services import reverse_sale_txns
-
-            reverse_sale_txns(
-                business=business,
-                reference=f"PHARM-SALE-{sale.id}",
-                note=f"Deleted pharmacy sale #{sale.id}",
-                agent=request.user,
-            )
-        except Exception as e:
-            logger.warning(f"Failed to reverse wallet transactions for deleted sale {sale.id}: {e}")
-
-        # Log the deletion
-        try:
-            from audit.models import AuditLog
-
-            AuditLog.objects.create(
-                business=business,
-                user=request.user,
-                action="DELETE_PHARMACY_SALE",
-                resource_type="PharmacySale",
-                resource_id=sale.id,
-                details={
-                    "sale_id": sale.id,
-                    "product": sale.batch.merch_product.name,
-                    "quantity": sale.quantity,
-                    "amount": float(sale.total_amount),
-                },
-            )
-        except Exception:
-            pass
-
-    messages.success(request, f"Sale #{sale.id} deleted successfully. Stock has been restored.")
+                AuditLog.objects.create(
+                    business=business, user=request.user, action="DELETE_PHARMACY_SALE",
+                    resource_type="PharmacySale", resource_id=sale.id,
+                    details={"sale_id": sale.id, "product": sale.batch.merch_product.name,
+                             "quantity": sale.quantity, "amount": float(sale.total_amount),
+                             "refunded": float(result["refunded"])},
+                )
+            except Exception:
+                logger.exception("Audit log for deleted pharmacy sale %s failed", sale.id)
+    except ValidationError as exc:
+        messages.error(request, "; ".join(exc.messages))
+        return redirect("pharmacy:sale_list")
+    messages.success(request, f"Sale #{sale.id} deleted: stock restored, MWK {result['refunded']:,.0f} refunded.")
     return redirect("pharmacy:sale_list")
+
+
+
+def _pharmacy_post_correction(business, user, sale, old_total, old_method):
+    """Cash & Bank entries for a corrected sale: refund/collect the difference,
+    and move the money when the payment method changed. Credit is not cash."""
+    from wallet.business_memory import record_cash_bank_transaction
+    from wallet.models import CashBankTransaction
+
+    to_cb = {"CASH": "cash", "BANK": "bank", "MOBILE_MONEY": "airtel_money", "AIRTEL_MONEY": "airtel_money",
+             "TNM_MPAMBA": "mpamba"}
+    stamp = timezone.now().strftime("%Y%m%d%H%M%S%f")
+    ref = f"pharmacy:sale:{sale.pk}:edit:{stamp}"
+    old_m, new_m = to_cb.get(old_method), to_cb.get(sale.payment_method)
+    entries = []
+    if old_m == new_m:
+        diff = sale.total_amount - old_total
+        if old_m and diff:
+            entries.append((abs(diff), "cash_in" if diff > 0 else "cash_out", old_m))
+    else:
+        if old_m and old_total:
+            entries.append((old_total, "cash_out", old_m))
+        if new_m and sale.total_amount:
+            entries.append((sale.total_amount, "cash_in", new_m))
+    for i, (amount, direction, method) in enumerate(entries):
+        record_cash_bank_transaction(
+            business=business, amount=amount,
+            direction=(CashBankTransaction.Direction.CASH_IN if direction == "cash_in"
+                       else CashBankTransaction.Direction.CASH_OUT),
+            category="Sale correction", payment_method=method,
+            description=f"Correction of pharmacy sale #{sale.pk}"[:255], related_sale_reference=f"{ref}:{i}"[:80],
+            created_by=user)
+
+def _pharmacy_reverse_line(request, business, sale, reason=""):
+    """Reverse one sale line through the service (stock in base units, money,
+    wallet entries). Must run inside a transaction."""
+    from inventory.services import pharmacy_sale as svc
+
+    if not sale.receipt_ref:  # sales recorded before receipts
+        PharmacySale.objects.filter(pk=sale.pk).update(receipt_ref=f"LEGACY-{sale.pk}")
+        sale.receipt_ref = f"LEGACY-{sale.pk}"
+    result = svc.reverse_receipt(business=business, receipt_ref=sale.receipt_ref, user=request.user,
+                                 reason=reason, sale_ids=[sale.pk])
+    _pharmacy_reverse_wallet(business, request.user, sale)
+    return result
+
+
+def _pharmacy_reverse_wallet(business, user, sale):
+    """Reverse the admin SALE entry and the commission actually posted for a line."""
+    from wallet.models import Ledger, TxnType, WalletTransaction
+    from wallet.services import add_txn
+
+    refs = [f"PHARM-SALE-{sale.receipt_ref}", f"PHARM-SALE-{sale.pk}", f"PHARM-COMM-{sale.receipt_ref}",
+            f"PHARM-COMM-{sale.pk}"]
+    posted = WalletTransaction.objects.filter(reference__in=refs).exclude(reference__endswith="-REV")
+    for tx in posted:
+        rev_ref = f"{tx.reference}-REV-{sale.pk}"[:64]
+        if WalletTransaction.objects.filter(reference=rev_ref).exists():
+            continue
+        share = tx.amount
+        receipt_total = sum(
+            (x.total_amount for x in PharmacySale.objects.filter(business=business, receipt_ref=sale.receipt_ref)),
+            Decimal("0.00"))
+        if tx.reference.endswith(sale.receipt_ref) and receipt_total:
+            share = (tx.amount * sale.total_amount / receipt_total).quantize(Decimal("0.01"))
+        add_txn(agent=tx.agent or user, amount=-share, type=tx.type, note=f"Reversal: {tx.note}"[:255],
+                reference=rev_ref, effective_date=timezone.localdate(), ledger=tx.ledger,
+                meta={"reversal_of": tx.pk, "sale_id": sale.pk})
 
 
 @login_required
@@ -2818,102 +2797,17 @@ def sale_undo(request: HttpRequest, sale_id: int) -> HttpResponse:
         messages.warning(request, "Cannot undo a deleted sale.")
         return redirect("pharmacy:sale_list")
 
-    with transaction.atomic():
-        # Restock the batch
-        batch = sale.batch
-        batch.quantity += sale.quantity
-        batch.save()
-
-        # Mark original sale as reversed
-        sale.is_reversed = True
-        sale.save()
-
-        # Create a reversal sale record (negative amounts for accounting)
-        reversal = PharmacySale.objects.create(
-            business=business,
-            batch=batch,
-            quantity=-sale.quantity,  # Negative to indicate reversal
-            unit_price=sale.unit_price,
-            unit_cost=sale.unit_cost,
-            payment_method=sale.payment_method,
-            sold_by=request.user,
-            notes=f"Reversal of sale #{sale.id}",
-            reversal_of=sale,
-        )
-
-        # Reverse wallet transactions
-        try:
-            from wallet.services import add_txn
-            from wallet.models import TxnType, Ledger
-
-            # Reverse revenue
-            add_txn(
-                agent=request.user,
-                amount=-sale.total_amount,  # Negative amount
-                type=TxnType.SALE,
-                note=f"Reversal of pharmacy sale #{sale.id}",
-                reference=f"PHARM-REVERSAL-{reversal.id}",
-                effective_date=timezone.now().date(),
-                ledger=Ledger.ADMIN,
-                meta={"reversal_of": sale.id, "original_sale": sale.id},
-            )
-
-            # Reverse commission if it was paid
-            try:
-                from tenants.models import Membership
-
-                membership = Membership.objects.filter(
-                    business=business, user=sale.sold_by, role="agent", status="active"
-                ).first()
-
-                if membership:
-                    from sales.models import CommissionConfig
-
-                    config = CommissionConfig.objects.filter(business=business, is_active=True).first()
-
-                    commission_rate = config.default_rate if config else Decimal("12.00")
-                    commission_amount = (sale.total_amount * commission_rate / Decimal("100.00")).quantize(
-                        Decimal("0.01")
-                    )
-
-                    if commission_amount > Decimal("0.00"):
-                        add_txn(
-                            agent=sale.sold_by,
-                            amount=-commission_amount,  # Negative to reverse
-                            type=TxnType.COMMISSION,
-                            note=f"Reversal of commission for sale #{sale.id}",
-                            reference=f"PHARM-COMM-REV-{reversal.id}",
-                            effective_date=timezone.now().date(),
-                            ledger=Ledger.AGENT,
-                            meta={"reversal_of": sale.id, "rate": str(commission_rate)},
-                        )
-            except Exception as e:
-                logger.warning(f"Failed to reverse commission for sale {sale.id}: {e}")
-        except Exception as e:
-            logger.warning(f"Failed to reverse wallet transactions for sale {sale.id}: {e}")
-
-        # Log the undo
-        try:
-            from audit.models import AuditLog
-
-            AuditLog.objects.create(
-                business=business,
-                user=request.user,
-                action="UNDO_PHARMACY_SALE",
-                resource_type="PharmacySale",
-                resource_id=sale.id,
-                details={
-                    "original_sale_id": sale.id,
-                    "reversal_sale_id": reversal.id,
-                    "product": sale.batch.merch_product.name,
-                    "quantity": sale.quantity,
-                    "amount": float(sale.total_amount),
-                },
-            )
-        except Exception:
-            pass
-
-    messages.success(request, f"Sale #{sale.id} reversed successfully. Stock restored and transactions reversed.")
+    try:
+        with transaction.atomic():
+            result = _pharmacy_reverse_line(request, business, sale,
+                                            reason=request.POST.get("reason", "Undone by manager"))
+    except ValidationError as exc:
+        messages.error(request, "; ".join(exc.messages))
+        return redirect("pharmacy:sale_list")
+    # (The old undo restored the quantity as entered rather than the base units
+    # taken, and wrote a negative-quantity "reversal" row that PostgreSQL
+    # rejects for this positive-integer column, so undo failed in production.)
+    messages.success(request, f"Sale #{sale.id} undone: stock restored, MWK {result['refunded']:,.0f} refunded.")
     return redirect("pharmacy:sale_list")
 
 
@@ -3172,6 +3066,8 @@ def api_stock_in(request: HttpRequest) -> JsonResponse:
             }
         )
 
+    except ValidationError as e:  # bad input is a 400, not a server error
+        return JsonResponse({"success": False, "error": "; ".join(e.messages)}, status=400)
     except ValueError as e:
         return JsonResponse({"success": False, "error": str(e)}, status=400)
     except Exception as e:
@@ -3188,56 +3084,44 @@ def api_sell(request: HttpRequest) -> JsonResponse:
     Uses the service layer (pharmacy_sale.sell_pharmacy).
     """
     import json
-    from inventory.services.pharmacy_sale import sell_pharmacy, OutOfStockError
 
     business: Business = request.business
-    location = getattr(request, "location", None)
+
+    from inventory.services import pharmacy_sale as svc
 
     try:
-        data = json.loads(request.body)
-        items = data.get("items", [])
-        payment_method = data.get("payment_method", "cash")
-
-        if not items:
-            return JsonResponse({"success": False, "error": "No items in cart"}, status=400)
-
-        # Process each item
-        sales = []
-        for item in items:
-            product_id = item.get("productId")
-            quantity = int(item.get("quantity", 1))
-            unit = item.get("unit", "piece")
-
-            product = get_object_or_404(MerchProduct, id=product_id, business=business, kind="pharmacy")
-
-            # Call service layer with correct signature
-            result = sell_pharmacy(
-                business=business,
-                product_id=product.id,
-                user=request.user,
-                quantity=quantity,
-                unit=unit,
-                payment_method=payment_method.upper(),
-            )
-
-            sales.append(
-                {
-                    "product": product.name,
-                    "quantity": quantity,
-                    "unit": unit,
-                    "sale_id": result.get("sale_id"),
-                }
-            )
-
-        return JsonResponse({"success": True, "sales": sales, "total_items": len(sales)})
-
-    except OutOfStockError as e:
-        return JsonResponse({"success": False, "error": str(e)}, status=400)
-    except ValueError as e:
-        return JsonResponse({"success": False, "error": str(e)}, status=400)
-    except Exception as e:
-        logger.error(f"Sell API error: {e}", exc_info=True)
-        return JsonResponse({"success": False, "error": "Sale failed"}, status=500)
+        data = json.loads(request.body or b"{}")
+    except ValueError:
+        return JsonResponse({"success": False, "error": "Invalid request"}, status=400)
+    items = data.get("items", [])
+    if not items:
+        return JsonResponse({"success": False, "error": "No items in cart"}, status=400)
+    # One cart = one receipt, all lines or none (each item used to be a separate
+    # sale, so a failure half-way left part of the cart sold).
+    lines = [{"product_id": i.get("productId"), "quantity": i.get("quantity", 1), "unit": i.get("unit", ""),
+              "unit_price": i.get("unitPrice", "")} for i in items]
+    try:
+        result = svc.checkout(
+            business=business, user=request.user, lines=lines, payments=data.get("payments") or None,
+            payment_method=str(data.get("payment_method", "cash")).lower(),
+            customer_name=(data.get("customer_name") or "").strip(),
+            customer_phone=(data.get("customer_phone") or "").strip(),
+            prescription_number=(data.get("prescription_number") or "").strip(),
+            receipt_ref=data.get("receipt_ref", ""),
+        )
+    except (ValidationError, svc.OutOfStockError) as exc:
+        return JsonResponse({"success": False, "error": "; ".join(getattr(exc, "messages", [str(exc)]))},
+                            status=400)
+    sales = list(PharmacySale.objects.filter(pk__in=result.get("sale_ids", [])).select_related("batch__merch_product"))
+    if sales and not result["duplicate"]:
+        _pharmacy_post_wallet_and_commission(business, request.user, sales)
+    return JsonResponse({
+        "success": True, "receipt_ref": result["receipt_ref"], "total": str(result["total"]),
+        "credit": str(result.get("credit", 0)), "duplicate": result["duplicate"],
+        "sales": [{"product": x.batch.merch_product.name, "quantity": x.quantity, "unit": x.sold_unit,
+                   "sale_id": x.pk} for x in sales],
+        "total_items": len(items),
+    })
 
 
 @login_required

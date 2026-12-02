@@ -2899,8 +2899,8 @@ def get_vertical_sidebar_items(business_kind: str) -> list[dict]:
              "icon": "bi-heart-pulse", "active_prefix": "/dashboard/health", "active_pattern": "/dashboard/health",
              "require_manager": True, "is_menu": False, "is_header": False},
             # ── SETTINGS ──────────────────────────────────────────────────────
-            {"section": "SETTINGS", "key": "biz_settings", "url": "/dashboard/settings/", "label": "Business Settings",
-             "icon": "bi-gear", "active_prefix": "/dashboard/settings", "active_pattern": "/dashboard/settings",
+            {"section": "SETTINGS", "key": "biz_settings", "url": "accounts:settings_unified", "label": "Business Settings",
+             "icon": "bi-gear", "active_prefix": "/accounts/settings", "active_pattern": "/accounts/settings",
              "require_manager": True, "is_menu": False, "is_header": False},
         ]
         return items
@@ -2952,8 +2952,8 @@ def get_vertical_sidebar_items(business_kind: str) -> list[dict]:
              "icon": "bi-heart-pulse", "active_prefix": "/dashboard/health", "active_pattern": "/dashboard/health",
              "require_manager": True, "is_menu": False, "is_header": False},
             # ── SETTINGS ──────────────────────────────────────────────────────
-            {"section": "SETTINGS", "key": "biz_settings", "url": "/dashboard/settings/", "label": "Business Settings",
-             "icon": "bi-gear", "active_prefix": "/dashboard/settings", "active_pattern": "/dashboard/settings",
+            {"section": "SETTINGS", "key": "biz_settings", "url": "accounts:settings_unified", "label": "Business Settings",
+             "icon": "bi-gear", "active_prefix": "/accounts/settings", "active_pattern": "/accounts/settings",
              "require_manager": True, "is_menu": False, "is_header": False},
         ]
         return items

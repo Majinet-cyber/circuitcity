@@ -490,3 +490,25 @@ def test_legacy_stock_is_adopted_without_changing_sellable_units(ctx):
     assert legacy.category == "whisky"
     assert legacy.quantity_in_stock == 49
     assert LiquorStockMovement.objects.filter(product=legacy, movement_type="opening_balance").exists()
+
+
+def test_stock_overview_with_active_location_counts_ledger(db):
+    """/liquor/stock/ crashed when a location was active (filtered products by a
+    non-existent location field) and always showed 0 (read a missing attribute)."""
+    from decimal import Decimal
+
+    from inventory.business_kinds import BusinessKind
+    from inventory.liquor_utils import get_stock_overview_data
+    from inventory.models import MerchProduct
+    from inventory.services import liquor_stock as S
+    from tests.critical.conftest import bootstrap_business_with_user
+
+    user, business, location = bootstrap_business_with_user(BusinessKind.LIQUOR, role="MANAGER")
+    beer = MerchProduct(business=business, kind=BusinessKind.LIQUOR, name="Kuche Kuche", category="beer",
+                        bottles_per_crate=12, price_per_bottle=Decimal("1500"), is_active=True, track_inventory=True)
+    S.configure_product(beer)
+    S.receive_stock(business=business, product_id=beer.pk, unit="crate", quantity=2, cost_per_unit=Decimal("12000"),
+                    user=user, location=location)
+    data = get_stock_overview_data(business, location)
+    rows = {r["category"]: r["current"] for r in data["categories"]}
+    assert rows["beer"] == 24

@@ -79,6 +79,7 @@ urlpatterns = [
     path("clothing/fast-sell/", clothing.fast_sell, name="clothing_fast_sell"),
     path("clothing/scan-in/", clothing.scan_in, name="clothing_scan_in"),
     path("clothing/sell/", clothing.sell, name="clothing_sell"),
+    path("clothing/api/resolve/", clothing.resolve_code_api, name="clothing_resolve_code_api"),
     path("clothing/sales/", clothing.sales_history, name="clothing_sales_history"),
     path("clothing/sales/export.csv", clothing.sales_export_csv, name="clothing_sales_export_csv"),
     path("clothing/sales/<int:sale_id>/rollback/", clothing.rollback_sale, name="clothing_rollback_sale"),

@@ -54,8 +54,8 @@ jobs:
       POSTGRES_HOST: localhost
       POSTGRES_PORT: 5432
       # Cypress environment variables
-      CYPRESS_TEST_EMAIL: ${{ secrets.CYPRESS_TEST_EMAIL }}
-      CYPRESS_TEST_PASSWORD: ${{ secrets.CYPRESS_TEST_PASSWORD }}
+      DJANGO_SECRET_KEY: ci-only-insecure-test-key
+      DATABASE_URL: postgres://ccuser:testpassword@localhost:5432/circuitcity
       CYPRESS_baseUrl: http://127.0.0.1:8000
 
     steps:
@@ -80,9 +80,10 @@ jobs:
           python -m pip install --upgrade pip
           pip install -r requirements.txt
 
-      - name: Run migrations
+      - name: Run migrations and seed E2E data
         run: |
           python manage.py migrate --noinput
+          python manage.py seed_e2e
 
       - name: Start Django development server
         run: |
@@ -125,7 +126,7 @@ jobs:
 
       - name: Run Cypress E2E tests
         run: |
-          npx cypress run
+          npx cypress run --browser chrome
 
       - name: Upload Cypress screenshots on failure
         if: failure()

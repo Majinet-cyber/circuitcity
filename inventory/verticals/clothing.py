@@ -583,8 +583,10 @@ def scan_in(request):
             required=False,
             widget=forms.TextInput(attrs={"class": "form-control", "placeholder": "Size"}),
         )
-        color = forms.ChoiceField(
-            choices=[(c, c) for c in COLORS], widget=forms.Select(attrs={"class": "form-control form-select"})
+        # Free text (any colour, or none); the buttons are only shortcuts.
+        color = forms.CharField(
+            required=False, max_length=50,
+            widget=forms.TextInput(attrs={"class": "form-control", "placeholder": "Or type a colour (optional)"}),
         )
         quantity = forms.IntegerField(
             min_value=1, initial=1, widget=forms.NumberInput(attrs={"class": "form-control", "placeholder": "Quantity"})
@@ -741,7 +743,8 @@ def scan_in(request):
             # Build descriptive product name
             name_parts = [p for p in [brand, item_subtype, category_display] if p]
             base_name = " ".join(name_parts) if name_parts else category_display
-            product_name = f"{base_name} - {size} - {color}" if size else f"{base_name} - {color}"
+            color = (color or "").strip()
+            product_name = " - ".join(x for x in (base_name, size, color) if x)
 
             # Prepare barcode value (None if not provided or if "no barcode" selected)
             final_barcode = barcode_value if (has_barcode == "yes" and barcode_value) else None
@@ -772,17 +775,22 @@ def scan_in(request):
                 )
 
                 if not created:
-                    product.quantity_in_stock += data["quantity"]
-                    product.cost_price = data["cost_price"]
+                    # Restock: cost is re-averaged over what is on hand (it used to be
+                    # overwritten, changing the value of stock bought earlier).
+                    from inventory.services import clothing_sales as clothing_svc
+
+                    clothing_svc.receive(business=business, product_id=product.pk, quantity=data["quantity"],
+                                         unit_cost=data["cost_price"], user=request.user)
+                    product.refresh_from_db()
+                    update_fields = []
                     if data.get("selling_price"):
                         product.selling_price = data["selling_price"]
+                        update_fields.append("selling_price")
                     if has_barcode == "yes" and final_barcode:
                         product.barcode = final_barcode
-
-                    update_fields = ["quantity_in_stock", "cost_price", "selling_price"]
-                    if has_barcode == "yes" and final_barcode:
                         update_fields.append("barcode")
-                    product.save(update_fields=update_fields)
+                    if update_fields:
+                        product.save(update_fields=update_fields)
 
                 from inventory.models_verticals import ClothingProductLog, ClothingProductAction
 
@@ -837,196 +845,70 @@ def scan_in(request):
 @require_business_kind(BusinessKind.CLOTHING)
 def sell(request):
     """
-    Gamified clothing sell flow.
-    Pick product → size → color → confirm sale
+    Till: search or scan, any mix of sizes / colours / barcoded items, one
+    receipt, split or credit payment. Same rules as scanning (clothing_sales).
     """
-    from django import forms
-    from django.db import transaction
+    import json
+    import uuid as _uuid
+
     from django.contrib import messages
+    from django.core.exceptions import ValidationError
     from django.shortcuts import redirect
-    from inventory.models_verticals import PaymentMethod
+    from inventory.services import clothing_sales as svc
 
     business = base.base_context(request).get("business")
 
-    class ClothingSellForm(forms.Form):
-        product = forms.ModelChoiceField(
-            queryset=MerchProduct.objects.none(),
-            widget=forms.Select(attrs={"class": "form-control form-select"}),
-            label="Product/Model",
-        )
-        quantity = forms.IntegerField(
-            min_value=1,
-            initial=1,
-            widget=forms.NumberInput(attrs={"class": "form-control", "placeholder": "Quantity"}),
-            label="Quantity",
-        )
-        selling_price = forms.DecimalField(
-            max_digits=10,
-            decimal_places=2,
-            min_value=0,
-            widget=forms.NumberInput(
-                attrs={"class": "form-control", "step": "0.01", "placeholder": "Selling price per unit"}
-            ),
-            label="Selling Price (per unit)",
-        )
-        payment_method = forms.ChoiceField(
-            choices=PaymentMethod.choices,
-            initial=PaymentMethod.CASH,
-            widget=forms.Select(attrs={"class": "form-control form-select"}),
-            label="Payment Method",
-        )
-        notes = forms.CharField(
-            required=False,
-            widget=forms.Textarea(attrs={"class": "form-control", "rows": 2, "placeholder": "Optional notes"}),
-            label="Notes",
-        )
-
-        def __init__(self, business=None, *args, **kwargs):
-            super().__init__(*args, **kwargs)
-            if business:
-                # CRITICAL FIX: Exclude products that have unique barcode units
-                # Those can ONLY be sold via Fast Sell (barcode scan)
-                from inventory.models_clothing_barcode import ClothingBarcodeUnit
-                
-                # Get product IDs that have barcode units in stock
-                products_with_barcode_units = ClothingBarcodeUnit.objects.filter(
-                    business=business,
-                    status="IN_STOCK",
-                    is_active=True
-                ).values_list("product_id", flat=True).distinct()
-                
-                # Show only clothing products with available stock, EXCLUDING unique-barcode products
-                self.fields["product"].queryset = MerchProduct.objects.filter(
-                    business=business,
-                    kind=BusinessKind.CLOTHING,
-                    is_active=True,
-                    is_archived=False,
-                    quantity_in_stock__gt=0,
-                ).exclude(
-                    id__in=products_with_barcode_units  # Exclude products with barcode units
-                ).order_by("name")
-
-        def clean_payment_method(self):
-            """Normalize legacy payment method values for backward compatibility."""
-            value = self.cleaned_data.get("payment_method", "")
-            if not value:
-                return PaymentMethod.CASH
-            # Map legacy uppercase values to correct lowercase values
-            mapping = {
-                "CASH": PaymentMethod.CASH,
-                "cash": PaymentMethod.CASH,
-                "BANK": PaymentMethod.BANK,
-                "BANK_TRANSFER": PaymentMethod.BANK,
-                "bank": PaymentMethod.BANK,
-                "bank_transfer": PaymentMethod.BANK,
-                "MOBILE_MONEY": PaymentMethod.MOBILE_MONEY,
-                "MOBILE": PaymentMethod.MOBILE_MONEY,
-                "MOMO": PaymentMethod.MOBILE_MONEY,
-                "mobile_money": PaymentMethod.MOBILE_MONEY,
-                "mobile": PaymentMethod.MOBILE_MONEY,
-                "momo": PaymentMethod.MOBILE_MONEY,
-            }
-            return mapping.get(value, PaymentMethod.CASH)
-
     if request.method == "POST":
-        form = ClothingSellForm(business, request.POST)
-        if form.is_valid():
-            data = form.cleaned_data
-            product = data["product"]
-            quantity = data["quantity"]
-
-            # CRITICAL FIX: Server-side validation - prevent selling unique-barcode items via normal sell
-            from inventory.models_clothing_barcode import ClothingBarcodeUnit
-            has_barcode_units = ClothingBarcodeUnit.objects.filter(
-                business=business,
-                product=product,
-                status="IN_STOCK",
-                is_active=True
-            ).exists()
-            
-            if has_barcode_units:
-                messages.error(
-                    request, 
-                    f"❌ {product.name} has unique barcoded items and can ONLY be sold via Fast Sell (barcode scan). "
-                    "Please use the Fast Sell page to scan and sell these items."
-                )
-                return redirect("verticals:clothing_sell")
-
-            # CRITICAL: Enforce stock validation - NEVER allow negative stock
-            current_stock = product.quantity_in_stock or 0
-            if current_stock < quantity:
-                messages.error(
-                    request, f"❌ Insufficient stock! Only {current_stock} available. Cannot sell {quantity} units."
-                )
-                return redirect("verticals:clothing_sell")
-
-            with transaction.atomic():
-                # Reduce stock (will never go negative due to validation above)
-                product.quantity_in_stock = current_stock - quantity
-                product.save(update_fields=["quantity_in_stock"])
-
-                # Create sale
-                unit_price = data["selling_price"]
-                total_price = Decimal(quantity) * unit_price
-                unit_cost = product.cost_price or Decimal("0.00")
-                total_cost = Decimal(quantity) * unit_cost
-
-                sale = ClothingSale.objects.create(
-                    business=business,
-                    product=product,
-                    quantity=quantity,
-                    unit_price=unit_price,
-                    total_price=total_price,
-                    unit_cost=unit_cost,
-                    total_cost=total_cost,
-                    payment_method=data["payment_method"],
-                    sold_by=request.user,
-                    notes=data.get("notes", ""),
-                )
-
-                # Log the sale
-                from inventory.models_verticals import ClothingProductLog, ClothingProductAction
-
-                ClothingProductLog.objects.create(
-                    product=product,
-                    action=ClothingProductAction.SOLD,
-                    changes={
-                        "quantity_sold": quantity,
-                        "selling_price": str(unit_price),
-                        "total_revenue": str(total_price),
-                        "remaining_stock": product.quantity_in_stock,
-                    },
-                    performed_by=request.user,
-                )
-
-                profit = total_price - total_cost
-                # Gamified success message
-                messages.success(
-                    request,
-                    f"🟢 Sale recorded 🎉\n"
-                    f"Stock updated · Revenue added · Well done!\n"
-                    f"{quantity} × {product.name} | Revenue: K {total_price:,.2f} | Profit: K {profit:,.2f}\n"
-                    f"Remaining stock: {product.quantity_in_stock}",
-                )
-                # FIXED: Redirect to clothing dashboard (not sell page)
-                return redirect("verticals:clothing_dashboard")
-        else:
-            messages.error(request, "Please correct the errors below.")
-    else:
-        form = ClothingSellForm(business)
-
-    # Recent sales
-    recent_sales = (
-        ClothingSale.objects.filter(business=business).select_related("product", "sold_by").order_by("-sold_at")[:10]
-    )
+        try:
+            lines = json.loads(request.POST.get("lines") or "[]")
+        except ValueError:
+            lines = []
+        if not lines and request.POST.get("product"):  # older single-product form
+            lines = [{"product_id": request.POST.get("product"), "quantity": request.POST.get("quantity", "1"),
+                      "unit_price": request.POST.get("selling_price", "")}]
+        payments = None
+        if request.POST.get("split") == "1":
+            payments = {m: request.POST.get(k, "") for k, m in {
+                "pay_cash": "cash", "pay_bank": "bank", "pay_airtel": "airtel_money", "pay_mpamba": "mpamba",
+                "pay_credit": "credit"}.items()}
+        try:
+            r = svc.sell(business=business, user=request.user, lines=lines, payments=payments,
+                         payment_method=request.POST.get("payment_method", "cash"),
+                         customer_name=request.POST.get("customer_name", "").strip(),
+                         customer_phone=request.POST.get("customer_phone", "").strip(),
+                         receipt_ref=request.POST.get("receipt_ref", ""), notes=request.POST.get("notes", "").strip())
+            if r["duplicate"]:
+                messages.info(request, f"Sale {r['receipt_ref']} was already recorded.")
+            else:
+                extra = f" MWK {r['credit']:,.0f} on credit." if r["credit"] else ""
+                messages.success(request, f"Sale recorded: MWK {r['total']:,.0f}. Receipt {r['receipt_ref']}.{extra}")
+        except ValidationError as exc:
+            messages.error(request, "; ".join(exc.messages))
+        return redirect("verticals:clothing_sell")
 
     ctx = {
         "business": business,
-        "form": form,
-        "recent_sales": recent_sales,
+        "catalogue": svc.sellable_catalogue(business),
+        "receipt_ref": _uuid.uuid4().hex[:10].upper(),
+        "today": timezone.localdate(),
     }
+    return render(request, "verticals/clothing/till.html", ctx)
 
-    return render(request, "verticals/clothing/sell.html", ctx)
+
+@login_required
+@require_business
+@require_business_kind(BusinessKind.CLOTHING)
+def resolve_code_api(request):
+    """GET ?code= -> the sellable item for a scanned / typed code."""
+    from django.core.exceptions import ValidationError
+    from django.http import JsonResponse
+    from inventory.services import clothing_sales as svc
+
+    business = base.base_context(request).get("business")
+    try:
+        return JsonResponse({"ok": True, "item": svc.resolve_code(business, request.GET.get("code", ""))})
+    except ValidationError as exc:
+        return JsonResponse({"ok": False, "error": "; ".join(exc.messages)}, status=404)
 
 
 @login_required
@@ -2054,32 +1936,20 @@ def rollback_sale(request, sale_id):
         messages.error(request, "Sale not found")
         return redirect("verticals:clothing_sales_history")
 
-    # Check if already cancelled (if field exists)
-    if hasattr(sale, "is_cancelled") and sale.is_cancelled:
-        if request.method == "POST":
-            return JsonResponse({"ok": False, "error": "Sale already cancelled"}, status=400)
-        messages.error(request, "Sale already cancelled")
-        return redirect("verticals:clothing_sales_history")
-
     if request.method == "POST":
-        with transaction.atomic():
-            # Restore product inventory
-            product = sale.product
-            product.quantity_in_stock += sale.quantity
-            product.save(update_fields=["quantity_in_stock"])
+        from django.core.exceptions import ValidationError
+        from inventory.services import clothing_sales as svc
 
-            # Mark sale as cancelled (if field exists) or add note
-            if hasattr(sale, "is_cancelled"):
-                sale.is_cancelled = True
-                sale.cancelled_at = timezone.now()
-                sale.cancelled_by = request.user
-                sale.save(update_fields=["is_cancelled", "cancelled_at", "cancelled_by"])
-            else:
-                # Fallback: soft delete by adding notes
-                sale.notes = f"[CANCELLED by {request.user.username} on {timezone.now()}] {sale.notes}"
-                sale.save(update_fields=["notes"])
-
-        return JsonResponse({"ok": True, "message": f"Sale #{sale_id} rolled back successfully. Inventory restored."})
+        if not sale.receipt_ref:  # sales made before receipts existed
+            ClothingSale.all_objects.filter(pk=sale.pk).update(receipt_ref=f"LEGACY-{sale.pk}")
+            sale.receipt_ref = f"LEGACY-{sale.pk}"
+        try:
+            res = svc.return_items(business=business, receipt_ref=sale.receipt_ref, sale_ids=[sale.pk],
+                                   user=request.user, reason=request.POST.get("reason", "Rolled back by manager"))
+        except ValidationError as exc:
+            return JsonResponse({"ok": False, "error": "; ".join(exc.messages)}, status=400)
+        return JsonResponse({"ok": True, "message": f"Sale #{sale_id} returned. Stock restored, "
+                                                    f"MWK {res['refunded']:,.0f} refunded."})
 
     # GET request: show confirmation
     messages.error(request, "Invalid request method")

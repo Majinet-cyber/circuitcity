@@ -932,6 +932,18 @@ class Product(CompatKwargsMixin, models.Model):
         bits = [self.brand, self.model, self.variant]
         return " ".join(b for b in bits if b).strip()
 
+    def save(self, *args, **kwargs):
+        # code is unique and required; a product created without one used to get
+        # "" and every later code-less product (any business) then failed.
+        if not (self.code or "").strip():
+            import uuid
+
+            from django.utils.text import slugify
+
+            base = slugify(" ".join(b for b in (self.brand, self.model or self.name, self.variant) if b))[:48]
+            self.code = f"{base or 'product'}-{uuid.uuid4().hex[:8]}"
+        super().save(*args, **kwargs)
+
     # Convenience for templates/forms: Product.active_order_price
     @property
     def active_order_price(self):

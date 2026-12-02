@@ -212,11 +212,12 @@ class TestLiquorShiftNeverBlocks(TestCase):
         # Should show warning and either start shift UI or continue
         assert response.status_code in [200, 302], f"Expected 200 or 302, got {response.status_code}"
         
-        # If it's 200, check for warning message about shift
+        # The till no longer requires a shift (sales record the shift when one
+        # is open), so the page must simply offer selling -- it used to have to
+        # mention "shift" because selling was blocked behind one.
         if response.status_code == 200:
-            content = response.content.decode()
-            # Should mention shift in some way (warning or prompt)
-            assert 'shift' in content.lower() or 'Shift' in content
+            content = response.content.decode().lower()
+            assert 'sell' in content and 'start a shift' not in content
     
     def test_liquor_dashboard_without_shift_returns_200(self):
         """Liquor dashboard must render without active shift."""
@@ -377,51 +378,24 @@ class TestPhonesTopSales(TestCase):
             name="Main Store"
         )
         
-        # Create products and sell them
-        product1 = Product.objects.create(
-            business=self.business,
-            brand="TECNO",
-            model="Spark 20",
-            name="TECNO Spark 20",
-            cost_price=Decimal("500000"),
-            selling_price=Decimal("650000")
-        )
-        
-        product2 = Product.objects.create(
-            business=self.business,
-            brand="ITEL",
-            model="P40",
-            name="ITEL P40",
-            cost_price=Decimal("400000"),
-            selling_price=Decimal("550000")
-        )
-        
-        # Create and sell inventory items
-        now = timezone.now()
-        for i in range(5):  # Sell 5 TECNO
-            item = InventoryItem.objects.create(
-                business=self.business,
-                product=product1,
-                imei=f"12345678901234{i}",
-                current_location=location,
-                status="SOLD",
-                cost_price=product1.cost_price,
-                selling_price=product1.selling_price,
-                sold_at=now
-            )
-        
-        for i in range(3):  # Sell 3 ITEL
-            item = InventoryItem.objects.create(
-                business=self.business,
-                product=product2,
-                imei=f"98765432109876{i}",
-                current_location=location,
-                status="SOLD",
-                cost_price=product2.cost_price,
-                selling_price=product2.selling_price,
-                sold_at=now
-            )
-        
+        # Create products and sell them through the real sale path.
+        # (The old fixture set Product.selling_price, which does not exist --
+        # Product has sale_price; prices live on the device -- and faked sold
+        # devices by status only, without Sale records.)
+        from inventory.services.sales import mark_item_sold
+
+        product1 = Product.objects.create(brand="TECNO", model="Spark 20", name="TECNO Spark 20",
+                                          cost_price=Decimal("500000"), sale_price=Decimal("650000"))
+        product2 = Product.objects.create(brand="ITEL", model="P40", name="ITEL P40",
+                                          cost_price=Decimal("400000"), sale_price=Decimal("550000"))
+        for product, count, prefix in ((product1, 5, "35123456789012"), (product2, 3, "35987654321098")):
+            for i in range(count):
+                item = InventoryItem.objects.create(
+                    business=self.business, product=product, imei=f"{prefix}{i}", current_location=location,
+                    status="IN_STOCK", order_price=product.cost_price,
+                )
+                mark_item_sold(code=item.imei, price=product.sale_price, location_id=location.id, user=self.user)
+
         # Load dashboard
         url = reverse('inventory_verticals:phones_dashboard')
         response = self.client.get(url)

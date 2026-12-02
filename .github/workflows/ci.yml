@@ -2,7 +2,7 @@ name: CI
 
 on:
   push:
-    branches: ["main", "mobile-layout-v1"]
+    branches: ["main", "mobile-layout-v1", "improve/**"]
   pull_request:
 
 concurrency:
@@ -32,13 +32,17 @@ jobs:
     env:
       # Adjust to your project (examples: "cc.settings", "circuitcity.settings")
       DJANGO_SETTINGS_MODULE: cc.settings
-      DJANGO_SECRET_KEY: ${{ secrets.DJANGO_SECRET_KEY_CI }}
+      # Test-only key; falls back to a fixed CI value when the secret is not set.
+      DJANGO_SECRET_KEY: ${{ secrets.DJANGO_SECRET_KEY_CI || 'ci-only-insecure-test-key' }}
 
       # Explicitly mark as CI environment (even though GitHub sets it, we want to be explicit)
       CI: "true"
 
       # If your app reads DATABASE_URL, use this:
       DATABASE_URL: postgres://postgres:postgres@localhost:5432/cc_test
+      # Tests run on PostgreSQL (production engine). Without this the test
+      # settings silently fall back to SQLite.
+      TEST_DATABASE_URL: postgres://postgres:postgres@localhost:5432/cc_test
 
       # Optional extra safety: explicitly disable SSL mode
       PGSSLMODE: disable
@@ -55,7 +59,7 @@ jobs:
       - name: Set up Python
         uses: actions/setup-python@v5
         with:
-          python-version: "3.11"
+          python-version: "3.12"  # matches render.yaml PYTHON_VERSION
           cache: "pip"
 
       - name: Install dependencies
@@ -67,6 +71,7 @@ jobs:
       - name: Django checks + migrate
         run: |
           python manage.py check
+          python manage.py makemigrations --check --dry-run
           python manage.py migrate --noinput
 
       # CRITICAL RELIABILITY GATE
@@ -107,7 +112,7 @@ jobs:
 
     env:
       DJANGO_SETTINGS_MODULE: cc.settings
-      DJANGO_SECRET_KEY: ${{ secrets.DJANGO_SECRET_KEY_CI }}
+      DJANGO_SECRET_KEY: ${{ secrets.DJANGO_SECRET_KEY_CI || 'ci-only-insecure-test-key' }}
 
       # Explicitly mark as CI environment
       CI: "true"
@@ -117,9 +122,6 @@ jobs:
       # Optional extra safety: explicitly disable SSL mode
       PGSSLMODE: disable
 
-      # Cypress env (available via Cypress.env(...))
-      CYPRESS_ADMIN_EMAIL: ${{ secrets.CYPRESS_ADMIN_EMAIL }}
-      CYPRESS_ADMIN_PASSWORD: ${{ secrets.CYPRESS_ADMIN_PASSWORD }}
 
       # Base URL for e2e
       CYPRESS_BASE_URL: http://localhost:8000
@@ -150,7 +152,7 @@ jobs:
       - name: Set up Python
         uses: actions/setup-python@v5
         with:
-          python-version: "3.11"
+          python-version: "3.12"  # matches render.yaml PYTHON_VERSION
           cache: "pip"
 
       - name: Install Python deps
@@ -165,9 +167,11 @@ jobs:
       # OPTIONAL (highly recommended):
       # Create a seed command so Cypress can log in reliably.
       # Example: python manage.py seed_ci --admin-email ... --admin-password ...
-      - name: Seed CI data (optional)
+      - name: Seed deterministic E2E data
+        # One manager + one agent per vertical with a little stock; refuses to
+        # run against anything but this job's local database.
         run: |
-          echo "Skipping seed step (add python manage.py seed_ci when ready)"
+          python manage.py seed_e2e
 
       - name: Set up Node
         uses: actions/setup-node@v4
@@ -183,8 +187,9 @@ jobs:
         with:
           # Start Django, wait for it, then run Cypress
           start: python manage.py runserver 0.0.0.0:8000
-          wait-on: http://localhost:8000
+          wait-on: http://localhost:8000/healthz/
           wait-on-timeout: 120
+          browser: chrome
           # If you want to be extra explicit about baseUrl:
           # command: npx cypress run --config baseUrl=http://localhost:8000
 

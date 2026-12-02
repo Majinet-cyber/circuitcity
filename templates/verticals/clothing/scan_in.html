@@ -146,7 +146,7 @@
 
       <!-- STEP 3: Color -->
       <div class="form-step">
-        <label for="id_color">3️⃣ Select Color</label>
+        <label for="id_color">Colour (optional)</label>
         <div class="color-grid" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(100px,1fr));gap:10px;margin-top:8px">
           <button type="button" class="color-btn" data-color="Black">Black</button>
           <button type="button" class="color-btn" data-color="Navy">Navy</button>
@@ -264,7 +264,6 @@ document.addEventListener('DOMContentLoaded', function() {
 
   // Hide rendered category/color selects (we drive them via cards/buttons)
   if (categorySelect) categorySelect.style.display = 'none';
-  if (colorSelect) colorSelect.style.display = 'none';
 
   // ── Category card selection ────────────────────────────────────────
   const categoryCards = document.querySelectorAll('.category-card');

@@ -3,6 +3,7 @@
 URL patterns for clothing store operations.
 """
 from django.urls import path
+from django.views.generic import RedirectView
 
 from . import api_clothing_barcode, views_clothing, views_clothing_wizard
 
@@ -18,7 +19,9 @@ urlpatterns = [
     path("product/<int:product_id>/restore/", views_clothing.restore_product, name="restore_product"),
     path("product/<int:product_id>/logs/", views_clothing.product_logs, name="product_logs"),
     # Sales
-    path("sell/", views_clothing.sell_clothing, name="sell"),
+    # One till for clothing (search + scan, shared sales rules); the old
+    # single-product form here had its own unlocked stock / sale logic.
+    path("sell/", RedirectView.as_view(pattern_name="verticals:clothing_sell"), name="sell"),
     path("sales/", views_clothing.sales_list, name="sales_list"),
     
     # =========================================================================

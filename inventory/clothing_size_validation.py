@@ -13,11 +13,16 @@ from django.core.exceptions import ValidationError
 from inventory.clothing_config import ClothingItemType, get_item_type_for_category
 
 # Size ranges by category type
-FOOTWEAR_SIZE_MIN = 30
-FOOTWEAR_SIZE_MAX = 50
+# Children's (EU 16+), UK/US (1-15, half sizes) and EU adult (30-50) shoe
+# sizes are all valid; only nonsense values are rejected. (Was whole 30-50 only.)
+FOOTWEAR_SIZE_MIN = 1
+FOOTWEAR_SIZE_MAX = 60
 
 # Regex patterns
-NUMERIC_SIZE_PATTERN = re.compile(r"^[0-9]{2,3}$")  # 2-3 digits only
+NUMERIC_SIZE_PATTERN = re.compile(r"^[0-9]{1,3}$")
+SHOE_SIZE_PATTERN = re.compile(r"^[0-9]{1,3}(\.5)?$")  # 7, 7.5, 42, 42.5
+# Garment sizes a shop really uses: 2XL, One Size, 2-3Y, 6-12M, 10/12, EU 38
+FREEFORM_SIZE_PATTERN = re.compile(r"^[A-Za-z0-9][A-Za-z0-9 ./x\-]{0,19}$")
 ALPHA_SIZE_PATTERN = re.compile(r"^[A-Z]{1,4}$", re.IGNORECASE)  # XS, S, M, L, XL, XXL, XXXL
 TROUSER_SIZE_PATTERN = re.compile(r"^[0-9]{2}(x[0-9]{2})?$")  # 32 or 32x30
 
@@ -69,7 +74,7 @@ def validate_shoe_size(size: str, allow_blank: bool = False) -> Tuple[bool, str]
         return False, "Size is required for shoes"
 
     # Check if numeric
-    if not NUMERIC_SIZE_PATTERN.match(size):
+    if not SHOE_SIZE_PATTERN.match(size):
         return (
             False,
             f"Shoe size must be numeric only (e.g., 40, 42). Alpha sizes like XL, XXL, S, M, L are not allowed for shoes.",
@@ -77,8 +82,8 @@ def validate_shoe_size(size: str, allow_blank: bool = False) -> Tuple[bool, str]
 
     # Check range
     try:
-        size_int = int(size)
-        if size_int < FOOTWEAR_SIZE_MIN or size_int > FOOTWEAR_SIZE_MAX:
+        size_num = float(size)
+        if size_num < FOOTWEAR_SIZE_MIN or size_num > FOOTWEAR_SIZE_MAX:
             return False, f"Shoe size must be between {FOOTWEAR_SIZE_MIN} and {FOOTWEAR_SIZE_MAX}"
     except ValueError:
         return False, "Invalid shoe size format"
@@ -135,7 +140,10 @@ def validate_clothing_size(
     if TROUSER_SIZE_PATTERN.match(size):
         return True, ""
 
-    return False, f"Invalid size format. Use numeric (e.g., 32) or alpha (e.g., M, L, XL) sizes."
+    if FREEFORM_SIZE_PATTERN.match(size):
+        return True, ""
+
+    return False, "Enter a size of up to 20 letters or numbers (e.g. 32, M, 2XL, One Size, 2-3Y)."
 
 
 def get_allowed_sizes_for_category(category: str, subcategory: str = "") -> List[str]:
@@ -157,7 +165,7 @@ def get_allowed_sizes_for_category(category: str, subcategory: str = "") -> List
     # For shoes, ensure only numeric sizes are returned
     if is_footwear_category(category, subcategory):
         # Filter to numeric only, range 30-50
-        return [str(i) for i in range(FOOTWEAR_SIZE_MIN, FOOTWEAR_SIZE_MAX + 1)]
+        return [str(i) for i in range(30, 51)]  # suggestions; any 1-60 incl. half sizes is accepted
 
     return sizes
 

@@ -46,11 +46,36 @@ CASH_OUT_CATEGORIES = [
 ]
 
 
-def _staff(user) -> bool:
+def _staff(user, request=None) -> bool:
+    """
+    Manager-level access for the ACTIVE business:
+    - platform staff / superusers;
+    - an ACTIVE MANAGER membership in the request's active business;
+    - legacy profile.is_manager (only when there is no active business).
+    Previously only is_staff/profile.is_manager counted, so real business
+    managers (role on Membership) were refused or sent to the agent view.
+    """
+    if not getattr(user, "is_authenticated", False):
+        return False
+    if user.is_staff or user.is_superuser:
+        return True
+    business = None
+    if request is not None:
+        try:
+            business = get_active_business(request)
+        except Exception:
+            business = None
+    if business is not None:
+        try:
+            from tenants.models import Membership
+
+            return Membership.objects.filter(user=user, business=business, role="MANAGER", status="ACTIVE").exists()
+        except Exception:
+            return False
     try:
-        return bool(user.is_authenticated and (user.is_staff or user.is_superuser or user.profile.is_manager))
+        return bool(user.profile.is_manager)
     except Exception:
-        return bool(getattr(user, "is_authenticated", False) and getattr(user, "is_staff", False))
+        return False
 
 
 def _money(value: Any) -> Decimal:
@@ -204,7 +229,7 @@ def cash_statement(request: HttpRequest) -> HttpResponse:
         if not business:
             messages.error(request, "Select an active business before recording cash transactions.")
             return redirect("wallet:cash_statement")
-        if not _staff(request.user):
+        if not _staff(request.user, request):
             return HttpResponse("Not allowed", status=403)
 
         direction = request.POST.get("direction") or CashBankTransaction.Direction.CASH_IN
@@ -238,7 +263,7 @@ def cash_statement(request: HttpRequest) -> HttpResponse:
             "cash_out_categories": CASH_OUT_CATEGORIES,
             "payment_methods": CashBankTransaction.PaymentMethod.choices,
             "directions": CashBankTransaction.Direction.choices,
-            "can_manage_cash": _staff(request.user),
+            "can_manage_cash": _staff(request.user, request),
         }
     )
     return render(request, "wallet/cash_statement.html", ctx)

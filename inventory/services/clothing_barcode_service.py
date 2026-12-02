@@ -395,6 +395,27 @@ def lookup_for_fast_sell_unified(
 
 
 @transaction.atomic
+def _via_clothing_sales(business, user, line, payment_method, label_hint=""):
+    """All clothing selling goes through inventory.services.clothing_sales
+    (locking, receipt, payments to Cash & Bank, returns)."""
+    from django.core.exceptions import ValidationError
+    from inventory.services import clothing_sales as svc
+
+    try:
+        r = svc.sell(business=business, user=user, lines=[line], payment_method=payment_method or "cash")
+    except ValidationError as exc:
+        return {"ok": False, "error": "; ".join(exc.messages)}
+    sale = ClothingSale.objects.filter(business=business, receipt_ref=r["receipt_ref"]).order_by("pk").first()
+    return {
+        "ok": True, "sale_id": sale.pk if sale else None, "receipt_ref": r["receipt_ref"],
+        "kind": "tracked_unit" if line.get("barcode") or line.get("unit_id") else "common_item",
+        "barcode": line.get("barcode", ""),
+        "message": f"Sold {label_hint or (sale.product.name if sale and sale.product else 'item')}"
+                   f" for MWK {r['total']:,.0f}",
+        "amount": float(r["total"]), "cost": float(r["cogs"]), "profit": float(r["profit"]),
+    }
+
+
 def create_fast_sell_from_barcode(
     *,
     business: Business,
@@ -404,90 +425,10 @@ def create_fast_sell_from_barcode(
     quantity: int = 1,
     payment_method: str = "cash",
 ) -> Dict[str, Any]:
-    """
-    Fast sell: scan barcode -> create sale -> mark unit sold.
-
-    CRITICAL: This is the ONLY way to sell barcoded clothing items (unique stock).
-    For common stock (non-barcoded), use Manual Sell instead.
-    Uses pre-stored prices from the ClothingBarcodeUnit.
-
-    Args:
-        business: Business instance
-        location: Location instance
-        user: User making the sale
-        barcode: Barcode to sell
-        quantity: Quantity (ignored for barcode units, always 1)
-        payment_method: Payment method (cash, bank, mobile_money)
-
-    Returns:
-        Dict with:
-            - ok: bool
-            - sale_id: int (if ok)
-            - amount: Decimal (if ok)
-            - profit: Decimal (if ok)
-            - error: str (if not ok)
-    """
-    # Lookup unit (ONLY ClothingBarcodeUnit, no fallback)
-    lookup_result = lookup_barcode_for_fast_sell(business=business, barcode=barcode, location=location)
-
-    if not lookup_result.get("found"):
-        return {"ok": False, "error": lookup_result.get("error", "Unit not found")}
-
-    # Validate payment method
-    from inventory.models_verticals import PaymentMethod
-
-    payment_map = {
-        "cash": PaymentMethod.CASH,
-        "bank": PaymentMethod.BANK,
-        "mobile_money": PaymentMethod.MOBILE_MONEY,
-        "mobile": PaymentMethod.MOBILE_MONEY,
-    }
-    payment_method_enum = payment_map.get(payment_method.lower(), PaymentMethod.CASH)
-
-    # CRITICAL: Only ClothingBarcodeUnit path (no MerchProduct fallback)
-    # Lock the unit to prevent concurrent sales
-    unit = ClothingBarcodeUnit.objects.select_for_update().get(pk=lookup_result["unit"].id)
-    
-    # Double-check status after lock (prevent race conditions)
-    if unit.status != "IN_STOCK":
-        return {"ok": False, "error": f"Unit already sold or unavailable (status: {unit.get_status_display()})"}
-
-    # Create sale with link to barcode unit
-    sale = ClothingSale.objects.create(
-        business=business,
-        product=unit.product,  # May be None
-        barcode_unit=unit,  # Link to tracked unit
-        quantity=1,  # Always 1 for barcoded units
-        unit_price=unit.selling_price,
-        total_price=unit.selling_price,
-        unit_cost=unit.cost_price,
-        total_cost=unit.cost_price,
-        payment_method=payment_method_enum,
-        sold_by=user,
-        sold_at=timezone.now(),
-        notes=f"Fast sell - Barcode: {unit.barcode}, Size: {unit.size}",
-    )
-
-    # Mark unit as sold
-    unit.mark_sold(sold_date=timezone.localdate())
-
-    # Calculate profit
-    profit = unit.selling_price - unit.cost_price
-
-    return {
-        "ok": True,
-        "sale_id": sale.id,
-        "unit_id": unit.id,
-        "barcode": unit.barcode,
-        "size": unit.size,
-        "amount": unit.selling_price,
-        "cost": unit.cost_price,
-        "profit": profit,
-        "payment_method": payment_method_enum.value,
-    }
+    """Scan a unique item barcode and sell it (one unit)."""
+    return _via_clothing_sales(business, user, {"barcode": barcode}, payment_method, barcode)
 
 
-@transaction.atomic
 def create_fast_sell_unified(
     *,
     business: Business,
@@ -499,183 +440,16 @@ def create_fast_sell_unified(
     quantity: int = 1,
     payment_method: str = "cash",
 ) -> Dict[str, Any]:
-    """
-    Unified fast sell function - handles BOTH tracked units AND common stock.
-    
-    Args:
-        business: Business instance
-        location: Location instance
-        user: User making the sale
-        kind: "tracked_unit" or "common_item"
-        tracked_unit_id: ID of ClothingBarcodeUnit (required if kind="tracked_unit")
-        product_id: ID of MerchProduct (required if kind="common_item")
-        quantity: Quantity to sell (only used for common items, always 1 for tracked)
-        payment_method: Payment method (cash, bank, mobile_money)
-    
-    Returns:
-        Dict with:
-            - ok: bool
-            - sale_id: int (if ok)
-            - message: str
-            - amount: Decimal (if ok)
-            - profit: Decimal (if ok)
-            - error: str (if not ok)
-    """
-    from inventory.models_verticals import PaymentMethod
-    
-    # Validate payment method
-    payment_map = {
-        "cash": PaymentMethod.CASH,
-        "bank": PaymentMethod.BANK,
-        "mobile_money": PaymentMethod.MOBILE_MONEY,
-        "mobile": PaymentMethod.MOBILE_MONEY,
-    }
-    payment_method_enum = payment_map.get(payment_method.lower(), PaymentMethod.CASH)
-    
+    """Sell a tracked unit or common stock (same rules as the normal till)."""
     if kind == "tracked_unit":
-        # Tracked unit sale
         if not tracked_unit_id:
             return {"ok": False, "error": "tracked_unit_id required for tracked unit sale"}
-        
-        try:
-            # Lock the unit to prevent concurrent sales
-            unit = ClothingBarcodeUnit.objects.select_for_update().get(
-                pk=tracked_unit_id,
-                business=business,
-                is_active=True,
-            )
-        except ClothingBarcodeUnit.DoesNotExist:
-            return {"ok": False, "error": "Tracked unit not found"}
-        
-        # Verify status (prevent double-selling)
-        if unit.status != "IN_STOCK":
-            return {"ok": False, "error": f"Unit already sold or unavailable (status: {unit.get_status_display()})"}
-        
-        # Create sale with link to barcode unit
-        sale = ClothingSale.objects.create(
-            business=business,
-            product=unit.product,  # May be None
-            barcode_unit=unit,  # Link to tracked unit
-            quantity=1,  # Always 1 for barcoded units
-            unit_price=unit.selling_price,
-            total_price=unit.selling_price,
-            unit_cost=unit.cost_price,
-            total_cost=unit.cost_price,
-            payment_method=payment_method_enum,
-            sold_by=user,
-            sold_at=timezone.now(),
-            notes=f"Fast sell - Tracked unit: {unit.barcode}, Size: {unit.size}",
-        )
-        
-        # Mark unit as sold
-        unit.mark_sold(sold_date=timezone.localdate())
-        
-        # Build success message
-        message = f"{unit.category.title() if unit.category else 'Item'} - Size {unit.size}"
-        if unit.brand:
-            message = f"{unit.brand} {message}"
-        message = f"Sold: {message} (Barcode: {unit.barcode})"
-        
-        profit = unit.selling_price - unit.cost_price
-        
-        # Count remaining stock for this product/size combo (for UI display)
-        remaining_stock = ClothingBarcodeUnit.objects.filter(
-            business=business,
-            status="IN_STOCK",
-            is_active=True,
-            category=unit.category,
-            size=unit.size,
-        ).count() if unit.category and unit.size else None
-        
-        return {
-            "ok": True,
-            "sale_id": sale.id,
-            "kind": "tracked_unit",
-            "barcode": unit.barcode,
-            "message": message,
-            "amount": float(unit.selling_price),
-            "cost": float(unit.cost_price),
-            "profit": float(profit),
-            "remaining_stock": remaining_stock,
-        }
-    
-    elif kind == "common_item":
-        # Common stock sale
+        return _via_clothing_sales(business, user, {"unit_id": tracked_unit_id}, payment_method)
+    if kind == "common_item":
         if not product_id:
             return {"ok": False, "error": "product_id required for common item sale"}
-        
-        if quantity < 1:
-            return {"ok": False, "error": "Quantity must be at least 1"}
-        
-        try:
-            # Lock the product to prevent concurrent modifications
-            product = MerchProduct.objects.select_for_update().get(
-                pk=product_id,
-                business=business,
-                kind="clothing",
-                is_active=True,
-                is_archived=False,
-            )
-        except MerchProduct.DoesNotExist:
-            return {"ok": False, "error": "Product not found"}
-        
-        # Check stock availability
-        current_stock = product.quantity_in_stock or 0
-        if current_stock < quantity:
-            return {"ok": False, "error": f"Insufficient stock. Only {current_stock} available."}
-        
-        # Calculate prices
-        unit_price = product.selling_price or Decimal("0.00")
-        unit_cost = product.cost_price or Decimal("0.00")
-        total_price = unit_price * quantity
-        total_cost = unit_cost * quantity
-        
-        # Decrease stock
-        product.quantity_in_stock = current_stock - quantity
-        product.save(update_fields=["quantity_in_stock"])
-        
-        # Create sale (no barcode_unit link)
-        sale = ClothingSale.objects.create(
-            business=business,
-            product=product,
-            barcode_unit=None,  # No tracked unit for common stock
-            quantity=quantity,
-            unit_price=unit_price,
-            total_price=total_price,
-            unit_cost=unit_cost,
-            total_cost=total_cost,
-            payment_method=payment_method_enum,
-            sold_by=user,
-            sold_at=timezone.now(),
-            notes=f"Fast sell - Common stock (Qty: {quantity})",
-        )
-        
-        # Build success message
-        message = f"Sold: {product.name}"
-        if product.size:
-            message = f"{message} - {product.size}"
-        if product.color:
-            message = f"{message} ({product.color})"
-        message = f"{message} (Qty: {quantity})"
-        
-        profit = total_price - total_cost
-        
-        # Remaining stock after this sale
-        remaining_stock = product.quantity_in_stock
-        
-        return {
-            "ok": True,
-            "sale_id": sale.id,
-            "kind": "common_item",
-            "message": message,
-            "amount": float(total_price),
-            "cost": float(total_cost),
-            "profit": float(profit),
-            "remaining_stock": remaining_stock,
-        }
-    
-    else:
-        return {"ok": False, "error": f"Invalid kind: {kind}. Must be 'tracked_unit' or 'common_item'"}
+        return _via_clothing_sales(business, user, {"product_id": product_id, "quantity": quantity}, payment_method)
+    return {"ok": False, "error": "Invalid kind. Must be 'tracked_unit' or 'common_item'"}
 
 
 def check_barcode_duplicate(

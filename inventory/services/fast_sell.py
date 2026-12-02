@@ -213,70 +213,21 @@ def create_fast_sell(
         payment_method = payment_map.get(payment_method.lower(), "cash")
 
         if vertical == "pharmacy":
-            # Pharmacy Fast Sell - lookup by barcode (batch or product)
-            batch = (
-                PharmacyBatch.objects.select_for_update()
-                .filter(business=business, is_archived=False, barcode=barcode, quantity__gte=quantity)
-                .select_related("merch_product")
-                .order_by("expiry_date")
-                .first()
-            )
+            # Same rules as the normal pharmacy till: locked stock inside a
+            # transaction (the old code locked rows outside one, which
+            # PostgreSQL refuses), expired batches never sold, FIFO across
+            # batches, receipt + Cash & Bank posting.
+            from django.core.exceptions import ValidationError
 
-            # Fall back to product barcode if batch barcode not found
-            if not batch:
-                batch = (
-                    PharmacyBatch.objects.select_for_update()
-                    .filter(
-                        business=business, is_archived=False, merch_product__barcode=barcode, quantity__gte=quantity
-                    )
-                    .select_related("merch_product")
-                    .order_by("expiry_date")
-                    .first()
-                )
+            from inventory.services.pharmacy_sale import OutOfStockError, sell_pharmacy
 
-            if not batch:
-                return {"ok": False, "error": "Batch not found or insufficient stock"}
-
-            product = batch.merch_product
-
-            # Determine selling price
-            if selling_price is None:
-                selling_price = batch.selling_price or Decimal("0.00")
-
-            if selling_price == 0:
-                if selling_price is None:
-                    return {"ok": False, "needs_price": True, "error": "Selling price required"}
-                else:
-                    # Update batch selling price
-                    batch.selling_price = selling_price
-                    batch.save(update_fields=["selling_price"])
-
-            # Calculate totals
-            unit_price = selling_price
-            total_amount = unit_price * quantity
-            unit_cost = batch.cost_price or Decimal("0.00")
-
-            # Decrease batch stock
-            batch.quantity -= quantity
-            batch.save(update_fields=["quantity"])
-
-            # Create sale
-            sale = PharmacySale.objects.create(
-                business=business,
-                batch=batch,
-                quantity=quantity,
-                unit_price=unit_price,
-                unit_cost=unit_cost,
-                total_amount=total_amount,
-                payment_method=payment_method,
-                sold_by=user,
-            )
-
-            return {
-                "ok": True,
-                "sale_id": sale.id,
-                "message": f"Sold {quantity} × {product.name} (Batch: {batch.batch_number})",
-            }
+            try:
+                result = sell_pharmacy(business=business, barcode=barcode, user=user, quantity=quantity, unit="",
+                                       unit_price=selling_price, payment_method=payment_method)
+            except (ValidationError, OutOfStockError) as exc:
+                return {"ok": False, "error": "; ".join(getattr(exc, "messages", [str(exc)]))}
+            return {"ok": True, "sale_id": result["sale_id"], "receipt_ref": result["receipt_ref"],
+                    "message": result["message"]}
 
         elif vertical == "clothing":
             # Clothing Fast Sell - MUST use ClothingBarcodeUnit (unique barcoded items)

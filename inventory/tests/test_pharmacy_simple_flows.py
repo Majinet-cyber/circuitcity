@@ -314,8 +314,12 @@ class TestMultiTenantIsolation(PharmacySimpleFlowsTest):
 
         product_id = stock_result["product_id"]
 
-        # Business 2 tries to sell Business 1's product
-        with self.assertRaises(OutOfStockError):
+        # Business 2 tries to sell Business 1's product: refused. The shared
+        # checkout reports another business's product as "not found"
+        # (ValidationError) rather than as out of stock.
+        from django.core.exceptions import ValidationError
+
+        with self.assertRaises((OutOfStockError, ValidationError)):
             sell_pharmacy(
                 business=self.business2,  # Different business!
                 product_id=product_id,

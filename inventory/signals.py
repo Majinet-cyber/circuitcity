@@ -294,9 +294,25 @@ def _record_vertical_sale_cash(sender, instance, created: bool, **kwargs):
             from wallet.business_memory import record_sale_cash_memory, record_cash_bank_transaction
             from wallet.models import CashBankTransaction
 
-            sale = sender.objects.get(pk=sale_id)
+            sale = sender._base_manager.get(pk=sale_id)
             business = getattr(sale, "business", None)
             if not business:
+                return
+            # Sales whose payment went through wallet.payment_allocation (split /
+            # credit aware) were already posted per method; posting the total
+            # here again would double the money and count credit as cash.
+            from wallet.models import SalePayment
+
+            refs = []
+            if getattr(sale, "cart_ref", ""):
+                refs.append(f"liquor:cart:{sale.cart_ref}")
+            if getattr(sale, "receipt_ref", "") and model_label == "inventory.ClothingSale":
+                refs.append(f"clothing:receipt:{sale.receipt_ref}")
+            if getattr(sale, "receipt_ref", "") and model_label == "inventory.PharmacySale":
+                refs.append(f"pharmacy:receipt:{sale.receipt_ref}")
+            if refs and SalePayment.objects.filter(business=business, reference__in=refs).exists():
+                return
+            if getattr(sale, "is_voided", False):
                 return
             sold_at = _first_attr(sale, ("sold_at", "date", "created_at"))
             created_by = _first_attr(sale, ("sold_by", "created_by"))

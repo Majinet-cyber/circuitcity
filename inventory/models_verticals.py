@@ -304,6 +304,9 @@ class PaymentMethod(models.TextChoices):
     CASH = "cash", "Cash"
     BANK = "bank", "Bank"
     MOBILE_MONEY = "mobile_money", "Mobile Money"
+    AIRTEL_MONEY = "airtel_money", "Airtel Money"
+    TNM_MPAMBA = "tnm_mpamba", "TNM Mpamba"
+    CREDIT = "credit", "Credit"
 
 
 class LiquorSaleManager(models.Manager):
@@ -2100,6 +2103,14 @@ class ClothingProductLog(models.Model):
         return f"{self.action} on {self.product.name} at {self.created_at}"
 
 
+class ClothingSaleManager(models.Manager):
+    """Default manager hides voided (returned/reversed) sales so every revenue,
+    COGS and profit query excludes them. Use ClothingSale.all_objects for audit."""
+
+    def get_queryset(self):
+        return super().get_queryset().filter(is_voided=False)
+
+
 class ClothingSale(models.Model):
     """
     Records a sale of clothing product.
@@ -2127,10 +2138,25 @@ class ClothingSale(models.Model):
         help_text="Barcode unit sold (null for common stock sales)",
     )
 
+    variant = models.ForeignKey(
+        "inventory.ClothingVariant", on_delete=models.PROTECT, related_name="sales", null=True, blank=True,
+    )
+    receipt_ref = models.CharField(max_length=40, blank=True, default="", db_index=True)
     # Sale details
     quantity = models.PositiveIntegerField(default=1)
     unit_price = models.DecimalField(max_digits=10, decimal_places=2, validators=[MinValueValidator(Decimal("0.01"))])
+    list_price = models.DecimalField(max_digits=10, decimal_places=2, default=Decimal("0.00"),
+                                     help_text="Catalogue price per unit at the time of sale")
+    discount_amount = models.DecimalField(max_digits=12, decimal_places=2, default=Decimal("0.00"))
     total_price = models.DecimalField(max_digits=12, decimal_places=2)
+    customer_name = models.CharField(max_length=255, blank=True, default="")
+    customer_phone = models.CharField(max_length=30, blank=True, default="")
+    # Returns / reversals (a voided sale is excluded from every total)
+    is_voided = models.BooleanField(default=False, db_index=True)
+    voided_at = models.DateTimeField(null=True, blank=True)
+    voided_by = models.ForeignKey(User, null=True, blank=True, on_delete=models.SET_NULL,
+                                  related_name="clothing_sales_voided")
+    void_reason = models.CharField(max_length=255, blank=True, default="")
 
     # Cost tracking (for profit calculation)
     unit_cost = models.DecimalField(
@@ -2159,8 +2185,12 @@ class ClothingSale(models.Model):
     sold_at = models.DateTimeField(default=timezone.now, db_index=True)
     notes = models.TextField(blank=True, default="")
 
+    objects = ClothingSaleManager()
+    all_objects = models.Manager()
+
     class Meta:
         ordering = ["-sold_at"]
+        base_manager_name = "all_objects"
         indexes = [
             models.Index(fields=["business", "-sold_at"]),
             models.Index(fields=["business", "payment_method", "-sold_at"]),
