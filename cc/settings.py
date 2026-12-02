@@ -538,7 +538,19 @@ SQLITE_TIMEOUT = env_int("SQLITE_TIMEOUT", 20)
 # CI variable is already defined above (line 85)
 IS_LOCAL_DB = any(h in (DATABASE_URL or "") for h in ["localhost", "127.0.0.1", "::1"])
 
-if TESTING:
+TEST_DATABASE_URL = os.environ.get("TEST_DATABASE_URL", "").strip()
+if TESTING and TEST_DATABASE_URL:
+    # Opt-in: run the test suite on a LOCAL PostgreSQL. Refuses anything that is
+    # not on this machine so destructive tests can never reach a real database.
+    import dj_database_url  # type: ignore
+    from urllib.parse import urlparse
+
+    if (urlparse(TEST_DATABASE_URL).hostname or "") not in ("localhost", "127.0.0.1", "::1"):
+        raise ImproperlyConfigured("TEST_DATABASE_URL must point at localhost.")
+    _test_cfg = dj_database_url.parse(TEST_DATABASE_URL, conn_max_age=0)
+    _test_cfg["OPTIONS"] = {"sslmode": "disable", "connect_timeout": 5}
+    DATABASES["default"] = _test_cfg
+elif TESTING:
     DATABASES["default"] = {
         "ENGINE": "django.db.backends.sqlite3",
         "NAME": BASE_DIR / "db.sqlite3",
