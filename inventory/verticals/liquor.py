@@ -87,11 +87,19 @@ def dashboard(request):
     # Inventory costs (cost of goods sold - exclude outstanding credits)
     inventory_costs = sales_qs.exclude(is_credit=True).aggregate(total=Sum("total_cost"))["total"] or Decimal("0.00")
 
-    # Add costs from settled credits
-    settled_credits_cost = LiquorCredit.objects.filter(
-        business=business, status=LiquorCreditStatus.SETTLED, settled_at__gte=start_date, related_sale__isnull=False
+    # Add costs from settled credits: every (non-voided) sale linked to a
+    # settled credit, not only the first one (a credit can cover a whole cart).
+    settled_credit_ids = LiquorCredit.objects.filter(
+        business=business, status=LiquorCreditStatus.SETTLED, settled_at__gte=start_date
+    ).values_list("pk", flat=True)
+    settled_credits_cost = LiquorSale.objects.filter(
+        business=business, is_credit=True, linked_credit_id__in=list(settled_credit_ids)
+    ).aggregate(total=Sum("total_cost"))["total"] or Decimal("0.00")
+    legacy_credit_cost = LiquorCredit.objects.filter(
+        pk__in=list(settled_credit_ids), related_sale__isnull=False, related_sale__linked_credit__isnull=True,
+        related_sale__is_voided=False,
     ).aggregate(total=Sum("related_sale__total_cost"))["total"] or Decimal("0.00")
-    inventory_costs += settled_credits_cost
+    inventory_costs += settled_credits_cost + legacy_credit_cost
 
     # ========== LIQUOR COGS FIX: Inventory Purchases Cost (30 days) ==========
     # Liquor COGS card is inventory purchases cost when sales COGS is unavailable.
@@ -108,14 +116,12 @@ def dashboard(request):
         date_received__lte=timezone.localdate()
     ).aggregate(total=Sum("total_cost"))["total"] or Decimal("0.00")
     
-    # Use inventory purchases if sales COGS is zero or very low (may indicate no sales)
-    # This ensures the COGS card shows meaningful data for Liquor businesses
-    if inventory_costs == Decimal("0.00") or inventory_costs < Decimal("100.00"):
-        # Fallback to inventory purchases cost when there are no/minimal sales
-        display_cogs = inventory_purchases_30d_mwk
-    else:
-        # Use actual sales COGS when sales exist
-        display_cogs = inventory_costs
+    # COGS is always the cost of the goods actually sold in the period, so
+    # Revenue - COGS - expenses reconciles with the profit figure. Stock
+    # purchases are an asset until sold and are reported separately
+    # ("Stock purchased"). Previously the COGS card showed purchases when
+    # sales were low, which made the card disagree with net profit.
+    display_cogs = inventory_costs
 
     # Admin costs from wallet (if available)
     admin_costs_period = Decimal("0.00")
@@ -278,11 +284,18 @@ def dashboard(request):
     # ========== Stock Value Calculation (PART A: Consistent with Inventory Costs) ==========
     # Stock Value = Sum of (on-hand units * average unit cost) per product
     # This matches the "Inventory Costs" / "Total Costs" logic
-    total_stock_value = Decimal("0.00")
-    for product in liquor_products:
-        on_hand = product.quantity_in_stock or 0
-        unit_cost = product.cost_per_bottle or Decimal("0.00")
-        total_stock_value += Decimal(on_hand) * unit_cost
+    # Valued from the stock ledger: bottles / sealed containers at average
+    # cost plus opened liquid pro-rata by volume. (Previously
+    # quantity_in_stock x cost_per_bottle, which overstated spirits ~24x
+    # because their stock is counted in shots.)
+    from inventory.services import liquor_stock as _liquor_stock
+
+    for _p in liquor_products.filter(liquor_balances__isnull=True, quantity_in_stock__gt=0):
+        try:
+            _liquor_stock.ensure_ready(_p)
+        except Exception:
+            __import__("logging").getLogger(__name__).exception("Could not prepare stock balance for product %s", _p.pk)
+    total_stock_value = _liquor_stock.stock_valuation(business)["value"]
 
     # ========== GOAL 5: Monthly Sales Target (Stock-Aware) ==========
     # Get current year/month
