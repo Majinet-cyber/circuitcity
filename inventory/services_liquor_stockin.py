@@ -436,95 +436,53 @@ def get_adapter_for_category(category: str) -> StockInAdapter:
 
 def save_stock_in_transaction(product, adapted_data: Dict[str, Any], user, business=None, location=None, date_received=None) -> None:
     """
-    Unified stock-in transaction save function.
-    
-    Args:
-        product: MerchProduct instance
-        adapted_data: Output from adapter.adapt() containing:
-            - quantity_units_added
-            - unit_cost
-            - total_cost
-            - notes
-            - metadata
-            - date_received (optional) - business date when stock was received
-        user: User performing the transaction
-        business: Business instance (optional, will use product.business)
-        location: Location instance (optional)
-        date_received: Date when stock was received (optional, defaults to today)
+    Backwards-compatible entry point for the category adapters above.
+
+    Translates the adapter output into a single receive_stock() call so that
+    every stock receipt follows the category unit rules (beer in crates,
+    spirits/whisky in bottles, wine in bottles or casks, cider in six-packs or
+    bottles) and the weighted-average costing in
+    inventory.services.liquor_stock.
     """
-    with transaction.atomic():
-        # Lock the product row and read the current stock inside the
-        # transaction, so two simultaneous stock-ins cannot overwrite each
-        # other (previously a stale in-memory quantity was saved back).
-        from inventory.models import MerchProduct
+    from django.core.exceptions import ValidationError
+    from inventory import liquor_rules as R
+    from inventory.services import liquor_stock
 
-        locked = MerchProduct.objects.select_for_update().get(pk=product.pk)
-        product.quantity_in_stock = (locked.quantity_in_stock or 0) + adapted_data['quantity_units_added']
+    meta = adapted_data.get('metadata', {}) or {}
+    cat = R.normalize_category(meta.get('category') or product.category)
+    if cat == R.BEER:
+        if int(meta.get('loose_bottles') or 0):
+            raise ValidationError("Beer is received in full crates. Record loose bottles as a stock count correction.")
+        unit, qty, cost = R.CRATE, int(meta.get('number_of_crates') or 0), Decimal(str(meta.get('cost_per_crate') or 0))
+        if not product.bottles_per_crate and qty:
+            # Legacy product without a crate size: keep the size the adapter
+            # used for this delivery (it was shown to the user).
+            product.bottles_per_crate = int(adapted_data['quantity_units_added']) // qty
+            product.save(update_fields=['bottles_per_crate'])
+    elif cat == R.CIDER and meta.get('mode') == 'pack':
+        unit, qty, cost = R.SIX_PACK, int(meta.get('number_of_packs') or 0), Decimal(str(meta.get('cost_per_pack') or 0))
+    elif cat == R.CIDER:
+        unit, qty, cost = R.BOTTLE, int(adapted_data['quantity_units_added']), Decimal(str(adapted_data['unit_cost']))
+    elif cat in (R.SPIRITS, R.WHISKY):
+        if meta.get('mode') != 'bottle_first':
+            raise ValidationError("Spirits and whisky are received in bottles, not shots.")
+        unit, qty, cost = R.BOTTLE, int(meta.get('number_of_bottles') or 0), Decimal(str(meta.get('cost_per_bottle') or 0))
+    elif cat == R.WINE:
+        unit = R.container_unit(product)
+        qty = int(meta.get('number_of_bottles') or 0)
+        cost = Decimal(str(meta.get('cost_per_bottle') or 0))
+    else:
+        unit, qty, cost = R.BOTTLE, int(adapted_data['quantity_units_added']), Decimal(str(adapted_data['unit_cost']))
 
-        metadata = adapted_data.get('metadata', {})
-
-        # Wine: unit_cost is cost_per_glass; save wine-specific fields
-        if metadata.get('category') == 'wine' and 'cost_per_bottle' in metadata:
-            product.cost_per_bottle = Decimal(str(metadata['cost_per_bottle']))
-            product.cost_per_glass = adapted_data['unit_cost']
-            product.has_glasses = True
-            if metadata.get('glasses_per_bottle'):
-                product.glasses_per_bottle = int(metadata['glasses_per_bottle'])
-            if metadata.get('selling_price_per_glass'):
-                product.price_per_glass = Decimal(str(metadata['selling_price_per_glass']))
-            if metadata.get('selling_price_per_bottle'):
-                product.price_per_bottle = Decimal(str(metadata['selling_price_per_bottle']))
-            product.save(update_fields=[
-                'quantity_in_stock', 'cost_per_bottle', 'cost_per_glass',
-                'has_glasses', 'glasses_per_bottle', 'price_per_glass', 'price_per_bottle',
-            ])
-        elif metadata.get('category') in ('spirits', 'whisky'):
-            # Spirits/whisky stock is held in SHOTS and unit_cost is the cost
-            # per shot. Previously this per-shot cost was written into
-            # cost_per_bottle and cost_per_shot was never set, so shot sales
-            # recorded a stale/zero cost and bottle sales ~1/24 of the cost.
-            cost_per_shot = adapted_data['unit_cost']
-            product.cost_per_shot = cost_per_shot
-            shots_per_bottle = metadata.get('shots_per_bottle') or product.shots_per_bottle
-            if metadata.get('cost_per_bottle'):
-                product.cost_per_bottle = Decimal(str(metadata['cost_per_bottle']))
-            elif shots_per_bottle:
-                product.cost_per_bottle = quantize_2dp(cost_per_shot * Decimal(int(shots_per_bottle)))
-            fields = ['quantity_in_stock', 'cost_per_shot', 'cost_per_bottle']
-            if metadata.get('shots_per_bottle'):
-                product.shots_per_bottle = int(metadata['shots_per_bottle'])
-                product.has_shots = True
-                fields += ['shots_per_bottle', 'has_shots']
-            if metadata.get('price_per_shot'):
-                product.price_per_shot = Decimal(str(metadata['price_per_shot']))
-                fields.append('price_per_shot')
-            product.save(update_fields=fields)
-        else:
-            # Beer / cider / bottle-only wine: unit_cost is cost per bottle
-            product.cost_per_bottle = adapted_data['unit_cost']
-            product.save(update_fields=['quantity_in_stock', 'cost_per_bottle'])
-        
-        # Create stock-in transaction log for COGS tracking (Liquor COGS card is inventory purchases cost when sales COGS is unavailable)
-        from inventory.models_verticals import LiquorStockInTransaction
-        from inventory.business_kinds import BusinessKind
-        
-        if product.kind == BusinessKind.LIQUOR:
-            txn_data = {
-                'business': business or product.business,
-                'location': location,
-                'product': product,
-                'quantity_added': adapted_data['quantity_units_added'],
-                'unit_cost': adapted_data['unit_cost'],
-                'total_cost': adapted_data['total_cost'],
-                'notes': adapted_data.get('notes', ''),
-                'created_by': user,
-            }
-            
-            # Use date_received from adapted_data if present, then from parameter, otherwise default to today
-            if 'date_received' in adapted_data and adapted_data['date_received']:
-                txn_data['date_received'] = adapted_data['date_received']
-            elif date_received:
-                txn_data['date_received'] = date_received
-            
-            LiquorStockInTransaction.objects.create(**txn_data)
-
+    liquor_stock.receive_stock(
+        business=business or product.business,
+        product_id=product.pk,
+        unit=unit,
+        quantity=qty,
+        cost_per_unit=cost,
+        user=user,
+        location=location,
+        date_received=adapted_data.get('date_received') or date_received,
+        notes=adapted_data.get('notes', ''),
+    )
+    product.refresh_from_db()

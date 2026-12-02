@@ -69,7 +69,7 @@ def bartender(liquor_business):
     Membership.objects.create(
         user=user,
         business=business,
-        role="BARTENDER",
+        role="AGENT",  # barmen are AGENT members (valid roles: MANAGER, AGENT, BAR_MANAGER)
         is_active=True,
     )
     return user

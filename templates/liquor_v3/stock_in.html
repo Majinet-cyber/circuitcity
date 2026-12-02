@@ -1,0 +1,153 @@
+{% extends "base.html" %}
+{% load static txn_tags %}
+{% block title %}Receive stock · {{ business.name }}{% endblock %}
+{% block header_title %}Liquor{% endblock %}
+{% block extra_head %}<link rel="stylesheet" href="{% static 'css/em-ui.css' %}">{% endblock %}
+{% block content %}
+<div class="em">
+  {% include "liquor_v3/_nav.html" %}
+  <div class="em-head">
+    <div>
+      <h1>Receive stock</h1>
+      <p class="muted">{% if location %}{{ location.name }} · {% endif %}Enter what arrived and what you paid.</p>
+    </div>
+    <a class="em-btn" href="{% url 'liquor:v3_product_new' %}">New product</a>
+  </div>
+
+  {% if errors.form %}<div class="em-alert em-alert-error" role="alert">{{ errors.form }}</div>{% endif %}
+
+  {% if not has_products %}
+  <div class="em-card em-empty">
+    <p>Add a product before receiving stock.</p>
+    <p><a href="{% url 'liquor:v3_product_new' %}">Add a product</a></p>
+  </div>
+  {% else %}
+  <form method="post" class="em-grid em-grid-2" id="stockin-form" novalidate>
+    {% csrf_token %}
+    <div>
+      <section class="em-card">
+        <div class="em-field">
+          <label class="em-label" for="f-search">Product</label>
+          <input class="em-input" id="f-search" type="search" placeholder="Search products" autocomplete="off">
+        </div>
+        <div class="em-picker" id="picker" role="listbox" aria-label="Products"></div>
+        <input type="hidden" name="product_id" id="f-product" value="{{ selected }}">
+      </section>
+
+      <section class="em-card" id="details" hidden>
+        <h2 id="d-title"></h2>
+        <p class="muted" id="d-stock" style="margin-bottom:12px"></p>
+        <div class="em-field">
+          <span class="em-label" id="unit-label">Received in</span>
+          <div class="em-seg" id="units" role="radiogroup" aria-labelledby="unit-label"></div>
+        </div>
+        <div class="em-row">
+          <div class="em-field">
+            <label class="em-label" for="f-qty">Quantity</label>
+            <input class="em-input num" id="f-qty" name="quantity" inputmode="numeric" value="{{ post.quantity }}" min="1">
+          </div>
+          <div class="em-field">
+            <label class="em-label" for="f-cost" id="cost-label">Cost per unit</label>
+            <div class="em-input-affix"><span>MK</span><input class="em-input num" id="f-cost" name="cost_per_unit" inputmode="decimal" value="{{ post.cost_per_unit }}"></div>
+          </div>
+        </div>
+        <div class="em-row">
+          <div class="em-field">
+            <label class="em-label" for="f-date">Date received</label>
+            <input class="em-input" id="f-date" type="date" name="date_received">
+          </div>
+          <div class="em-field">
+            <label class="em-label" for="f-notes">Supplier / notes</label>
+            <input class="em-input" id="f-notes" name="notes" maxlength="200">
+          </div>
+        </div>
+      </section>
+    </div>
+    <aside>
+      <section class="em-card" aria-live="polite">
+        <h2>This delivery</h2>
+        <ul class="em-list" id="summary"><li class="muted">Choose a product.</li></ul>
+      </section>
+      <div class="em-actionbar">
+        <div class="em-actionbar-inner">
+          <span class="num" id="bar-total"></span>
+          <button class="em-btn em-btn-primary" type="submit" id="submit" disabled>Record delivery</button>
+        </div>
+      </div>
+    </aside>
+  </form>
+  {% endif %}
+</div>
+{{ catalog_json|json_script:"catalog" }}
+<script>
+(function () {
+  var data = JSON.parse(document.getElementById('catalog').textContent);
+  if (typeof data === 'string') data = JSON.parse(data);
+  var form = document.getElementById('stockin-form'); if (!form) return;
+  var picker = document.getElementById('picker'), search = document.getElementById('f-search');
+  var hidden = document.getElementById('f-product'), details = document.getElementById('details');
+  var current = null;
+  var dateEl = document.getElementById('f-date'); if (!dateEl.value) dateEl.value = new Date().toISOString().slice(0, 10);
+  function mk(v) { return 'MK ' + Math.round(v).toLocaleString(); }
+  function num(id) { var v = parseFloat(String(document.getElementById(id).value).replace(/,/g, '')); return isFinite(v) ? v : 0; }
+
+  function renderPicker() {
+    var q = search.value.trim().toLowerCase(); picker.innerHTML = '';
+    data.filter(function (p) { return !q || p.name.toLowerCase().indexOf(q) >= 0 || p.category.indexOf(q) >= 0; })
+      .forEach(function (p) {
+        var b = document.createElement('button'); b.type = 'button'; b.setAttribute('role', 'option');
+        b.setAttribute('aria-pressed', current && current.id === p.id ? 'true' : 'false');
+        var l = document.createElement('span'); l.innerHTML = '<b></b><br><small></small>';
+        l.querySelector('b').textContent = p.name; l.querySelector('small').textContent = p.category.charAt(0).toUpperCase() + p.category.slice(1) + ' · ' + p.stock_text;
+        b.appendChild(l); b.addEventListener('click', function () { select(p.id); }); picker.appendChild(b);
+      });
+  }
+  function unit() { var r = form.querySelector('input[name="unit"]:checked'); if (!r || !current) return null; return current.units.filter(function (u) { return u.unit === r.value; })[0]; }
+  function select(id) {
+    current = data.filter(function (p) { return String(p.id) === String(id); })[0] || null;
+    hidden.value = current ? current.id : ''; details.hidden = !current; renderPicker();
+    if (!current) return;
+    document.getElementById('d-title').textContent = current.name;
+    document.getElementById('d-stock').textContent = 'In stock: ' + current.stock_text;
+    var box = document.getElementById('units'); box.innerHTML = '';
+    current.units.forEach(function (u, i) {
+      var lab = document.createElement('label'); var inp = document.createElement('input'); inp.type = 'radio'; inp.name = 'unit'; inp.value = u.unit; if (i === 0) inp.checked = true;
+      var sp = document.createElement('span'); sp.textContent = u.plural + (u.bottles > 1 ? ' (' + u.bottles + ' bottles)' : '');
+      lab.appendChild(inp); lab.appendChild(sp); box.appendChild(lab);
+    });
+    onUnit(); document.getElementById('f-qty').focus();
+  }
+  function onUnit() {
+    var u = unit(); if (!u) return;
+    document.getElementById('cost-label').textContent = 'Cost per ' + u.label.toLowerCase();
+    var c = document.getElementById('f-cost'); if (!c.value && u.last_cost) c.value = Math.round(parseFloat(u.last_cost));
+    update();
+  }
+  function update() {
+    var u = unit(), out = [], qty = num('f-qty'), cost = num('f-cost'), ul = document.getElementById('summary');
+    var ok = !!(u && qty >= 1 && cost > 0);
+    if (u && qty >= 1) {
+      if (current.servings) {
+        out.push([u.plural, String(qty)]);
+        out.push([current.serving_label + ' (' + current.serving_ml + ' ml each)', String(qty * current.servings)]);
+        if (cost) out.push(['Cost per ' + current.serving_label.toLowerCase().replace(/es$|s$/, ''), mk(cost * current.serving_ml / current.container_ml)]);
+      } else {
+        out.push(['Bottles added', String(qty * u.bottles)]);
+        if (cost) out.push(['Cost per bottle', mk(cost / u.bottles)]);
+      }
+      if (cost) out.push(['Total cost', mk(qty * cost)]);
+    }
+    ul.innerHTML = '';
+    if (!out.length) { ul.innerHTML = '<li class="muted">Enter quantity and cost.</li>'; }
+    out.forEach(function (r) { var li = document.createElement('li'); li.innerHTML = '<span class="muted"></span><b class="num"></b>'; li.children[0].textContent = r[0]; li.children[1].textContent = r[1]; ul.appendChild(li); });
+    document.getElementById('bar-total').textContent = ok ? mk(qty * cost) : '';
+    document.getElementById('submit').disabled = !ok;
+  }
+  search.addEventListener('input', renderPicker);
+  form.addEventListener('change', function (e) { if (e.target.name === 'unit') onUnit(); });
+  form.addEventListener('input', update);
+  form.addEventListener('submit', function () { document.getElementById('submit').disabled = true; });
+  renderPicker(); if (hidden.value) select(hidden.value);
+})();
+</script>
+{% endblock %}

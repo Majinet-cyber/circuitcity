@@ -31,16 +31,19 @@ class LiquorCategory(models.TextChoices):
     BEER = "beer", "Beer"
     CIDER = "cider", "Cider"
     SPIRITS = "spirits", "Spirits"
+    WHISKY = "whisky", "Whisky"
     WINE = "wine", "Wine"
     OTHER = "other", "Other"
 
 
 class LiquorUnitType(models.TextChoices):
-    """Unit types for liquor sales"""
+    """Unit types for liquor sales (allowed units per category: inventory/liquor_rules.py)"""
 
     BOTTLE = "bottle", "Bottle"
     SHOT = "shot", "Shot"
     GLASS = "glass", "Glass"
+    SIX_PACK = "six_pack", "Six-pack"
+    CASK = "cask", "Cask"
 
 
 class LiquorSaleType(models.TextChoices):
@@ -398,6 +401,16 @@ class LiquorSale(models.Model):
     # retried request cannot create a second sale.
     client_txn_id = models.CharField(max_length=64, null=True, blank=True)
 
+    # Exact stock effect of this sale, so a reversal restores precisely what
+    # was taken (bottles / sealed containers and millilitres poured).
+    location = models.ForeignKey(
+        "inventory.Location", null=True, blank=True, on_delete=models.SET_NULL, related_name="liquor_sales"
+    )
+    stock_units_moved = models.IntegerField(
+        default=0, help_text="Bottles (beer/cider) or sealed containers (spirits/wine) deducted"
+    )
+    stock_ml_moved = models.IntegerField(default=0, help_text="Millilitres poured from opened containers")
+
     class Meta:
         ordering = ["-sold_at"]
         base_manager_name = "all_objects"
@@ -526,17 +539,21 @@ class LiquorCredit(models.Model):
         """Remaining balance to be paid"""
         return self.amount - self.amount_paid
 
-    def update_status(self):
-        """Update status based on amount paid"""
+    def update_status(self, by_user=None):
+        """Update status based on amount paid; records who settled the credit."""
+        if self.status == LiquorCreditStatus.CANCELLED:
+            return
         if self.amount_paid >= self.amount:
             self.status = LiquorCreditStatus.SETTLED
             if not self.settled_at:
                 self.settled_at = timezone.now()
+            if by_user is not None and not self.settled_by_id:
+                self.settled_by = by_user
         elif self.amount_paid > Decimal("0.00"):
             self.status = LiquorCreditStatus.PARTIAL
         else:
             self.status = LiquorCreditStatus.OPEN
-        self.save(update_fields=["status", "settled_at"])
+        self.save(update_fields=["status", "settled_at", "settled_by"])
 
 
 class LiquorCreditPaymentStatus(models.TextChoices):
@@ -592,16 +609,39 @@ class LiquorCreditPayment(models.Model):
         return f"Payment {self.amount} for {self.credit.customer_name} - {self.status}"
 
     def approve(self, by_user):
-        """Approve payment and update credit"""
-        self.status = LiquorCreditPaymentStatus.APPROVED
-        self.reviewed_by = by_user
-        self.reviewed_at = timezone.now()
-        self.save(update_fields=["status", "reviewed_by", "reviewed_at"])
+        """
+        Approve a pending payment and apply it to the credit.
 
-        # Update credit amount paid
-        self.credit.amount_paid += self.amount
-        self.credit.save(update_fields=["amount_paid"])
-        self.credit.update_status()
+        Locks the payment and the credit so a payment can only be applied
+        once, even if two managers approve it at the same moment.
+        """
+        from django.core.exceptions import ValidationError
+        from django.db import transaction
+
+        with transaction.atomic():
+            payment = LiquorCreditPayment.objects.select_for_update().get(pk=self.pk)
+            if payment.status != LiquorCreditPaymentStatus.PENDING:
+                raise ValidationError("This payment has already been reviewed.")
+            credit = LiquorCredit.objects.select_for_update().get(pk=payment.credit_id)
+            if credit.status == LiquorCreditStatus.CANCELLED:
+                raise ValidationError("This credit was cancelled; the payment cannot be applied.")
+
+            payment.status = LiquorCreditPaymentStatus.APPROVED
+            payment.reviewed_by = by_user
+            payment.reviewed_at = timezone.now()
+            payment.save(update_fields=["status", "reviewed_by", "reviewed_at"])
+
+            credit.amount_paid = (credit.amount_paid or Decimal("0.00")) + payment.amount
+            credit.save(update_fields=["amount_paid"])
+            credit.update_status(by_user=by_user)
+
+        self.status, self.reviewed_by, self.reviewed_at = payment.status, payment.reviewed_by, payment.reviewed_at
+        self.credit = credit
+
+    @property
+    def rejection_reason(self) -> str:
+        """Reason given when the payment was rejected (alias of review_reason)."""
+        return self.review_reason if self.status == LiquorCreditPaymentStatus.REJECTED else ""
 
     def reject(self, by_user, reason=""):
         """Reject payment"""

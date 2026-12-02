@@ -90,7 +90,7 @@ class TestBeerCiderUnitLogic:
             category="beer",
             kind=BusinessKind.LIQUOR,
             selling_price=Decimal("60000.00"),
-            quantity_in_stock=5,  # 5 crates in stock
+            quantity_in_stock=100,  # stock is held in bottles: 5 crates x 20
             bottles_per_crate=20,
             is_active=True,
         )
@@ -200,7 +200,7 @@ class TestSpiritsWhiskeyUnitLogic:
             category="spirits",
             kind=BusinessKind.LIQUOR,
             price_per_bottle=Decimal("30000.00"),
-            quantity_in_stock=4,  # 4 bottles in stock
+            quantity_in_stock=92,  # stock is held in shots: 4 bottles x 23 sellable
             has_shots=True,
             shots_per_bottle=25,
             barman_shots_reserved=2,

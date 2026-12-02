@@ -67,7 +67,7 @@ class TestLiquorUnitPricingHelper:
             selling_price=Decimal("60000.00"),  # Per crate
             cost_price=Decimal("50000.00"),  # Per crate
             bottles_per_crate=20,
-            quantity_in_stock=5,  # 5 crates
+            quantity_in_stock=100,  # stock is held in bottles: 5 crates x 20
             is_active=True
         )
         
@@ -90,7 +90,7 @@ class TestLiquorUnitPricingHelper:
             selling_price=Decimal("12000.00"),  # Per 6-pack
             cost_price=Decimal("9000.00"),
             bottles_per_crate=6,  # Cider uses 6-packs
-            quantity_in_stock=3,
+            quantity_in_stock=18,  # stock is held in bottles: 3 six-packs
             is_active=True
         )
         
@@ -113,7 +113,7 @@ class TestLiquorUnitPricingHelper:
             barman_shots_reserved=2,
             price_per_bottle=Decimal("12000.00"),
             cost_per_bottle=Decimal("9000.00"),
-            quantity_in_stock=10,  # 10 bottles
+            quantity_in_stock=230,  # stock is held in shots: 10 bottles x 23
             is_active=True
         )
         

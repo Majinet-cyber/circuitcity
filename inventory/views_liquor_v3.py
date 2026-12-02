@@ -1,0 +1,431 @@
+"""
+Liquor: product setup, stock-in, point of sale and stock adjustments.
+
+All unit choices come from inventory/liquor_rules.py and every write goes
+through inventory/services/liquor_stock.py or liquor_sale.py, so the screens
+and the backend enforce the same rules.
+"""
+from __future__ import annotations
+
+import json
+from decimal import Decimal, InvalidOperation
+
+from django.contrib import messages
+from django.contrib.auth.decorators import login_required
+from django.core.exceptions import ValidationError
+from django.db import transaction
+from django.http import HttpRequest, JsonResponse
+from django.shortcuts import get_object_or_404, redirect, render
+from django.urls import reverse
+from django.views.decorators.http import require_POST
+
+from core.decorators import manager_required
+from inventory import liquor_rules as R
+from inventory.authz import require_business_kind
+from inventory.business_kinds import BusinessKind
+from inventory.helpers import get_active_business
+from inventory.models import MerchProduct
+from inventory.services import liquor_stock
+from tenants.utils import require_business
+
+
+# ------------------------------------------------------------------ helpers
+def _dec(value, field, errors, required=False):
+    raw = (value or "").strip().replace(",", "")
+    if not raw:
+        if required:
+            errors[field] = "Required."
+        return None
+    try:
+        d = Decimal(raw)
+    except InvalidOperation:
+        errors[field] = "Enter a number."
+        return None
+    if d < 0:
+        errors[field] = "Cannot be negative."
+        return None
+    return d
+
+
+def _int(value, field, errors, required=False, minimum=1):
+    raw = (value or "").strip()
+    if not raw:
+        if required:
+            errors[field] = "Required."
+        return None
+    try:
+        i = int(raw)
+    except ValueError:
+        errors[field] = "Enter a whole number."
+        return None
+    if i < minimum:
+        errors[field] = f"Must be at least {minimum}."
+        return None
+    return i
+
+
+def _location(request):
+    from inventory.stock_helpers import get_active_location_id
+
+    business = get_active_business(request)
+    loc_id = get_active_location_id(request)
+    try:
+        return liquor_stock.resolve_location(business, loc_id)
+    except ValidationError:
+        return liquor_stock.resolve_location(business)
+
+
+def _product_payload(p, location=None):
+    """Everything the POS needs about one product (units, prices, stock)."""
+    try:
+        R.validate_product_config(p)
+        configured = True
+    except ValidationError:
+        configured = False
+    stock = liquor_stock.describe_stock(p, location) if configured else {"text": "Setup incomplete", "sellable": {}}
+    units = []
+    for u in R.sale_units(p):
+        price = R.default_sale_price(p, u)
+        units.append(
+            {
+                "unit": u,
+                "label": R.unit_label(u),
+                "plural": R.unit_label(u, 2),
+                "price": str(price or ""),
+                "available": int(stock.get("sellable", {}).get(u, 0)),
+            }
+        )
+    return {
+        "id": p.pk,
+        "name": p.name,
+        "brand": p.brand or "",
+        "category": R.normalize_category(p.category),
+        "configured": configured,
+        "stock_text": stock.get("text", ""),
+        "units": units,
+    }
+
+
+# ------------------------------------------------------------ product form
+FORM_FIELDS = (
+    "category", "name", "brand", "liquor_packaging", "container_volume_ml", "serving_size_ml",
+    "bottles_per_crate", "cost_per_container", "cost_per_pack", "price_per_bottle", "price_per_serving",
+    "price_per_pack", "low_stock",
+)
+
+
+@login_required
+@require_business
+@require_business_kind(BusinessKind.LIQUOR)
+@manager_required
+def product_form(request: HttpRequest, product_id: int | None = None):
+    business = get_active_business(request)
+    product = None
+    if product_id:
+        product = get_object_or_404(MerchProduct, pk=product_id, business=business, kind=BusinessKind.LIQUOR)
+
+    errors: dict = {}
+    data = {k: "" for k in FORM_FIELDS}
+    if product is not None:
+        cat = R.normalize_category(product.category)
+        data.update(
+            category=cat,
+            name=product.name,
+            brand=product.brand or "",
+            liquor_packaging=product.liquor_packaging or "",
+            container_volume_ml=product.container_volume_ml or "",
+            serving_size_ml=product.serving_size_ml or "",
+            bottles_per_crate=product.bottles_per_crate or "",
+            price_per_bottle=product.price_per_bottle or "",
+            price_per_serving=(product.price_per_shot if cat in (R.SPIRITS, R.WHISKY) else product.price_per_glass) or "",
+            price_per_pack=product.price_per_pack or "",
+            cost_per_container=product.cost_per_bottle or "",
+        )
+
+    if request.method == "POST":
+        data = {k: request.POST.get(k, "").strip() for k in FORM_FIELDS}
+        cat = R.normalize_category(data["category"]) if data["category"] else ""
+        if not cat:
+            errors["category"] = "Choose a category."
+        if not data["name"]:
+            errors["name"] = "Enter the product name."
+
+        p = product or MerchProduct(business=business, kind=BusinessKind.LIQUOR, track_inventory=True, is_active=True)
+        p.name, p.brand, p.category = data["name"], data["brand"], cat or "other"
+
+        price_bottle = _dec(data["price_per_bottle"], "price_per_bottle", errors)
+        price_serving = _dec(data["price_per_serving"], "price_per_serving", errors)
+        price_pack = _dec(data["price_per_pack"], "price_per_pack", errors)
+        cost_container = _dec(data["cost_per_container"], "cost_per_container", errors)
+        cost_pack = _dec(data["cost_per_pack"], "cost_per_pack", errors)
+
+        if cat == R.BEER:
+            p.bottles_per_crate = _int(data["bottles_per_crate"], "bottles_per_crate", errors, required=True)
+            p.container_volume_ml = _int(data["container_volume_ml"], "container_volume_ml", errors)
+            if not price_bottle:
+                errors["price_per_bottle"] = "Enter the selling price per bottle."
+            if cost_pack and p.bottles_per_crate:
+                cost_container = (cost_pack / p.bottles_per_crate).quantize(Decimal("0.01"))
+        elif cat == R.CIDER:
+            p.container_volume_ml = _int(data["container_volume_ml"], "container_volume_ml", errors)
+            if not price_bottle:
+                errors["price_per_bottle"] = "Enter the selling price per bottle."
+            p.price_per_pack = price_pack
+            if cost_pack and not cost_container:
+                cost_container = (cost_pack / R.SIX_PACK_SIZE).quantize(Decimal("0.01"))
+        elif cat in (R.SPIRITS, R.WHISKY, R.WINE):
+            if cat == R.WINE:
+                p.liquor_packaging = data["liquor_packaging"] if data["liquor_packaging"] in ("bottle", "cask") else ""
+                if not p.liquor_packaging:
+                    errors["liquor_packaging"] = "Choose bottled or cask wine."
+            p.container_volume_ml = _int(data["container_volume_ml"], "container_volume_ml", errors, required=True)
+            p.serving_size_ml = _int(data["serving_size_ml"], "serving_size_ml", errors, required=True)
+            if not price_serving:
+                errors["price_per_serving"] = "Enter the selling price per serving."
+            if not price_bottle:
+                errors["price_per_bottle"] = "Enter the full-container selling price."
+            if cat == R.WINE:
+                p.price_per_glass = price_serving
+            else:
+                p.price_per_shot = price_serving
+        elif cat == R.OTHER and not price_bottle:
+            errors["price_per_bottle"] = "Enter the selling price per bottle."
+
+        p.price_per_bottle = price_bottle
+        p.selling_price = price_bottle
+        # Starting cost only applies before any stock exists; afterwards the
+        # weighted average is maintained by stock receipts.
+        has_stock = product is not None and liquor_stock.sellable_units_total(product) > 0
+        if cost_container and not has_stock:
+            p.cost_per_bottle = cost_container
+
+        if not errors:
+            try:
+                with transaction.atomic():
+                    liquor_stock.configure_product(p, save=False)
+                    p.save()
+                    if R.is_poured(p) and p.cost_per_bottle:
+                        p.save(update_fields=liquor_stock._set_derived_costs(p))
+                    default_loc = liquor_stock.resolve_location(business)
+                    liquor_stock._lock_balance(p, default_loc)  # create an empty balance row
+                messages.success(request, f"{p.name} saved.")
+                if product is None:
+                    return redirect(reverse("liquor:v3_stock_in") + f"?product={p.pk}")
+                return redirect("liquor:v3_products")
+            except ValidationError as e:
+                if hasattr(e, "error_dict"):
+                    for k, v in e.message_dict.items():
+                        errors[k] = " ".join(v)
+                else:
+                    errors["form"] = " ".join(e.messages)
+
+    return render(
+        request,
+        "liquor_v3/product_form.html",
+        {
+            "business": business,
+            "product": product,
+            "data": data,
+            "errors": errors,
+            "defaults_json": json.dumps(R.FORM_DEFAULTS),
+            "active_tab": "products",
+        },
+    )
+
+
+@login_required
+@require_business
+@require_business_kind(BusinessKind.LIQUOR)
+def product_list(request: HttpRequest):
+    business = get_active_business(request)
+    location = _location(request)
+    products = MerchProduct.objects.filter(
+        business=business, kind=BusinessKind.LIQUOR, is_active=True, is_archived=False
+    ).order_by("category", "name")
+    rows = [_product_payload(p, location) for p in products]
+    return render(
+        request,
+        "liquor_v3/product_list.html",
+        {"business": business, "rows": rows, "location": location,
+         "valuation": liquor_stock.stock_valuation(business, location), "active_tab": "products"},
+    )
+
+
+# ---------------------------------------------------------------- stock-in
+@login_required
+@require_business
+@require_business_kind(BusinessKind.LIQUOR)
+@manager_required
+def stock_in(request: HttpRequest):
+    business = get_active_business(request)
+    location = _location(request)
+    products = MerchProduct.objects.filter(
+        business=business, kind=BusinessKind.LIQUOR, is_active=True, is_archived=False
+    ).order_by("name")
+    errors: dict = {}
+    selected = request.GET.get("product") or request.POST.get("product_id") or ""
+
+    if request.method == "POST":
+        product = get_object_or_404(MerchProduct, pk=request.POST.get("product_id"), business=business,
+                                    kind=BusinessKind.LIQUOR)
+        qty = _int(request.POST.get("quantity"), "quantity", errors, required=True)
+        cost = _dec(request.POST.get("cost_per_unit"), "cost_per_unit", errors, required=True)
+        if not errors:
+            try:
+                result = liquor_stock.receive_stock(
+                    business=business, product_id=product.pk, unit=request.POST.get("unit", ""),
+                    quantity=qty, cost_per_unit=cost, user=request.user, location=location,
+                    date_received=request.POST.get("date_received") or None,
+                    notes=request.POST.get("notes", ""),
+                )
+                messages.success(request, f"{result['message']} Stock now: {result['stock']['text']}.")
+                return redirect(reverse("liquor:v3_stock_in") + f"?product={product.pk}")
+            except ValidationError as e:
+                errors["form"] = " ".join(e.messages)
+
+    catalog = []
+    for p in products:
+        try:
+            R.validate_product_config(p)
+        except ValidationError:
+            continue
+        units = []
+        for u in R.stock_in_units(p):
+            per = R.bottles_per_stock_unit(p, u) if not R.is_poured(p) else 1
+            last_cost = (Decimal(p.cost_per_bottle or 0) * per).quantize(Decimal("0.01")) if p.cost_per_bottle else ""
+            units.append({"unit": u, "label": R.unit_label(u), "plural": R.unit_label(u, 2),
+                          "bottles": per, "last_cost": str(last_cost)})
+        info = {"id": p.pk, "name": p.name, "category": R.normalize_category(p.category), "units": units,
+                "stock_text": liquor_stock.describe_stock(p, location)["text"]}
+        if R.is_poured(p):
+            cfg = R.poured_config(p)
+            info.update(container_ml=cfg.container_ml, serving_ml=cfg.serving_ml,
+                        servings=cfg.servings_per_container, serving_label=R.unit_label(R.serving_unit(p), 2))
+        catalog.append(info)
+
+    return render(
+        request,
+        "liquor_v3/stock_in.html",
+        {"business": business, "catalog_json": catalog, "has_products": bool(catalog),
+         "selected": selected, "errors": errors, "post": request.POST if request.method == "POST" else {},
+         "location": location, "active_tab": "stock"},
+    )
+
+
+# ------------------------------------------------------------------ POS
+@login_required
+@require_business
+@require_business_kind(BusinessKind.LIQUOR)
+def pos(request: HttpRequest):
+    from inventory.services.liquor_sale import OutOfStockError, create_liquor_sale_cart
+    from inventory.views_liquor import get_or_start_active_shift
+
+    business = get_active_business(request)
+    location = _location(request)
+    wants_json = "application/json" in request.headers.get("Accept", "")
+
+    if request.method == "POST":
+        try:
+            if "lines" not in request.POST and request.POST.get("product_id"):
+                # Legacy single-item sell form (product_id / quantity / mode)
+                lines = [{
+                    "product_id": request.POST["product_id"],
+                    "unit": request.POST.get("unit") or request.POST.get("mode") or "bottle",
+                    "quantity": request.POST.get("quantity") or 1,
+                    "unit_price": request.POST.get("unit_price") or None,
+                }]
+            else:
+                lines = json.loads(request.POST.get("lines") or "[]")
+            if not isinstance(lines, list):
+                raise ValueError
+            clean = []
+            for line in lines:
+                clean.append({"product_id": int(line["product_id"]), "unit": str(line["unit"]),
+                              "quantity": int(line["quantity"]),
+                              "unit_price": line.get("unit_price") or None})
+        except (ValueError, KeyError, TypeError):
+            clean = None
+        if clean is None:
+            err = "The sale could not be read. Please try again."
+        else:
+            try:
+                shift = get_or_start_active_shift(request.user, business, location)
+                result = create_liquor_sale_cart(
+                    business=business, user=request.user, lines=clean,
+                    sale_type="credit" if request.POST.get("sale_type") == "credit" else "cash",
+                    customer_name=request.POST.get("customer_name", "").strip() or None,
+                    customer_phone=request.POST.get("customer_phone", "").strip() or None,
+                    payment_method=request.POST.get("payment_method") or "cash",
+                    client_txn_id=request.POST.get("client_txn_id"),
+                    location=location, shift=shift,
+                )
+                msg = (f"Sale recorded: MK {result['total']:,.0f}" if not result["duplicate"]
+                       else "This sale was already recorded.")
+                messages.success(request, msg)
+                if wants_json:
+                    return JsonResponse({"ok": True, "message": msg, "sale_ids": result["sale_ids"]})
+                return redirect("liquor:v3_pos")
+            except (OutOfStockError, ValidationError) as e:
+                err = "; ".join(getattr(e, "messages", None) or [str(e)])
+        if wants_json:
+            return JsonResponse({"ok": False, "error": err}, status=400)
+        messages.error(request, err)
+        return redirect("liquor:v3_pos")
+
+    products = MerchProduct.objects.filter(
+        business=business, kind=BusinessKind.LIQUOR, is_active=True, is_archived=False
+    ).order_by("name")
+    catalog = [_product_payload(p, location) for p in products]
+    return render(
+        request,
+        "liquor_v3/pos.html",
+        {"business": business, "catalog_json": [c for c in catalog if c["configured"]],
+         "location": location, "active_tab": "sell"},
+    )
+
+
+# ------------------------------------------------------------ adjustments
+@login_required
+@require_business
+@require_business_kind(BusinessKind.LIQUOR)
+@manager_required
+def stock_detail(request: HttpRequest, product_id: int):
+    from inventory.models import LiquorStockMovement
+
+    business = get_active_business(request)
+    location = _location(request)
+    product = get_object_or_404(MerchProduct, pk=product_id, business=business, kind=BusinessKind.LIQUOR)
+    errors: dict = {}
+
+    if request.method == "POST":
+        action = request.POST.get("action")
+        try:
+            if action == "open":
+                liquor_stock.open_container(business=business, product_id=product.pk, user=request.user,
+                                            location=location)
+                messages.success(request, "Container opened.")
+            else:
+                sign = -1 if request.POST.get("direction", "remove") == "remove" else 1
+                units = int(request.POST.get("units") or 0) * sign
+                liquor_stock.adjust_stock(
+                    business=business, product_id=product.pk, reason=request.POST.get("reason", ""),
+                    user=request.user, location=location, units=units,
+                    servings=int(request.POST.get("servings") or 0), ml=int(request.POST.get("ml") or 0),
+                    notes=request.POST.get("notes", ""),
+                )
+                messages.success(request, "Adjustment recorded.")
+            return redirect("liquor:v3_stock_detail", product_id=product.pk)
+        except (ValidationError, ValueError) as e:
+            errors["form"] = " ".join(getattr(e, "messages", None) or ["Enter whole numbers."])
+
+    movements = LiquorStockMovement.objects.filter(product=product).select_related("created_by", "location")[:100]
+    return render(
+        request,
+        "liquor_v3/stock_detail.html",
+        {"business": business, "product": product, "payload": _product_payload(product, location),
+         "stock": liquor_stock.describe_stock(product, location), "movements": movements,
+         "reasons": liquor_stock.ADJUSTMENT_REASONS, "is_poured": R.is_poured(product),
+         "container_label": R.unit_label(R.container_unit(product), 2).lower(),
+         "serving_label": (R.unit_label(R.serving_unit(product), 2) or "").lower() if R.is_poured(product) else "",
+         "errors": errors, "location": location, "active_tab": "stock"},
+    )

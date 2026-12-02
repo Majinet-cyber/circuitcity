@@ -133,14 +133,16 @@ def test_pack_size_comes_from_product_not_a_constant(liquor_setup):
     assert beer.cost_per_bottle == Decimal("1000.00")
 
 
-def test_selling_a_crate_deducts_the_configured_number_of_bottles(liquor_setup):
+def test_beer_cannot_be_sold_by_the_crate(liquor_setup):
+    # Business rule: beer is received in crates but sold only by the bottle.
     user, business, _ = liquor_setup
     beer = _beer(business, quantity_in_stock=45, cost_per_bottle=Decimal("1000.00"))
-    create_liquor_sale(
-        business=business, product_id=beer.id, user=user, quantity=2, unit="crate", unit_price=Decimal("28000.00")
-    )
+    with pytest.raises(ValidationError):
+        create_liquor_sale(
+            business=business, product_id=beer.id, user=user, quantity=2, unit="crate", unit_price=Decimal("28000.00")
+        )
     beer.refresh_from_db()
-    assert beer.quantity_in_stock == 5
+    assert beer.quantity_in_stock == 45
 
 
 # ----------------------------------------------------------------------------
@@ -371,3 +373,27 @@ def test_other_business_cannot_void_sale(liquor_setup):
         void_liquor_sale(business=other_business, sale_id=sale_id, user=other_user, reason="attack")
     assert not LiquorSale.all_objects.get(pk=sale_id).is_voided
     assert LiquorSale.objects.filter(business=other_business).count() == 0
+
+
+def test_manager_without_role_group_can_rollback(liquor_setup):
+    """Regression: managers created by sign-up have a MANAGER Membership but no
+    biz:{id}:MANAGER auth group; role checks must use the Membership."""
+    manager, business, location = liquor_setup
+    manager.groups.clear()
+    beer = _beer(business, quantity_in_stock=10, cost_per_bottle=Decimal("1000"))
+    sale_id = create_liquor_sale(
+        business=business, product_id=beer.id, user=manager, quantity=1, unit="bottle", unit_price=Decimal("1500")
+    )["sale_id"]
+    client = setup_authenticated_client(manager, business, location)
+    resp = client.post(f"/verticals/liquor/sales/{sale_id}/rollback/", {"reason": "Returned"})
+    assert resp.status_code == 200, resp.content[:200]
+    assert LiquorSale.all_objects.get(pk=sale_id).is_voided
+
+
+def test_membership_in_other_business_grants_nothing(liquor_setup):
+    from core.context import _extract_roles_for
+
+    manager, business, _ = liquor_setup
+    _, other_business, _ = bootstrap_business_with_user(BusinessKind.LIQUOR)
+    assert _extract_roles_for(manager, business).is_manager
+    assert not _extract_roles_for(manager, other_business).is_manager

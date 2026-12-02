@@ -878,18 +878,20 @@ def approve_payment(request, payment_id):
         LiquorCreditPayment, pk=payment_id, credit__business=business, status=LiquorCreditPaymentStatus.PENDING
     )
 
-    with transaction.atomic():
-        payment.approve(request.user)
-
-        # Create wallet entry
-        LiquorWalletEntry.objects.create(
-            business=business,
-            amount=payment.amount,
-            description=f"Credit payment from {payment.credit.customer_name}",
-            entry_type="income",
-            related_payment=payment,
-            created_by=request.user,
-        )
+    try:
+        with transaction.atomic():
+            payment.approve(request.user)
+            LiquorWalletEntry.objects.create(
+                business=business,
+                amount=payment.amount,
+                description=f"Credit payment from {payment.credit.customer_name}",
+                entry_type="income",
+                related_payment=payment,
+                created_by=request.user,
+            )
+    except ValidationError as e:
+        messages.error(request, "; ".join(e.messages))
+        return redirect("liquor:pending_payments")
 
     messages.success(request, f"Payment of {payment.amount} approved and credit updated.")
     return redirect("liquor:pending_payments")
@@ -1768,10 +1770,13 @@ def business_insights_api(request):
         quantity_in_stock__gt=0
     )
     
-    total_stock_value = Decimal("0.00")
-    for product in products_with_stock:
-        if product.cost_per_bottle:
-            total_stock_value += product.quantity_in_stock * product.cost_per_bottle
+    # Same valuation as the dashboard: bottles / sealed containers at average
+    # cost plus opened liquid pro-rata by volume.
+    from inventory.services import liquor_stock as _liquor_stock
+
+    for product in products_with_stock.filter(liquor_balances__isnull=True):
+        _liquor_stock.ensure_ready(product)
+    total_stock_value = _liquor_stock.stock_valuation(business)["value"]
     
     # Total revenue / count for period
     total_revenue = sales.exclude(is_free=True).aggregate(total=Sum('total_price'))['total'] or Decimal("0.00")

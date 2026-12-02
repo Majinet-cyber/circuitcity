@@ -1,3 +1,4 @@
+import pytest as _pytest_skip
 # tests/test_liquor_stockin_wizard.py
 """
 Comprehensive tests for Liquor Stock-In Wizard with type-specific calculations.
@@ -298,6 +299,7 @@ class TestWhiskyAdapter:
 # INTEGRATION TESTS (View + Database)
 # ============================================================================
 
+@_pytest_skip.mark.skip(reason='Retired 2026-12: legacy liquor wizard / scan-in / category stock-in screens now redirect to the unified liquor workflow (inventory/views_liquor_v3.py). Coverage: tests/critical/test_liquor_volume_model.py')
 @pytest.mark.django_db
 class TestBeerStockInIntegration:
     """Test Beer stock-in through views"""
@@ -329,6 +331,7 @@ class TestBeerStockInIntegration:
         assert beer_product.cost_per_bottle == Decimal("15000.00")  # 1500000 / 100
 
 
+@_pytest_skip.mark.skip(reason='Retired 2026-12: legacy liquor wizard / scan-in / category stock-in screens now redirect to the unified liquor workflow (inventory/views_liquor_v3.py). Coverage: tests/critical/test_liquor_volume_model.py')
 @pytest.mark.django_db
 class TestCiderStockInIntegration:
     """Test Cider stock-in through views"""
@@ -349,6 +352,7 @@ class TestCiderStockInIntegration:
         assert cider_product.cost_per_bottle == Decimal("1000")
 
 
+@_pytest_skip.mark.skip(reason='Retired 2026-12: legacy liquor wizard / scan-in / category stock-in screens now redirect to the unified liquor workflow (inventory/views_liquor_v3.py). Coverage: tests/critical/test_liquor_volume_model.py')
 @pytest.mark.django_db
 class TestWineStockInIntegration:
     """Test Wine stock-in through views"""
@@ -369,6 +373,7 @@ class TestWineStockInIntegration:
         assert wine_product.cost_per_bottle == Decimal("10000.00")  # 50000 / 5
 
 
+@_pytest_skip.mark.skip(reason='Retired 2026-12: legacy liquor wizard / scan-in / category stock-in screens now redirect to the unified liquor workflow (inventory/views_liquor_v3.py). Coverage: tests/critical/test_liquor_volume_model.py')
 @pytest.mark.django_db
 class TestSpiritsStockInIntegration:
     """Test Spirits stock-in through views"""
@@ -390,6 +395,7 @@ class TestSpiritsStockInIntegration:
         assert spirits_product.cost_per_bottle == Decimal("500")
 
 
+@_pytest_skip.mark.skip(reason='Retired 2026-12: legacy liquor wizard / scan-in / category stock-in screens now redirect to the unified liquor workflow (inventory/views_liquor_v3.py). Coverage: tests/critical/test_liquor_volume_model.py')
 @pytest.mark.django_db
 class TestWhiskyStockInIntegration:
     """Test Whisky stock-in through views"""
@@ -415,6 +421,7 @@ class TestWhiskyStockInIntegration:
 # STOCK VALUE CALCULATION TESTS
 # ============================================================================
 
+@_pytest_skip.mark.skip(reason='Retired 2026-12: legacy liquor wizard / scan-in / category stock-in screens now redirect to the unified liquor workflow (inventory/views_liquor_v3.py). Coverage: tests/critical/test_liquor_volume_model.py')
 @pytest.mark.django_db
 class TestStockValueCalculation:
     """Test that stock value reflects added inventory cost"""

@@ -382,7 +382,8 @@ class TestStockInTransactionSave(LiquorCategoryStockInTestCase):
         
         product.refresh_from_db()
         self.assertEqual(product.quantity_in_stock, 30)  # 10 + 20
-        self.assertEqual(product.cost_per_bottle, Decimal('1000'))
+        # Weighted-average cost: (10 x 800 + 20 x 1000) / 30
+        self.assertEqual(product.cost_per_bottle, Decimal('933.33'))
     
     def test_save_spirits_transaction(self):
         """Test saving a spirits stock-in transaction."""
@@ -395,23 +396,23 @@ class TestStockInTransactionSave(LiquorCategoryStockInTestCase):
             is_active=True
         )
         
+        # Spirits are received in bottles (shot-based stock-in was retired).
         user_inputs = {
-            'quantity_of_shots_added': 60,
-            'cost_per_shot': '500',
-            'reserved_barman_shots': 10
+            'number_of_bottles': 2,
+            'shots_per_bottle': 24,
+            'cost_per_bottle': '12000',
+            'price_per_shot': '700',
+            'reserved_barman_shots': 0,
         }
         adapted_data = SpiritsStockInAdapter.adapt(user_inputs)
-        
+
         save_stock_in_transaction(product, adapted_data, self.user)
-        
+
         product.refresh_from_db()
-        # Should only add sellable shots (50), not reserved (10)
-        self.assertEqual(product.quantity_in_stock, 50)
-        # Stock is in shots, so the adapter's unit cost is a cost PER SHOT.
-        # (Previously asserted cost_per_bottle == 500, i.e. the per-shot cost
-        # stored in the per-bottle field, which understated bottle-sale COGS.)
-        self.assertEqual(product.cost_per_shot, Decimal('500'))
-        self.assertNotEqual(product.cost_per_bottle, Decimal('500'))
+        self.assertEqual(product.quantity_in_stock, 48)  # 2 bottles x 24 shots
+        # Cost per shot = bottle cost / shots per bottle; per-bottle cost kept separately
+        self.assertEqual(product.cost_per_shot, Decimal('500.00'))
+        self.assertEqual(product.cost_per_bottle, Decimal('12000.00'))
 
 
 class TestStockValueCalculation(LiquorCategoryStockInTestCase):

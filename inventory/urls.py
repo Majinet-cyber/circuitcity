@@ -1951,39 +1951,19 @@ except Exception:
 
 # Gamified Add-Product Wizards
 urlpatterns += [
-    # Liquor wizard - NEW 2-step flow with Django forms (no JS alerts)
-    path(
-        "wizard/liquor/",
-        manager_required(_need_biz(_liquor_wizard.liquor_wizard_step1 if _liquor_wizard else _wizard_views.liquor_wizard)),
-        name="liquor_wizard"  # Keep old name for backward compatibility
-    ),
-    path(
-        "wizard/liquor/",
-        manager_required(_need_biz(_liquor_wizard.liquor_wizard_step1 if _liquor_wizard else _wizard_views.liquor_wizard)),
-        name="liquor_wizard_step1"  # New name
-    ),
-    path(
-        "wizard/liquor/step2/",
-        manager_required(_need_biz(_liquor_wizard.liquor_wizard_step2 if _liquor_wizard else _wizard_views.liquor_wizard)),
-        name="liquor_wizard_step2"
-    ),
-    # Liquor catalog (new catalog-based flow)
+    # Liquor product setup and stock-in moved to the unified liquor views
+    # (inventory/views_liquor_v3.py). Old URLs redirect so no screen can
+    # bypass the category unit rules.
+    path("wizard/liquor/", RedirectView.as_view(pattern_name="liquor:v3_product_new"), name="liquor_wizard"),
+    path("wizard/liquor/", RedirectView.as_view(pattern_name="liquor:v3_product_new"), name="liquor_wizard_step1"),
+    path("wizard/liquor/step2/", RedirectView.as_view(pattern_name="liquor:v3_product_new"), name="liquor_wizard_step2"),
     path(
         "liquor/catalog/<str:category>/",
         manager_required(_need_biz(_liquor_wizard.liquor_catalog if _liquor_wizard else lambda r, category: JsonResponse({"error": "Not implemented"}, status=501))),
         name="liquor_catalog"
     ),
-    # Liquor stock-in (with product_id parameter)
-    path(
-        "liquor/stock-in/<int:product_id>/",
-        manager_required(_need_biz(_liquor_wizard.liquor_stock_in_page if _liquor_wizard else lambda r, product_id: JsonResponse({"error": "Not implemented"}, status=501))),
-        name="liquor_stock_in"
-    ),
-    path(
-        "liquor/stock-in/<int:product_id>/submit/",
-        manager_required(_need_biz(_liquor_wizard.liquor_stock_in_submit if _liquor_wizard else lambda r, product_id: JsonResponse({"error": "Not implemented"}, status=501))),
-        name="liquor_stock_in_submit"
-    ),
+    path("liquor/stock-in/<int:product_id>/", lambda r, product_id: redirect(reverse("liquor:v3_stock_in") + f"?product={product_id}"), name="liquor_stock_in"),
+    path("liquor/stock-in/<int:product_id>/submit/", lambda r, product_id: redirect(reverse("liquor:v3_stock_in") + f"?product={product_id}"), name="liquor_stock_in_submit"),
     # Other wizards
     path("wizard/phones/", manager_required(_need_biz(_wizard_views.phones_wizard)), name="phones_wizard"),
     path("wizard/pharmacy/", manager_required(_need_biz(_wizard_views.pharmacy_wizard)), name="pharmacy_wizard"),
@@ -1991,7 +1971,7 @@ urlpatterns += [
     # Wizard submission endpoints - Direct imports (no fallback stubs)
     path(
         "wizard/liquor/submit/",
-        manager_required(_need_biz(_wizard_views.liquor_wizard_submit)),
+        RedirectView.as_view(pattern_name="liquor:v3_product_new"),
         name="liquor_wizard_submit",
     ),
     path(

@@ -152,30 +152,24 @@ class VerticalDataCorrectionService:
                             message="Quantity must be at least 1. Void the sale to remove it entirely.",
                             errors=["Invalid quantity"],
                         )
-                    # Keep stock consistent with the corrected quantity
-                    # (difference converted to base units, e.g. shots).
-                    from django.db.models import F
-                    from inventory.liquor_config import to_base_units
+                    # Keep stock consistent with the corrected quantity:
+                    # return exactly what the sale took, then take the new
+                    # quantity (same unit) through the liquor stock service.
+                    from inventory import liquor_rules as R
                     from inventory.models import MerchProduct
+                    from inventory.services import liquor_stock
 
                     product = MerchProduct.objects.select_for_update().get(pk=sale.product_id)
                     if product.track_inventory:
-                        delta_units = abs(new_quantity - old_quantity)
-                        delta_base = to_base_units(delta_units, sale.unit, product)
-                        if new_quantity > old_quantity:
-                            updated = MerchProduct.objects.filter(
-                                pk=product.pk, quantity_in_stock__gte=delta_base
-                            ).update(quantity_in_stock=F("quantity_in_stock") - delta_base)
-                            if not updated:
-                                return CorrectionResult(
-                                    success=False,
-                                    message=f"Not enough stock to increase this sale by {delta_units} {sale.unit}(s).",
-                                    errors=["Insufficient stock"],
-                                )
-                        else:
-                            MerchProduct.objects.filter(pk=product.pk).update(
-                                quantity_in_stock=F("quantity_in_stock") + delta_base
-                            )
+                        liquor_stock.restore_for_sale(sale, user=self.user, reason="Quantity correction")
+                        location = sale.location or liquor_stock.resolve_location(self.business)
+                        try:
+                            take = liquor_stock.take_for_sale(product, sale.unit, new_quantity, location, user=self.user)
+                        except liquor_stock.InsufficientStockError as e:
+                            raise ValidationError("; ".join(e.messages))
+                        liquor_stock.record_sale_movement(product, location, sale, take, sale.unit, new_quantity, user=self.user)
+                        sale.location = location
+                        sale.stock_units_moved, sale.stock_ml_moved = take.units, take.ml
                     field_changes["quantity"] = {
                         "old": old_quantity,
                         "new": new_quantity,
