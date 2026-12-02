@@ -27,6 +27,7 @@ pytest-cov==4.1.0  # Coverage plugin
 coverage==7.4.0  # Code coverage measurement
 freezegun==1.5.1  # Time freezing for tests
 playwright==1.48.0  # Browser tests (tests/e2e, smoke workflow)
+pytest-github-actions-annotate-failures==0.2.0  # failing tests appear as GitHub annotations
 
 # Pre-commit Hooks
 pre-commit==3.6.0  # Git hooks framework

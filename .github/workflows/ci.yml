@@ -122,9 +122,6 @@ jobs:
       # Optional extra safety: explicitly disable SSL mode
       PGSSLMODE: disable
 
-      # Cypress env (available via Cypress.env(...))
-      CYPRESS_ADMIN_EMAIL: ${{ secrets.CYPRESS_ADMIN_EMAIL }}
-      CYPRESS_ADMIN_PASSWORD: ${{ secrets.CYPRESS_ADMIN_PASSWORD }}
 
       # Base URL for e2e
       CYPRESS_BASE_URL: http://localhost:8000
@@ -170,9 +167,11 @@ jobs:
       # OPTIONAL (highly recommended):
       # Create a seed command so Cypress can log in reliably.
       # Example: python manage.py seed_ci --admin-email ... --admin-password ...
-      - name: Seed CI data (optional)
+      - name: Seed deterministic E2E data
+        # One manager + one agent per vertical with a little stock; refuses to
+        # run against anything but this job's local database.
         run: |
-          echo "Skipping seed step (add python manage.py seed_ci when ready)"
+          python manage.py seed_e2e
 
       - name: Set up Node
         uses: actions/setup-node@v4
@@ -188,8 +187,9 @@ jobs:
         with:
           # Start Django, wait for it, then run Cypress
           start: python manage.py runserver 0.0.0.0:8000
-          wait-on: http://localhost:8000
+          wait-on: http://localhost:8000/healthz/
           wait-on-timeout: 120
+          browser: chrome
           # If you want to be extra explicit about baseUrl:
           # command: npx cypress run --config baseUrl=http://localhost:8000
 
