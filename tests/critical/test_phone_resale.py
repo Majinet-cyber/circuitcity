@@ -79,3 +79,47 @@ def test_item_sale_accessor_compatibility(phone):
         item.sale
     mark_item_sold(code=item.imei, price=Decimal("200000"), location_id=location.id, user=user)
     assert item.sale.price == Decimal("200000.00")
+
+
+# ---------------------------------------------------------------- payments
+def _cash(business, direction):
+    from django.db.models import Sum
+    from wallet.models import CashBankTransaction
+
+    return CashBankTransaction.objects.filter(business=business, direction=direction).aggregate(
+        t=Sum("amount"))["t"] or Decimal("0")
+
+
+def test_phone_split_payment_600k(phone, django_capture_on_commit_callbacks):
+    from wallet.models import CashBankTransaction, SalePayment
+
+    user, business, location, item = phone
+    with django_capture_on_commit_callbacks(execute=True):
+        mark_item_sold(code=item.imei, price=Decimal("600000"), location_id=location.id, user=user,
+                       payments={"cash": "200000", "bank": "150000", "airtel_money": "100000", "credit": "150000"},
+                       customer_name="Mphatso Banda")
+    sale = Sale.objects.get(item=item)
+    assert sale.price == Decimal("600000.00")
+    assert _cash(business, "cash_in") == Decimal("450000.00")  # credit is not cash
+    assert CashBankTransaction.objects.filter(business=business).count() == 3
+    rows = dict(SalePayment.objects.filter(business=business).values_list("method", "amount"))
+    assert rows["credit"] == Decimal("150000.00")
+
+
+def test_phone_invalid_split_records_nothing(phone):
+    user, business, location, item = phone
+    with pytest.raises(ValidationError):
+        mark_item_sold(code=item.imei, price=Decimal("600000"), location_id=location.id, user=user,
+                       payments={"cash": "200000", "credit": "100000"}, customer_name="X")
+    item.refresh_from_db()
+    assert item.status == "IN_STOCK" and not Sale.objects.filter(item=item).exists()
+
+
+def test_phone_return_reverses_money(phone, django_capture_on_commit_callbacks):
+    user, business, location, item = phone
+    with django_capture_on_commit_callbacks(execute=True):
+        mark_item_sold(code=item.imei, price=Decimal("200000"), location_id=location.id, user=user,
+                       payment_method="CASH")
+    assert _cash(business, "cash_in") == Decimal("200000.00")
+    _return(Sale.objects.get(item=item), user, business)
+    assert _cash(business, "cash_out") == Decimal("200000.00")

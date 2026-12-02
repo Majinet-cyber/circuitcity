@@ -84,6 +84,9 @@ def mark_item_sold(
     location_id: int,
     user,
     payment_method: str | None = None,
+    payments: Dict[str, Any] | None = None,
+    customer_name: str = "",
+    customer_phone: str = "",
 ) -> Dict[str, Any]:
     """
     Single source of truth: marks one item as SOLD and returns new aggregates.
@@ -143,7 +146,24 @@ def mark_item_sold(
     if payment_method:
         sale_kwargs["payment_method"] = str(payment_method).upper()
 
+    # Optional split payment (cash / bank / Airtel / Mpamba / credit). The sale
+    # and the device are recorded once; the split decides what reaches Cash &
+    # Bank. Validated BEFORE anything is written.
+    alloc = None
+    if payments:
+        from wallet import payment_allocation as PA
+
+        alloc = PA.validate(price, payments, customer_name=customer_name, customer_phone=customer_phone)
+        sale_kwargs["payment_method"] = {
+            "cash": "CASH", "bank": "BANK", "airtel_money": "MOBILE_MONEY", "mpamba": "MOBILE_MONEY", "credit": "CASH",
+        }[alloc.primary_method]
+
     sale = Sale.objects.create(**sale_kwargs)
+    if alloc is not None:
+        from wallet import payment_allocation as PA
+
+        PA.record(business, f"sale:Sale:{sale.pk}", alloc, created_by=user if getattr(user, "is_authenticated", False) else None,
+                  category="Phone sale")
 
     # Flip inventory state using only existing fields
     item.status = "SOLD"
