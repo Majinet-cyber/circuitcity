@@ -128,16 +128,19 @@ class TestPhonesAgentWalletFixes(TestCase):
             sold_at=timezone.now(),
         )
         
-        # Create sale (this triggers commission signal)
-        sale = Sale.objects.create(
-            item=item,
-            agent=agent,
-            location=self.location,
-            sold_at=timezone.localdate(),
-            price=price,
-            commission_pct=Decimal("3.00"),  # 3%
-            payment_method="CASH",
-        )
+        # Create sale (this triggers commission signal). The commission is
+        # created in a transaction.on_commit callback, as in production, so
+        # run the callbacks (TestCase never commits).
+        with self.captureOnCommitCallbacks(execute=True):
+            sale = Sale.objects.create(
+                item=item,
+                agent=agent,
+                location=self.location,
+                sold_at=timezone.localdate(),
+                price=price,
+                commission_pct=Decimal("3.00"),  # 3%
+                payment_method="CASH",
+            )
         
         return sale, item
     
@@ -891,15 +894,16 @@ class TestPhonesBaseSalary(TestCase):
                 sold_at=timezone.now(),
             )
             
-            Sale.objects.create(
-                item=item,
-                agent=self.agent,
-                location=self.phones_location,
-                sold_at=timezone.localdate(),
-                price=Decimal("500000.00"),
-                commission_pct=Decimal("3.00"),
-                payment_method="CASH",
-            )
+            with self.captureOnCommitCallbacks(execute=True):  # commission is created on commit
+                Sale.objects.create(
+                    item=item,
+                    agent=self.agent,
+                    location=self.phones_location,
+                    sold_at=timezone.localdate(),
+                    price=Decimal("500000.00"),
+                    commission_pct=Decimal("3.00"),
+                    payment_method="CASH",
+                )
         
         # Count commission transactions
         commission_txns = WalletTransaction.objects.filter(

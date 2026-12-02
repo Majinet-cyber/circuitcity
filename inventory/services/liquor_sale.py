@@ -625,10 +625,23 @@ def create_liquor_sale_by_barcode(
 
         if unit_price == Decimal("0.00"):
             raise ValidationError(f"{product.name} does not have a price per {unit} set")
-    # A price supplied at the till applies to this sale only. It is recorded on
-    # the LiquorSale row; the product's catalogue prices are not modified
-    # (previously a one-off shot price overwrote selling_price, which is the
-    # per-pack price used for beer/cider unit pricing).
+    else:
+        # A price typed at the till applies to this sale. It never OVERWRITES
+        # an existing catalogue price (previously a one-off shot price
+        # replaced selling_price, the per-pack price used for beer/cider).
+        # If the product has no price for this unit yet, the first price
+        # entered becomes its default so staff are not asked again.
+        unit_price = Decimal(str(unit_price))
+        field = {"shot": "price_per_shot", "glass": "price_per_glass"}.get(unit, "price_per_bottle")
+        fields = []
+        if unit_price > 0 and not getattr(product, field, None):
+            setattr(product, field, unit_price)
+            fields.append(field)
+            if field == "price_per_bottle" and not product.selling_price:
+                product.selling_price = unit_price
+                fields.append("selling_price")
+        if fields:
+            product.save(update_fields=fields)
 
     # Use the main sale creation function
     return create_liquor_sale(

@@ -1240,6 +1240,22 @@ class InventoryItem(CompatKwargsMixin, models.Model):
     active = TenantActiveItemManager()  # scoped + non-archived
     all_objects = UnscopedInventoryItemManager()  # global/admin (use sparingly)
 
+    @property
+    def sale(self):
+        """
+        The device's current sale: the active (not rolled back) sale if there
+        is one, otherwise the most recent one. Full history: sales_history.
+        Raises Sale.DoesNotExist (also an AttributeError) if never sold.
+        """
+        from sales.models import ItemHasNoSale, Sale
+
+        if self.pk is None:
+            raise ItemHasNoSale("Item has no sale")
+        s = Sale.objects.filter(item_id=self.pk).order_by("is_rolled_back", "-created_at", "-pk").first()
+        if s is None:
+            raise ItemHasNoSale("Item has no sale")
+        return s
+
     class Meta:
         indexes = [
             models.Index(fields=["imei"], name="inv_imei_global_idx"),  # Global IMEI index

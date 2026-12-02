@@ -30,7 +30,13 @@ class Sale(models.Model):
     Created when an InventoryItem is sold on credit.
     """
 
-    item = models.OneToOneField(InventoryItem, on_delete=models.PROTECT, related_name="sale")
+    # A device can be sold, returned and sold again: every sale is kept for
+    # history, and the partial unique constraint below allows at most ONE
+    # active (not rolled back) sale per device, so it can never be sold twice
+    # at the same time. InventoryItem.sale returns the current sale.
+    item = models.ForeignKey(
+        InventoryItem, on_delete=models.PROTECT, related_name="sales_history", related_query_name="sale"
+    )
     agent = models.ForeignKey(
         User,
         on_delete=models.SET_NULL,
@@ -78,6 +84,9 @@ class Sale(models.Model):
         ]
         ordering = ["-created_at"]
         constraints = [
+            models.UniqueConstraint(
+                fields=["item"], condition=models.Q(is_rolled_back=False), name="uniq_active_sale_per_item"
+            ),
             models.CheckConstraint(condition=models.Q(price__gte=0), name="sale_price_nonneg"),
             models.CheckConstraint(
                 condition=models.Q(commission_pct__gte=0) & models.Q(commission_pct__lte=100),
@@ -91,6 +100,13 @@ class Sale(models.Model):
 
     def __str__(self):
         return f"Sale #{self.pk} - item {self.item_id}"
+
+
+# Raised by InventoryItem.sale when a device has never been sold. Subclasses
+# both Sale.DoesNotExist (as the old one-to-one accessor raised) and
+# AttributeError (so hasattr(item, "sale") keeps returning False).
+ItemHasNoSale = type("ItemHasNoSale", (Sale.DoesNotExist, AttributeError), {})
+Sale.ItemHasNoSale = ItemHasNoSale
 
 
 class RollbackReason(models.TextChoices):
