@@ -73,7 +73,7 @@ def _render_safe(request, template_name: str, ctx: dict, inline_html_builder=Non
 
 def _date_range_from_request(request):
     rng = (request.GET.get("range") or "all").lower()
-    today = timezone.now().date()
+    today = timezone.localdate()
     if rng == "7d":
         return today - timedelta(days=7), today, rng
     if rng == "custom":
@@ -1499,7 +1499,7 @@ def wallet_home(request):
             from hq.models import HQPaymentMark
 
             last_mark = HQPaymentMark.objects.filter(business=biz).order_by("-period_start").first()
-            paid_status = "paid" if last_mark and last_mark.period_end >= timezone.now().date() else "unpaid"
+            paid_status = "paid" if last_mark and last_mark.period_end >= timezone.localdate() else "unpaid"
             last_payment_date = last_mark.marked_at if last_mark else None
 
             # Apply status filter
@@ -1789,7 +1789,7 @@ def api_mrr_timeseries(request):
         data = [{"date": (r["m"].strftime("%Y-%m") if r["m"] else ""), "mrr": float(r["mrr"] or 0)} for r in qs]
     else:
         total = Subscription.objects.aggregate(v=Coalesce(Sum(amount_field), zero))["v"]
-        data = [{"date": timezone.now().date().strftime("%Y-%m"), "mrr": float(total or 0)}]
+        data = [{"date": timezone.localdate().strftime("%Y-%m"), "mrr": float(total or 0)}]
     return JsonResponse(data, safe=False)
 
 
@@ -1869,9 +1869,9 @@ def hq_notifications_api(request):
 
             from billing.models import Subscription
 
-            seven_days_from_now = timezone.now().date() + timedelta(days=7)
+            seven_days_from_now = timezone.localdate() + timedelta(days=7)
             expiring_subs = Subscription.objects.filter(
-                status="ACTIVE", expires_at__lte=seven_days_from_now, expires_at__gt=timezone.now().date()
+                status="ACTIVE", expires_at__lte=seven_days_from_now, expires_at__gt=timezone.localdate()
             ).order_by("expires_at")[:10]
 
             for sub in expiring_subs:
@@ -2069,7 +2069,7 @@ def hq_analytics(request):
         end_str = request.GET.get("end", "").strip()
         preset = request.GET.get("preset", "").strip()
 
-        today = timezone.now().date()
+        today = timezone.localdate()
 
         # Handle preset (safe: unknown presets fall through to defaults)
         if preset == "today":

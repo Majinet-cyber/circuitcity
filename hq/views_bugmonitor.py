@@ -94,7 +94,7 @@ def bugs_list(request):
             pass
 
     # Summary counts for cards
-    today = timezone.now().date()
+    today = timezone.localdate()
     open_count     = SystemIssue.objects.filter(status__in=[IssueStatus.NEW, IssueStatus.INVESTIGATING]).count()
     critical_count = SystemIssue.objects.filter(severity=IssueSeverity.CRITICAL, status__in=[IssueStatus.NEW, IssueStatus.INVESTIGATING]).count()
     new_today      = SystemIssue.objects.filter(first_seen_at__date=today).count()

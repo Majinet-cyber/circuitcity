@@ -267,7 +267,7 @@ class PharmacyAdapter(AnalyticsAdapter):
         location=None,
     ) -> Dict[str, Any]:
         """Vertical-specific sections for pharmacy."""
-        today = timezone.now().date()
+        today = timezone.localdate()
         batches_qs = self.get_stock_queryset(business, location)
 
         expired_count = batches_qs.filter(expiry_date__lt=today).count()

@@ -59,7 +59,7 @@ class GymDashboardAmountsBugTest(TestCase):
 
         # Create payment (THIS IS THE CRITICAL TEST CASE)
         # Simulates recording a payment via the UI
-        today = timezone.now().date()
+        today = timezone.localdate()
         self.payment = GymPayment.objects.create(
             member=self.member,
             membership_amount=Decimal("55000.00"),
@@ -122,7 +122,7 @@ class GymDashboardAmountsBugTest(TestCase):
         """
         from inventory.services.gym_metrics import get_gym_dashboard_metrics
 
-        today = timezone.now().date()
+        today = timezone.localdate()
         month_start = today.replace(day=1)
 
         metrics = get_gym_dashboard_metrics(self.business, month_start, today)
@@ -275,7 +275,7 @@ class GymDashboardAmountsBugTest(TestCase):
         TEST: Multiple payments should aggregate correctly.
         """
         # Create second payment
-        today = timezone.now().date()
+        today = timezone.localdate()
         GymPayment.objects.create(
             member=self.member,
             membership_amount=Decimal("55000.00"),

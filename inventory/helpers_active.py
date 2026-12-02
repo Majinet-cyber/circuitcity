@@ -20,7 +20,7 @@ def resolve_active_context(request) -> Tuple[Dict, Dict]:
     if biz:
         locations = list(Location.objects.filter(business=biz).values("id", "name"))
 
-    today = timezone.now().date().isoformat()
+    today = timezone.localdate().isoformat()
 
     boot = {
         "ok": True,

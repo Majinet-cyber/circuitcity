@@ -60,7 +60,7 @@ class PhonesVerticalSalesHistoryTests(TestCase):
                 item=item,
                 agent=self.user,
                 location=self.location,
-                sold_at=timezone.now().date() - timedelta(days=i),
+                sold_at=timezone.localdate() - timedelta(days=i),
                 price=Decimal('2500.00'),
                 payment_method='CASH'
             )
@@ -79,7 +79,7 @@ class PhonesVerticalSalesHistoryTests(TestCase):
         """Test that date filtering works"""
         self.client.login(username='testuser', password='testpass123')
         
-        today = timezone.now().date()
+        today = timezone.localdate()
         url = reverse('verticals:phones_sales_history')
         response = self.client.get(url, {'start': today.isoformat(), 'end': today.isoformat()})
         
@@ -189,7 +189,7 @@ class LiquorVerticalSalesHistoryTests(TestCase):
         """Test that date filtering works"""
         self.client.login(username='barman', password='testpass123')
         
-        today = timezone.now().date()
+        today = timezone.localdate()
         url = reverse('verticals:liquor_sales_history')
         response = self.client.get(url, {'start': today.isoformat(), 'end': today.isoformat()})
         
@@ -260,7 +260,7 @@ class PharmacyVerticalSalesHistoryTests(TestCase):
             quantity=100,
             unit_cost_price=Decimal('2.00'),
             unit_selling_price=Decimal('5.00'),
-            expiry_date=timezone.now().date() + timedelta(days=365)
+            expiry_date=timezone.localdate() + timedelta(days=365)
         )
         
         # Create sales
@@ -291,7 +291,7 @@ class PharmacyVerticalSalesHistoryTests(TestCase):
         """Test that date filtering works"""
         self.client.login(username='pharmacist', password='testpass123')
         
-        today = timezone.now().date()
+        today = timezone.localdate()
         url = reverse('verticals:pharmacy_sales_history')
         response = self.client.get(url, {'start': today.isoformat(), 'end': today.isoformat()})
         

@@ -13,6 +13,7 @@ from django.views.decorators.csrf import csrf_exempt
 from django.contrib.auth.decorators import login_required
 from django.views.generic import TemplateView
 from django.db import transaction, IntegrityError
+from django.utils import timezone as dj_timezone
 
 
 # ---------------------------------------------------------------------
@@ -353,7 +354,7 @@ class ScanInView(TemplateView):
                 "default_location_name": default_loc_name,
                 "active_business_name": getattr(biz, "name", None),
                 "lock_location": True,  # UI hint: render disabled + hidden mirror input for agents
-                "received_date_default": date.today(),  # default date "today"
+                "received_date_default": dj_timezone.localdate(),  # default date "today"
                 "phone_brands": phone_brands,  # List of brands for PHONES businesses
                 "phone_brands_api_url": reverse_lazy("inventory:api_phone_brands"),  # Brand API endpoint
                 "phone_models_api_url": reverse_lazy("inventory:api_phone_models"),  # Model API endpoint (filtered)
@@ -517,7 +518,7 @@ def api_scan_in(request: HttpRequest) -> JsonResponse:
     if not received_at_value:
         from datetime import date
 
-        received_at_value = date.today()
+        received_at_value = dj_timezone.localdate()
 
     # ===== CREATE NEW INVENTORY ITEM (no longer idempotent upsert) =====
     try:

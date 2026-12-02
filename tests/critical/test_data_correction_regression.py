@@ -111,7 +111,7 @@ def sold_phone(db, phones_business, location, product):
         selling_price=Decimal("150000"),
         status="SOLD",
         sold_at=timezone.now(),
-        received_at=date.today(),
+        received_at=timezone.localdate(),
     )
 
 
@@ -125,7 +125,7 @@ def in_stock_phone(db, phones_business, location, product):
         current_location=location,
         order_price=Decimal("100000"),
         status="IN_STOCK",
-        received_at=date.today(),
+        received_at=timezone.localdate(),
     )
 
 
@@ -242,7 +242,7 @@ class TestEditSoldItemUpdatesTotals:
             selling_price=Decimal("150000"),
             status="SOLD",
             sold_at=timezone.now(),
-            received_at=date.today(),
+            received_at=timezone.localdate(),
         )
         
         # Initial profit = 150,000 - 100,000 = 50,000
@@ -282,7 +282,7 @@ class TestEditSoldItemUpdatesTotals:
             selling_price=Decimal("150000"),
             status="SOLD",
             sold_at=timezone.now(),
-            received_at=date.today(),
+            received_at=timezone.localdate(),
         )
         
         # Edit cost price to 80,000
@@ -317,7 +317,7 @@ class TestEditSoldItemUpdatesTotals:
             selling_price=Decimal("150000"),
             status="SOLD",
             sold_at=timezone.now(),
-            received_at=date.today(),
+            received_at=timezone.localdate(),
         )
         
         # Count logs before
@@ -381,7 +381,7 @@ class TestIMEISafety:
             current_location=location,
             order_price=Decimal("100000"),
             status="IN_STOCK",
-            received_at=date.today(),
+            received_at=timezone.localdate(),
         )
         
         item2 = InventoryItem.objects.create(
@@ -391,7 +391,7 @@ class TestIMEISafety:
             current_location=location,
             order_price=Decimal("100000"),
             status="IN_STOCK",
-            received_at=date.today(),
+            received_at=timezone.localdate(),
         )
         
         # Try to change item1's IMEI to item2's IMEI
@@ -420,7 +420,7 @@ class TestIMEISafety:
             current_location=location,
             order_price=Decimal("100000"),
             status="IN_STOCK",
-            received_at=date.today(),
+            received_at=timezone.localdate(),
         )
         
         service = DataCorrectionService(
@@ -451,7 +451,7 @@ class TestIMEISafety:
             current_location=location,
             order_price=Decimal("100000"),
             status="IN_STOCK",
-            received_at=date.today(),
+            received_at=timezone.localdate(),
         )
         
         service = DataCorrectionService(
@@ -487,7 +487,7 @@ class TestVoidSaleRemovesFromAggregates:
             selling_price=Decimal("150000"),
             status="SOLD",
             sold_at=timezone.now(),
-            received_at=date.today(),
+            received_at=timezone.localdate(),
             is_active=True,
         )
         
@@ -520,7 +520,7 @@ class TestVoidSaleRemovesFromAggregates:
             selling_price=Decimal("150000"),
             status="SOLD",
             sold_at=timezone.now(),
-            received_at=date.today(),
+            received_at=timezone.localdate(),
         )
         
         service = DataCorrectionService(
@@ -550,7 +550,7 @@ class TestVoidSaleRemovesFromAggregates:
             selling_price=Decimal("150000"),
             status="SOLD",
             sold_at=timezone.now(),
-            received_at=date.today(),
+            received_at=timezone.localdate(),
         )
         
         # Count void records before
@@ -606,7 +606,7 @@ class TestVoidSaleRemovesFromAggregates:
             selling_price=Decimal("150000"),
             status="SOLD",
             sold_at=timezone.now(),
-            received_at=date.today(),
+            received_at=timezone.localdate(),
         )
         
         # Before void: item appears in active queryset
@@ -654,7 +654,7 @@ class TestReasonRequired:
             current_location=location,
             order_price=Decimal("100000"),
             status="IN_STOCK",
-            received_at=date.today(),
+            received_at=timezone.localdate(),
         )
         
         service = DataCorrectionService(
@@ -682,7 +682,7 @@ class TestReasonRequired:
             current_location=location,
             order_price=Decimal("100000"),
             status="IN_STOCK",
-            received_at=date.today(),
+            received_at=timezone.localdate(),
         )
         
         service = DataCorrectionService(
@@ -864,7 +864,7 @@ class TestDataCorrectionDashboardRenders(TestCase):
             selling_price=Decimal("2000000"),  # 2,000,000
             status="SOLD",
             sold_at=timezone.now(),
-            received_at=date.today(),
+            received_at=timezone.localdate(),
         )
         
         self.client.login(username="render_test_manager", password="testpass123")
@@ -955,7 +955,7 @@ class TestStockListEditPriceAction(TestCase):
             current_location=self.location,
             order_price=Decimal("100000"),
             status="IN_STOCK",
-            received_at=date.today(),
+            received_at=timezone.localdate(),
         )
         
         self.client.login(username="edit_price_manager", password="testpass123")
@@ -994,7 +994,7 @@ class TestStockListEditPriceAction(TestCase):
             current_location=self.location,
             order_price=Decimal("100000"),
             status="IN_STOCK",
-            received_at=date.today(),
+            received_at=timezone.localdate(),
         )
         
         self.client.login(username="edit_price_manager", password="testpass123")
@@ -1033,7 +1033,7 @@ class TestStockListEditPriceAction(TestCase):
             selling_price=Decimal("150000"),
             status="SOLD",
             sold_at=timezone.now(),
-            received_at=date.today(),
+            received_at=timezone.localdate(),
         )
         
         self.client.login(username="edit_price_manager", password="testpass123")
@@ -1094,7 +1094,7 @@ class TestPhonesDashboardKPIsReflectSalesData:
             selling_price=Decimal("150000"),
             status="SOLD",
             sold_at=timezone.now(),
-            received_at=date.today(),
+            received_at=timezone.localdate(),
             is_active=True,  # Must be active to be counted
         )
         
@@ -1149,7 +1149,7 @@ class TestPhonesDashboardKPIsReflectSalesData:
         # Ensure received_at is within current month by using max(today-5, month_start)
         now = timezone.now()
         month_start = now.replace(day=1, hour=0, minute=0, second=0, microsecond=0)
-        received_date = max(date.today() - timedelta(days=5), month_start.date())
+        received_date = max(timezone.localdate() - timedelta(days=5), month_start.date())
         item = InventoryItem(
             business=phones_business,
             imei="171717171717171",
@@ -1225,7 +1225,7 @@ class TestPhonesDashboardKPIsReflectSalesData:
             selling_price=Decimal("150000"),
             status="SOLD",
             sold_at=timezone.now(),
-            received_at=date.today(),
+            received_at=timezone.localdate(),
             is_active=True,
         )
         
@@ -1294,7 +1294,7 @@ class TestPhonesDashboardKPIsReflectSalesData:
             selling_price=Decimal("150000"),
             status="SOLD",
             sold_at=timezone.now(),
-            received_at=date.today(),
+            received_at=timezone.localdate(),
             is_active=True,
             assigned_agent=staff_user,  # Assigned to agent
         )
@@ -1332,7 +1332,7 @@ class TestPhonesDashboardKPIsReflectSalesData:
             selling_price=Decimal("150000"),
             status="SOLD",
             sold_at=timezone.now(),
-            received_at=date.today(),
+            received_at=timezone.localdate(),
             is_active=True,
         )
         
@@ -1393,7 +1393,7 @@ class TestPhonesDashboardKPIsReflectSalesData:
             selling_price=Decimal("150000"),
             status="SOLD",
             sold_at=timezone.now(),
-            received_at=date.today(),
+            received_at=timezone.localdate(),
             is_active=True,
         )
         
@@ -1469,7 +1469,7 @@ class TestSoldItemsRemainActiveAfterSale:
             current_location=location,
             order_price=Decimal("100000"),
             status="IN_STOCK",
-            received_at=date.today(),
+            received_at=timezone.localdate(),
             is_active=True,
         )
         

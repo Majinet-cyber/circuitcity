@@ -12,7 +12,7 @@ def ai_forecast(days=90):
     Predicts daily sales for the next N days using historical sales data.
     Fallback: if we don't have enough history, returns flat projections.
     """
-    today = timezone.now().date()
+    today = timezone.localdate()
     cutoff = today - timedelta(days=365)
 
     # Load 1 year of sales

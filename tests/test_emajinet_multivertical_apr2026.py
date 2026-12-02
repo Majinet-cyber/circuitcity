@@ -98,7 +98,7 @@ class TestFarmDemoDashboard:
             from django.utils import timezone
             FarmLedgerEntry.objects.create(
                 business=business,
-                date=timezone.now().date(),
+                date=timezone.localdate(),
                 entry_type=FarmEntryType.SALE,
                 enterprise_type="maize",
                 category="crop_sale",

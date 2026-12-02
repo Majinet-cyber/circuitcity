@@ -1014,7 +1014,7 @@ class TestWelding500ErrorFixes:
             customer_name="Customer A",
             total=Decimal("50000"),
             amount_paid=Decimal("50000"),
-            issue_date=timezone.now().date(),
+            issue_date=timezone.localdate(),
         )
         
         WeldingInvoice.objects.create(
@@ -1023,7 +1023,7 @@ class TestWelding500ErrorFixes:
             customer_name="Customer B",
             total=Decimal("30000"),
             amount_paid=Decimal("30000"),
-            issue_date=timezone.now().date() - timedelta(days=5),
+            issue_date=timezone.localdate() - timedelta(days=5),
         )
         
         # This should NOT crash with OperationalError

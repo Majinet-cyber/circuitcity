@@ -33,7 +33,7 @@ def generate_copilot_insights(business) -> list[dict]:
         return []
 
     insights = []
-    today = timezone.now().date()
+    today = timezone.localdate()
     thirty_days_ago = today - timedelta(days=30)
     seven_days_ago = today - timedelta(days=7)
 

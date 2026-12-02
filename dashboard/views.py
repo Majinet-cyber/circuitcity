@@ -670,7 +670,7 @@ def home(request):
         from datetime import datetime, date
         
         # Count businesses with sales today (across all verticals)
-        today_start = timezone.now().replace(hour=0, minute=0, second=0, microsecond=0)
+        today_start = timezone.localtime().replace(hour=0, minute=0, second=0, microsecond=0)
         today_end = timezone.now()
         
         # Try to count businesses with sales in multiple verticals
@@ -1132,7 +1132,7 @@ def agent_dashboard(request):
 
         if biz:
             # Get MTD date range
-            today = timezone.now().date()
+            today = timezone.localdate()
             month_start, month_end = get_month_range(today.year, today.month)
 
             # Get agent's ranking

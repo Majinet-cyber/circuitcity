@@ -264,7 +264,7 @@ class TestGymPaymentsAwardDays(TestCase):
         from inventory.utils_gym import calculate_prorated_days
         
         # Create a gym member with membership ending today
-        today = date.today()
+        today = timezone.localdate()
         member = GymMember.objects.create(
             business=self.business,
             name="Test Member",

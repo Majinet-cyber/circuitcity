@@ -305,7 +305,7 @@ class TestManagerLocationsGym:
                 member=member,
                 amount=Decimal("5000.00"),
                 paid_by=manager_user,
-                start_date=timezone.now().date(),
+                start_date=timezone.localdate(),
                 end_date=(timezone.now() + timedelta(days=30)).date()
             )
         except Exception as e:

@@ -166,7 +166,7 @@ class TestPharmacyStockInNullableCost(TestCase):
             business=self.biz,
             merch_product=product,
             batch_number="BT-001",
-            expiry_date=timezone.now().date().replace(year=2027),
+            expiry_date=timezone.localdate().replace(year=2027),
             quantity=50,
             cost_price=Decimal("1500.00"),
             selling_price=Decimal("2000.00"),

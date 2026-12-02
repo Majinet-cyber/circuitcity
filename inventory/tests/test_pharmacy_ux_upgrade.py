@@ -289,7 +289,7 @@ class TestCatalogStockInSave(TestCase):
             "quantity": 100,
             "cost_price": 50.00,
             "selling_price": 75.00,
-            "expiry_date": (date.today() + timedelta(days=365)).isoformat(),
+            "expiry_date": (timezone.localdate() + timedelta(days=365)).isoformat(),
             "batch_number": "TEST001",
         }
         

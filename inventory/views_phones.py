@@ -248,7 +248,7 @@ def phone_scan_in(request: HttpRequest) -> HttpResponse:
             "business": business,
             "location": location,
             "lock_location": True,
-            "received_date_default": date.today(),
+            "received_date_default": timezone.localdate(),
             "phone_brands": [],
             "rules": {
                 "imei_length": 15,
@@ -274,7 +274,7 @@ def phone_scan_in(request: HttpRequest) -> HttpResponse:
         location = Location.ensure_default_for_business(business)
 
     # --- Gamification stats: today's scans (role-based) ---
-    today = date.today()
+    today = timezone.localdate()
     base_qs = InventoryItem.objects.filter(
         business=business,
         received_at=today,
@@ -445,7 +445,7 @@ def phone_scan_in(request: HttpRequest) -> HttpResponse:
             status="IN_STOCK",
             current_location=location,
             is_active=True,
-            received_at=date.today(),
+            received_at=timezone.localdate(),
             sold_at=None,
             assigned_agent=request.user if not request.user.is_staff else None,
         )
@@ -506,7 +506,7 @@ def phone_scan_sell(request: HttpRequest) -> HttpResponse:
         location = Location.ensure_default_for_business(business)
 
     # --- Gamification stats: today's sales ---
-    today = date.today()
+    today = timezone.localdate()
     today_start = timezone.make_aware(timezone.datetime.combine(today, timezone.datetime.min.time()))
     today_end = timezone.make_aware(timezone.datetime.combine(today, timezone.datetime.max.time()))
 

@@ -14,6 +14,7 @@ from django.template.loader import get_template
 
 # SSOT: Import context defaults to prevent KeyError failures
 from reports.services.context_defaults import apply_default_report_context
+from django.utils import timezone as dj_timezone
 
 __all__ = [
     "home", "sales_report", "inventory_report", "which_templates",
@@ -302,7 +303,7 @@ def _pl_data(business, start_date: date, end_date: date) -> Dict[str, Any]:
 def pl_report(request: HttpRequest) -> HttpResponse:
     """Profit & Loss Statement — investor-grade."""
     business = _get_business(request)
-    today = date.today()
+    today = dj_timezone.localdate()
     start_str = request.GET.get("start", (today.replace(day=1)).isoformat())
     end_str = request.GET.get("end", today.isoformat())
     try:
@@ -348,7 +349,7 @@ def pl_report_pdf(request: HttpRequest) -> HttpResponse:
         import io
 
         business = _get_business(request)
-        today = date.today()
+        today = dj_timezone.localdate()
         start_date = today.replace(day=1)
         end_date = today
         pl = _pl_data(business, start_date, end_date)
@@ -404,7 +405,7 @@ def pl_report_pdf(request: HttpRequest) -> HttpResponse:
 def executive_summary(request: HttpRequest) -> HttpResponse:
     """One-page executive summary — BHS + P&L + top products + credit."""
     business = _get_business(request)
-    today = date.today()
+    today = dj_timezone.localdate()
     start_date = today.replace(day=1)
     end_date = today
 
@@ -458,7 +459,7 @@ def executive_summary_pdf(request: HttpRequest) -> HttpResponse:
         import io
 
         business = _get_business(request)
-        today = date.today()
+        today = dj_timezone.localdate()
         pl = _pl_data(business, today.replace(day=1), today)
 
         buffer = io.BytesIO()
@@ -510,7 +511,7 @@ def executive_summary_pdf(request: HttpRequest) -> HttpResponse:
 def credit_exposure_report(request: HttpRequest) -> HttpResponse:
     """Credit/layby portfolio overview — aging analysis."""
     business = _get_business(request)
-    today = date.today()
+    today = dj_timezone.localdate()
 
     orders_data: List[Dict[str, Any]] = []
     summary: Dict[str, Any] = {

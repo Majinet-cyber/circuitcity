@@ -15,6 +15,7 @@ from decimal import Decimal
 from django.contrib.auth import get_user_model
 from django.test import TestCase, Client
 from django.urls import reverse, NoReverseMatch
+from django.utils import timezone as dj_timezone
 
 User = get_user_model()
 
@@ -275,7 +276,7 @@ class TestEnergyCommerceModels(TestCase):
             quantity=50,
             cost_price=Decimal("500"),
             supplier="Solar Supplies Ltd",
-            received_date=date.today(),
+            received_date=dj_timezone.localdate(),
         )
         self.assertEqual(si.quantity, 50)
         self.assertEqual(si.total_cost, Decimal("25000"))

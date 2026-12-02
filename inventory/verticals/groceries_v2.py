@@ -79,7 +79,7 @@ def dashboard_v2(request):
     location = Location.default_for(business)
 
     # Get today's date
-    today = timezone.now().date()
+    today = timezone.localdate()
 
     # Products query (active groceries only)
     products = MerchProduct.objects.filter(
@@ -712,7 +712,7 @@ def leaderboard_v2(request):
     Shows today's rankings + current user's stats.
     """
     business = get_active_business(request)
-    today = timezone.now().date()
+    today = timezone.localdate()
 
     # Generate/get today's leaderboard
     from inventory.services_gamification import generate_daily_leaderboard, get_agent_stats

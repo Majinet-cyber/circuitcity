@@ -371,7 +371,7 @@ class TestPharmacyBarcode:
                 "cost_price": "5.00",
                 "selling_price": "10.00",
                 "batch_number": "BATCH001",
-                "expiry_date": (date.today() + timedelta(days=365)).strftime("%Y-%m-%d"),
+                "expiry_date": (timezone.localdate() + timedelta(days=365)).strftime("%Y-%m-%d"),
                 "has_barcode": "no",
             },
         )
@@ -398,7 +398,7 @@ class TestPharmacyBarcode:
                 "cost_price": "8.00",
                 "selling_price": "15.00",
                 "batch_number": "BATCH002",
-                "expiry_date": (date.today() + timedelta(days=365)).strftime("%Y-%m-%d"),
+                "expiry_date": (timezone.localdate() + timedelta(days=365)).strftime("%Y-%m-%d"),
                 "has_barcode": "yes",
                 "barcode": "",
             },

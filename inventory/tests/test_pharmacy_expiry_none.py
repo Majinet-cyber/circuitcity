@@ -61,7 +61,7 @@ class PharmacyExpiryNoneTestCase(TestCase):
 
     def test_days_to_expiry_with_valid_expiry_date(self):
         """Test that days_to_expiry works normally with a valid expiry date"""
-        future_date = timezone.now().date() + timedelta(days=30)
+        future_date = timezone.localdate() + timedelta(days=30)
 
         batch = PharmacyBatch.objects.create(
             business=self.business,
@@ -80,7 +80,7 @@ class PharmacyExpiryNoneTestCase(TestCase):
 
     def test_is_expired_with_past_expiry_date(self):
         """Test that is_expired returns True for expired batches"""
-        past_date = timezone.now().date() - timedelta(days=10)
+        past_date = timezone.localdate() - timedelta(days=10)
 
         batch = PharmacyBatch.objects.create(
             business=self.business,

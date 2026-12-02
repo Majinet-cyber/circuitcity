@@ -38,7 +38,7 @@ def get_hq_analytics_data(
     """
     # Default date range: last 30 days
     if not end_date:
-        end_date = timezone.now().date()
+        end_date = timezone.localdate()
     if not start_date:
         start_date = end_date - timedelta(days=30)
 

@@ -56,7 +56,7 @@ class SaleEmailNotificationTests(TestCase):
             agent=self.agent,
             location=self.location,
             price=Decimal("100000"),
-            sold_at=timezone.now().date(),
+            sold_at=timezone.localdate(),
         )
 
         # Call notify_sale_completion
@@ -75,7 +75,7 @@ class SaleEmailNotificationTests(TestCase):
             agent=self.agent,
             location=self.location,
             price=Decimal("100000"),
-            sold_at=timezone.now().date(),
+            sold_at=timezone.localdate(),
         )
 
         notify_sale_completion(sale)
@@ -98,7 +98,7 @@ class SaleEmailNotificationTests(TestCase):
             agent=self.agent,
             location=self.location,
             price=Decimal("100000"),
-            sold_at=timezone.now().date(),
+            sold_at=timezone.localdate(),
         )
 
         notify_sale_completion(sale)
@@ -120,7 +120,7 @@ class SaleEmailNotificationTests(TestCase):
             agent=self.agent,
             location=self.location,
             price=Decimal("100000"),
-            sold_at=timezone.now().date(),
+            sold_at=timezone.localdate(),
         )
 
         notify_sale_completion(sale)
@@ -146,7 +146,7 @@ class SaleEmailNotificationTests(TestCase):
             agent=self.agent,
             location=self.location,
             price=Decimal("100000"),
-            sold_at=timezone.now().date(),
+            sold_at=timezone.localdate(),
             payment_method="CASH",
         )
 
@@ -181,7 +181,7 @@ class SaleEmailNotificationTests(TestCase):
             agent=self.agent,
             location=self.location,
             price=Decimal("100000"),
-            sold_at=timezone.now().date(),
+            sold_at=timezone.localdate(),
         )
 
         # Should not raise exception
@@ -204,7 +204,7 @@ class SaleEmailNotificationTests(TestCase):
             agent=self.agent,
             location=self.location,
             price=Decimal("100000"),
-            sold_at=timezone.now().date(),
+            sold_at=timezone.localdate(),
         )
 
         notify_sale_completion(sale)
@@ -225,7 +225,7 @@ class SaleEmailNotificationTests(TestCase):
             agent=self.agent,
             location=self.location,
             price=Decimal("100000"),
-            sold_at=timezone.now().date(),
+            sold_at=timezone.localdate(),
         )
 
         notify_sale_completion(sale)
@@ -244,7 +244,7 @@ class SaleEmailNotificationTests(TestCase):
             agent=self.agent,
             location=self.location,
             price=Decimal("100000"),
-            sold_at=timezone.now().date(),
+            sold_at=timezone.localdate(),
         )
 
         notify_sale_completion(sale)

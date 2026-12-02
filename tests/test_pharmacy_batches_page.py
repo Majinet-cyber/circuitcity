@@ -125,7 +125,7 @@ class PharmacyBatchesPageTest(TestCase):
             business=self.business,
             merch_product=product,
             batch_number="BATCH001",
-            expiry_date=timezone.now().date() + timedelta(days=90),
+            expiry_date=timezone.localdate() + timedelta(days=90),
             quantity=50,
             reorder_level=10,
             cost_price=10.00,

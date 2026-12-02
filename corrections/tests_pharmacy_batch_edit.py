@@ -19,6 +19,7 @@ from inventory.models import MerchProduct
 from inventory.models_pharmacy import PharmacyBatch
 from inventory.business_kinds import BusinessKind
 from corrections.models import CorrectionBatch, CorrectionItem
+from django.utils import timezone as dj_timezone
 
 User = get_user_model()
 
@@ -61,13 +62,13 @@ class PharmacyBatchEditTest(TestCase):
             merch_product=self.product,
             batch_number='BATCH001',
             barcode='123456789',
-            expiry_date=date.today() + timedelta(days=365),
+            expiry_date=dj_timezone.localdate() + timedelta(days=365),
             quantity=100,
             reorder_level=20,
             cost_price=Decimal('50.00'),
             selling_price=Decimal('75.00'),
             supplier='Test Supplier',
-            received_date=date.today(),
+            received_date=dj_timezone.localdate(),
         )
         
         # Login
@@ -133,13 +134,13 @@ class PharmacyBatchEditTest(TestCase):
             'reason': 'Correcting quantity after stock count',
             'batch_number': 'BATCH001-CORRECTED',
             'barcode': '123456789',
-            'expiry_date': str(date.today() + timedelta(days=365)),
+            'expiry_date': str(dj_timezone.localdate() + timedelta(days=365)),
             'quantity': '95',  # Changed from 100
             'reorder_level': '20',
             'cost_price': '52.50',  # Changed from 50.00
             'selling_price': '80.00',  # Changed from 75.00
             'supplier': 'Test Supplier',
-            'received_date': str(date.today()),
+            'received_date': str(dj_timezone.localdate()),
         })
         
         # Should redirect to browse page
@@ -188,7 +189,7 @@ class PharmacyBatchEditTest(TestCase):
             quantity=50,
             cost_price=Decimal('30.00'),
             selling_price=Decimal('45.00'),
-            received_date=date.today(),
+            received_date=dj_timezone.localdate(),
         )
         
         # Try to access other batch's edit page
@@ -221,7 +222,7 @@ class PharmacyBatchEditTest(TestCase):
             quantity=50,
             cost_price=Decimal('30.00'),
             selling_price=Decimal('45.00'),
-            received_date=date.today(),
+            received_date=dj_timezone.localdate(),
         )
         
         url = reverse('corrections:browse_entity', kwargs={
@@ -249,13 +250,13 @@ class PharmacyBatchEditTest(TestCase):
             'reason': 'Test',
             'batch_number': 'BATCH001',
             'barcode': '123456789',
-            'expiry_date': str(date.today() + timedelta(days=365)),
+            'expiry_date': str(dj_timezone.localdate() + timedelta(days=365)),
             # 'quantity': missing
             'reorder_level': '20',
             'cost_price': '50.00',
             'selling_price': '75.00',
             'supplier': 'Test Supplier',
-            'received_date': str(date.today()),
+            'received_date': str(dj_timezone.localdate()),
         })
         
         # Should not save (either shows error or redirects with error message)

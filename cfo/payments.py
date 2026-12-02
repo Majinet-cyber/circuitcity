@@ -60,7 +60,7 @@ def handle_airtel_webhook(payload: bytes, signature: str):
             branch=None,
             amount=intent.amount,
             currency=intent.currency,
-            date=timezone.now().date(),
+            date=timezone.localdate(),
             ref_type=intent.purpose,
             ref_id=str(intent.id),
             notes=f"Auto payout to {intent.payee_type}:{intent.payee_id}",

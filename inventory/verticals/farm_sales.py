@@ -244,7 +244,7 @@ def sales_record(request: HttpRequest) -> HttpResponse:
             # Create ledger entry
             ledger_entry = FarmLedgerEntry.objects.create(
                 business=business,
-                date=request.POST.get("date") or timezone.now().date(),
+                date=request.POST.get("date") or timezone.localdate(),
                 entry_type=FarmEntryType.SALE,
                 enterprise_type=enterprise_type,
                 category="sale",

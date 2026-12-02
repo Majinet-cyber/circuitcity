@@ -106,7 +106,7 @@ def gym_member(business):
 def member_with_history(business, manager, gym_member):
     """Create a member with payments, check-ins, and logs"""
     # Add payment
-    today = timezone.now().date()
+    today = timezone.localdate()
     payment = GymPayment.objects.create(
         member=gym_member,
         membership_amount=Decimal("55000.00"),

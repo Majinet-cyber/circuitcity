@@ -119,7 +119,7 @@ class GymMembershipService:
         """
         if today is not None:
             return today
-        return timezone.now().date()
+        return timezone.localdate()
     
     def get_duration_days(self) -> int:
         """

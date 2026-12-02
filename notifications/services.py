@@ -871,7 +871,7 @@ def _check_high_sales_alert(sale, business):
         return
 
     # Count today's sales for this product
-    today_start = timezone.now().replace(hour=0, minute=0, second=0, microsecond=0)
+    today_start = timezone.localtime().replace(hour=0, minute=0, second=0, microsecond=0)
     today_count = Sale.objects.filter(
         location__business=business,
         item__product=product,

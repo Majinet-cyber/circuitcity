@@ -14,6 +14,7 @@ from django.urls import reverse
 from tenants.models import Business, Membership
 from inventory.business_kinds import BusinessKind
 from inventory.analytics import get_adapter
+from django.utils import timezone as dj_timezone
 
 User = get_user_model()
 
@@ -242,7 +243,7 @@ class AnalyticsAdapterTestCase(TestCase):
     def test_adapter_kpis_structure(self):
         """Test adapter KPIs return expected structure."""
         adapter = get_adapter('phones')
-        today = date.today()
+        today = dj_timezone.localdate()
         kpis = adapter.kpis(
             business=self.business,
             start_date=today - timedelta(days=30),
@@ -264,7 +265,7 @@ class AnalyticsAdapterTestCase(TestCase):
     def test_adapter_charts_structure(self):
         """Test adapter charts return expected structure."""
         adapter = get_adapter('phones')
-        today = date.today()
+        today = dj_timezone.localdate()
         charts = adapter.charts(
             business=self.business,
             start_date=today - timedelta(days=30),

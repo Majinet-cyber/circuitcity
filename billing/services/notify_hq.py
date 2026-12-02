@@ -98,7 +98,7 @@ def _get_today_summary() -> dict:
     from billing.models import BusinessSubscription, Invoice
     from tenants.models import Business
 
-    today_start = timezone.now().replace(hour=0, minute=0, second=0, microsecond=0)
+    today_start = timezone.localtime().replace(hour=0, minute=0, second=0, microsecond=0)
 
     # Paid invoices today
     paid_invoices = Invoice.objects.filter(

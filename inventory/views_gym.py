@@ -18,6 +18,8 @@ from django.urls import reverse
 from django.utils import timezone
 from django.views.decorators.http import require_POST
 
+from inventory.services.gym_payments import member_outstanding
+
 from core.decorators import manager_required
 from inventory.authz import require_business_kind
 from inventory.business_kinds import BusinessKind
@@ -30,6 +32,7 @@ from inventory.models_verticals import (
     GymMemberStatus,
     GymPayment,
     GymSettings,
+    GymPlan,
     GymTrainer,
     GymWalletEntry,
     TrainerFee,
@@ -483,6 +486,7 @@ def member_detail(request, member_id):
         "inventory/gym/member_detail.html",
         {
             "member": member,
+            "outstanding": member_outstanding(member),
             "membership_status": membership_status,
             "payments": payments,
             "logs": logs,
@@ -634,8 +638,8 @@ def checkin_page(request):
     from inventory.utils_gym import GYM_MEMBERSHIP_DAYS, get_membership_status
 
     business = get_active_business(request)
-    today = timezone.now().date()
-    today_start = timezone.now().replace(hour=0, minute=0, second=0, microsecond=0)
+    today = timezone.localdate()
+    today_start = timezone.localtime().replace(hour=0, minute=0, second=0, microsecond=0)
 
     # Get all active members
     members = (
@@ -716,7 +720,7 @@ def member_checkin(request, member_id):
     member = get_object_or_404(GymMember, pk=member_id, business=business)
 
     # Check if already checked in today
-    today_start = timezone.now().replace(hour=0, minute=0, second=0, microsecond=0)
+    today_start = timezone.localtime().replace(hour=0, minute=0, second=0, microsecond=0)
     existing_checkin = GymCheckIn.objects.filter(business=business, member=member, timestamp__gte=today_start).first()
 
     if existing_checkin:
@@ -739,7 +743,7 @@ def member_checkin(request, member_id):
         checkin_time = checkin.timestamp
 
         # Update gamification stats
-        member.update_checkin_stats(checkin_date=timezone.now().date())
+        member.update_checkin_stats(checkin_date=timezone.localdate())
 
         # Refresh from DB
         member.refresh_from_db()
@@ -812,7 +816,7 @@ class GymPaymentForm(forms.Form):
         max_digits=10,
         decimal_places=2,
         min_value=Decimal("0.01"),
-        required=True,
+        required=False,  # a chosen plan supplies the price
         label="Membership Amount (MWK)",
         help_text="Base membership fee (days calculated from this only)",
         widget=forms.NumberInput(
@@ -824,6 +828,13 @@ class GymPaymentForm(forms.Form):
             }
         ),
     )
+    plan = forms.ModelChoiceField(
+        queryset=GymPlan.objects.none(), required=False, label="Membership plan",
+        empty_label="No plan (days in proportion to the amount)",
+        widget=forms.Select(attrs={"class": "form-control", "data-cy": "gym-payment-plan"}),
+    )
+    periods = forms.IntegerField(min_value=1, initial=1, required=False, label="Periods",
+                                 widget=forms.NumberInput(attrs={"class": "form-control", "min": 1}))
     trainer = forms.ModelChoiceField(
         queryset=GymTrainer.objects.none(),
         required=False,
@@ -868,6 +879,7 @@ class GymPaymentForm(forms.Form):
             self.fields["trainer"].queryset = GymTrainer.objects.filter(business=business, is_active=True).order_by(
                 "name"
             )
+            self.fields["plan"].queryset = GymPlan.objects.filter(business=business, is_active=True)
 
         # Set payment method choices from PaymentMethod
         from inventory.models_verticals import PaymentMethod
@@ -879,6 +891,9 @@ class GymPaymentForm(forms.Form):
         cleaned_data = super().clean()
         trainer = cleaned_data.get("trainer")
         trainer_fee = cleaned_data.get("trainer_fee") or Decimal("0.00")
+
+        if not cleaned_data.get("plan") and not cleaned_data.get("membership_amount"):
+            self.add_error("membership_amount", "Enter the membership amount or choose a plan.")
 
         # If trainer is selected, trainer_fee should be > 0
         if trainer and trainer_fee <= 0:
@@ -916,116 +931,47 @@ def add_payment(request):
         if form.is_valid():
             data = form.cleaned_data
 
-            with transaction.atomic():
-                from inventory.utils_gym import calculate_membership_period
+            from django.core.exceptions import ValidationError as _VE
+            from inventory.services.gym_payments import record_membership
 
-                member = data["member"]
-                membership_amount = data["membership_amount"]
-                trainer = data.get("trainer")
-                trainer_fee = data.get("trainer_fee") or Decimal("0.00")
-                start_date = data["start_date"]
-                payment_method = data["payment_method"]
-
-                # IMPORTANT: Calculate days granted from membership_amount ONLY
-                # Trainer fee does NOT grant extra days
-                new_start, new_end, days_granted = calculate_membership_period(
-                    amount=membership_amount,  # Only membership amount, not trainer fee
-                    member=member,
-                    start_date=start_date,
-                    today=timezone.now().date(),
+            payments = None
+            if request.POST.get("split") == "1":
+                payments = {m: request.POST.get(k, "") for k, m in {
+                    "pay_cash": "cash", "pay_bank": "bank", "pay_airtel": "airtel_money", "pay_mpamba": "mpamba",
+                    "pay_credit": "credit"}.items()}
+            member = data["member"]
+            trainer = data.get("trainer")
+            trainer_fee = data.get("trainer_fee") or Decimal("0.00")
+            plan = data.get("plan")
+            try:
+                result = record_membership(
+                    business=business, user=request.user, member_id=member.pk, plan_id=plan.pk if plan else None,
+                    periods=data.get("periods") or 1,
+                    membership_amount=None if (plan and not request.POST.get("override_amount"))
+                    else data.get("membership_amount"),
+                    trainer=trainer, trainer_fee=trainer_fee, payments=payments,
+                    payment_method=data["payment_method"], start_date=data["start_date"],
+                    receipt_ref=request.POST.get("receipt_ref", ""), notes=data.get("notes", ""),
                 )
-
-                # Calculate total amount
-                total_amount = membership_amount + trainer_fee
-
-                # Create payment
-                payment = GymPayment.objects.create(
-                    member=member,
-                    membership_amount=membership_amount,
-                    trainer=trainer,
-                    trainer_fee=trainer_fee,
-                    amount=total_amount,
-                    payment_method=payment_method,
-                    start_date=new_start,
-                    end_date=new_end,
-                    paid_by=request.user,
-                    notes=data.get("notes", "")
-                    or f"{days_granted} days granted" + (f", trainer: {trainer.name}" if trainer else ""),
-                )
-
-                # Update member's membership dates
-                member.last_payment_date = timezone.now().date()
-                member.membership_start = new_start
-                member.membership_end = new_end
-                member.status = GymMemberStatus.ACTIVE
-
-                # Update member's trainer if provided
-                if trainer:
-                    member.trainer = trainer
-
-                member.save(
-                    update_fields=["last_payment_date", "membership_start", "membership_end", "status", "trainer"]
-                )
-
-                # Create wallet entry for membership
-                GymWalletEntry.objects.create(
-                    business=business,
-                    amount=total_amount,
-                    description=f"Membership payment from {member.name} ({days_granted} days)"
-                    + (f" + trainer fee" if trainer_fee > 0 else ""),
-                    entry_type="income",
-                    related_payment=payment,
-                    created_by=request.user,
-                )
-
-                # Send instant payment notification to managers (async)
+            except _VE as exc:
+                messages.error(request, "; ".join(exc.messages))
+                return redirect(request.get_full_path())
+            payment = result["payment"]
+            if not result["duplicate"]:
                 try:
                     from inventory.tasks_gym_emails import notify_gym_payment_to_managers
 
                     notify_gym_payment_to_managers.delay(payment.id)
-                except Exception as e:
+                except Exception:
                     import logging
 
-                    logger = logging.getLogger(__name__)
-                    logger.error(f"Failed to queue payment notification: {e}")
-
-                # Credit trainer's wallet if trainer_fee > 0 and trainer has linked user
-                if trainer and trainer_fee > 0:
-                    if trainer.user:
-                        try:
-                            # Use the wallet transaction system to credit trainer
-                            from wallet.models import Ledger, TxnType, WalletTransaction
-
-                            WalletTransaction.objects.create(
-                                ledger=Ledger.AGENT,
-                                agent=trainer.user,
-                                type=TxnType.BONUS,
-                                amount=trainer_fee,
-                                note=f"Trainer fee from {member.name} (gym)",
-                                reference=f"gym_payment_{payment.id}",
-                                effective_date=timezone.now().date(),
-                                created_by=request.user,
-                                business=business,
-                                meta={
-                                    "kind": "gym_trainer_fee",
-                                    "member_id": member.id,
-                                    "payment_id": payment.id,
-                                    "member_name": member.name,
-                                },
-                            )
-                        except Exception as e:
-                            # Log error but don't fail the payment
-                            import logging
-
-                            logger = logging.getLogger(__name__)
-                            logger.error(f"Failed to credit trainer wallet: {e}")
-
-            success_msg = (
-                f"Payment recorded. {days_granted} days granted. Membership valid until {new_end.strftime('%Y-%m-%d')}."
-            )
+                    logging.getLogger(__name__).exception("Failed to queue gym payment notification")
+            success_msg = (f"Payment recorded. {result.get('days', '')} days granted. Membership valid until "
+                           f"{payment.end_date:%Y-%m-%d}.")
+            if result.get("credit"):
+                success_msg += f" MWK {result['credit']:,.0f} owed by {member.name}."
             if trainer and trainer_fee > 0:
-                success_msg += f" Trainer {trainer.name} credited with MWK {trainer_fee:,.2f}."
-
+                success_msg += f" Trainer {trainer.name}: MWK {trainer_fee:,.0f}."
             messages.success(request, success_msg)
             return redirect("gym:member_detail", member_id=member.id)
     else:
@@ -1065,7 +1011,7 @@ def gym_dashboard(request):
     from datetime import datetime
 
     range_param = request.GET.get("range", "today")
-    today = timezone.now().date()
+    today = timezone.localdate()
 
     if range_param == "today":
         start_date = end_date = today
@@ -1129,7 +1075,7 @@ def gym_dashboard(request):
     expired = all_members.filter(status__in=[GymMemberStatus.BEHIND_SCHEDULE, GymMemberStatus.EXPIRED]).count()
 
     # Check-in metrics (today for active session, range for payment-filtered check-ins)
-    today_start = timezone.now().replace(hour=0, minute=0, second=0, microsecond=0)
+    today_start = timezone.localtime().replace(hour=0, minute=0, second=0, microsecond=0)
     today_checkins = GymCheckIn.objects.filter(business=business, timestamp__gte=today_start).select_related("member")
 
     total_checkins = today_checkins.count()
@@ -1164,7 +1110,7 @@ def gym_dashboard(request):
 
     # CRITICAL FIX: Use unified metrics service for this month to ensure consistency
     # This ensures is_active=True filter is applied and all calculations use same queryset
-    today = timezone.now().date()
+    today = timezone.localdate()
     month_start = today.replace(day=1)
     month_metrics = get_gym_dashboard_metrics(business, month_start, today)
 
@@ -1517,14 +1463,8 @@ def gym_settings_view(request):
     # Get or create settings
     gym_settings, created = GymSettings.objects.get_or_create(business=business)
 
-    # Ensure default trainers exist (idempotent)
-    default_trainers = ["Lester", "Steve", "Philip", "Ben"]
-    for trainer_name in default_trainers:
-        GymTrainer.objects.get_or_create(
-            business=business,
-            name=trainer_name,
-            defaults={"is_active": True}
-        )
+    # (No default trainers: this used to create "Lester", "Steve", "Philip" and
+    # "Ben" in every gym's business. Trainers are added by the gym itself.)
 
     if request.method == "POST":
         form = GymSettingsForm(request.POST, instance=gym_settings)
@@ -1719,7 +1659,7 @@ def gym_leaderboard(request):
     Supports period filtering: week, month, all-time.
     """
     business = get_active_business(request)
-    today = timezone.now().date()
+    today = timezone.localdate()
 
     # Period filtering
     period = request.GET.get("period", "month")
@@ -1818,7 +1758,7 @@ def gym_scan_lookup(request):
             )
 
     # Calculate status and days remaining
-    today = timezone.now().date()
+    today = timezone.localdate()
     days_left = member.days_left
     is_overdue = False
     is_active = False
@@ -2306,3 +2246,82 @@ def members_bulk_add_results(request):
             "title": "Bulk Add Results",
         },
     )
+
+
+# ==============================================================================
+# MEMBERSHIP PLANS (defined by the gym) AND BALANCE PAYMENTS
+# ==============================================================================
+
+
+@login_required
+@require_business
+@require_business_kind(BusinessKind.GYM)
+def plans(request):
+    """List, add, edit and retire membership plans (manager only for changes)."""
+    from django.core.exceptions import ValidationError as _VE
+
+    business = get_active_business(request)
+    if request.method == "POST":
+        if not _gym_is_manager(request, business):
+            messages.error(request, "Only managers can change membership plans.")
+            return redirect("gym:plans")
+        action = request.POST.get("action", "save")
+        plan = None
+        if request.POST.get("plan_id"):
+            plan = get_object_or_404(GymPlan, pk=request.POST["plan_id"], business=business)
+        if action == "toggle" and plan:
+            plan.is_active = not plan.is_active
+            plan.save(update_fields=["is_active"])
+            messages.success(request, f"{plan.name} {'offered again' if plan.is_active else 'retired'}.")
+            return redirect("gym:plans")
+        name = (request.POST.get("name") or "").strip()
+        try:
+            days = int(request.POST.get("duration_days") or 0)
+            price = Decimal(str(request.POST.get("price") or "0").replace(",", ""))
+        except Exception:
+            days, price = 0, Decimal("0")
+        if not name or days < 1 or price <= 0:
+            messages.error(request, "Enter a name, a length of at least 1 day and a price above zero.")
+            return redirect("gym:plans")
+        if GymPlan.objects.filter(business=business, name__iexact=name).exclude(pk=getattr(plan, "pk", None)).exists():
+            messages.error(request, f"A plan called {name} already exists.")
+            return redirect("gym:plans")
+        if plan is None:
+            plan = GymPlan(business=business)
+        plan.name, plan.duration_days, plan.price = name, days, price
+        plan.save()
+        messages.success(request, f"Plan saved: {plan}.")
+        return redirect("gym:plans")
+    return render(request, "inventory/gym/plans.html", {
+        "business": business, "plans": GymPlan.objects.filter(business=business),
+        "can_edit": _gym_is_manager(request, business), "active_tab": "plans",
+    })
+
+
+@login_required
+@require_business
+@require_business_kind(BusinessKind.GYM)
+@require_POST
+def member_pay_balance(request, member_id):
+    from django.core.exceptions import ValidationError as _VE
+    from inventory.services.gym_payments import pay_balance
+
+    business = get_active_business(request)
+    member = get_object_or_404(GymMember, pk=member_id, business=business)
+    try:
+        r = pay_balance(business=business, user=request.user, member_id=member.pk,
+                        amount=request.POST.get("amount"), method=request.POST.get("method", "cash"),
+                        receipt_ref=request.POST.get("receipt_ref", ""))
+        if not r["duplicate"]:
+            messages.success(request, f"Balance payment recorded. {member.name} now owes MWK {r['outstanding']:,.0f}.")
+    except _VE as exc:
+        messages.error(request, "; ".join(exc.messages))
+    return redirect("gym:member_detail", member_id=member.pk)
+
+
+def _gym_is_manager(request, business) -> bool:
+    from tenants.models import Membership
+
+    if request.user.is_staff or request.user.is_superuser:
+        return True
+    return Membership.objects.filter(business=business, user=request.user, role="MANAGER", status="ACTIVE").exists()

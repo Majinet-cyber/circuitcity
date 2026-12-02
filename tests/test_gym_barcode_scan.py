@@ -167,7 +167,7 @@ class GymScanLookupTestCase(TestCase):
         )
         
         # Create active member
-        today = timezone.now().date()
+        today = timezone.localdate()
         self.active_member = GymMember.objects.create(
             business=self.business,
             name="Active Member",
@@ -528,8 +528,8 @@ class GymBarcodeIntegrationTestCase(TestCase):
             name="E2E Test Member",
             phone="0998888888",
             status=GymMemberStatus.ACTIVE,
-            membership_start=timezone.now().date(),
-            membership_end=timezone.now().date() + timezone.timedelta(days=25),
+            membership_start=timezone.localdate(),
+            membership_end=timezone.localdate() + timezone.timedelta(days=25),
             membership_fee=Decimal("55000.00")
         )
         

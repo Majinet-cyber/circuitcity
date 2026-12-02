@@ -63,7 +63,7 @@ class PharmacySaleEditTests(TestCase):
             business=self.business,
             merch_product=self.product,
             batch_number="BATCH001",
-            expiry_date=timezone.now().date() + timezone.timedelta(days=365),
+            expiry_date=timezone.localdate() + timezone.timedelta(days=365),
             quantity=100,
             cost_price=Decimal("40.00"),
             selling_price=Decimal("70.00")
@@ -380,7 +380,7 @@ class PharmacySaleEditUITests(TestCase):
             business=self.business,
             merch_product=self.product,
             batch_number="BATCH002",
-            expiry_date=timezone.now().date() + timezone.timedelta(days=365),
+            expiry_date=timezone.localdate() + timezone.timedelta(days=365),
             quantity=50,
             cost_price=Decimal("30.00"),
             selling_price=Decimal("60.00")

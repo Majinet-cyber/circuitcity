@@ -152,7 +152,7 @@ class TestPhoneStockEditPrice:
             item=item,
             agent=self.manager,
             location=self.location,
-            sold_at=timezone.now().date(),
+            sold_at=timezone.localdate(),
             price=Decimal("1500.00"),
             commission_pct=Decimal("10.00"),
             payment_method="CASH",

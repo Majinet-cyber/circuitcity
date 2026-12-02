@@ -253,7 +253,7 @@ def record_invoice_payment(invoice, amount, paid_on=None):
         raise ValueError("Payment amount must be greater than 0")
 
     invoice.amount_paid = min(quantize_money(invoice.amount_paid + payment_amount), quantize_money(invoice.total))
-    invoice.paid_date = paid_on or timezone.now().date()
+    invoice.paid_date = paid_on or timezone.localdate()
     if invoice.amount_paid >= invoice.total:
         invoice.status = WeldingInvoiceStatus.PAID
     elif invoice.amount_paid > 0:

@@ -286,7 +286,7 @@ def _wizard_step_confirm(request, business, gym_settings):
             # Activate membership if paid
             if mark_as_paid:
                 member.set_paid(
-                    payment_date=timezone.now().date(),
+                    payment_date=timezone.localdate(),
                     membership_fee=member.membership_fee,
                     trainer_fee=member.trainer_fee if member.has_trainer else None,
                     paid_by=request.user,

@@ -63,8 +63,8 @@ def gym_member(gym_business):
         business=gym_business,
         name="John Doe",
         phone="+265991234567",
-        membership_start=date.today(),
-        membership_end=date.today() + timedelta(days=30),
+        membership_start=timezone.localdate(),
+        membership_end=timezone.localdate() + timedelta(days=30),
         is_active=True,
     )
 
@@ -95,14 +95,14 @@ class TestGymDashboardMetrics:
             trainer_fee=Decimal("0.00"),
             amount=Decimal("55000.00"),  # This should be auto-set by save()
             payment_method=PaymentMethod.CASH,
-            start_date=date.today(),
-            end_date=date.today() + timedelta(days=30),
+            start_date=timezone.localdate(),
+            end_date=timezone.localdate() + timedelta(days=30),
             paid_by=user,
             paid_at=timezone.now(),
         )
 
         # Get metrics
-        today = date.today()
+        today = timezone.localdate()
         metrics = get_gym_dashboard_metrics(gym_business, today, today)
 
         # CRITICAL ASSERTION: Revenue must match payment amount
@@ -123,8 +123,8 @@ class TestGymDashboardMetrics:
             membership_amount=Decimal("55000.00"),
             trainer_fee=Decimal("15000.00"),
             payment_method=PaymentMethod.MOBILE_MONEY,
-            start_date=date.today(),
-            end_date=date.today() + timedelta(days=30),
+            start_date=timezone.localdate(),
+            end_date=timezone.localdate() + timedelta(days=30),
             paid_by=user,
             paid_at=timezone.now(),
         )
@@ -134,7 +134,7 @@ class TestGymDashboardMetrics:
         assert payment.amount == Decimal("70000.00"), "amount field not auto-calculated in save()"
 
         # Get metrics
-        today = date.today()
+        today = timezone.localdate()
         metrics = get_gym_dashboard_metrics(gym_business, today, today)
 
         # Revenue must be total (membership + trainer)
@@ -163,15 +163,15 @@ class TestGymDashboardMetrics:
                 membership_amount=membership,
                 trainer_fee=trainer,
                 payment_method=method,
-                start_date=date.today(),
-                end_date=date.today() + timedelta(days=30),
+                start_date=timezone.localdate(),
+                end_date=timezone.localdate() + timedelta(days=30),
                 paid_by=user,
                 paid_at=timezone.now(),
             )
             total_expected += membership + trainer
 
         # Get metrics
-        today = date.today()
+        today = timezone.localdate()
         metrics = get_gym_dashboard_metrics(gym_business, today, today)
 
         # Revenue must match expected total
@@ -198,7 +198,7 @@ class TestGymDashboardMetrics:
         Test that MTD (Month-to-Date) filtering works correctly.
         Payments outside the range must be excluded.
         """
-        today = date.today()
+        today = timezone.localdate()
         month_start = today.replace(day=1)
         
         # Payment in current month (should be included)
@@ -244,7 +244,7 @@ class TestGymDashboardMetrics:
         """
         from wallet.models import WalletTransaction, Ledger, TxnType
         
-        today = date.today()
+        today = timezone.localdate()
         
         # Create cost transactions (stored as negative in wallet)
         # Once-off cost
@@ -283,7 +283,7 @@ class TestGymDashboardMetrics:
         """
         from wallet.models import WalletTransaction, Ledger, TxnType
         
-        today = date.today()
+        today = timezone.localdate()
         
         # Create revenue (payment)
         GymPayment.objects.create(
@@ -333,14 +333,14 @@ class TestGymDashboardMetrics:
             membership_amount=Decimal("55000.00"),
             trainer_fee=Decimal("0.00"),
             payment_method=PaymentMethod.CASH,
-            start_date=date.today(),
-            end_date=date.today() + timedelta(days=30),
+            start_date=timezone.localdate(),
+            end_date=timezone.localdate() + timedelta(days=30),
             paid_by=user,
             paid_at=timezone.now(),
         )
 
         # Get metrics
-        today = date.today()
+        today = timezone.localdate()
         metrics = get_gym_dashboard_metrics(gym_business, today, today)
 
         # CRITICAL REGRESSION CHECK
@@ -356,7 +356,7 @@ class TestGymDashboardMetrics:
         """
         from wallet.models import WalletTransaction, Ledger, TxnType
         
-        today = date.today()
+        today = timezone.localdate()
         
         # Add a cost
         WalletTransaction.objects.create(
@@ -387,8 +387,8 @@ class TestGymDashboardMetrics:
             membership_amount=Decimal("55000.00"),
             trainer_fee=Decimal("0.00"),
             payment_method=PaymentMethod.CASH,
-            start_date=date.today(),
-            end_date=date.today() + timedelta(days=30),
+            start_date=timezone.localdate(),
+            end_date=timezone.localdate() + timedelta(days=30),
             paid_by=user,
             paid_at=timezone.now(),
             is_active=True,
@@ -400,15 +400,15 @@ class TestGymDashboardMetrics:
             membership_amount=Decimal("60000.00"),
             trainer_fee=Decimal("0.00"),
             payment_method=PaymentMethod.CASH,
-            start_date=date.today(),
-            end_date=date.today() + timedelta(days=30),
+            start_date=timezone.localdate(),
+            end_date=timezone.localdate() + timedelta(days=30),
             paid_by=user,
             paid_at=timezone.now(),
             is_active=False,  # Excluded from metrics
         )
 
         # Get metrics
-        today = date.today()
+        today = timezone.localdate()
         metrics = get_gym_dashboard_metrics(gym_business, today, today)
 
         # Should only count active payment
@@ -426,8 +426,8 @@ class TestGymDashboardMetrics:
             membership_amount=Decimal("55000.00"),
             trainer_fee=Decimal("15000.00"),
             payment_method=PaymentMethod.CASH,
-            start_date=date.today(),
-            end_date=date.today() + timedelta(days=30),
+            start_date=timezone.localdate(),
+            end_date=timezone.localdate() + timedelta(days=30),
             paid_by=user,
         )
 
@@ -450,8 +450,8 @@ class TestGymDashboardMetrics:
             membership_amount=Decimal("55000.00"),
             trainer_fee=Decimal("0.00"),
             payment_method=PaymentMethod.CASH,
-            start_date=date.today(),
-            end_date=date.today() + timedelta(days=30),
+            start_date=timezone.localdate(),
+            end_date=timezone.localdate() + timedelta(days=30),
             paid_by=user,
             paid_at=timezone.now(),
         )
@@ -461,8 +461,8 @@ class TestGymDashboardMetrics:
             membership_amount=Decimal("60000.00"),
             trainer_fee=Decimal("10000.00"),
             payment_method=PaymentMethod.CASH,
-            start_date=date.today(),
-            end_date=date.today() + timedelta(days=30),
+            start_date=timezone.localdate(),
+            end_date=timezone.localdate() + timedelta(days=30),
             paid_by=user,
             paid_at=timezone.now(),
         )
@@ -472,14 +472,14 @@ class TestGymDashboardMetrics:
             membership_amount=Decimal("55000.00"),
             trainer_fee=Decimal("0.00"),
             payment_method=PaymentMethod.MOBILE_MONEY,
-            start_date=date.today(),
-            end_date=date.today() + timedelta(days=30),
+            start_date=timezone.localdate(),
+            end_date=timezone.localdate() + timedelta(days=30),
             paid_by=user,
             paid_at=timezone.now(),
         )
 
         # Get metrics
-        today = date.today()
+        today = timezone.localdate()
         metrics = get_gym_dashboard_metrics(gym_business, today, today)
 
         # Find cash and mobile money in payment mix

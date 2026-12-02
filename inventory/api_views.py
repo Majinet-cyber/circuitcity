@@ -547,7 +547,7 @@ def _audit(kind: str, request: HttpRequest, **details) -> None:
 
 def _defaults_for_ui(request: HttpRequest) -> Dict[str, Any]:
     defaults: Dict[str, Any] = {
-        "sold_date_default": date.today().isoformat(),
+        "sold_date_default": timezone.localdate().isoformat(),
         "commission_default": 0.0,
         "location_default": None,
         "auto_submit_default": False,

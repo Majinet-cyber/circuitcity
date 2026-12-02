@@ -246,7 +246,7 @@ class TestMaintenanceModel:
         record = MaintenanceRecord.objects.create(
             vehicle=sample_vehicle,
             maintenance_type="service",
-            date=timezone.now().date(),
+            date=timezone.localdate(),
             description="Full service at 45000km",
             odometer=45000,
             cost=Decimal("75000.00"),

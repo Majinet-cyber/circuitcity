@@ -149,7 +149,7 @@ class ClothingSalesHistoryTestCase(TestCase):
     
     def test_sales_history_date_filter(self):
         """Test sales history with date range filter."""
-        today = timezone.now().date()
+        today = timezone.localdate()
         yesterday = today - timedelta(days=1)
         
         url = reverse('verticals:clothing_sales_history')
@@ -245,7 +245,7 @@ class ClothingSalesHistoryTestCase(TestCase):
     
     def test_csv_export_respects_filters(self):
         """Test that CSV export respects date and search filters."""
-        today = timezone.now().date()
+        today = timezone.localdate()
         
         url = reverse('verticals:clothing_sales_export_csv')
         response = self.client.get(url, {
@@ -374,7 +374,7 @@ class ClothingSalesHistoryTestCase(TestCase):
     def test_sales_trend_mtd_includes_sales_from_month(self):
         """Test that MTD trend includes sales from earlier in the month."""
         # Create a sale from earlier this month
-        today = timezone.now().date()
+        today = timezone.localdate()
         earlier_this_month = today.replace(day=5) if today.day > 5 else today.replace(day=1)
         
         ClothingSale.objects.create(
@@ -495,7 +495,7 @@ class ClothingSalesHistoryTestCase(TestCase):
         self.assertEqual(data['period'], '7d')
         
         # Test specific date
-        today = timezone.now().date()
+        today = timezone.localdate()
         response = self.client.get(url, {'range': 'date', 'date': today.isoformat()})
         data = json.loads(response.content)
         self.assertEqual(len(data['labels']), 1)

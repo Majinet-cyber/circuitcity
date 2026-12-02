@@ -180,7 +180,7 @@ class EnergySite(models.Model):
     def months_operational(self) -> int | None:
         if not self.commissioning_date:
             return None
-        delta = timezone.now().date() - self.commissioning_date
+        delta = timezone.localdate() - self.commissioning_date
         return max(delta.days // 30, 0)
 
     @property
@@ -279,13 +279,13 @@ class EnergyAsset(models.Model):
     def is_warranty_valid(self) -> bool:
         if not self.warranty_expiry:
             return False
-        return self.warranty_expiry >= timezone.now().date()
+        return self.warranty_expiry >= timezone.localdate()
 
     @property
     def age_years(self) -> float | None:
         if not self.install_date:
             return None
-        return (timezone.now().date() - self.install_date).days / 365.25
+        return (timezone.localdate() - self.install_date).days / 365.25
 
     @property
     def next_maintenance_date(self):
@@ -309,7 +309,7 @@ class EnergyAsset(models.Model):
         due = self.next_maintenance_date
         if due is None:
             return False
-        return due < timezone.now().date()
+        return due < timezone.localdate()
 
     @property
     def risk_score(self) -> int:

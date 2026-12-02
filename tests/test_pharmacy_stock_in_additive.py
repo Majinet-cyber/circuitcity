@@ -25,7 +25,7 @@ User = get_user_model()
 
 STOCK_IN_URL = "pharmacy:stock_in"
 
-TOMORROW = date.today() + timedelta(days=365)
+TOMORROW = timezone.localdate() + timedelta(days=365)
 
 
 def _create_pharmacy_fixtures(slug="pharm-test-additive"):

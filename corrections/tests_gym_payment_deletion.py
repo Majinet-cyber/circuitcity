@@ -51,8 +51,8 @@ class TestTenantScopedQueryset(TestCase):
             member=self.member1,
             membership_amount=Decimal("50000.00"),
             trainer_fee=Decimal("5000.00"),
-            start_date=date.today(),
-            end_date=date.today() + timedelta(days=30),
+            start_date=timezone.localdate(),
+            end_date=timezone.localdate() + timedelta(days=30),
         )
         
         # Tenant 2
@@ -71,8 +71,8 @@ class TestTenantScopedQueryset(TestCase):
             member=self.member2,
             membership_amount=Decimal("60000.00"),
             trainer_fee=Decimal("0.00"),
-            start_date=date.today(),
-            end_date=date.today() + timedelta(days=30),
+            start_date=timezone.localdate(),
+            end_date=timezone.localdate() + timedelta(days=30),
         )
         
         # Get entity configs
@@ -177,8 +177,8 @@ class TestGymPaymentEditTenantIsolation(TestCase):
             member=self.member1,
             membership_amount=Decimal("50000.00"),
             trainer_fee=Decimal("5000.00"),
-            start_date=date.today(),
-            end_date=date.today() + timedelta(days=30),
+            start_date=timezone.localdate(),
+            end_date=timezone.localdate() + timedelta(days=30),
         )
         
         # Tenant 2
@@ -206,8 +206,8 @@ class TestGymPaymentEditTenantIsolation(TestCase):
             member=self.member2,
             membership_amount=Decimal("60000.00"),
             trainer_fee=Decimal("0.00"),
-            start_date=date.today(),
-            end_date=date.today() + timedelta(days=30),
+            start_date=timezone.localdate(),
+            end_date=timezone.localdate() + timedelta(days=30),
         )
         
         self.client = Client()
@@ -286,8 +286,8 @@ class TestGymPaymentDeletion(TestCase):
             member=self.member,
             membership_amount=Decimal("50000.00"),
             trainer_fee=Decimal("5000.00"),
-            start_date=date.today(),
-            end_date=date.today() + timedelta(days=30),
+            start_date=timezone.localdate(),
+            end_date=timezone.localdate() + timedelta(days=30),
             paid_by=self.user,
         )
         
@@ -478,8 +478,8 @@ class TestGymPaymentDeletionView(TestCase):
             member=self.member,
             membership_amount=Decimal("50000.00"),
             trainer_fee=Decimal("5000.00"),
-            start_date=date.today(),
-            end_date=date.today() + timedelta(days=30),
+            start_date=timezone.localdate(),
+            end_date=timezone.localdate() + timedelta(days=30),
             paid_by=self.user,
         )
         

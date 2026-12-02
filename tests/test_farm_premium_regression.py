@@ -463,7 +463,7 @@ class TestFarmDashboardSnapshot:
             business=business,
             crop_type="maize",
             name="Maize 2026",
-            start_date=date.today() - timedelta(days=21),  # 3 weeks ago
+            start_date=timezone.localdate() - timedelta(days=21),  # 3 weeks ago
             area_value=Decimal("9.0"),
             area_unit="acre",
             status=FarmSeasonStatus.ACTIVE,
@@ -547,7 +547,7 @@ class TestFarmInsightsEngine:
         from inventory.services.farm_insights import generate_crop_insights
         
         user, business = farm_user_business
-        today = date.today()
+        today = timezone.localdate()
         
         # Simulate a maize season planted 3 weeks ago
         season = FarmCropSeason.objects.create(
@@ -592,7 +592,7 @@ class TestFarmInsightsEngine:
         from inventory.services.farm_insights import generate_livestock_insights
         
         user, business = farm_user_business
-        today = date.today()
+        today = timezone.localdate()
         
         # Create a batch
         batch = FarmLivestockBatch.objects.create(
@@ -632,7 +632,7 @@ class TestSmartAddEntry:
             business=business,
             crop_type="maize",
             name="Maize 2026",
-            start_date=date.today() - timedelta(days=21),
+            start_date=timezone.localdate() - timedelta(days=21),
             area_value=Decimal("9.0"),
             area_unit="acre",
             status=FarmSeasonStatus.ACTIVE,

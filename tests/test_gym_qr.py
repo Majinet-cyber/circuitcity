@@ -68,7 +68,7 @@ class TestGymMemberQR:
         manager = User.objects.create_user(username="qr_manager", password="pass")
 
         # Create an active payment
-        today = timezone.now().date()
+        today = timezone.localdate()
         GymPayment.objects.create(
             member=gym_member,
             membership_amount=Decimal("10000.00"),
@@ -117,7 +117,7 @@ class TestGymMemberQR:
         """Test get_member_status returns ACTIVE for member with valid payment"""
         manager = User.objects.create_user(username="status_manager", password="pass")
 
-        today = timezone.now().date()
+        today = timezone.localdate()
         GymPayment.objects.create(
             member=gym_member,
             membership_amount=Decimal("10000.00"),

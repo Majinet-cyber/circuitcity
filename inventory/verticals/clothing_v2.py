@@ -83,7 +83,7 @@ def dashboard_v2(request):
     end_date = date_range_ctx["end_date"]
 
     # Today's metrics (for gamification)
-    today_start = timezone.now().replace(hour=0, minute=0, second=0, microsecond=0)
+    today_start = timezone.localtime().replace(hour=0, minute=0, second=0, microsecond=0)
     today_sales = ClothingSale.objects.filter(
         business=business,
         sold_at__gte=today_start,
@@ -209,7 +209,7 @@ def dashboard_v2(request):
 
 def _calculate_sales_streak(business) -> int:
     """Calculate consecutive days with sales (going backwards from today)"""
-    today = timezone.now().date()
+    today = timezone.localdate()
     streak = 0
 
     for i in range(30):  # Check last 30 days max

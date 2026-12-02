@@ -456,7 +456,7 @@ class TestHQAnalytics(TestCase):
         
         # Test with custom date range
         start_date = (timezone.now() - timedelta(days=7)).date()
-        end_date = timezone.now().date()
+        end_date = timezone.localdate()
         response = self.hq_client.get(f'/hq/analytics/?start={start_date}&end={end_date}')
         assert response.status_code == 200
 

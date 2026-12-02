@@ -31,12 +31,14 @@ class StripeServiceTests(TestCase):
     
     def setUp(self):
         self.business = Business.objects.create(name="Test Business", slug="test-biz")
-        self.plan = SubscriptionPlan.objects.create(
-            code="starter",
+        self.plan = SubscriptionPlan.objects.update_or_create(
+            code="starter",  # seeded by billing migration 0016
+            defaults=dict(
             name="Starter",
             amount=Decimal("20000"),
             currency="MWK"
-        )
+            ),
+        )[0]
     
     @patch('billing.stripe_service.stripe')
     @patch('billing.stripe_service.is_stripe_configured', return_value=True)
@@ -183,12 +185,14 @@ class StripeWebhookTests(TestCase):
     def setUp(self):
         self.factory = RequestFactory()
         self.business = Business.objects.create(name="Test Business", slug="test-biz")
-        self.plan = SubscriptionPlan.objects.create(
-            code="starter",
+        self.plan = SubscriptionPlan.objects.update_or_create(
+            code="starter",  # seeded by billing migration 0016
+            defaults=dict(
             name="Starter",
             amount=Decimal("20000"),
             currency="MWK"
-        )
+            ),
+        )[0]
         self.user = User.objects.create_user(
             username="testuser",
             email="test@example.com",
@@ -295,12 +299,14 @@ class PesapalServiceTests(TestCase):
     
     def setUp(self):
         self.business = Business.objects.create(name="Test Business", slug="test-biz")
-        self.plan = SubscriptionPlan.objects.create(
-            code="starter",
+        self.plan = SubscriptionPlan.objects.update_or_create(
+            code="starter",  # seeded by billing migration 0016
+            defaults=dict(
             name="Starter",
             amount=Decimal("20000"),
             currency="MWK"
-        )
+            ),
+        )[0]
     
     @patch('billing.pesapal_service.requests')
     @patch('billing.pesapal_service.is_pesapal_configured', return_value=True)
@@ -425,12 +431,14 @@ class PesapalIPNTests(TestCase):
     def setUp(self):
         self.factory = RequestFactory()
         self.business = Business.objects.create(name="Test Business", slug="test-biz")
-        self.plan = SubscriptionPlan.objects.create(
-            code="starter",
+        self.plan = SubscriptionPlan.objects.update_or_create(
+            code="starter",  # seeded by billing migration 0016
+            defaults=dict(
             name="Starter",
             amount=Decimal("20000"),
             currency="MWK"
-        )
+            ),
+        )[0]
         self.user = User.objects.create_user(
             username="testuser",
             email="test@example.com",
@@ -562,11 +570,13 @@ class ManualPaymentTests:
             slug="manual-test",
             status="PENDING"  # Initially pending
         )
-        plan = SubscriptionPlan.objects.create(
-            code="starter",
+        plan = SubscriptionPlan.objects.update_or_create(
+            code="starter",  # seeded by billing migration 0016
+            defaults=dict(
             name="Starter",
             amount=Decimal("20000")
-        )
+            ),
+        )[0]
         
         # Create subscription via manual payment
         sub = BusinessSubscription.objects.create(
@@ -612,7 +622,7 @@ class ManualPaymentTests:
     def test_airtel_money_requires_transaction_id(self):
         """Test Airtel Money payment stores transaction reference."""
         business = Business.objects.create(name="Airtel Test", slug="airtel-test")
-        plan = SubscriptionPlan.objects.create(code="starter", name="Starter", amount=Decimal("20000"))
+        plan = SubscriptionPlan.objects.update_or_create(code="starter", defaults=dict(name="Starter", amount=Decimal("20000")))[0]  # seeded by migration 0016
         
         sub = BusinessSubscription.objects.create(
             business=business,
@@ -636,12 +646,14 @@ class PaymentWebhookTests(TestCase):
     def setUp(self):
         self.factory = RequestFactory()
         self.business = Business.objects.create(name="Test Business", slug="test-biz")
-        self.plan = SubscriptionPlan.objects.create(
-            code="starter",
+        self.plan = SubscriptionPlan.objects.update_or_create(
+            code="starter",  # seeded by billing migration 0016
+            defaults=dict(
             name="Starter",
             amount=Decimal("20000"),
             currency="MWK"
-        )
+            ),
+        )[0]
         self.user = User.objects.create_user(
             username="testuser",
             email="test@example.com",
@@ -687,11 +699,13 @@ class StripeIntegrationTest:
         """Test complete Stripe subscription flow."""
         # 1. Create business and plan
         business = Business.objects.create(name="Test Biz", slug="test")
-        plan = SubscriptionPlan.objects.create(
-            code="starter",
+        plan = SubscriptionPlan.objects.update_or_create(
+            code="starter",  # seeded by billing migration 0016
+            defaults=dict(
             name="Starter",
             amount=Decimal("20000")
-        )
+            ),
+        )[0]
         
         # 2. Simulate checkout
         # (In real tests, mock Stripe API calls)

@@ -27,7 +27,7 @@ def get_business_os_metrics(business) -> dict:
     Compute cross-vertical metrics for the Business OS dashboard.
     Gracefully handles missing verticals/models.
     """
-    today = timezone.now().date()
+    today = timezone.localdate()
     thirty_days_ago = today - timedelta(days=30)
     seven_days_ago = today - timedelta(days=7)
     bk = getattr(business, "business_kind", "")

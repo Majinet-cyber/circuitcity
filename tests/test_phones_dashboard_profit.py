@@ -74,14 +74,14 @@ class TestPhonesDashboardProfit(TestCase):
                 cost_price=Decimal("500.00"),
                 selling_price=Decimal("750.00"),
                 status="SOLD",
-                sold_at=timezone.now().date(),
+                sold_at=timezone.localdate(),
             )
             
             Sale.objects.create(
                 item=item,
                 agent=self.manager,
                 location=self.location,
-                sold_at=timezone.now().date(),
+                sold_at=timezone.localdate(),
                 price=Decimal("750.00"),
                 payment_method=PaymentMethod.CASH,
             )
@@ -93,7 +93,7 @@ class TestPhonesDashboardProfit(TestCase):
             type=TxnType.COST_ONCE_OFF,
             amount=Decimal("-100.00"),
             description="Test cost",
-            effective_date=timezone.now().date(),
+            effective_date=timezone.localdate(),
         )
         
         # Login and access dashboard
@@ -143,14 +143,14 @@ class TestPhonesDashboardProfit(TestCase):
                 cost_price=Decimal("300.00"),
                 selling_price=price,
                 status="SOLD",
-                sold_at=timezone.now().date(),
+                sold_at=timezone.localdate(),
             )
             
             Sale.objects.create(
                 item=item,
                 agent=self.manager,
                 location=self.location,
-                sold_at=timezone.now().date(),
+                sold_at=timezone.localdate(),
                 price=price,
                 payment_method=method,
             )
@@ -210,14 +210,14 @@ class TestPhonesDashboardProfit(TestCase):
                 cost_price=Decimal("400.00"),
                 selling_price=Decimal("600.00"),
                 status="SOLD",
-                sold_at=timezone.now().date(),
+                sold_at=timezone.localdate(),
             )
             
             Sale.objects.create(
                 item=item,
                 agent=self.manager,
                 location=self.location,
-                sold_at=timezone.now().date(),
+                sold_at=timezone.localdate(),
                 price=Decimal("600.00"),
                 payment_method=PaymentMethod.CASH,
             )
@@ -229,7 +229,7 @@ class TestPhonesDashboardProfit(TestCase):
             type=TxnType.COST_RECURRING,
             amount=Decimal("-200.00"),
             description="Monthly rent",
-            effective_from=timezone.now().date().replace(day=1),
+            effective_from=timezone.localdate().replace(day=1),
             is_recurring=True,
         )
         
@@ -240,7 +240,7 @@ class TestPhonesDashboardProfit(TestCase):
             type=TxnType.COST_ONCE_OFF,
             amount=Decimal("-150.00"),
             description="Equipment purchase",
-            effective_date=timezone.now().date(),
+            effective_date=timezone.localdate(),
             is_recurring=False,
         )
         

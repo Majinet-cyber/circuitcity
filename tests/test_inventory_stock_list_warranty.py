@@ -131,14 +131,14 @@ class StockListWarrantyTestCase(TestCase):
         from datetime import timedelta
         
         # Set warranty expiration on item
-        future_date = timezone.now().date() + timedelta(days=365)
+        future_date = timezone.localdate() + timedelta(days=365)
         self.item.warranty_expiration = future_date
         self.item.warranty_status = "in_warranty"
         self.item.save()
         
         # Query with warranty_expiration filter (should not crash)
         items = InventoryItem.objects.filter(
-            warranty_expiration__gte=timezone.now().date()
+            warranty_expiration__gte=timezone.localdate()
         )
         
         self.assertEqual(items.count(), 1)

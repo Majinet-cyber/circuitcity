@@ -22,6 +22,7 @@ from inventory.models import InventoryItem, Location, Product
 from inventory.models_phone_products import PhoneProductCatalog
 from tenants.models import Business
 from tenants.models import Business
+from django.utils import timezone as dj_timezone
 
 
 # Helper to set active business in session
@@ -143,7 +144,7 @@ class TestScanInCreatePhoneUnit:
         assert item.is_active is True
         assert item.current_location == location
         assert item.order_price == Decimal("450000.00")  # From catalog default_cost_price
-        assert item.received_at == date.today()
+        assert item.received_at == dj_timezone.localdate()
     
     def test_scan_in_with_explicit_order_price(self, client, agent, business, location, phone_catalog):
         """Test that explicit order_price overrides catalog default"""

@@ -8,7 +8,7 @@ Status: `done` = implemented and verified by tests; `partial` = some work landed
 
 | # | Section | Status | Notes / evidence |
 |---|---|---|---|
-| 1 | GitHub checkpoint, all CI green | partial | Branch pushed. CI, Smoke, Cypress, tests.yml all red on 9df2bc46; logs need GitHub sign-in, reproducing locally. |
+| 1 | GitHub checkpoint, all CI green | partial | tests.yml was invalid YAML (fixed); CI critical gate green on GitHub since d790e5f0; full suite still red (backlog, see 27). Failures now surface as public annotations. |
 | 2 | Design system (Upya/Yellow, no cards/emojis/gradients) | partial | `static/css/em-ui.css` + `em-theme.css`; liquor, butchery till, store till, clothing till rebuilt. Rest of app pending. |
 | 3 | Liquor rules, conversions, selection, dashboard, gamification, credit | partial | Rules/volume ledger/credit/splits done + tests (308). Selection ordering, dashboard redesign, gamification pending. |
 | 4 | Phones: custom specs, stock page, IMEI edit, sales/rollback, graphs, alerts | partial | Resale, splits, rollback money done. Custom RAM/ROM, stock filters, IMEI correction, graphs, alerts pending. |
@@ -16,9 +16,9 @@ Status: `done` = implemented and verified by tests; `partial` = some work landed
 | 6 | Mixed payments everywhere | partial | Shared `wallet/payment_allocation.py`: liquor, phones, butchery, general store, clothing. Pharmacy, gym, others pending. Double posting fixed (`test_cash_posted_once`). |
 | 7 | Cash & Bank redesign + accuracy | todo | |
 | 8 | General Store | done | Service, serials, mixed carts, splits, reversal; 12 tests + browser 58/58. Barcode scan by IMEI/SKU in search. |
-| 9 | Clothing & footwear | partial | One sales path (search + scan), variants, units, returns, discounts, free sizes/colours; 11 tests. Exchanges = return + sale. Dashboard valuation, browser test pending. |
+| 9 | Clothing & footwear | partial | One sales path (search + scan), variants, units, returns (real cancellation), discounts, free sizes/colours/shoe sizes, weighted restock; 11 tests + Cypress journey. Dashboard valuation wiring pending. |
 | 10 | Butchery | done | Service, g/kg, carcass no double count, wastage, reversal; 23 tests + browser 41/41. Analytics/targets pending (see 22). |
-| 11 | Pharmacy incl. data correction | todo | Known: fast sell sells expired batches; `select_for_update` outside a transaction. |
+| 11 | Pharmacy incl. data correction | partial | One checkout: base units, expiry/FIFO, prescription rule, splits, undo/delete/rollback, correction posts money, stock-in fixes; 9 tests, pharmacy suites green on PG. Damaged/expired write-off UI pending. |
 | 12 | Gym | todo | |
 | 13 | Renewable energy | todo | |
 | 14 | Farm | todo | |
@@ -28,14 +28,14 @@ Status: `done` = implemented and verified by tests; `partial` = some work landed
 | 18 | Marketplace | todo | |
 | 19 | Data correction app-wide | todo | |
 | 20 | Alerts & notifications | todo | |
-| 21 | Login/logout, dashboard-first | partial | CSRF/cookie root cause fixed; 13 browser checks. Cypress auth spec pending. |
+| 21 | Login/logout, dashboard-first | partial | CSRF/cookie fix; single-business users now land on dashboard (were sent to chooser); open redirect on ?next fixed; Cypress smoke covers login/logout per vertical. |
 | 22 | Gamification app-wide | todo | |
 | 23 | Graphs never broken/overflowing | partial | Liquor/phones charts fixed (no fabricated data). Others pending. |
 | 24 | Mobile-first 320-1440 | partial | Playwright overflow checks for liquor, butchery, store. Others pending. |
 | 25 | Landing page | todo | |
 | 26 | Financial integrity | partial | See 6; agent wallet tables; recurring cost bug; cost access. |
 | 27 | Full pytest + PostgreSQL | partial | Local PostgreSQL 16 (127.0.0.1:5433, `TEST_DATABASE_URL`). Full run on PG: 5559 passed / 604 failed / 13 errors (before clothing work). Triage ongoing. |
-| 28 | Cypress E2E all verticals | todo | Existing spec red in CI. Playwright scripts exist for liquor/butchery/store/auth. |
+| 28 | Cypress E2E all verticals | partial | seed_e2e + strict support; smoke spec for all 17 verticals; journeys: butchery, general store, clothing. Remaining journeys per vertical as audited. Runs locally in Edge (scripts/run_cypress_each.ps1). |
 | 29 | GitHub Actions green | todo | |
 | 30 | No pre-existing bugs accepted | ongoing | |
 | 31 | Checkpoints, sensitive files | partial | Keys/DB backups untracked (still in history; rotation recommended). |
@@ -48,6 +48,9 @@ Status: `done` = implemented and verified by tests; `partial` = some work landed
 | 38 | Final report | todo | |
 
 ## Commits on this branch (newest first)
+- 515d72cc Cypress groundwork, CI seeding, annotations
+- bd4dcd10 Pharmacy overhaul; dashboard-first; open redirect
+- d790e5f0 CI repairs; liquor stock 500; Product.code; wallet manager checks
 - 860f5797 Clothing: one sales path, real returns, free sizes/colours
 - 45b457e6 Fix liquor double posting to Cash & Bank; shoe sizes
 - 9df2bc46 Wallet: agent wallet tables; recurring costs; cost access

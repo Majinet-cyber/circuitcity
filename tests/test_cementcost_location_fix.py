@@ -44,7 +44,7 @@ class TestCementCostLocation(TestCase):
             amount=Decimal("50000"),
             category="transport",
             description="Truck rental",
-            cost_date=timezone.now().date(),
+            cost_date=timezone.localdate(),
             created_by=self.user,
         )
 
@@ -59,7 +59,7 @@ class TestCementCostLocation(TestCase):
             amount=Decimal("25000"),
             category="labor",
             description="Worker payment",
-            cost_date=timezone.now().date(),
+            cost_date=timezone.localdate(),
             created_by=self.user,
         )
 
@@ -75,7 +75,7 @@ class TestCementCostLocation(TestCase):
             amount=Decimal("10000"),
             category="rent",
             description="Warehouse rent",
-            cost_date=timezone.now().date(),
+            cost_date=timezone.localdate(),
         )
         CementCost.objects.create(
             business=self.business,
@@ -83,7 +83,7 @@ class TestCementCostLocation(TestCase):
             amount=Decimal("5000"),
             category="utilities",
             description="Electricity",
-            cost_date=timezone.now().date(),
+            cost_date=timezone.localdate(),
         )
 
         # Filter by location
@@ -118,7 +118,7 @@ class TestCementDashboardWithCosts(TestCase):
 
     def test_dashboard_with_costs(self):
         """Test dashboard displays costs correctly"""
-        today = timezone.now().date()
+        today = timezone.localdate()
 
         # Create some costs
         CementCost.objects.create(
@@ -153,7 +153,7 @@ class TestCementDashboardWithCosts(TestCase):
 
     def test_dashboard_costs_aggregation(self):
         """Test that dashboard uses aggregation for costs"""
-        today = timezone.now().date()
+        today = timezone.localdate()
 
         # Create multiple costs
         for i in range(10):

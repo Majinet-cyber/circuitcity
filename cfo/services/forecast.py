@@ -2,6 +2,7 @@
 from decimal import Decimal
 from django.db.models import Sum
 from ..models import CashLedger, ForecastSnapshot
+from django.utils import timezone as dj_timezone
 
 SAFETY_INFLOW = Decimal("0.90")
 SAFETY_OUTFLOW = Decimal("1.10")
@@ -15,7 +16,7 @@ def moving_average(values, window=14):
 
 
 def compute_forecast(horizon_days=30, opening_balance=Decimal("0")):
-    today = date.today()
+    today = dj_timezone.localdate()
     start = today - timedelta(days=90)
     inflows = list(CashLedger.objects.filter(date__gte=start, entry_type="inflow").values_list("amount", flat=True))
     outflows = list(CashLedger.objects.filter(date__gte=start, entry_type="outflow").values_list("amount", flat=True))

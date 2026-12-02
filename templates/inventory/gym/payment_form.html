@@ -38,15 +38,27 @@
                     </div>
 
                     <div class="mb-3">
+                        <label for="{{ form.plan.id_for_label }}" class="form-label">Membership plan</label>
+                        <div style="display:grid;grid-template-columns:1fr 96px;gap:8px;">
+                            {{ form.plan }}
+                            {{ form.periods }}
+                        </div>
+                        <small class="form-text text-muted d-block mt-1">
+                            A plan grants its days &times; periods at its price; any unpaid part becomes the member's balance.
+                            <a href="{% url 'gym:plans' %}">Manage plans</a>
+                        </small>
+                    </div>
+
+                    <div class="mb-3">
                         <label for="{{ form.membership_amount.id_for_label }}" class="form-label">
-                            Membership Amount (MWK) <span class="text-danger">*</span>
+                            Membership Amount (MWK)
                         </label>
                         <div class="input-group">
                             <span class="input-group-text">MWK</span>
                             {{ form.membership_amount }}
                         </div>
                         <small class="form-text text-muted d-block mt-1">
-                            💡 Base membership fee (MWK 55,000 = 30 days). Days are calculated from this amount only.
+                            Without a plan, days are in proportion to the member's monthly fee. With a plan, leave empty for the plan price.
                         </small>
                         <div id="days-preview" class="mt-2 p-2 bg-light rounded small" style="display:none;">
                             <strong>Days granted:</strong> <span id="days-count">0</span> days
@@ -116,7 +128,26 @@
                         {% endif %}
                     </div>
 
-                    <div class="mb-3"
+                    <details class="mb-3" data-testid="gym-split">
+                        <summary>Split payment / part on credit</summary>
+                        <input type="hidden" name="split" id="gym-split-flag" value="">
+                        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px;margin-top:8px;">
+                            <label>Cash<input class="form-control" name="pay_cash" inputmode="decimal"></label>
+                            <label>Bank<input class="form-control" name="pay_bank" inputmode="decimal"></label>
+                            <label>Airtel Money<input class="form-control" name="pay_airtel" inputmode="decimal"></label>
+                            <label>TNM Mpamba<input class="form-control" name="pay_mpamba" inputmode="decimal"></label>
+                            <label>Owed (balance)<input class="form-control" name="pay_credit" inputmode="decimal"></label>
+                        </div>
+                        <small class="text-muted">Amounts must add up to the total due.</small>
+                    </details>
+                    <script>
+                      (function () {
+                        var d = document.querySelector('[data-testid=gym-split]');
+                        if (d) d.addEventListener('toggle', function () { document.getElementById('gym-split-flag').value = d.open ? '1' : ''; });
+                      })();
+                    </script>
+
+                    <div class="mb-3">
                         <label for="{{ form.start_date.id_for_label }}" class="form-label">
                             Start Date <span class="text-danger">*</span>
                         </label>

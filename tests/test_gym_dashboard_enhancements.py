@@ -82,8 +82,8 @@ class TestGymDashboardEnhancements(TestCase):
             membership_fee=Decimal("50000.00"),
             trainer_fee=Decimal("30000.00"),
             status=GymMemberStatus.ACTIVE,
-            membership_start=date.today(),
-            membership_end=date.today() + timedelta(days=30)
+            membership_start=timezone.localdate(),
+            membership_end=timezone.localdate() + timedelta(days=30)
         )
         
         self.member2 = GymMember.objects.create(
@@ -95,8 +95,8 @@ class TestGymDashboardEnhancements(TestCase):
             membership_fee=Decimal("50000.00"),
             trainer_fee=Decimal("30000.00"),
             status=GymMemberStatus.ACTIVE,
-            membership_start=date.today(),
-            membership_end=date.today() + timedelta(days=30)
+            membership_start=timezone.localdate(),
+            membership_end=timezone.localdate() + timedelta(days=30)
         )
         
         # Create payments with different methods
@@ -105,8 +105,8 @@ class TestGymDashboardEnhancements(TestCase):
             member=self.member1,
             amount=Decimal("80000.00"),
             payment_method=PaymentMethod.CASH,
-            start_date=date.today(),
-            end_date=date.today() + timedelta(days=30),
+            start_date=timezone.localdate(),
+            end_date=timezone.localdate() + timedelta(days=30),
             paid_by=self.manager,
             paid_at=today_dt
         )
@@ -115,8 +115,8 @@ class TestGymDashboardEnhancements(TestCase):
             member=self.member2,
             amount=Decimal("80000.00"),
             payment_method=PaymentMethod.MOBILE_MONEY,
-            start_date=date.today(),
-            end_date=date.today() + timedelta(days=30),
+            start_date=timezone.localdate(),
+            end_date=timezone.localdate() + timedelta(days=30),
             paid_by=self.manager,
             paid_at=today_dt
         )
@@ -184,8 +184,8 @@ class TestGymDashboardEnhancements(TestCase):
             name="Expiring Member",
             phone="0999111222",
             status=GymMemberStatus.ACTIVE,
-            membership_start=date.today() - timedelta(days=25),
-            membership_end=date.today() + timedelta(days=5)
+            membership_start=timezone.localdate() - timedelta(days=25),
+            membership_end=timezone.localdate() + timedelta(days=5)
         )
         
         # Create an expired member
@@ -194,8 +194,8 @@ class TestGymDashboardEnhancements(TestCase):
             name="Expired Member",
             phone="0999333444",
             status=GymMemberStatus.BEHIND_SCHEDULE,
-            membership_start=date.today() - timedelta(days=60),
-            membership_end=date.today() - timedelta(days=30)
+            membership_start=timezone.localdate() - timedelta(days=60),
+            membership_end=timezone.localdate() - timedelta(days=30)
         )
         
         self.client.force_login(self.manager)
@@ -269,7 +269,7 @@ class TestGymDashboardEnhancements(TestCase):
         
         self.client.force_login(self.manager)
         
-        today = timezone.now().date()
+        today = timezone.localdate()
         month_start = today.replace(day=1)
         
         # Create a once-off cost for this month
@@ -360,7 +360,7 @@ class TestGymDashboardEnhancements(TestCase):
             status="ACTIVE"
         )
         
-        today = timezone.now().date()
+        today = timezone.localdate()
         
         # Create cost for this gym
         WalletTransaction.objects.create(

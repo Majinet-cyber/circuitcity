@@ -33,6 +33,7 @@ from dashboard.services_health import (
     _encouraging_summary,
     _weekly_mission,
 )
+from django.utils import timezone as dj_timezone
 
 User = get_user_model()
 
@@ -281,7 +282,7 @@ class BusinessHealthScoreIntegrationTest(TestCase):
         self.assertIsInstance(result["components"], dict)
 
     def test_explicit_date_range_accepted(self):
-        today = date.today()
+        today = dj_timezone.localdate()
         result = calculate_business_health_score(
             self.biz,
             start_date=today - timedelta(days=30),

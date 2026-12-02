@@ -79,7 +79,7 @@ class TestPeriodFilterSSoT:
         request = rf.get("/dashboard/?range=mtd")
         result = parse_date_range_from_request(request)
 
-        today = timezone.now().date()
+        today = timezone.localdate()
         month_start = today.replace(day=1)
         tomorrow = today + timedelta(days=1)
 
@@ -97,7 +97,7 @@ class TestPeriodFilterSSoT:
         request = rf.get("/dashboard/?range=last7")
         result = parse_date_range_from_request(request)
 
-        today = timezone.now().date()
+        today = timezone.localdate()
         expected_start = today - timedelta(days=6)  # 6 days ago + today = 7 days
         tomorrow = today + timedelta(days=1)
 
@@ -141,7 +141,7 @@ class TestPeriodFilterSSoT:
         request = rf.get("/dashboard/")  # No params
         result = parse_date_range_from_request(request)
 
-        today = timezone.now().date()
+        today = timezone.localdate()
         month_start = today.replace(day=1)
 
         assert result["filter_mode"] == "mtd"

@@ -340,7 +340,7 @@ def test_scan_in_counts_are_role_based(
     - Managers see all scans for the business
     - Agents see only their own scans in their location
     """
-    today = date.today()
+    today = timezone.localdate()
     
     # Create stock by agent 1 in location 1
     InventoryItem.objects.create(

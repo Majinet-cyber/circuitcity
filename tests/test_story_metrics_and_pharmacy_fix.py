@@ -72,7 +72,7 @@ def _make_pharmacy_batch(business, product, quantity=100):
         quantity=quantity,
         cost_price=Decimal("150.00"),
         selling_price=Decimal("200.00"),
-        received_date=timezone.now().date(),
+        received_date=timezone.localdate(),
     )
 
 

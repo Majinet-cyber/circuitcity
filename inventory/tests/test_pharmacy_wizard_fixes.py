@@ -16,6 +16,7 @@ from datetime import date, timedelta
 from tenants.models import Business, Membership
 from inventory.models import MerchProduct
 from inventory.models_pharmacy import PharmacyBatch, PharmacyCategory
+from django.utils import timezone as dj_timezone
 
 User = get_user_model()
 
@@ -399,7 +400,7 @@ class PharmacyWizardMedicinesFlowTest(TestCase):
         session.save()
 
         # Save WITH expiry date
-        future_date = date.today() + timedelta(days=365)
+        future_date = dj_timezone.localdate() + timedelta(days=365)
         response = self.client.post(
             self.wizard_url,
             {

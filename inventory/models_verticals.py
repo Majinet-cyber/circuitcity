@@ -1392,7 +1392,7 @@ class GymMember(models.Model):
         if not self.membership_end:
             return 0
 
-        today = timezone.now().date()
+        today = timezone.localdate()
         # Inclusive counting: if membership_end is today, return 1 (not 0)
         days = (self.membership_end - today).days + 1
         return max(0, days)
@@ -1466,7 +1466,7 @@ class GymMember(models.Model):
         if not self.membership_start or not self.membership_end:
             self.status = GymMemberStatus.PENDING_PAYMENT
         else:
-            today = timezone.now().date()
+            today = timezone.localdate()
             if today <= self.membership_end:
                 self.status = GymMemberStatus.ACTIVE
             else:
@@ -1474,72 +1474,37 @@ class GymMember(models.Model):
                 self.status = GymMemberStatus.BEHIND_SCHEDULE
         self.save(update_fields=["status"])
 
-    def set_paid(self, payment_date=None, membership_fee=None, trainer_fee=None, paid_by=None, amount=None):
+    def set_paid(self, payment_date=None, membership_fee=None, trainer_fee=None, paid_by=None, amount=None,
+                 payment_method="cash"):
         """
-        Mark member as paid and set prorated membership period based on amount.
-        This is the core business logic for membership activation/renewal.
+        Record a membership payment for this member (pro-rata days for the
+        amount, extending an active membership).
 
-        Args:
-            payment_date: Date of payment (defaults to today)
-            membership_fee: Membership fee to snapshot (optional)
-            trainer_fee: Trainer fee to snapshot (optional)
-            paid_by: User who processed the payment
-            amount: Payment amount for proration calculation (if None, uses membership_fee + trainer_fee)
+        Delegates to inventory.services.gym_payments.record_membership so the
+        payment is recorded with its real amount and reaches Cash & Bank.
+        (The old version created a GymPayment whose save() reset the amount to
+        membership_amount + trainer_fee, both 0: every renewal booked MWK 0.)
         """
-        from datetime import timedelta
+        from inventory.services.gym_payments import record_membership
 
-        from inventory.utils_gym import calculate_membership_period
-
-        if payment_date is None:
-            payment_date = timezone.now().date()
-
-        # Update fees FIRST if provided (needed for proration calculation)
         if membership_fee is not None:
             self.membership_fee = membership_fee
         if trainer_fee is not None:
             self.trainer_fee = trainer_fee
-
-        # Calculate total amount
-        if amount is None:
-            total_amount = (self.membership_fee or Decimal("0.00")) + (
-                self.trainer_fee or Decimal("0.00")
-            )
-        else:
-            total_amount = amount
-
-        # Calculate prorated membership period with auto-extension
-        # Now uses member's actual monthly fee for proration calculation
-        new_start, new_end, days_granted = calculate_membership_period(
-            amount=total_amount, member=self, start_date=payment_date, today=payment_date
+        self.save(update_fields=["membership_fee", "trainer_fee"])
+        t_fee = Decimal(self.trainer_fee or 0) if self.has_trainer else Decimal("0")
+        total = Decimal(amount) if amount is not None else Decimal(self.membership_fee or 0) + t_fee
+        if total <= 0:
+            return None
+        t_fee = min(t_fee, total)
+        result = record_membership(
+            business=self.business, user=paid_by, member_id=self.pk, membership_amount=total - t_fee,
+            trainer=self.trainer if (t_fee > 0 and self.trainer_id) else None,
+            trainer_fee=t_fee if (t_fee > 0 and self.trainer_id) else Decimal("0"),
+            payment_method=payment_method, start_date=payment_date, paid_on=payment_date,
         )
-
-        # Update member fields
-        self.last_payment_date = payment_date
-        self.membership_start = new_start
-        self.membership_end = new_end
-        self.status = GymMemberStatus.ACTIVE
-
-        self.save(
-            update_fields=[
-                "last_payment_date",
-                "membership_start",
-                "membership_end",
-                "status",
-                "membership_fee",
-                "trainer_fee",
-            ]
-        )
-
-        # Create a payment record
-        if total_amount > 0:
-            GymPayment.objects.create(
-                member=self,
-                amount=total_amount,
-                start_date=new_start,
-                end_date=new_end,
-                paid_by=paid_by,
-                notes=f"{'With trainer' if self.has_trainer else 'No trainer'} - {days_granted} days",
-            )
+        self.refresh_from_db()
+        return result["payment"]
 
     def archive(self, by_user):
         """Archive this member"""
@@ -1605,7 +1570,7 @@ class GymMember(models.Model):
         from datetime import date, timedelta
 
         if checkin_date is None:
-            checkin_date = timezone.now().date()
+            checkin_date = timezone.localdate()
 
         # Update streak
         if self.last_checkin_date:
@@ -1716,11 +1681,50 @@ class GymMember(models.Model):
         if self.joined_at:
             from datetime import timedelta
 
-            days_since_join = (timezone.now().date() - self.joined_at.date()).days
+            days_since_join = (timezone.localdate() - self.joined_at.date()).days
             if days_since_join <= 7:
                 badges.append({"name": "Newbie", "icon": "🌱", "color": "info", "description": "First week!"})
 
         return badges
+
+
+class GymPlan(models.Model):
+    """A membership plan the gym defines itself (e.g. Daily 3,000 / 1 day,
+    Weekly 15,000 / 7 days, Monthly 55,000 / 30 days, Student 3 months)."""
+
+    business = models.ForeignKey(Business, on_delete=models.CASCADE, related_name="gym_plans")
+    name = models.CharField(max_length=80)
+    duration_days = models.PositiveIntegerField(validators=[MinValueValidator(1)])
+    price = models.DecimalField(max_digits=12, decimal_places=2, validators=[MinValueValidator(Decimal("0.01"))])
+    is_active = models.BooleanField(default=True)
+    sort_order = models.PositiveIntegerField(default=0)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["sort_order", "duration_days", "name"]
+        constraints = [models.UniqueConstraint(fields=["business", "name"], name="uniq_gym_plan_name_per_business")]
+
+    def __str__(self):
+        return f"{self.name} ({self.duration_days} days, MWK {self.price:,.0f})"
+
+
+class GymBalancePayment(models.Model):
+    """Money received later against a member's outstanding balance. Not revenue
+    (the membership was recognised when sold); it moves receivable to cash."""
+
+    business = models.ForeignKey(Business, on_delete=models.CASCADE, related_name="gym_balance_payments")
+    member = models.ForeignKey("inventory.GymMember", on_delete=models.CASCADE, related_name="balance_payments")
+    amount = models.DecimalField(max_digits=12, decimal_places=2, validators=[MinValueValidator(Decimal("0.01"))])
+    method = models.CharField(max_length=20, default="cash")
+    receipt_ref = models.CharField(max_length=40, unique=True)
+    is_reversed = models.BooleanField(default=False)
+    received_by = models.ForeignKey(User, null=True, blank=True, on_delete=models.SET_NULL,
+                                    related_name="gym_balance_payments")
+    received_at = models.DateTimeField(default=timezone.now)
+    notes = models.TextField(blank=True, default="")
+
+    class Meta:
+        ordering = ["-received_at"]
 
 
 class GymPaymentManager(models.Manager):
@@ -1746,6 +1750,8 @@ class GymPayment(models.Model):
     """
 
     member = models.ForeignKey(GymMember, on_delete=models.CASCADE, related_name="payments")
+    plan = models.ForeignKey(GymPlan, null=True, blank=True, on_delete=models.SET_NULL, related_name="payments")
+    receipt_ref = models.CharField(max_length=40, blank=True, default="", db_index=True)
 
     # Payment breakdown
     membership_amount = models.DecimalField(

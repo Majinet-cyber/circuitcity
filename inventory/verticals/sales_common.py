@@ -99,7 +99,7 @@ def parse_period(request) -> tuple[date, date, str, str]:
     start_param = request.GET.get("start", "")
     end_param = request.GET.get("end", "")
 
-    today = timezone.now().date()
+    today = timezone.localdate()
 
     if range_type == "today":
         start_date = today

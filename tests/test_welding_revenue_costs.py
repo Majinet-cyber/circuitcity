@@ -92,7 +92,7 @@ class TestWeldingRevenuePages:
             amount=Decimal("50000.00"),
             category="consultation",
             description="Client consultation",
-            received_on=date.today(),
+            received_on=timezone.localdate(),
             created_by=welding_manager,
         )
         
@@ -115,7 +115,7 @@ class TestWeldingRevenuePages:
             'category': 'repair',
             'description': 'Emergency repair work',
             'notes': 'Urgent job',
-            'received_on': date.today().isoformat(),
+            'received_on': timezone.localdate().isoformat(),
         })
         
         # Should redirect on success
@@ -142,12 +142,12 @@ class TestWeldingRevenuePages:
             amount=Decimal("10000.00"),
             category="other",
             description="This month",
-            received_on=date.today(),
+            received_on=timezone.localdate(),
             created_by=welding_manager,
         )
         
         # Create revenue last month
-        last_month = date.today() - timedelta(days=35)
+        last_month = timezone.localdate() - timedelta(days=35)
         WeldingRevenue.objects.create(
             business=welding_business,
             amount=Decimal("5000.00"),
@@ -195,7 +195,7 @@ class TestWeldingCostsPages:
             amount=Decimal("15000.00"),
             category="transport",
             description="Delivery truck fuel",
-            incurred_on=date.today(),
+            incurred_on=timezone.localdate(),
             created_by=welding_manager,
         )
         
@@ -218,7 +218,7 @@ class TestWeldingCostsPages:
             'category': 'utilities',
             'description': 'Electricity bill',
             'notes': 'Monthly bill',
-            'incurred_on': date.today().isoformat(),
+            'incurred_on': timezone.localdate().isoformat(),
         })
         
         # Should redirect on success
@@ -262,7 +262,7 @@ class TestWeldingDashboardIntegration:
             amount=Decimal("100000.00"),
             category="other",
             description="Test revenue",
-            received_on=date.today(),
+            received_on=timezone.localdate(),
             created_by=welding_manager,
         )
         
@@ -287,7 +287,7 @@ class TestWeldingDashboardIntegration:
             amount=Decimal("30000.00"),
             category="other",
             description="Test cost",
-            incurred_on=date.today(),
+            incurred_on=timezone.localdate(),
             created_by=welding_manager,
         )
         
@@ -312,7 +312,7 @@ class TestWeldingDashboardIntegration:
             amount=Decimal("100000.00"),
             category="other",
             description="Revenue",
-            received_on=date.today(),
+            received_on=timezone.localdate(),
             created_by=welding_manager,
         )
         
@@ -322,7 +322,7 @@ class TestWeldingDashboardIntegration:
             amount=Decimal("30000.00"),
             category="other",
             description="Cost",
-            incurred_on=date.today(),
+            incurred_on=timezone.localdate(),
             created_by=welding_manager,
         )
         
@@ -361,13 +361,13 @@ class TestWeldingDashboardIntegration:
             subtotal=Decimal("50000.00"),
             total=Decimal("50000.00"),
             status=WeldingInvoiceStatus.SENT,
-            issue_date=date.today(),
+            issue_date=timezone.localdate(),
             created_by=welding_manager,
         )
 
         response = client.post(
             f"/verticals/welding/invoices/{invoice.id}/",
-            {"payment_amount": "50000", "paid_on": date.today().isoformat()},
+            {"payment_amount": "50000", "paid_on": timezone.localdate().isoformat()},
         )
         assert response.status_code == 302
 

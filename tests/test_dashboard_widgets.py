@@ -130,7 +130,7 @@ class TestDashboardWidgets(TestCase):
                 item=item,
                 agent=self.user,
                 location=self.location,
-                sold_at=timezone.now().date(),
+                sold_at=timezone.localdate(),
                 price=Decimal('551500'),
                 payment_method='CASH'
             )

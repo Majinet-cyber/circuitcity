@@ -206,7 +206,7 @@ class MobileMoneyCredit(models.Model):
     def is_overdue(self) -> bool:
         from django.utils import timezone as tz
         if self.due_date and self.status not in (self.STATUS_PAID,):
-            return self.due_date < tz.now().date()
+            return self.due_date < tz.localdate()
         return False
 
     def update_status(self) -> None:

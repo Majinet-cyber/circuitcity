@@ -117,7 +117,7 @@ class HQCommandCenterScopingTest(TestCase):
             item=item,
             agent=agent,
             location=location,
-            sold_at=timezone.now().date(),
+            sold_at=timezone.localdate(),
             price=price,
             payment_method='CASH'
         )

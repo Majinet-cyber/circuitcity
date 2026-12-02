@@ -12,6 +12,7 @@ from django.contrib.auth import get_user_model
 from core.models import Business, BusinessKind, Location, UserProfile
 from inventory.models import MerchProduct, PharmacyBatch
 from datetime import date, timedelta
+from django.utils import timezone as dj_timezone
 
 User = get_user_model()
 
@@ -152,7 +153,7 @@ class PharmacyGameficationTests(TestCase):
             quantity=20,
             cost_price=50,
             selling_price=75,
-            expiry_date=date.today() + timedelta(days=60),
+            expiry_date=dj_timezone.localdate() + timedelta(days=60),
         )
 
         try:

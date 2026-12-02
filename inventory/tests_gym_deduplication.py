@@ -177,16 +177,16 @@ class MergeOperationTests(TransactionTestCase):
             member=source,
             membership_amount=Decimal("55000"),
             trainer_fee=Decimal("0"),
-            start_date=timezone.now().date(),
-            end_date=timezone.now().date(),
+            start_date=timezone.localdate(),
+            end_date=timezone.localdate(),
             paid_by=self.user,
         )
         GymPayment.objects.create(
             member=source,
             membership_amount=Decimal("55000"),
             trainer_fee=Decimal("0"),
-            start_date=timezone.now().date(),
-            end_date=timezone.now().date(),
+            start_date=timezone.localdate(),
+            end_date=timezone.localdate(),
             paid_by=self.user,
         )
 
@@ -211,26 +211,26 @@ class MergeOperationTests(TransactionTestCase):
             phone="0888765432",
         )
 
-        today = timezone.now().date()
+        today = timezone.localdate()
         yesterday = today - timezone.timedelta(days=1)
 
         # Source has check-in today and yesterday
         GymCheckIn.objects.create(
             business=self.business,
             member=source,
-            timestamp=timezone.now().replace(hour=10, minute=0),
+            timestamp=timezone.localtime().replace(hour=10, minute=0),
         )
         GymCheckIn.objects.create(
             business=self.business,
             member=source,
-            timestamp=timezone.now().replace(hour=10, minute=0) - timezone.timedelta(days=1),
+            timestamp=timezone.localtime().replace(hour=10, minute=0) - timezone.timedelta(days=1),
         )
 
         # Target already has check-in today (earlier)
         GymCheckIn.objects.create(
             business=self.business,
             member=target,
-            timestamp=timezone.now().replace(hour=9, minute=0),
+            timestamp=timezone.localtime().replace(hour=9, minute=0),
         )
 
         # Merge
@@ -370,8 +370,8 @@ class ChooseCanonicalTests(TestCase):
                 member=member2,
                 membership_amount=Decimal("55000"),
                 trainer_fee=Decimal("0"),
-                start_date=timezone.now().date(),
-                end_date=timezone.now().date(),
+                start_date=timezone.localdate(),
+                end_date=timezone.localdate(),
                 paid_by=self.user,
             )
 

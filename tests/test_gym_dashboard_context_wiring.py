@@ -40,8 +40,8 @@ class TestGymDashboardContextWiring:
             phone="0999123458",
             email="john3@example.com",
             status=GymMemberStatus.ACTIVE,
-            membership_start=timezone.now().date(),
-            membership_end=timezone.now().date() + timedelta(days=30),
+            membership_start=timezone.localdate(),
+            membership_end=timezone.localdate() + timedelta(days=30),
         )
         return member
 

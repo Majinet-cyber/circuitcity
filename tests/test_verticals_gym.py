@@ -120,7 +120,7 @@ class TestGymPayment:
 
     def test_payment_creates_30_day_period(self, gym_member, manager):
         """Test payment creates exactly 30-day membership"""
-        start = date.today()
+        start = timezone.localdate()
         payment = GymPayment.objects.create(
             member=gym_member, 
             membership_amount=Decimal("50000.00"),
@@ -135,7 +135,7 @@ class TestGymPayment:
 
     def test_days_left_calculation(self, gym_member, manager):
         """Test days left calculation"""
-        start = date.today()
+        start = timezone.localdate()
         # Use set_paid method to properly activate membership
         gym_member.set_paid(
             payment_date=start, membership_fee=Decimal("50000.00"), trainer_fee=Decimal("0.00"), paid_by=manager
@@ -150,7 +150,7 @@ class TestGymPayment:
 
     def test_days_left_after_10_days(self, gym_member, manager):
         """Test days left after 10 days"""
-        start = date.today() - timedelta(days=10)
+        start = timezone.localdate() - timedelta(days=10)
         # Use set_paid method to properly activate membership
         gym_member.set_paid(
             payment_date=start, membership_fee=Decimal("50000.00"), trainer_fee=Decimal("0.00"), paid_by=manager
@@ -165,7 +165,7 @@ class TestGymPayment:
 
     def test_membership_in_arrears(self, gym_member, manager):
         """Test member in arrears after 30 days"""
-        start = date.today() - timedelta(days=31)
+        start = timezone.localdate() - timedelta(days=31)
         # Use set_paid method to properly activate membership
         gym_member.set_paid(
             payment_date=start, membership_fee=Decimal("50000.00"), trainer_fee=Decimal("0.00"), paid_by=manager
@@ -183,7 +183,7 @@ class TestGymPayment:
 
     def test_active_membership(self, gym_member, manager):
         """Test active membership status"""
-        start = date.today()
+        start = timezone.localdate()
         # Use set_paid method to properly activate membership
         gym_member.set_paid(
             payment_date=start, membership_fee=Decimal("50000.00"), trainer_fee=Decimal("0.00"), paid_by=manager
@@ -198,7 +198,7 @@ class TestGymPayment:
     def test_multiple_payments_stacking(self, gym_member, manager):
         """Test that payments stack correctly"""
         # First payment
-        start1 = date.today()
+        start1 = timezone.localdate()
         payment1 = GymPayment.objects.create(
             member=gym_member, 
             membership_amount=Decimal("50000.00"),
@@ -249,7 +249,7 @@ class TestGymWalletEntry:
             member=gym_member, 
             membership_amount=Decimal("50000.00"),
             trainer_fee=Decimal("5000.00"),
-            start_date=date.today(), 
+            start_date=timezone.localdate(), 
             paid_by=manager
         )
 
@@ -395,7 +395,7 @@ class TestGymRegressionProtection:
         """Test that gym payments are correctly scoped"""
         # Create payment for our member
         payment = GymPayment.objects.create(
-            member=gym_member, amount=Decimal("50000.00"), start_date=date.today(), paid_by=manager
+            member=gym_member, amount=Decimal("50000.00"), start_date=timezone.localdate(), paid_by=manager
         )
 
         # Create another gym business and member
@@ -406,7 +406,7 @@ class TestGymRegressionProtection:
         other_member = GymMember.objects.create(business=other_business, name="Other Member", phone="0999999999")
 
         other_payment = GymPayment.objects.create(
-            member=other_member, amount=Decimal("60000.00"), start_date=date.today(), paid_by=manager
+            member=other_member, amount=Decimal("60000.00"), start_date=timezone.localdate(), paid_by=manager
         )
 
         # Query payments for our business
@@ -418,7 +418,7 @@ class TestGymRegressionProtection:
 
     def test_gym_30_day_logic_not_broken(self, gym_member, manager):
         """Test that 30-day membership logic still works correctly"""
-        start = date.today()
+        start = timezone.localdate()
         # Use set_paid method to properly activate membership
         gym_member.set_paid(
             payment_date=start, membership_fee=Decimal("50000.00"), trainer_fee=Decimal("0.00"), paid_by=manager
@@ -442,7 +442,7 @@ class TestGymRegressionProtection:
     def test_gym_arrears_detection(self, gym_member, manager):
         """Test that arrears detection works correctly"""
         # Create expired payment (31 days ago)
-        old_start = date.today() - timedelta(days=31)
+        old_start = timezone.localdate() - timedelta(days=31)
         # Use set_paid method to properly activate membership
         gym_member.set_paid(
             payment_date=old_start, membership_fee=Decimal("50000.00"), trainer_fee=Decimal("0.00"), paid_by=manager
@@ -508,7 +508,7 @@ class TestGymRegressionProtection:
         payment = GymPayment.objects.create(
             member=gym_member,
             amount=Decimal("50000.00"),
-            start_date=date.today(),
+            start_date=timezone.localdate(),
             paid_by=manager,
             payment_method=PaymentMethod.CASH,  # Explicitly set payment method
         )
@@ -537,7 +537,7 @@ class TestGymRegressionProtection:
             payment = GymPayment.objects.create(
                 member=gym_member,
                 amount=Decimal("50000.00"),
-                start_date=date.today(),
+                start_date=timezone.localdate(),
                 paid_by=manager,
                 payment_method=method_code,
             )
@@ -557,7 +557,7 @@ class TestGymRegressionProtection:
         GymPayment.objects.create(
             member=gym_member,
             amount=Decimal("50000.00"),
-            start_date=date.today(),
+            start_date=timezone.localdate(),
             paid_by=manager,
             payment_method=PaymentMethod.CASH,
         )
@@ -565,7 +565,7 @@ class TestGymRegressionProtection:
         GymPayment.objects.create(
             member=gym_member,
             amount=Decimal("60000.00"),
-            start_date=date.today(),
+            start_date=timezone.localdate(),
             paid_by=manager,
             payment_method=PaymentMethod.MOBILE_MONEY,
         )
@@ -740,7 +740,7 @@ class TestGymDashboardKPIs:
         )
 
         # Create 2 gym payments THIS MONTH with known amounts
-        today = date.today()
+        today = timezone.localdate()
         payment1 = GymPayment.objects.create(
             member=gym_member,
             membership_amount=Decimal("10000.00"),
@@ -817,7 +817,7 @@ class TestGymDashboardKPIs:
             business=business, name="Jane Fitness", phone="0999654321", email="jane@gym.com"
         )
 
-        today = date.today()
+        today = timezone.localdate()
 
         # Create 1 active payment
         GymPayment.objects.create(

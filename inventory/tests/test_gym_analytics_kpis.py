@@ -41,7 +41,7 @@ class GymAnalyticsKPIsTestCase(TestCase):
         self.adapter = GymAdapter()
 
         # Set up dates
-        self.today = timezone.now().date()
+        self.today = timezone.localdate()
         self.week_ago = self.today - timedelta(days=7)
         self.two_days_ago = self.today - timedelta(days=2)
 
@@ -121,7 +121,7 @@ class GymAnalyticsKPIsTestCase(TestCase):
         )
 
         # Create check-in today
-        today_start = timezone.now().replace(hour=0, minute=0, second=0, microsecond=0)
+        today_start = timezone.localtime().replace(hour=0, minute=0, second=0, microsecond=0)
         GymCheckIn.objects.create(
             business=self.business,
             member=member,
@@ -172,7 +172,7 @@ class GymAnalyticsKPIsTestCase(TestCase):
         # Member 2: 3 check-ins
         # Total: 10 check-ins out of 14 possible (2 members * 7 days) = 71.4%
 
-        week_start_dt = timezone.now().replace(hour=10, minute=0, second=0, microsecond=0) - timedelta(days=7)
+        week_start_dt = timezone.localtime().replace(hour=10, minute=0, second=0, microsecond=0) - timedelta(days=7)
 
         for i in range(7):
             GymCheckIn.objects.create(
@@ -211,7 +211,7 @@ class GymAnalyticsKPIsTestCase(TestCase):
             status=GymMemberStatus.ACTIVE,
         )
 
-        today_start = timezone.now().replace(hour=10, minute=0, second=0, microsecond=0)
+        today_start = timezone.localtime().replace(hour=10, minute=0, second=0, microsecond=0)
         GymCheckIn.objects.create(
             business=self.business,
             member=member1,

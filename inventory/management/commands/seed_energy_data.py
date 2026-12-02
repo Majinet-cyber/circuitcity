@@ -309,7 +309,7 @@ class Command(BaseCommand):
             ))
             return
 
-        today = timezone.now().date()
+        today = timezone.localdate()
 
         for biz in qs:
             existing_sites = EnergySite.objects.filter(business=biz).count()

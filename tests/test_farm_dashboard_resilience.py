@@ -332,7 +332,7 @@ class FarmDashboardWithDataTest(TestCase):
         # Create a test ledger entry
         FarmLedgerEntry.objects.create(
             business=self.business,
-            date=timezone.now().date(),
+            date=timezone.localdate(),
             entry_type=FarmEntryType.SALE,
             amount_mwk=Decimal("50000.00"),
             description="Test Sale",

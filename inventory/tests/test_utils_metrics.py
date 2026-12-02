@@ -78,7 +78,7 @@ class MarginEstimationTestCase(TestCase):
                 item=item,
                 agent=self.user,
                 location=self.location,
-                sold_at=timezone.now().date() - timedelta(days=i),
+                sold_at=timezone.localdate() - timedelta(days=i),
                 price=Decimal("120000.00"),
             )
 
@@ -106,7 +106,7 @@ class MarginEstimationTestCase(TestCase):
                 item=item,
                 agent=self.user,
                 location=self.location,
-                sold_at=timezone.now().date() - timedelta(days=i),
+                sold_at=timezone.localdate() - timedelta(days=i),
                 price=Decimal("100000.00"),
             )
 
@@ -143,7 +143,7 @@ class MarginEstimationTestCase(TestCase):
                 item=item,
                 agent=self.user,
                 location=self.location,
-                sold_at=timezone.now().date() - timedelta(days=i),
+                sold_at=timezone.localdate() - timedelta(days=i),
                 price=Decimal("120000.00"),
             )
 
@@ -213,7 +213,7 @@ class MarginEstimationTestCase(TestCase):
                 item=item,
                 agent=self.user,
                 location=self.location,
-                sold_at=timezone.now().date() - timedelta(days=i),
+                sold_at=timezone.localdate() - timedelta(days=i),
                 price=Decimal("120000.00"),
             )
 
@@ -232,7 +232,7 @@ class MarginEstimationTestCase(TestCase):
                 item=item,
                 agent=self.user,
                 location=self.location,
-                sold_at=timezone.now().date() - timedelta(days=i),
+                sold_at=timezone.localdate() - timedelta(days=i),
                 price=Decimal("195000.00"),
             )
 

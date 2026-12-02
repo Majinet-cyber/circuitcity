@@ -193,7 +193,7 @@ def _safe_daily_sales_history(days_back: int = 365) -> List[Tuple[int, float]]:
     except Exception:
         return []
 
-    start = timezone.now().date() - timedelta(days=days_back)
+    start = timezone.localdate() - timedelta(days=days_back)
     qs = Sale.objects.filter(created_at__date__gte=start).values_list("created_at__date", "quantity")
 
     buckets: Dict[str, float] = {}
@@ -205,7 +205,7 @@ def _safe_daily_sales_history(days_back: int = 365) -> List[Tuple[int, float]]:
     out: List[Tuple[int, float]] = []
     day = start
     idx = 0
-    while day <= timezone.now().date():
+    while day <= timezone.localdate():
         key = day.isoformat()
         out.append((idx, buckets.get(key, 0.0)))
         idx += 1

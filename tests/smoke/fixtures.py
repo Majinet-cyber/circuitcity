@@ -194,7 +194,7 @@ class SmokeTestFixtures:
             status="ACTIVE",
             # Batch fields (if exist)
             batch_number="BATCH001",
-            expiry_date=timezone.now().date() + timezone.timedelta(days=365),
+            expiry_date=timezone.localdate() + timezone.timedelta(days=365),
         )
     
     @staticmethod
@@ -308,7 +308,7 @@ class SmokeTestFixtures:
                     vertical_type="pharmacy",
                     status="ACTIVE",
                     batch_number="BATCH001",
-                    expiry_date=timezone.now().date() + timezone.timedelta(days=365),
+                    expiry_date=timezone.localdate() + timezone.timedelta(days=365),
                 )
             elif business_kind == BusinessKind.CLOTHING:
                 product = safe_create(

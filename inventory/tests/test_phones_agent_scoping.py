@@ -340,8 +340,8 @@ class TestPhonesDashboardIntegration:
         session["active_business_id"] = business.id
         session.save()
 
-        start = (date.today() - timedelta(days=7)).isoformat()
-        end = date.today().isoformat()
+        start = (timezone.localdate() - timedelta(days=7)).isoformat()
+        end = timezone.localdate().isoformat()
 
         response = client.get(f"/inventory/verticals/phones/?range=custom&start={start}&end={end}")
 

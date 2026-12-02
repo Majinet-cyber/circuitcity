@@ -35,7 +35,7 @@ def run_alert_scan(business) -> dict:
 
     created = 0
     categories = {}
-    today = timezone.now().date()
+    today = timezone.localdate()
 
     def _create_alert(alert_type, severity, title, description, action, site=None, asset=None):
         nonlocal created

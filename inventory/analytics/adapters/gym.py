@@ -74,7 +74,7 @@ class GymAdapter(AnalyticsAdapter):
         - Payments Collected (this week)
         - Next Payments Due (next 7 days)
         """
-        today = timezone.now().date()
+        today = timezone.localdate()
         today_start = timezone.make_aware(timezone.datetime.combine(today, timezone.datetime.min.time()))
         today_end = timezone.make_aware(
             timezone.datetime.combine(today + timedelta(days=1), timezone.datetime.min.time())
@@ -253,7 +253,7 @@ class GymAdapter(AnalyticsAdapter):
         - Payment Mix (cash/bank/mobile)
         - Top Trainers (by check-ins, NOT revenue)
         """
-        today = timezone.now().date()
+        today = timezone.localdate()
         start_dt = timezone.make_aware(timezone.datetime.combine(start_date, timezone.datetime.min.time()))
         end_dt = timezone.make_aware(
             timezone.datetime.combine(end_date + timedelta(days=1), timezone.datetime.min.time())
@@ -426,7 +426,7 @@ class GymAdapter(AnalyticsAdapter):
         members_qs = self.get_stock_queryset(business, location)
         payments_qs = self.get_sales_queryset(business, location)
 
-        today = timezone.now().date()
+        today = timezone.localdate()
         start_dt = timezone.make_aware(timezone.datetime.combine(start_date, timezone.datetime.min.time()))
         end_dt = timezone.make_aware(
             timezone.datetime.combine(end_date + timedelta(days=1), timezone.datetime.min.time())

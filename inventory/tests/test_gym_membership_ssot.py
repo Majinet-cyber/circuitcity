@@ -59,7 +59,7 @@ def gym_member(business):
 @pytest.fixture
 def paid_member_today(gym_member):
     """Create a member who paid today (for model property tests)."""
-    today = timezone.now().date()
+    today = timezone.localdate()
     end_date = today + timedelta(days=29)  # 30 days inclusive
     
     gym_member.last_payment_date = today
@@ -109,7 +109,7 @@ class TestGymMembershipServiceBasics:
         # Should be a date (not datetime)
         assert isinstance(today, date)
         # Should be today's date
-        assert today == timezone.now().date()
+        assert today == timezone.localdate()
     
     def test_get_today_with_param(self, gym_member):
         """Test: _get_today respects provided date parameter."""
@@ -524,7 +524,7 @@ class TestModelIntegration:
     def test_model_next_payment_date_property(self, paid_member_today):
         """Test: Model next_payment_date_property uses SSOT service."""
         # The model should delegate to the service
-        today = timezone.now().date()
+        today = timezone.localdate()
         expected_next_payment = today + timedelta(days=30)
         assert paid_member_today.next_payment_date_property == expected_next_payment
     
@@ -545,7 +545,7 @@ class TestModelIntegration:
         assert status["status_code"] == "active"
         assert status["days_left"] == 30
         
-        today = timezone.now().date()
+        today = timezone.localdate()
         expected_next_payment = today + timedelta(days=30)
         assert status["next_payment_date"] == expected_next_payment
 

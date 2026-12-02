@@ -42,8 +42,8 @@ class TestGymPaymentMixUIPolish:
             phone="0999123999",
             email="jane@example.com",
             status=GymMemberStatus.ACTIVE,
-            membership_start=timezone.now().date(),
-            membership_end=timezone.now().date() + timedelta(days=30),
+            membership_start=timezone.localdate(),
+            membership_end=timezone.localdate() + timedelta(days=30),
         )
         return member
 
@@ -58,13 +58,13 @@ class TestGymPaymentMixUIPolish:
             membership_amount=Decimal("50000.00"),
             trainer_fee=Decimal("0.00"),
             payment_method=PaymentMethod.CASH,
-            start_date=timezone.now().date(),
-            end_date=timezone.now().date() + timedelta(days=30),
+            start_date=timezone.localdate(),
+            end_date=timezone.localdate() + timedelta(days=30),
             is_active=True,
         )
 
         # Get metrics
-        today = timezone.now().date()
+        today = timezone.localdate()
         metrics = get_gym_dashboard_metrics(business, today, today)
         payment_mix = metrics["payment_mix"]
 
@@ -109,8 +109,8 @@ class TestGymPaymentMixUIPolish:
             membership_amount=Decimal("60000.00"),
             trainer_fee=Decimal("0.00"),
             payment_method=PaymentMethod.CASH,
-            start_date=timezone.now().date(),
-            end_date=timezone.now().date() + timedelta(days=30),
+            start_date=timezone.localdate(),
+            end_date=timezone.localdate() + timedelta(days=30),
             is_active=True,
         )
 
@@ -119,13 +119,13 @@ class TestGymPaymentMixUIPolish:
             membership_amount=Decimal("40000.00"),
             trainer_fee=Decimal("0.00"),
             payment_method=PaymentMethod.MOBILE_MONEY,
-            start_date=timezone.now().date(),
-            end_date=timezone.now().date() + timedelta(days=30),
+            start_date=timezone.localdate(),
+            end_date=timezone.localdate() + timedelta(days=30),
             is_active=True,
         )
 
         # Get metrics
-        today = timezone.now().date()
+        today = timezone.localdate()
         metrics = get_gym_dashboard_metrics(business, today, today)
         payment_mix = metrics["payment_mix"]
 
@@ -152,7 +152,7 @@ class TestGymPaymentMixUIPolish:
         Edge case: When revenue is 0, all percentages should be 0.
         """
         # Don't create any payments
-        today = timezone.now().date()
+        today = timezone.localdate()
         metrics = get_gym_dashboard_metrics(business, today, today)
         payment_mix = metrics["payment_mix"]
 
@@ -177,13 +177,13 @@ class TestGymPaymentMixUIPolish:
             membership_amount=Decimal("30000.00"),
             trainer_fee=Decimal("0.00"),
             payment_method=PaymentMethod.BANK,
-            start_date=timezone.now().date(),
-            end_date=timezone.now().date() + timedelta(days=30),
+            start_date=timezone.localdate(),
+            end_date=timezone.localdate() + timedelta(days=30),
             is_active=True,
         )
 
         # Get metrics
-        today = timezone.now().date()
+        today = timezone.localdate()
         metrics = get_gym_dashboard_metrics(business, today, today)
         payment_mix = metrics["payment_mix"]
 
@@ -219,8 +219,8 @@ class TestGymPaymentMixUIPolish:
             membership_amount=Decimal("33333.00"),
             trainer_fee=Decimal("0.00"),
             payment_method=PaymentMethod.CASH,
-            start_date=timezone.now().date(),
-            end_date=timezone.now().date() + timedelta(days=30),
+            start_date=timezone.localdate(),
+            end_date=timezone.localdate() + timedelta(days=30),
             is_active=True,
         )
 
@@ -229,8 +229,8 @@ class TestGymPaymentMixUIPolish:
             membership_amount=Decimal("33333.00"),
             trainer_fee=Decimal("0.00"),
             payment_method=PaymentMethod.MOBILE_MONEY,
-            start_date=timezone.now().date(),
-            end_date=timezone.now().date() + timedelta(days=30),
+            start_date=timezone.localdate(),
+            end_date=timezone.localdate() + timedelta(days=30),
             is_active=True,
         )
 
@@ -239,13 +239,13 @@ class TestGymPaymentMixUIPolish:
             membership_amount=Decimal("33334.00"),
             trainer_fee=Decimal("0.00"),
             payment_method=PaymentMethod.BANK,
-            start_date=timezone.now().date(),
-            end_date=timezone.now().date() + timedelta(days=30),
+            start_date=timezone.localdate(),
+            end_date=timezone.localdate() + timedelta(days=30),
             is_active=True,
         )
 
         # Get metrics
-        today = timezone.now().date()
+        today = timezone.localdate()
         metrics = get_gym_dashboard_metrics(business, today, today)
         payment_mix = metrics["payment_mix"]
 

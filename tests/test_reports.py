@@ -79,7 +79,7 @@ class ReportsHomeTestCase(TestCase):
         )
 
         # Create sales with payment methods
-        today = date.today()
+        today = timezone.localdate()
         self.sale1 = Sale.objects.create(
             item=self.item1,
             agent=self.user,
@@ -343,7 +343,7 @@ class ReportsExportTestCase(TestCase):
             status="SOLD",
         )
 
-        today = date.today()
+        today = timezone.localdate()
         self.sale = Sale.objects.create(
             item=self.item,
             agent=self.user,
@@ -412,7 +412,7 @@ class ReportsExportTestCase(TestCase):
 
     def test_export_with_custom_date_range(self):
         """Test exports with custom date range query params."""
-        today = date.today()
+        today = timezone.localdate()
         start = today - timedelta(days=7)
         end = today
         

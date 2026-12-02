@@ -64,7 +64,7 @@ def verify_payment_day():
     print("=" * 70)
     
     member = create_test_member()
-    today = timezone.now().date()
+    today = timezone.localdate()
     
     # Set paid today
     member.set_paid(payment_date=today, membership_fee=GYM_MONTHLY_FEE)
@@ -103,7 +103,7 @@ def verify_5_days_later():
     print("=" * 70)
     
     member = create_test_member()
-    today = timezone.now().date()
+    today = timezone.localdate()
     payment_date = today - timedelta(days=5)
     
     # Set paid 5 days ago

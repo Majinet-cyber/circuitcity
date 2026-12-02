@@ -30,7 +30,7 @@ def parse_date_range(
     Returns:
         Dict with 'start_date', 'end_date', 'range_label', 'active_range'
     """
-    today = timezone.now().date()
+    today = timezone.localdate()
 
     if range_preset == "today":
         start_date = today

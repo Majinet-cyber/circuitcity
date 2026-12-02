@@ -228,7 +228,7 @@ class GymAdapter(VerticalAdapter):
         if entity_label == 'gym_payment':
             # Find payments with calculation errors
             # DEFENSIVE: Handle cases where member might be None or duplicate
-            today = timezone.now().date()
+            today = timezone.localdate()
             try:
                 return GymPayment.objects.filter(
                     member__business=business,
@@ -250,7 +250,7 @@ class GymAdapter(VerticalAdapter):
         elif entity_label == 'gym_member':
             # Find members with data issues
             # DEFENSIVE: Handle cases where data might be corrupted
-            today = timezone.now().date()
+            today = timezone.localdate()
             try:
                 return GymMember.objects.filter(
                     business=business,

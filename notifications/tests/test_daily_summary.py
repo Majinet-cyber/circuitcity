@@ -25,6 +25,7 @@ from django.test import TestCase, override_settings
 
 from inventory.business_kinds import BusinessKind
 from notifications.models import BusinessEmailRecipient, DailySummarySettings
+from django.utils import timezone as dj_timezone
 
 
 # ---------------------------------------------------------------------------
@@ -114,7 +115,7 @@ class TestRetailProvider(TestCase):
         biz = _make_business(kind=BusinessKind.PHONES)
         with patch.object(provider, "_populate_phone_sales", return_value=None), \
              patch.object(provider, "_populate_low_stock", return_value=None):
-            metrics = provider.get_metrics(biz, date.today())
+            metrics = provider.get_metrics(biz, dj_timezone.localdate())
         self.assertIn("total_cogs", metrics)
         self.assertIn("total_profit", metrics)
         self.assertIn("top_product", metrics)
@@ -127,7 +128,7 @@ class TestRetailProvider(TestCase):
         biz = _make_business(kind=BusinessKind.PHONES)
         with patch.object(provider, "_populate_phone_sales", return_value=None), \
              patch.object(provider, "_populate_low_stock", return_value=None):
-            metrics = provider.get_metrics(biz, date.today())
+            metrics = provider.get_metrics(biz, dj_timezone.localdate())
         self.assertEqual(metrics["total_sales"], 0)
         self.assertEqual(metrics["total_revenue"], Decimal("0.00"))
 
@@ -137,7 +138,7 @@ class TestRetailProvider(TestCase):
         biz = _make_business(kind=BusinessKind.PHONES)
         with patch.object(provider, "_populate_phone_sales", side_effect=Exception("DB down")), \
              patch.object(provider, "_populate_low_stock", side_effect=Exception("DB down")):
-            metrics = provider.get_metrics(biz, date.today())
+            metrics = provider.get_metrics(biz, dj_timezone.localdate())
         self.assertIsNotNone(metrics)
         self.assertEqual(metrics["total_sales"], 0)
 
@@ -155,21 +156,21 @@ class TestGymProvider(TestCase):
         provider = self._make_provider()
         biz = _make_business(kind=BusinessKind.GYM)
         with patch.object(provider, "_populate_gym_metrics", return_value=None):
-            metrics = provider.get_metrics(biz, date.today())
+            metrics = provider.get_metrics(biz, dj_timezone.localdate())
         self.assertNotIn("total_cogs", metrics)
 
     def test_metrics_do_not_contain_top_product(self):
         provider = self._make_provider()
         biz = _make_business(kind=BusinessKind.GYM)
         with patch.object(provider, "_populate_gym_metrics", return_value=None):
-            metrics = provider.get_metrics(biz, date.today())
+            metrics = provider.get_metrics(biz, dj_timezone.localdate())
         self.assertNotIn("top_product", metrics)
 
     def test_metrics_keys_present(self):
         provider = self._make_provider()
         biz = _make_business(kind=BusinessKind.GYM)
         with patch.object(provider, "_populate_gym_metrics", return_value=None):
-            metrics = provider.get_metrics(biz, date.today())
+            metrics = provider.get_metrics(biz, dj_timezone.localdate())
         self.assertIn("new_members_today", metrics)
         self.assertIn("active_members", metrics)
         self.assertIn("membership_revenue_today", metrics)
@@ -181,7 +182,7 @@ class TestGymProvider(TestCase):
         provider = self._make_provider()
         biz = _make_business(kind=BusinessKind.GYM)
         with patch.object(provider, "_populate_gym_metrics", side_effect=Exception("DB down")):
-            metrics = provider.get_metrics(biz, date.today())
+            metrics = provider.get_metrics(biz, dj_timezone.localdate())
         self.assertEqual(metrics["new_members_today"], 0)
 
 
@@ -198,21 +199,21 @@ class TestCarHireProvider(TestCase):
         provider = self._make_provider()
         biz = _make_business(kind=BusinessKind.CAR_HIRE)
         with patch.object(provider, "_populate_car_hire_metrics", return_value=None):
-            metrics = provider.get_metrics(biz, date.today())
+            metrics = provider.get_metrics(biz, dj_timezone.localdate())
         self.assertNotIn("total_cogs", metrics)
 
     def test_metrics_do_not_contain_top_product(self):
         provider = self._make_provider()
         biz = _make_business(kind=BusinessKind.CAR_HIRE)
         with patch.object(provider, "_populate_car_hire_metrics", return_value=None):
-            metrics = provider.get_metrics(biz, date.today())
+            metrics = provider.get_metrics(biz, dj_timezone.localdate())
         self.assertNotIn("top_product", metrics)
 
     def test_metrics_keys_present(self):
         provider = self._make_provider()
         biz = _make_business(kind=BusinessKind.CAR_HIRE)
         with patch.object(provider, "_populate_car_hire_metrics", return_value=None):
-            metrics = provider.get_metrics(biz, date.today())
+            metrics = provider.get_metrics(biz, dj_timezone.localdate())
         self.assertIn("rentals_today", metrics)
         self.assertIn("revenue_today", metrics)
         self.assertIn("utilisation_rate", metrics)
@@ -243,7 +244,7 @@ class TestRenderEmail(TestCase):
             "low_stock_alerts": 2,
             "currency": "MWK",
         }
-        html, text = provider.render_email(biz, metrics, date.today())
+        html, text = provider.render_email(biz, metrics, dj_timezone.localdate())
         self.assertIn("<html", html.lower())
         self.assertIn("Daily Summary", text)
         self.assertIn("Total Sales Today", html)
@@ -262,7 +263,7 @@ class TestRenderEmail(TestCase):
             "renewals_due_7_days": 8,
             "currency": "MWK",
         }
-        html, text = provider.render_email(biz, metrics, date.today())
+        html, text = provider.render_email(biz, metrics, dj_timezone.localdate())
         self.assertIn("<html", html.lower())
         self.assertNotIn("COGS", html)
         self.assertNotIn("COGS", text)
@@ -282,7 +283,7 @@ class TestRenderEmail(TestCase):
             "maintenance_alerts": 2,
             "currency": "MWK",
         }
-        html, text = provider.render_email(biz, metrics, date.today())
+        html, text = provider.render_email(biz, metrics, dj_timezone.localdate())
         self.assertIn("<html", html.lower())
         self.assertNotIn("COGS", html)
         self.assertIn("Fleet", html)

@@ -304,7 +304,7 @@ class PharmacyAdapter(VerticalAdapter):
         - Sales with selling price lower than cost
         - Products with missing critical data
         """
-        today = timezone.now().date()
+        today = timezone.localdate()
         
         if entity_label == 'pharmacy_batch':
             # Find batches with data issues

@@ -787,7 +787,7 @@ def stock_in(request):
                             try:
                                 ProductPriceHistory.objects.get_or_create(
                                     product=product,
-                                    effective_date=date.today(),
+                                    effective_date=timezone.localdate(),
                                     defaults={
                                         'selling_price': product.selling_price,
                                         'cost_price': product.cost_price,
@@ -1124,7 +1124,7 @@ def costs(request):
 
             from django.utils.dateparse import parse_date
 
-            cost_date_obj = parse_date(cost_date) if cost_date else timezone.now().date()
+            cost_date_obj = parse_date(cost_date) if cost_date else timezone.localdate()
 
             with transaction.atomic():
                 CementCost.objects.create(
@@ -1174,7 +1174,7 @@ def costs(request):
         "total_costs": total_costs,
         "categories": categories,
         "active_tab": "costs",
-        "today": timezone.now().date(),
+        "today": timezone.localdate(),
     }
 
     return render(request, "verticals/cement/costs.html", context)

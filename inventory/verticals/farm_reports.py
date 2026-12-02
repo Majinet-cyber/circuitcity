@@ -42,7 +42,7 @@ def profit_loss_report(request: HttpRequest) -> HttpResponse:
     business = request.business
     
     # Get date range from query params or default to last 12 months
-    end_date = timezone.now().date()
+    end_date = timezone.localdate()
     start_date = end_date - timedelta(days=365)
     
     # Get all ledger entries
@@ -203,7 +203,7 @@ def livestock_report(request: HttpRequest) -> HttpResponse:
         ])
     
     response = HttpResponse(output.getvalue(), content_type="text/csv")
-    response["Content-Disposition"] = f'attachment; filename="livestock_report_{timezone.now().date().isoformat()}.csv"'
+    response["Content-Disposition"] = f'attachment; filename="livestock_report_{timezone.localdate().isoformat()}.csv"'
     return response
 
 
@@ -295,7 +295,7 @@ def crop_season_report(request: HttpRequest) -> HttpResponse:
         ])
     
     response = HttpResponse(output.getvalue(), content_type="text/csv")
-    response["Content-Disposition"] = f'attachment; filename="crop_season_report_{timezone.now().date().isoformat()}.csv"'
+    response["Content-Disposition"] = f'attachment; filename="crop_season_report_{timezone.localdate().isoformat()}.csv"'
     return response
 
 
@@ -331,7 +331,7 @@ def ledger_export(request: HttpRequest) -> HttpResponse:
         ])
     
     response = HttpResponse(output.getvalue(), content_type="text/csv")
-    response["Content-Disposition"] = f'attachment; filename="farm_ledger_{timezone.now().date().isoformat()}.csv"'
+    response["Content-Disposition"] = f'attachment; filename="farm_ledger_{timezone.localdate().isoformat()}.csv"'
     return response
 
 
@@ -368,7 +368,7 @@ def livestock_export(request: HttpRequest) -> HttpResponse:
         ])
     
     response = HttpResponse(output.getvalue(), content_type="text/csv")
-    response["Content-Disposition"] = f'attachment; filename="farm_livestock_{timezone.now().date().isoformat()}.csv"'
+    response["Content-Disposition"] = f'attachment; filename="farm_livestock_{timezone.localdate().isoformat()}.csv"'
     return response
 
 
@@ -410,6 +410,6 @@ def crops_export(request: HttpRequest) -> HttpResponse:
         ])
     
     response = HttpResponse(output.getvalue(), content_type="text/csv")
-    response["Content-Disposition"] = f'attachment; filename="farm_crops_{timezone.now().date().isoformat()}.csv"'
+    response["Content-Disposition"] = f'attachment; filename="farm_crops_{timezone.localdate().isoformat()}.csv"'
     return response
 
