@@ -2,6 +2,8 @@
 from __future__ import annotations
 
 import os
+
+from django.conf import settings
 import subprocess
 from typing import Any, Dict
 
@@ -59,6 +61,7 @@ def build_meta(_request) -> Dict[str, Any]:
         "STATIC_VERSION": static_version,
         "APP_NAME": os.getenv("APP_NAME", "Emajinet"),
         "APP_ENV": os.getenv("APP_ENV", "dev"),
+        "CSRF_COOKIE_NAME": getattr(settings, "CSRF_COOKIE_NAME", "csrftoken"),
     }
 
 

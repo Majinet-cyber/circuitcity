@@ -221,7 +221,14 @@ APP_VERSION = os.environ.get("APP_VERSION", "1.1.0")
 # --------------------------- session & csrf ---------------------------
 SESSION_COOKIE_NAME = os.environ.get("SESSION_COOKIE_NAME", "cc_sessionid")
 CSRF_COOKIE_NAME = os.environ.get("CSRF_COOKIE_NAME", "cc_csrftoken")
-CSRF_COOKIE_HTTPONLY = True
+# The CSRF cookie must be readable by the page's JavaScript so AJAX requests
+# and long-open forms always use the CURRENT token. Django rotates the token
+# on login; with an HttpOnly cookie the front-end fell back to the token
+# frozen into the page (and a self-made 7-day "csrftoken" cookie), so after
+# every login/logout requests failed with 403 until the user refreshed.
+# Django docs: HttpOnly on the CSRF cookie offers no practical protection,
+# because the token is also embedded in every rendered page.
+CSRF_COOKIE_HTTPONLY = False
 SESSION_COOKIE_HTTPONLY = True
 SESSION_EXPIRE_AT_BROWSER_CLOSE = True
 SESSION_COOKIE_SAMESITE = os.environ.get("SESSION_COOKIE_SAMESITE", "Lax")

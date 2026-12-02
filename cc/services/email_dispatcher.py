@@ -8,6 +8,7 @@ All email sending MUST go through this dispatcher.
 from __future__ import annotations
 
 import logging
+import os
 from typing import Any, Optional
 
 from django.conf import settings
@@ -266,15 +267,46 @@ def _enqueue_email_task(log_id: int):
     Enqueue email sending task (Celery).
     Falls back to sync sending if Celery unavailable.
     """
+    from django.conf import settings as _s
+    from cc.tasks.email_tasks import send_email_task
+
+    broker = (
+        getattr(_s, "CELERY_BROKER_URL", "") or os.environ.get("CELERY_BROKER_URL", "") or getattr(_s, "REDIS_URL", "")
+    )
+    eager = getattr(_s, "CELERY_TASK_ALWAYS_EAGER", False) or getattr(_s, "TESTING", False)
+    if eager:
+        send_email_task(log_id)
+        return
+    if not broker:
+        # No broker configured (e.g. a single Render web service): calling
+        # .delay() waited ~4s for a broker connection timeout on EVERY email,
+        # blocking the user's request (a 7-item sale took ~30s). Send on a
+        # background thread instead; the request returns immediately.
+        import threading
+
+        threading.Thread(target=_send_in_thread, args=(log_id,), daemon=True, name=f"email-{log_id}").start()
+        return
     try:
-        from cc.tasks.email_tasks import send_email_task
         send_email_task.delay(log_id)
         logger.info(f"Email task enqueued for log_id={log_id}")
     except Exception as e:
-        logger.warning(f"Celery unavailable, sending sync: {e}")
-        # Fallback: send synchronously
+        logger.warning(f"Celery unavailable, sending in background thread: {e}")
+        import threading
+
+        threading.Thread(target=_send_in_thread, args=(log_id,), daemon=True, name=f"email-{log_id}").start()
+
+
+def _send_in_thread(log_id: int) -> None:
+    from django.db import close_old_connections
+
+    try:
         from cc.tasks.email_tasks import send_email_task
+
         send_email_task(log_id)
+    except Exception:
+        logger.exception("Background email send failed for log_id=%s", log_id)
+    finally:
+        close_old_connections()
 
 
 def _create_log_entry(event, to, subject, template, status, *, business=None, user=None) -> int:
