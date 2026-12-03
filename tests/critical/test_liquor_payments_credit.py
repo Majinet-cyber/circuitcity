@@ -231,3 +231,27 @@ def test_pos_split_over_http(bar):
     assert r.status_code == 200, r.content[:300]
     assert cash_in(business) == D("15000.00")
     assert LiquorCredit.objects.get(business=business).amount == D("15000.00")
+
+
+@pytest.mark.django_db
+def test_sale_saved_without_split_keeps_its_payment_method():
+    """A sale given only payment_method="bank" (no per-method amounts) stays a
+    bank sale; save() used to force it to cash."""
+    from decimal import Decimal
+
+    from django.contrib.auth import get_user_model
+
+    from inventory.models import MerchProduct
+    from inventory.models_verticals import LiquorSale
+    from tenants.models import Business
+
+    user = get_user_model().objects.create_user(username="liq-pm", email="liq-pm@example.com", password="x-Pass-2026!")
+    biz = Business.objects.create(name="Liquor PM Check", business_kind="liquor", created_by=user)
+    product = MerchProduct.objects.create(business=biz, kind="liquor", name="PM Lager", category="beer", is_active=True)
+    for method, field in (("bank", "bank_amount"), ("mobile_money", "mobile_money_amount"), ("cash", "cash_amount")):
+        sale = LiquorSale.objects.create(business=biz, product=product, unit="bottle", quantity=2,
+                                         unit_price=Decimal("1500"), total_price=Decimal("3000"),
+                                         payment_method=method, sold_by=user)
+        sale.refresh_from_db()
+        assert sale.payment_method == method
+        assert getattr(sale, field) == Decimal("3000")
