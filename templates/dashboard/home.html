@@ -1002,7 +1002,7 @@
 
       const ctx = document.getElementById('salesTrendChart');
       const chartContainer = ctx.parentElement;
-      if (window.salesTrendChart) window.salesTrendChart.destroy();
+      { const _old = window.Chart && Chart.getChart('salesTrendChart'); if (_old) _old.destroy(); }  /* window.salesTrendChart is the <canvas id> itself, not a chart */
 
       // Check if data is empty (all zeros or no values)
       const hasData = data.values && data.values.length > 0 && data.values.some(v => v > 0);
@@ -1018,7 +1018,7 @@
         chartContainer.innerHTML = '<canvas id="salesTrendChart" class="chart-canvas" aria-label="Sales trend"></canvas>';
       }
 
-      window.salesTrendChart = new Chart(document.getElementById('salesTrendChart'), {
+      window.cc_salesTrendChart = new Chart(document.getElementById('salesTrendChart'), {
         type: 'line',
         data: {
           labels: data.labels || [],
@@ -1058,7 +1058,7 @@
 
       const ctx = document.getElementById('topModelsChart');
       const chartContainer = ctx.parentElement;
-      if (window.topModelsChart) window.topModelsChart.destroy();
+      { const _old = window.Chart && Chart.getChart('topModelsChart'); if (_old) _old.destroy(); }  /* window.topModelsChart is the <canvas id> itself, not a chart */
 
       // Check if data is empty
       const hasData = data.values && data.values.length > 0 && data.values.some(v => v > 0);
@@ -1074,7 +1074,7 @@
         chartContainer.innerHTML = '<canvas id="topModelsChart" class="chart-canvas" aria-label="Top models"></canvas>';
       }
 
-      window.topModelsChart = new Chart(document.getElementById('topModelsChart'), {
+      window.cc_topModelsChart = new Chart(document.getElementById('topModelsChart'), {
         type: 'bar',
         data: {
           labels: data.labels || [],

@@ -77,7 +77,7 @@ def get_vertical_dashboard_url(vertical_kind: str) -> Optional[str]:
     # -----------------------------------------------------------------------
     vertical_dashboard_map = {
         "gym": "verticals:gym_dashboard",
-        "pharmacy": "verticals:pharmacy_hub",
+        "pharmacy": "verticals:pharmacy_dashboard",  # land on the dashboard (the hub is a menu page)
         "clothing": "verticals:clothing_dashboard",
         "liquor": "verticals:liquor_dashboard",
         "grocery": "groceries:dashboard",
@@ -1745,11 +1745,11 @@ def get_vertical_sidebar_items(business_kind: str) -> list[dict]:
             {
                 "section": "MAIN",
                 "key": "dashboard",
-                "url": "inventory:generic_dashboard",
+                "url": "cement:dashboard",  # the same dashboard hardware lands on after login
                 "label": "Dashboard",
                 "icon": "bi-speedometer2",
-                "active_prefix": "/inventory/generic-dashboard",
-                "active_pattern": "/inventory/generic-dashboard",
+                "active_prefix": "/cement/dashboard",
+                "active_pattern": "/cement/dashboard",
                 "require_manager": False,
                 "is_menu": False,
                 "is_header": False,
