@@ -102,7 +102,8 @@ def test_dashboards_render_game_panel_and_keep_quotes(client, kind, url):
         r = client.get(url)
         assert r.status_code == 200, (who, r.status_code)
         html = r.content.decode()
-        assert 'data-testid="dashboard-game"' in html, who
+        assert 'data-testid="home-compact"' in html, who            # compact home (today, actions, target, rows)
+        assert 'data-testid="home-start-selling"' in html, who
         assert r.context["game"]["scope"] == ("business" if who == "manager" else "agent")
         assert ('name="amount"' in html) == (who == "manager")   # only managers set the target
         client.logout()

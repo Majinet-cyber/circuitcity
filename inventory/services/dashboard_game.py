@@ -129,7 +129,8 @@ def _target(business, vertical: str, today: date, last_month_revenue: Decimal) -
     return {"amount": ZERO, "source": "none", "units": 0}
 
 
-def game_summary(*, business, vertical: str, agent=None, today: Optional[date] = None) -> Optional[Dict]:
+def game_summary(*, business, vertical: str, agent=None, today: Optional[date] = None,
+                 with_leaderboard: bool = True) -> Optional[Dict]:
     src = _source(business, vertical, agent)
     if src is None:
         return None
@@ -180,7 +181,8 @@ def game_summary(*, business, vertical: str, agent=None, today: Optional[date] =
         "best_day": {"date": best_day[0], "revenue": best_day[1]["revenue"]} if best_day[0] else None,
         "strip": strip,
         "milestones": milestones,
-        "leaderboard": leaderboard(business=business, vertical=vertical, start=month_start, end=today),
+        "leaderboard": (leaderboard(business=business, vertical=vertical, start=month_start, end=today)
+                        if with_leaderboard else []),
     }
 
 

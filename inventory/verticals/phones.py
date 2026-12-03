@@ -876,6 +876,7 @@ def dashboard(request):
     ctx = normalize_dashboard_context(request, ctx)
 
     ctx["game"] = _game_context(request, ctx.get("business") or base.base_context(request).get("business"), "phones")
+    ctx["home"] = _phones_home(request, ctx)
     ctx["game_accent"] = "#4338ca"
     return render(request, "verticals/phones/dashboard.html", ctx)
 
@@ -1264,7 +1265,46 @@ def _game_context(request, business, vertical):
         user = request.user
         is_manager = user.is_superuser or user.is_staff or Membership.objects.filter(
             user=user, business=business, status="ACTIVE", role__in=("MANAGER", "BAR_MANAGER")).exists()
-        return game_summary(business=business, vertical=vertical, agent=None if is_manager else user)
+        # the compact home shows no leaderboard: skip its queries
+        return game_summary(business=business, vertical=vertical, agent=None if is_manager else user,
+                            with_leaderboard=False)
     except Exception:
         __import__("logging").getLogger(__name__).exception("dashboard game summary failed")
         return None
+
+
+def _phones_home(request, ctx):
+    """Data for partials/home_compact.html (phones). Real figures only."""
+    from django.urls import NoReverseMatch, reverse
+
+    def url(name, fallback):
+        try:
+            return reverse(name)
+        except NoReverseMatch:
+            return fallback
+
+    k = ctx.get("dashboard_kpis") or {}
+    low = len(k.get("low_stock_phones") or []) if isinstance(k.get("low_stock_phones"), (list, tuple)) else 0
+    actions = []
+    if ctx.get("IS_MANAGER") or request.user.is_staff or _phones_is_manager(request, ctx.get("business")):
+        actions.append({"label": "Stock in", "icon": "bi-upc-scan", "url": url("inventory:scan_in", "/inventory/scan-in/")})
+    actions.append({"label": "Stock", "icon": "bi-phone", "url": url("inventory:stock_list", "/inventory/list/")})
+    rows = [
+        {"label": "Inventory value", "icon": "bi-box", "value": f"MK {Decimal(str(k.get('stock_cost_value') or 0)):,.0f}",
+         "sub": f"{k.get('stock_on_hand') or 0} devices in stock", "url": url("inventory:stock_list", "/inventory/list/")},
+        {"label": "Profit this period", "icon": "bi-graph-up-arrow", "value": f"MK {Decimal(str(k.get('profit') or 0)):,.0f}",
+         "tone": "good" if (k.get("profit") or 0) >= 0 else "warn", "url": "/app/analytics/"},
+    ]
+    if low:
+        rows.append({"label": "Stock alerts", "icon": "bi-exclamation-triangle", "value": f"{low} low",
+                     "tone": "warn", "sub": "Tap to restock", "url": url("inventory:stock_list", "/inventory/list/")})
+    return {"title": "Phones & Electronics", "color": "#4338ca", "icon": "bi-phone",
+            "sell_url": url("inventory:scan_sell_landing", "/inventory/phones/scan-sell/"), "unit_word": "devices",
+            "actions": actions, "rows": rows}
+
+
+def _phones_is_manager(request, business):
+    from tenants.models import Membership
+
+    return bool(business) and Membership.objects.filter(user=request.user, business=business, status="ACTIVE",
+                                                        role="MANAGER").exists()
