@@ -138,9 +138,7 @@
     </article>
   </section>
 
-  {% if books_balance %}
-    {% include "dashboard/partials/books_balance_card.html" %}
-  {% endif %}
+  {# Business health / books reconciliation lives in Cash & Bank, not on the sales dashboard #}
 
   {% comment %}Payment Mix Panel{% endcomment %}
   {% if payment_mix_data %}

@@ -186,6 +186,7 @@ class TestInvoiceDownloadEndpoint:
             assert response["Content-Type"] == "application/pdf"
             assert "attachment" in response["Content-Disposition"]
             assert invoice.number in response["Content-Disposition"]
+            response.close()  # FileResponse holds the file open until closed
         else:
             # If ReportLab not installed, should redirect with error
             assert response.status_code == 302

@@ -385,12 +385,31 @@ def pos(request: HttpRequest):
     products = MerchProduct.objects.filter(
         business=business, kind=BusinessKind.LIQUOR, is_active=True, is_archived=False
     ).order_by("name")
-    catalog = [_product_payload(p, location) for p in products]
+    # Units sold per product over the last 30 days: "Top sellers" tab and ordering
+    from datetime import timedelta
+
+    from django.db.models import Count
+    from django.utils import timezone as _tz
+
+    from inventory.models_verticals import LiquorSale
+
+    sold = dict(LiquorSale.objects.filter(business=business, sold_at__gte=_tz.now() - timedelta(days=30))
+                .values("product_id").annotate(n=Count("id")).values_list("product_id", "n"))
+    catalog = []
+    for p in products:
+        c = _product_payload(p, location)
+        if not c["configured"]:
+            continue
+        c["sold_30d"] = sold.get(p.pk, 0)
+        c["in_stock"] = any(u["available"] > 0 for u in c["units"])
+        # Same rule as the dashboard's low-stock alert: 5 or fewer left
+        c["low"] = bool(c["in_stock"] and (p.quantity_in_stock or 0) <= 5)
+        catalog.append(c)
     return render(
         request,
         "liquor_v3/pos.html",
-        {"business": business, "catalog_json": [c for c in catalog if c["configured"]],
-         "location": location, "active_tab": "sell"},
+        {"business": business, "catalog_json": catalog, "location": location, "active_tab": "sell",
+         "credit_mode": request.GET.get("mode") == "credit"},
     )
 
 

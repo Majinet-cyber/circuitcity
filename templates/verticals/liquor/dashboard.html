@@ -403,24 +403,25 @@
       var repeatDebtors = parseInt(data.repeat_debtors || 0);
       var totalSalesCount = parseInt(data.today_sales_count || 0);
 
+      var LQ = {sales: '{% url "verticals:liquor_sales_history" %}', analytics: '/app/analytics/', cash: '{% url "wallet:cash_statement" %}', credits: '{% url "liquor:credits_list" %}', stock: '{% url "liquor:v3_products" %}', stockValue: Number('{{ total_stock_value|default:0|stringformat:"s" }}') || 0};
       var kpis = [
-        {label:'Today\'s Sales', val: fmtMK(todaySales), sub: totalSalesCount + ' transactions', icon:'bi-bag-check-fill', accent:'#7c3aed', good: todaySales > 0},
-        {label:'Cash Today', val: fmtMK(todayCash), sub: 'Direct payments', icon:'bi-cash-stack', accent:'#059669', good: todayCash > 0},
-        {label:'Credit Issued Today', val: fmtMK(todayCredit), sub: 'New credit sales', icon:'bi-person-credit-card', accent:'#dc2626', good: false},
-        {label:'Outstanding Credit', val: fmtMK(outstandingCredit), sub: 'Total owed to you', icon:'bi-exclamation-circle-fill', accent: outstandingCredit > 0 ? '#dc2626' : '#059669', good: outstandingCredit === 0},
-        {label:'Low Stock Alerts', val: lowStockCount + (outOfStockCount > 0 ? ' (+' + outOfStockCount + ' out)' : ''), sub: 'Products need restocking', icon:'bi-exclamation-triangle-fill', accent: lowStockCount > 0 ? '#f59e0b' : '#059669', good: lowStockCount === 0},
-        {label:'Best Seller Today', val: bestSeller, sub: 'Top product', icon:'bi-trophy-fill', accent:'#d97706', good: bestSeller !== '—'},
-        {label:'Profit Today', val: fmtMK(todayProfit), sub: todayProfit >= 0 ? 'Revenue minus costs' : 'Review pricing', icon:'bi-graph-up-arrow', accent: todayProfit >= 0 ? '#059669' : '#dc2626', good: todayProfit >= 0},
-        {label:'Repeat Debtor Risk', val: repeatDebtors > 0 ? repeatDebtors + ' flagged' : 'None', sub: 'Customers overdue 2+ times', icon:'bi-shield-exclamation', accent: repeatDebtors > 0 ? '#dc2626' : '#059669', good: repeatDebtors === 0},
+        {label:'Today\'s Sales', val: fmtMK(todaySales), sub: totalSalesCount + ' transactions', icon:'bi-bag-check-fill', accent:'#6d28d9', href: LQ.sales},
+        {label:'Gross Profit Today', val: fmtMK(todayProfit), sub: todayProfit >= 0 ? 'Sales minus cost of drinks' : 'Below cost: check prices', icon:'bi-graph-up-arrow', accent: todayProfit >= 0 ? '#047857' : '#b91c1c', href: LQ.analytics},
+        {label:'Cash Collected', val: fmtMK(todayCash), sub: 'Received today', icon:'bi-cash-stack', accent:'#0f766e', href: LQ.cash},
+        {label:'Credit Issued', val: fmtMK(todayCredit), sub: 'New credit today', icon:'bi-person-credit-card', accent:'#c2410c', href: LQ.credits},
+        {label:'Outstanding Credit', val: fmtMK(outstandingCredit), sub: repeatDebtors > 0 ? repeatDebtors + ' overdue more than once' : 'Owed to you', icon:'bi-exclamation-circle-fill', accent: outstandingCredit > 0 ? '#b45309' : '#047857', href: LQ.credits},
+        {label:'Stock Value', val: fmtMK(LQ.stockValue), sub: 'At cost', icon:'bi-box-seam', accent:'#1e3a8a', href: LQ.stock},
+        {label:'Stock Alerts', val: lowStockCount + (outOfStockCount > 0 ? ' low · ' + outOfStockCount + ' out' : ' low'), sub: (lowStockCount || outOfStockCount) ? 'Tap to restock' : 'All stocked', icon:'bi-exclamation-triangle-fill', accent: (lowStockCount || outOfStockCount) ? '#b45309' : '#047857', href: LQ.stock},
+        {label:'Best Seller Today', val: bestSeller, sub: 'Top product', icon:'bi-trophy-fill', accent:'#be185d', href: LQ.sales},
       ];
 
       grid.innerHTML = kpis.map(function(k) {
-        return '<div class="kpi-cmd" style="--kpi-accent:' + k.accent + '">' +
+        return '<a class="kpi-cmd" data-href="1" href="' + k.href + '" style="--kpi-accent:' + k.accent + ';text-decoration:none;display:block">' +
           '<i class="bi ' + k.icon + ' kpi-icon"></i>' +
           '<div class="kpi-label">' + k.label + '</div>' +
           '<div class="kpi-val" style="color:' + k.accent + '">' + k.val + '</div>' +
           '<div class="kpi-sub">' + k.sub + '</div>' +
-          '</div>';
+          '</a>';
       }).join('');
     }
 
@@ -449,7 +450,7 @@
         alerts.push({type:'danger', title:'🔴 ' + data.repeat_debtors + ' Repeat Late Payer' + (data.repeat_debtors > 1 ? 's' : ''), desc: 'Review before extending more credit'});
       }
       if (data.top_items && data.top_items.length > 0) {
-        alerts.push({type:'success', title:'🔥 ' + data.top_items[0].name + ' — Highest Seller', desc: 'MK ' + Math.round(data.top_items[0].revenue || 0).toLocaleString() + ' revenue — great margin product'});
+        alerts.push({type:'success', title:'🔥 ' + data.top_items[0].name + ' — Highest Seller', desc: 'MK ' + Math.round(data.top_items[0].revenue || 0).toLocaleString() + ' revenue' + (data.top_items[0].margin_pct != null ? ' · ' + data.top_items[0].margin_pct + '% margin' : '')});
       }
       if (parseInt(data.low_stock_count || 0) === 0 && parseInt(data.out_of_stock_count || 0) === 0) {
         alerts.push({type:'success', title:'✅ Stock levels healthy', desc: 'All products have sufficient stock'});

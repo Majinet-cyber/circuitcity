@@ -15,6 +15,7 @@ from django.db import transaction
 from django.db.models import Sum, F
 from django.http import HttpRequest, JsonResponse
 from django.shortcuts import render, redirect, get_object_or_404
+from django.urls import reverse
 from django.utils import timezone
 from django.views.decorators.http import require_POST
 
@@ -621,19 +622,19 @@ def record_credit_sale(request):
             product = get_object_or_404(MerchProduct, pk=int(product_id_raw), business=business, kind=BusinessKind.LIQUOR)
             quantity = max(1, int(quantity_raw)) if quantity_raw.isdigit() else 1
 
-            if not unit_price_raw:
-                # Use canonical price
-                from inventory.helpers_liquor_units import get_liquor_unit_info
-                unit_info = get_liquor_unit_info(product)
-                unit_price = unit_info["unit_price"]
-            else:
-                unit_price = Decimal(unit_price_raw)
-
-            if unit_price <= 0:
-                messages.error(request, "Unit price must be greater than zero.")
-                return redirect("liquor:record_credit_sale")
-
-            total = Decimal(quantity) * unit_price
+            # No price typed: the sale service uses the configured price FOR THE
+            # CHOSEN UNIT (this used to charge the bottle price for every unit,
+            # e.g. 3 whisky shots billed as 3 bottles).
+            unit_price = None
+            if unit_price_raw:
+                try:
+                    unit_price = Decimal(unit_price_raw.replace(",", ""))
+                except Exception:
+                    messages.error(request, "Enter the unit price as a number.")
+                    return redirect("liquor:record_credit_sale")
+                if unit_price <= 0:
+                    messages.error(request, "Unit price must be greater than zero.")
+                    return redirect("liquor:record_credit_sale")
 
             # Same service as the POS: converts to base units (e.g. shots),
             # locks the product row, prevents overselling and links the credit.
@@ -641,12 +642,12 @@ def record_credit_sale(request):
             from django.core.exceptions import ValidationError as _VE
 
             try:
-                create_liquor_sale(
+                sale_result = create_liquor_sale(
                     business=business,
                     product_id=product.pk,
                     user=request.user,
                     quantity=quantity,
-                    unit=unit if unit in ("bottle", "shot", "glass") else "bottle",
+                    unit=unit,  # the service enforces the category's allowed units
                     unit_price=unit_price,
                     sale_type="credit",
                     customer_name=customer_name,
@@ -661,7 +662,9 @@ def record_credit_sale(request):
                 messages.error(request, "; ".join(e.messages))
                 return redirect("liquor:record_credit_sale")
 
-            messages.success(request, f"Credit sale recorded: {customer_name} owes MK {total:,.0f} for {product.name}.")
+            total = sale_result.get("total") if isinstance(sale_result, dict) else None
+            owed = f"MK {total:,.0f}" if total is not None else "the sale amount"
+            messages.success(request, f"Credit sale recorded: {customer_name} owes {owed} for {product.name}.")
             return redirect("liquor:credits_list")
 
         except Exception as e:
@@ -670,7 +673,10 @@ def record_credit_sale(request):
             messages.error(request, f"Failed to record credit sale: {str(e)}")
             return redirect("liquor:record_credit_sale")
 
-    # GET: Show form
+    # GET: credit sales use the same visual till and cart as normal sales
+    # (several products, deposits / split payments, customer on the sale).
+    if request.GET.get("form") != "1":
+        return redirect(f"{reverse('liquor:sell')}?mode=credit")
     products = MerchProduct.objects.filter(
         business=business, kind=BusinessKind.LIQUOR, is_active=True, is_archived=False
     ).order_by("category", "name")
@@ -1742,6 +1748,7 @@ def business_insights_api(request):
         .values('product__name', 'product__category')
         .annotate(
             revenue=Sum('total_price'),
+            cost=Sum('total_cost'),
             quantity=Sum('quantity'),
             count=Count('id')
         )
@@ -1754,7 +1761,10 @@ def business_insights_api(request):
             'category': item['product__category'],
             'revenue': float(item['revenue'] or 0),
             'quantity': item['quantity'],
-            'sales_count': item['count']
+            'sales_count': item['count'],
+            # actual margin from recorded cost (None when the cost is unknown)
+            'margin_pct': (round(float((item['revenue'] - item['cost']) / item['revenue'] * 100), 1)
+                           if item['revenue'] and item['cost'] is not None else None),
         }
         for item in top_items
     ]

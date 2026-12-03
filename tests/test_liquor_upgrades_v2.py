@@ -154,10 +154,16 @@ class TestCreditSaleRecording(TestCase):
         session.save()
 
     def test_record_credit_sale_get(self):
-        """GET record_credit_sale should render form successfully."""
+        """GET record_credit_sale opens the till in credit mode (same product tiles and
+        cart as normal sales); the single-product form is still available."""
         response = self.client.get(reverse("liquor:record_credit_sale"))
-        self.assertEqual(response.status_code, 200)
-        self.assertContains(response, "Record Credit Sale")
+        self.assertEqual(response.status_code, 302)
+        self.assertTrue(response.url.endswith("?mode=credit"))
+        till = self.client.get(response.url)
+        self.assertEqual(till.status_code, 200)
+        self.assertContains(till, "Sell on credit")
+        form = self.client.get(reverse("liquor:record_credit_sale") + "?form=1")
+        self.assertContains(form, "Record Credit Sale")
 
     def test_record_credit_sale_post_creates_credit(self):
         """POST to record_credit_sale should create LiquorCredit and LiquorSale."""

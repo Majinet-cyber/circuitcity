@@ -255,3 +255,60 @@ def test_sale_saved_without_split_keeps_its_payment_method():
         sale.refresh_from_db()
         assert sale.payment_method == method
         assert getattr(sale, field) == Decimal("3000")
+
+
+def _whisky(business, user, price_per_shot=None):
+    w = MerchProduct(business=business, kind=BusinessKind.LIQUOR, name="Jameson 750ml", category="whisky",
+                     container_volume_ml=750, serving_size_ml=25, price_per_bottle=D("45000"),
+                     price_per_shot=price_per_shot, is_active=True, track_inventory=True)
+    S.configure_product(w)
+    S.receive_stock(business=business, product_id=w.pk, unit="bottle", quantity=3, cost_per_unit=D("30000"), user=user)
+    return w
+
+
+def test_credit_form_charges_the_unit_price_not_the_bottle_price(bar):
+    """3 whisky shots on credit used to be billed as 3 bottles (MK 135,000)."""
+    user, business, location, beer = bar
+    client = setup_authenticated_client(user, business, location)
+    whisky = _whisky(business, user)                       # no shot price configured yet
+    client.post("/liquor/credits/record/", {"customer_name": "Chikondi", "product_id": whisky.pk,
+                                            "quantity": "3", "unit": "shot"})
+    assert not LiquorCredit.objects.filter(business=business).exists()   # refused, not billed as bottles
+
+    whisky.price_per_shot = D("1500")
+    whisky.save(update_fields=["price_per_shot"])
+    client.post("/liquor/credits/record/", {"customer_name": "Chikondi", "product_id": whisky.pk,
+                                            "quantity": "3", "unit": "shot"})
+    assert LiquorCredit.objects.get(business=business).amount == D("4500.00")
+
+
+def test_beer_cannot_be_sold_by_the_shot_on_credit(bar):
+    user, business, location, beer = bar
+    client = setup_authenticated_client(user, business, location)
+    client.post("/liquor/credits/record/", {"customer_name": "Chikondi", "product_id": beer.pk,
+                                            "quantity": "2", "unit": "shot"})
+    assert not LiquorCredit.objects.filter(business=business).exists()
+
+
+def test_record_credit_opens_the_till_in_credit_mode_and_cart_makes_one_credit(bar):
+    import json
+
+    user, business, location, beer = bar
+    client = setup_authenticated_client(user, business, location)
+    whisky = _whisky(business, user, price_per_shot=D("2000"))
+    r = client.get("/liquor/credits/record/")
+    assert r.status_code == 302 and r.url.endswith("?mode=credit")
+    page = client.get(r.url)
+    assert page.status_code == 200 and page.context["credit_mode"] is True
+
+    r = client.post("/liquor/pos/", {
+        "lines": json.dumps([{"product_id": whisky.pk, "unit": "shot", "quantity": 3},
+                             {"product_id": beer.pk, "unit": "bottle", "quantity": 2}]),
+        "sale_type": "credit", "customer_name": "Kondwani Banda", "customer_phone": "0991112233",
+        "client_txn_id": "credit-cart-1",
+    }, HTTP_ACCEPT="application/json")
+    assert r.status_code == 200, r.content[:300]
+    credit = LiquorCredit.objects.get(business=business)
+    assert credit.amount == D("12000.00")                  # 3 x 2,000 + 2 x 3,000
+    assert LiquorSale.objects.filter(linked_credit=credit).count() == 2
+    assert cash_in(business) == D("0")                      # nothing received yet

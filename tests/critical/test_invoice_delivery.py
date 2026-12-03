@@ -57,7 +57,9 @@ def test_billing_history_lists_and_downloads_invoices(client, paid_invoice):
     pdf = client.get(f"/billing/invoice/{inv.pk}/download/")
     assert pdf.status_code == 200
     assert pdf["Content-Type"].startswith("application/pdf")
-    assert b"".join(pdf.streaming_content)[:4] == b"%PDF"
+    body = b"".join(pdf.streaming_content)
+    pdf.close()  # FileResponse keeps the file open until closed
+    assert body[:4] == b"%PDF"
 
 
 def test_manager_can_email_invoice_again(client, paid_invoice):

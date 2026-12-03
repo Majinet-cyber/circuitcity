@@ -773,13 +773,9 @@ def create_liquor_sale_by_barcode(
 
     # Determine price if not provided
     if unit_price is None:
-        if unit == "shot":
-            unit_price = product.price_per_shot or Decimal("0.00")
-        elif unit == "glass":
-            unit_price = product.price_per_glass or Decimal("0.00")
-        else:
-            # For bottle, try price_per_bottle first, then fall back to selling_price
-            unit_price = product.price_per_bottle or getattr(product, "selling_price", None) or Decimal("0.00")
+        # Same unit pricing as the till (liquor_rules.default_sale_price)
+        unit_price = R.default_sale_price(product, unit) or (
+            getattr(product, "selling_price", None) if unit == "bottle" else None) or Decimal("0.00")
 
         if unit_price == Decimal("0.00"):
             raise ValidationError(f"{product.name} does not have a price per {unit} set")
