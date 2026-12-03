@@ -53,6 +53,19 @@ IS_MANAGER. Every block renders something useful when there are no sales yet.
   .gm-lb .amt{font-size:.85rem;font-weight:650;text-align:right}
   .gm-lb .u{display:block;font-size:.72rem;color:var(--gm-muted);font-weight:500}
   .gm-empty{font-size:.85rem;color:var(--gm-muted);margin:4px 0 0}
+  /* Solid colour headline cards: white text on the card colour */
+  .gm-card.solid{border:0;color:#fff;background:var(--solid,var(--gm-accent))}
+  .gm-card.solid .gm-k,.gm-card.solid .gm-s,.gm-card.solid .gm-empty{color:rgba(255,255,255,.82)}
+  .gm-card.solid .gm-k svg{color:#fff}
+  .gm-card.solid .gm-v{color:#fff}
+  .gm-card.solid .gm-chip{background:rgba(255,255,255,.18);color:#fff}
+  .gm-card.solid .gm-bar{background:rgba(255,255,255,.22)} .gm-card.solid .gm-bar i{background:#fff}
+  .gm-card.solid .gm-ring .bg{stroke:rgba(255,255,255,.22)} .gm-card.solid .gm-ring .fg{stroke:#fff}
+  .gm-card.solid .gm-ring .lbl span{color:rgba(255,255,255,.8)}
+  .gm-card.solid .gm-link{color:#fff;text-decoration:underline}
+  .gm-card.solid .gm-btn{background:#fff;color:var(--solid,var(--gm-accent))}
+  .gm-card.solid input{border-color:rgba(255,255,255,.4)}
+  .gm-card.solid .gm-flame,.gm-card.solid .gm-flame.off{color:#fff}
   @media (max-width:1100px){.gm-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
   @media (max-width:760px){.gm-row2{grid-template-columns:1fr}}
   @media (max-width:560px){.gm-grid{grid-template-columns:1fr}.gm-target{grid-column:auto;flex-direction:row}.gm-ring{flex-basis:92px;height:92px}.gm-ring svg{width:92px;height:92px}}
@@ -60,7 +73,7 @@ IS_MANAGER. Every block renders something useful when there are no sales yet.
 
 <div class="gm-grid">
   {# ---- Month target ---- #}
-  <article class="gm-card gm-target" data-testid="game-target">
+  <article class="gm-card gm-target solid" data-testid="game-target">
     {% with p=game.target.progress %}
     <div class="gm-ring" role="img" aria-label="{{ p }}% of this month's target">
       <svg viewBox="0 0 120 120"><circle class="bg" cx="60" cy="60" r="50"/>
@@ -74,7 +87,7 @@ IS_MANAGER. Every block renders something useful when there are no sales yet.
         <p class="gm-v">MK {{ game.month.revenue|floatformat:0|intcomma }}</p>
         <p class="gm-s">of MK {{ game.target.amount|floatformat:0|intcomma }}{% if game.target.source == "auto" %} · last month + 10%{% endif %}</p>
         {% if game.target.hit %}
-          <p class="gm-s" style="color:var(--gm-good);font-weight:650">Target reached — every sale now is extra.</p>
+          <p class="gm-s" style="font-weight:650">Target reached — every sale now is extra.</p>
         {% else %}
           <p class="gm-s">MK {{ game.target.per_day_needed|floatformat:0|intcomma }} a day for {{ game.target.days_left }} day{{ game.target.days_left|pluralize }} to hit it</p>
         {% endif %}
@@ -96,7 +109,7 @@ IS_MANAGER. Every block renders something useful when there are no sales yet.
   </article>
 
   {# ---- Today ---- #}
-  <article class="gm-card" data-testid="game-today">
+  <article class="gm-card solid" style="--solid:#047857" data-testid="game-today">
     <p class="gm-k"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="2" y="3" width="12" height="11" rx="2"/><path d="M2 6.5h12M5 1.5v3M11 1.5v3"/></svg>Today</p>
     <p class="gm-v">MK {{ game.today.revenue|floatformat:0|intcomma }}</p>
     <p class="gm-s">{{ game.today.units }} {% if game.vertical == "liquor" %}unit{{ game.today.units|pluralize }}{% else %}phone{{ game.today.units|pluralize }}{% endif %} sold
@@ -108,7 +121,7 @@ IS_MANAGER. Every block renders something useful when there are no sales yet.
   </article>
 
   {# ---- Streak + level ---- #}
-  <article class="gm-card" data-testid="game-streak">
+  <article class="gm-card solid" style="--solid:#c2410c" data-testid="game-streak">
     <p class="gm-k"><svg class="gm-flame {% if not game.streak %}off{% endif %}" viewBox="0 0 16 16" fill="currentColor"><path d="M8 1c.5 2.4 3.5 3.6 3.5 7.2A3.5 3.5 0 0 1 4.5 8.6C4.5 6.9 5.6 6 6 5c.4 1.4 1.2 2 1.8 2.2C7.5 5 7.6 2.8 8 1Z"/></svg>Selling streak</p>
     <p class="gm-v">{{ game.streak }} day{{ game.streak|pluralize }}</p>
     <p class="gm-s">{% if game.streak %}in a row with sales — keep it going{% else %}Sell today to start a streak{% endif %}</p>
