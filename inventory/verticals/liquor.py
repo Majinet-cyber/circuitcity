@@ -592,6 +592,8 @@ def dashboard(request):
 
     ctx = normalize_dashboard_context(request, ctx)
 
+    ctx["game"] = _game_context(request, ctx.get("business") or base.base_context(request).get("business"), "liquor")
+    ctx["game_accent"] = "#9f1239"
     return render(request, "verticals/liquor/dashboard.html", ctx)
 
 
@@ -1490,3 +1492,18 @@ def rollback_sale(request, sale_id):
     # GET request: show confirmation
     messages.error(request, "Invalid request method")
     return redirect("verticals:liquor_sales_history")
+
+
+def _game_context(request, business, vertical):
+    """Game panel data (inventory.services.dashboard_game). Never breaks the dashboard."""
+    try:
+        from inventory.services.dashboard_game import game_summary
+        from tenants.models import Membership
+
+        user = request.user
+        is_manager = user.is_superuser or user.is_staff or Membership.objects.filter(
+            user=user, business=business, status="ACTIVE", role__in=("MANAGER", "BAR_MANAGER")).exists()
+        return game_summary(business=business, vertical=vertical, agent=None if is_manager else user)
+    except Exception:
+        __import__("logging").getLogger(__name__).exception("dashboard game summary failed")
+        return None

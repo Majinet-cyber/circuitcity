@@ -18,6 +18,8 @@
 {% comment %}Daily wisdom quotes{% endcomment %}
 {% include "partials/dashboard_quotes.html" %}
 
+{% include "partials/dashboard_game.html" %}
+
 {% comment %}Yesterday summary (shows once per day){% endcomment %}
 {% include "partials/dashboard_yesterday_summary.html" %}
 
@@ -444,7 +446,7 @@
           <div style="font-weight:700;color:#0f172a;font-size:.9rem"><i class="bi bi-laptop me-1" style="color:#6366f1;"></i>{{ item.label }}</div>
           <div style="font-size:.78rem;color:#92400e;margin-top:2px">Only {{ item.qty }} unit{{ item.qty|pluralize }} left</div>
         </div>
-        <a href="{% url 'inventory:electronics_stock_in' %}" style="background:#f59e0b;color:#fff;border-radius:999px;padding:5px 12px;font-size:.78rem;font-weight:700;text-decoration:none;white-space:nowrap">Restock</a>
+        {% if IS_MANAGER %}<a href="{% url 'inventory:electronics_stock_in' %}" style="background:#f59e0b;color:#fff;border-radius:999px;padding:5px 12px;font-size:.78rem;font-weight:700;text-decoration:none;white-space:nowrap">Restock</a>{% endif %}
       </div>
       {% endfor %}
     </div>
@@ -533,12 +535,12 @@
       {% endif %}
       {% if dashboard_kpis.category_breakdown.laptops.stock == 0 %}
       <div style="padding:.65rem .9rem;background:#eff6ff;border:1px solid #bfdbfe;border-radius:10px;font-size:.85rem;color:#1e40af;">
-        <i class="bi bi-laptop me-1" style="color:#2563eb;"></i><strong>No laptops in stock.</strong> Laptop stock is zero. <a href="{% url 'inventory:electronics_stock_in' %}" style="color:#1d4ed8;">Add laptops →</a>
+        <i class="bi bi-laptop me-1" style="color:#2563eb;"></i><strong>No laptops in stock.</strong> Laptop stock is zero. {% if IS_MANAGER %}<a href="{% url 'inventory:electronics_stock_in' %}" style="color:#1d4ed8;">Add laptops →</a>{% endif %}
       </div>
       {% endif %}
       {% if dashboard_kpis.category_breakdown.desktops.stock == 0 %}
       <div style="padding:.65rem .9rem;background:#f5f3ff;border:1px solid #ddd6fe;border-radius:10px;font-size:.85rem;color:#5b21b6;">
-        <i class="bi bi-display me-1" style="color:#6d28d9;"></i><strong>No desktops in stock.</strong> Desktop stock is zero. <a href="{% url 'inventory:electronics_stock_in' %}" style="color:#6d28d9;">Add desktops →</a>
+        <i class="bi bi-display me-1" style="color:#6d28d9;"></i><strong>No desktops in stock.</strong> Desktop stock is zero. {% if IS_MANAGER %}<a href="{% url 'inventory:electronics_stock_in' %}" style="color:#6d28d9;">Add desktops →</a>{% endif %}
       </div>
       {% endif %}
       {% if dashboard_kpis.stock_on_hand > 0 and dashboard_kpis.units_sold == 0 %}
