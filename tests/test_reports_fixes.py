@@ -15,12 +15,24 @@ from django.contrib.auth import get_user_model
 User = get_user_model()
 
 
+def _make_manager(username, email, password):
+    """Reports are business data: a user with no business gets 403, so the
+    tests log in as the manager of a real business."""
+    from tenants.models import Business, Membership
+
+    user = User.objects.create_user(username=username, email=email, password=password)
+    biz = Business.objects.create(name=f"Reports Biz {username}", business_kind="phones",
+                                  status="ACTIVE", created_by=user)
+    Membership.objects.create(user=user, business=biz, role="MANAGER", status="ACTIVE")
+    return user
+
+
 class ReportsAccessTestCase(TestCase):
     """Test basic reports access and routing."""
     
     def setUp(self):
         self.client = Client()
-        self.user = User.objects.create_user(
+        self.user = _make_manager(
             username="testuser",
             email="test@example.com",
             password="testpass123"
@@ -29,7 +41,7 @@ class ReportsAccessTestCase(TestCase):
     def test_reports_home_requires_login(self):
         """Anonymous users should be redirected to login."""
         response = self.client.get("/reports/")
-        self.assertEqual(response.status_code, 302)
+        self.assertIn(response.status_code, (301, 302))  # permanent redirect is correct
         self.assertTrue(
             response.url.startswith("/login") or 
             response.url.startswith("/accounts/login")
@@ -55,14 +67,14 @@ class ReportsAccessTestCase(TestCase):
         """Test that /reports// redirects to /reports/."""
         self.client.login(username="testuser", password="testpass123")
         response = self.client.get("/reports//", follow=False)
-        self.assertEqual(response.status_code, 302)
+        self.assertIn(response.status_code, (301, 302))  # permanent redirect is correct
         self.assertIn("/reports/", response.url)
     
     def test_reports_multiple_slashes_redirect(self):
         """Test that /reports/// also redirects."""
         self.client.login(username="testuser", password="testpass123")
         response = self.client.get("/reports///", follow=False)
-        self.assertEqual(response.status_code, 302)
+        self.assertIn(response.status_code, (301, 302))  # permanent redirect is correct
         self.assertIn("/reports/", response.url)
 
 
@@ -71,7 +83,7 @@ class ReportsSubPagesTestCase(TestCase):
     
     def setUp(self):
         self.client = Client()
-        self.user = User.objects.create_user(
+        self.user = _make_manager(
             username="testuser",
             email="test@example.com",
             password="testpass123"
@@ -110,7 +122,7 @@ class ReportsTemplateRenderingTestCase(TestCase):
     
     def setUp(self):
         self.client = Client()
-        self.user = User.objects.create_user(
+        self.user = _make_manager(
             username="testuser",
             email="test@example.com",
             password="testpass123"
@@ -139,7 +151,7 @@ class ReportsTemplateRenderingTestCase(TestCase):
         
         # Should contain links to sales and inventory reports
         self.assertIn("Sales", content)
-        self.assertIn("Inventory", content)
+        self.assertIn("/reports/inventory/", content)  # link to the stock (inventory) report
     
     def test_sales_report_renders_with_empty_data(self):
         """Test that sales report renders even with no data."""
@@ -155,7 +167,7 @@ class ReportsTemplateRenderingTestCase(TestCase):
         self.assertEqual(response.status_code, 200)
         # Should not crash with empty data
         content = response.content.decode('utf-8')
-        self.assertIn("Inventory", content)
+        self.assertIn("Stock Report", content)  # the inventory report is titled "Stock Report"
 
 
 class ReportsURLConsistencyTestCase(TestCase):
@@ -163,7 +175,7 @@ class ReportsURLConsistencyTestCase(TestCase):
     
     def setUp(self):
         self.client = Client()
-        self.user = User.objects.create_user(
+        self.user = _make_manager(
             username="testuser",
             email="test@example.com",
             password="testpass123"
@@ -197,7 +209,7 @@ class ReportsDebugEndpointTestCase(TestCase):
     
     def setUp(self):
         self.client = Client()
-        self.user = User.objects.create_user(
+        self.user = _make_manager(
             username="testuser",
             email="test@example.com",
             password="testpass123"

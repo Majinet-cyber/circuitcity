@@ -16,6 +16,14 @@ from django.test import RequestFactory, override_settings
 from django.contrib.auth.models import User
 from django.contrib.staticfiles.storage import staticfiles_storage
 
+
+def _ships(path):
+    """The file is part of the app's static files (collectstatic copies it to
+    STATIC_ROOT on deploy; tests run before collectstatic, so use the finders)."""
+    from django.contrib.staticfiles import finders
+
+    return staticfiles_storage.exists(path) or bool(finders.find(path))
+
 from tenants.models import Business, Membership
 from inventory.business_kinds import BusinessKind
 from inventory.models import Location
@@ -230,29 +238,29 @@ class TestBrandIconFilesExist:
     
     def test_iphone_svg_exists(self):
         """Test that iphone.svg exists in static files."""
-        exists = staticfiles_storage.exists("img/brands/iphone.svg")
+        exists = _ships("img/brands/iphone.svg")
         assert exists, "Missing img/brands/iphone.svg - this will cause 500 on production!"
     
     def test_google_pixel_svg_exists(self):
         """Test that google-pixel.svg exists in static files."""
-        exists = staticfiles_storage.exists("img/brands/google-pixel.svg")
+        exists = _ships("img/brands/google-pixel.svg")
         assert exists, "Missing img/brands/google-pixel.svg - this will cause 500 on production!"
     
     def test_redmi_svg_exists(self):
         """Test that redmi.svg exists in static files."""
-        exists = staticfiles_storage.exists("img/brands/redmi.svg")
+        exists = _ships("img/brands/redmi.svg")
         assert exists, "Missing img/brands/redmi.svg - this will cause 500 on production!"
     
     def test_default_svg_exists(self):
         """Test that default.svg fallback exists in static files."""
-        exists = staticfiles_storage.exists("img/brands/default.svg")
+        exists = _ships("img/brands/default.svg")
         assert exists, "Missing img/brands/default.svg - fallback icon is critical!"
     
     def test_existing_brands_still_work(self):
         """Test that previously existing brand icons still exist."""
-        assert staticfiles_storage.exists("img/brands/tecno.svg")
-        assert staticfiles_storage.exists("img/brands/itel.svg")
-        assert staticfiles_storage.exists("img/brands/samsung.svg")
+        assert _ships("img/brands/tecno.svg")
+        assert _ships("img/brands/itel.svg")
+        assert _ships("img/brands/samsung.svg")
 
 
 # =============================================================================

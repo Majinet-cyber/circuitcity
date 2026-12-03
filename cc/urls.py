@@ -456,6 +456,14 @@ urlpatterns += [
     path("landing/", include_or_raise("staticpages.urls", "staticpages")),
 ]
 
+# Short public URL for the pricing page (shared in adverts and messages).
+try:
+    from staticpages import views as _staticpages_views
+
+    urlpatterns += [path("pricing/", _staticpages_views.pricing, name="pricing")]
+except Exception:  # pragma: no cover - staticpages always ships with the app
+    pass
+
 # Integrations — webhook endpoints (CSRF-exempt, token-authenticated)
 urlpatterns += [
     path("api/webhooks/", include("integrations.urls", namespace="integrations")),

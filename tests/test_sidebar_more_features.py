@@ -44,31 +44,27 @@ class TestSidebarMoreFeatures(TestCase):
     
     def test_more_features_present_in_sidebar(self):
         """Test that 'More Features' menu is present in sidebar."""
-        response = self.client.get(reverse('inventory:inventory_dashboard'))
+        response = self.client.get(reverse('inventory:inventory_dashboard'), follow=True)  # forwards to the vertical dashboard
         self.assertEqual(response.status_code, 200)
         
-        # Check for More Features toggle
-        self.assertContains(response, 'More Features')
-        self.assertContains(response, 'moreFeaturesToggle')
-        self.assertContains(response, 'moreFeaturesSubmenu')
+        # The sidebar's collapsible "More" section (was "More Features",
+        # #moreFeaturesSubmenu; the sidebar is now built from utils_verticals).
+        self.assertContains(response, 'id="sidebarMore"')
+        self.assertContains(response, 'data-bs-target="#sidebarMore"')
     
     def test_wallet_links_in_submenu(self):
         """Test that wallet links are in submenu, not top-level."""
-        response = self.client.get(reverse('inventory:inventory_dashboard'))
+        response = self.client.get(reverse('inventory:inventory_dashboard'), follow=True)  # forwards to the vertical dashboard
         content = response.content.decode('utf-8')
         
-        # My Wallet should be in submenu
-        self.assertIn('My Wallet', content)
-        
-        # Admin Wallet should be in submenu for managers
-        self.assertIn('Admin Wallet', content)
-        
-        # Check they're inside the submenu
-        self.assertIn('more-features-submenu', content)
+        # Wallet and Admin Wallet live inside the collapsible "More" section
+        more = content.split('id="sidebarMore"', 1)[1]
+        self.assertIn('<span>Wallet</span>', more)
+        self.assertIn('<span>Admin Wallet</span>', more)
     
     def test_backups_link_in_submenu_for_managers(self):
         """Test that Backups link appears in submenu for managers."""
-        response = self.client.get(reverse('inventory:inventory_dashboard'))
+        response = self.client.get(reverse('inventory:inventory_dashboard'), follow=True)  # forwards to the vertical dashboard
         content = response.content.decode('utf-8')
         
         # Data Backup should be in submenu for managers
@@ -77,7 +73,7 @@ class TestSidebarMoreFeatures(TestCase):
     def test_simulator_link_in_submenu_when_enabled(self):
         """Test that Simulator link appears in submenu when feature flag is enabled."""
         # This test assumes FEATURES.SIMULATOR is enabled in test settings
-        response = self.client.get(reverse('inventory:inventory_dashboard'))
+        response = self.client.get(reverse('inventory:inventory_dashboard'), follow=True)  # forwards to the vertical dashboard
         content = response.content.decode('utf-8')
         
         # Simulator should be in submenu if enabled
@@ -91,7 +87,7 @@ class TestSidebarMoreFeatures(TestCase):
         self.assertIn(response.status_code, [200, 302])  # 200 OK or 302 redirect
         
         # Test Admin Wallet link (for managers)
-        response = self.client.get(reverse('wallet:admin_dashboard'))
+        response = self.client.get(reverse('wallet:admin_home'))  # admin wallet home (was 'admin_dashboard')
         self.assertIn(response.status_code, [200, 302])
     
     def test_backups_link_resolves_for_managers(self):
@@ -118,37 +114,37 @@ class TestSidebarMoreFeatures(TestCase):
         self.client.logout()
         self.client.login(username="agent", password="agentpass123")
         
-        response = self.client.get(reverse('inventory:inventory_dashboard'))
+        response = self.client.get(reverse('inventory:inventory_dashboard'), follow=True)  # forwards to the vertical dashboard
         content = response.content.decode('utf-8')
         
-        # Agent should see My Wallet
-        self.assertIn('My Wallet', content)
-        
-        # Agent should NOT see Admin Wallet or Backups
-        # (These are wrapped in permission checks in the template)
+        # Agent sees their own Wallet, but not the manager-only items
+        self.assertIn('<span>Wallet</span>', content)
+        self.assertNotIn('<span>Admin Wallet</span>', content)
+        self.assertNotIn('<span>Data Backup</span>', content)
     
     def test_sidebar_js_loaded(self):
         """Test that sidebar-more-features.js is loaded."""
-        response = self.client.get(reverse('inventory:inventory_dashboard'))
+        response = self.client.get(reverse('inventory:inventory_dashboard'), follow=True)  # forwards to the vertical dashboard
         self.assertContains(response, 'sidebar-more-features.js')
     
     def test_sidebar_css_loaded(self):
         """Test that sidebar-more-features.css is loaded."""
-        response = self.client.get(reverse('inventory:inventory_dashboard'))
+        response = self.client.get(reverse('inventory:inventory_dashboard'), follow=True)  # forwards to the vertical dashboard
         self.assertContains(response, 'sidebar-more-features.css')
     
     def test_no_top_level_wallet_duplication(self):
         """Test that wallet links are NOT duplicated at top level."""
-        response = self.client.get(reverse('inventory:inventory_dashboard'))
+        response = self.client.get(reverse('inventory:inventory_dashboard'), follow=True)  # forwards to the vertical dashboard
         content = response.content.decode('utf-8')
         
-        # Check that wallet links appear in submenu context
-        # This is a structural test - exact implementation may vary
-        self.assertIn('more-features-submenu', content)
+        # Wallet links appear once, inside "More", not as a top-level item
+        top, more = content.split('id="sidebarMore"', 1)
+        self.assertEqual(content.count('<span>Admin Wallet</span>'), 1)
+        self.assertNotIn('<span>Admin Wallet</span>', top)
     
     def test_mobile_responsive_no_overflow(self):
         """Test that sidebar has no horizontal overflow (CSS test)."""
-        response = self.client.get(reverse('inventory:inventory_dashboard'))
+        response = self.client.get(reverse('inventory:inventory_dashboard'), follow=True)  # forwards to the vertical dashboard
         
         # Check that mobile-friendly CSS is present
         self.assertContains(response, 'sidebar-more-features.css')
@@ -194,10 +190,10 @@ class TestSidebarIntegration(TestCase):
         )
         
         self.client.login(username="testuser", password="testpass123")
-        response = self.client.get(reverse('inventory:inventory_dashboard'))
+        response = self.client.get(reverse('inventory:inventory_dashboard'), follow=True)  # forwards to the vertical dashboard
         
         self.assertEqual(response.status_code, 200)
-        self.assertContains(response, 'More Features')
+        self.assertContains(response, 'id="sidebarMore"')  # collapsible "More" section
     
     def test_sidebar_works_for_clothing_vertical(self):
         """Test sidebar works correctly for clothing vertical."""
@@ -212,10 +208,10 @@ class TestSidebarIntegration(TestCase):
         )
         
         self.client.login(username="testuser", password="testpass123")
-        response = self.client.get(reverse('inventory:inventory_dashboard'))
+        response = self.client.get(reverse('inventory:inventory_dashboard'), follow=True)  # forwards to the vertical dashboard
         
         self.assertEqual(response.status_code, 200)
-        self.assertContains(response, 'More Features')
+        self.assertContains(response, 'id="sidebarMore"')  # collapsible "More" section
     
     def test_sidebar_works_for_phones_vertical(self):
         """Test sidebar works correctly for phones vertical."""
@@ -230,8 +226,8 @@ class TestSidebarIntegration(TestCase):
         )
         
         self.client.login(username="testuser", password="testpass123")
-        response = self.client.get(reverse('inventory:inventory_dashboard'))
+        response = self.client.get(reverse('inventory:inventory_dashboard'), follow=True)  # forwards to the vertical dashboard
         
         self.assertEqual(response.status_code, 200)
-        self.assertContains(response, 'More Features')
+        self.assertContains(response, 'id="sidebarMore"')  # collapsible "More" section
 

@@ -71,10 +71,11 @@ def _get_phones_sales_trend(business, start_date, end_date, location, limit) -> 
         return _empty_response()
 
     # Build queryset
+    # sales.Sale.sold_at is a DateField: compare dates directly (no __date)
     sales_qs = Sale.objects.filter(
         item__business=business,
-        sold_at__date__gte=start_date,
-        sold_at__date__lte=end_date,
+        sold_at__gte=start_date,
+        sold_at__lte=end_date,
     ).select_related("item__product")
 
     if location:

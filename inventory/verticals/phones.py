@@ -1072,13 +1072,17 @@ def sales_export_csv(request):
     for sale in sales_qs:
         item = sale.item
         product = item.product if item else None
-        local_timestamp = timezone.localtime(sale.sold_at)
+        # Sale.sold_at is a date; the time comes from when the sale was recorded.
+        recorded = getattr(sale, "created_at", None) or getattr(item, "sold_at", None)
+        local_timestamp = timezone.localtime(recorded) if recorded and hasattr(recorded, "hour") else None
+        sold_day = sale.sold_at.strftime("%Y-%m-%d") if sale.sold_at else ""
+        sold_time = local_timestamp.strftime("%H:%M:%S") if local_timestamp else ""
 
         writer.writerow(
             [
-                local_timestamp.strftime("%Y-%m-%d %H:%M:%S"),
-                local_timestamp.strftime("%Y-%m-%d"),
-                local_timestamp.strftime("%H:%M:%S"),
+                f"{sold_day} {sold_time}".strip(),
+                sold_day,
+                sold_time,
                 sale.id,
                 item.imei if item else "",
                 product.brand if product else "",
@@ -1144,7 +1148,7 @@ def sales_trend_json(request):
     current_date = start_date
     while current_date < end_date:
         # Get sales for this day
-        day_sales = sales_qs.filter(sold_at__date=current_date)
+        day_sales = sales_qs.filter(sold_at=current_date)  # Sale.sold_at is a DateField
         day_revenue = day_sales.aggregate(total=Sum("price"))["total"] or Decimal("0.00")
         day_count = day_sales.count()
 

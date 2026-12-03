@@ -29,12 +29,15 @@ class PhonesVerticalSalesHistoryTests(TestCase):
             name='Test Phone Store',
             kind=BusinessKind.PHONES
         )
-        Membership.objects.create(user=self.user, business=self.business, role='manager')
+        Membership.objects.create(user=self.user, business=self.business, role='MANAGER', status='ACTIVE')
         
-        self.location = Location.objects.create(
-            business=self.business,
-            name='Main Store'
-        )
+        # A manager's pages are scoped to the business's default location
+        # (created with the business), so the sales are recorded there.
+        from tenants.scope import _default_location_for_business
+
+        default_id = _default_location_for_business(self.business)
+        self.location = (Location.objects.get(pk=default_id) if default_id else
+                         Location.objects.create(business=self.business, name='Main Store'))
         
         # Create a phone product
         self.product = Product.objects.create(
@@ -148,7 +151,7 @@ class LiquorVerticalSalesHistoryTests(TestCase):
             name='Test Bar',
             kind=BusinessKind.LIQUOR
         )
-        Membership.objects.create(user=self.user, business=self.business, role='manager')
+        Membership.objects.create(user=self.user, business=self.business, role='MANAGER', status='ACTIVE')
         
         # Create a liquor product
         self.product = MerchProduct.objects.create(
@@ -242,7 +245,7 @@ class PharmacyVerticalSalesHistoryTests(TestCase):
             name='Test Pharmacy',
             kind=BusinessKind.PHARMACY
         )
-        Membership.objects.create(user=self.user, business=self.business, role='manager')
+        Membership.objects.create(user=self.user, business=self.business, role='MANAGER', status='ACTIVE')
         
         # Create a pharmacy product
         self.product = MerchProduct.objects.create(
@@ -258,8 +261,8 @@ class PharmacyVerticalSalesHistoryTests(TestCase):
             business=self.business,
             batch_number='BATCH001',
             quantity=100,
-            unit_cost_price=Decimal('2.00'),
-            unit_selling_price=Decimal('5.00'),
+            cost_price=Decimal('2.00'),
+            selling_price=Decimal('5.00'),
             expiry_date=timezone.localdate() + timedelta(days=365)
         )
         
