@@ -227,11 +227,8 @@ support@emajinet.africa
             if file_size < 5 * 1024 * 1024:  # 5MB limit
                 # Read through the storage backend (works for local disk
                 # and for R2/S3, which has no local .path).
-                invoice.pdf_file.open("rb")
-                try:
-                    pdf_bytes = invoice.pdf_file.read()
-                finally:
-                    invoice.pdf_file.close()
+                with invoice.pdf_file.storage.open(invoice.pdf_file.name, "rb") as fh:
+                    pdf_bytes = fh.read()  # closed even on error (no leaked handle)
                 email.attach(invoice.pdf_file.name.rsplit("/", 1)[-1], pdf_bytes, "application/pdf")
                 logger.info(f"Attached PDF to email: {invoice.pdf_file.name} ({file_size} bytes)")
             else:
