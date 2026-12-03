@@ -530,12 +530,12 @@
     <div class="kpi-card acc-purple">
       {% if using_demo %}<span class="kpi-demo-badge">DEMO</span>{% elif mrr_awaiting %}<span class="kpi-demo-badge">SETUP</span>{% endif %}
       <div class="kpi-icon bg-purple"><i class="bi bi-currency-exchange"></i></div>
-      <div class="kpi-label">MRR</div>
+      <div class="kpi-label">Platform MRR</div>
       <div class="kpi-value {% if using_demo or mrr_awaiting %}is-demo{% endif %}">
         {% if mrr_awaiting %}
           <span style="font-size:1rem;color:#94a3b8;">Awaiting plans</span>
         {% else %}
-          MWK {% if mrr_sum %}{{ mrr_sum|floatformat:0 }}{% else %}0{% endif %}
+          MWK {% if mrr_sum %}{{ mrr_sum|floatformat:0|intcomma }}{% else %}0{% endif %}
         {% endif %}
       </div>
       <span class="kpi-trend {% if mrr_sum and mrr_sum > 0 %}up{% elif mrr_awaiting %}neutral{% else %}neutral{% endif %}">
@@ -543,21 +543,21 @@
         {% elif mrr_awaiting %}<i class="bi bi-gear"></i> Set plan amounts to track MRR
         {% else %}<i class="bi bi-dash"></i> No plan amounts set{% endif %}
       </span>
-      <div class="kpi-period">Monthly recurring revenue</div>
+      <div class="kpi-period">Emajinet income from paid plans (trials excluded)</div>
     </div>
 
 
     <div class="kpi-card acc-sky">
       {% if using_demo %}<span class="kpi-demo-badge">DEMO</span>{% endif %}
       <div class="kpi-icon bg-sky"><i class="bi bi-graph-up-arrow"></i></div>
-      <div class="kpi-label">Revenue (30d)</div>
+      <div class="kpi-label">Merchant sales (30d)</div>
       <div class="kpi-value {% if using_demo %}is-demo{% endif %}">
-        MWK {% if revenue_30d %}{{ revenue_30d|floatformat:0 }}{% else %}0{% endif %}
+        MWK {% if revenue_30d %}{{ revenue_30d|floatformat:0|intcomma }}{% else %}0{% endif %}
       </div>
       <span class="kpi-trend {% if revenue_30d and revenue_30d > 0 %}up{% else %}neutral{% endif %}">
         <i class="bi bi-calendar3"></i> Last 30 days
       </span>
-      <div class="kpi-period">Total sales revenue</div>
+      <div class="kpi-period">Sold by businesses on Emajinet — not Emajinet income</div>
     </div>
 
 
@@ -566,7 +566,7 @@
       <div class="kpi-icon bg-teal"><i class="bi bi-cash-stack"></i></div>
       <div class="kpi-label">Gross Profit (30d)</div>
       <div class="kpi-value {% if using_demo %}is-demo{% endif %}">
-        MWK {% if gross_profit_30d %}{{ gross_profit_30d|floatformat:0 }}{% else %}0{% endif %}
+        MWK {% if gross_profit_30d %}{{ gross_profit_30d|floatformat:0|intcomma }}{% else %}0{% endif %}
       </div>
       <span class="kpi-trend {% if gross_profit_30d and gross_profit_30d > 0 %}up{% else %}neutral{% endif %}">
         <i class="bi bi-arrow-up-right"></i> After cost of goods

@@ -568,3 +568,8 @@ body[data-layout="hq"] .hq-empty-state p {
 
 
 
+
+/* No coloured accent strips above or beside HQ cards (2026-12-03). */
+body[data-layout="hq"] .kpi-card::before,
+body[data-layout="hq"] .kpi-cmd-card::before,
+body[data-layout="hq"] .bm-stat-card::before { display: none !important; }

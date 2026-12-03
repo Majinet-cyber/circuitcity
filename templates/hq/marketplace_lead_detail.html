@@ -60,7 +60,7 @@
         <div class="field"><div class="label">Email</div><div class="value">{{ lead.customer_email|default:"-" }}</div></div>
         <div class="field"><div class="label">Status</div><div class="value">{{ lead.get_status_display }}</div></div>
         <div class="field"><div class="label">Deal Amount</div><div class="value">{% if lead.deal_amount %}MWK {{ lead.deal_amount|floatformat:0|intcomma }}{% else %}-{% endif %}</div></div>
-        <div class="field"><div class="label">Commission</div><div class="value">{{ lead.commission_percentage|floatformat:2 }}% · MWK {{ lead.commission_amount|default:0|floatformat:0|intcomma }}</div></div>
+        <div class="field"><div class="label">Commission</div><div class="value">{{ lead.commission_percentage|floatformat:2|intcomma }}% · MWK {{ lead.commission_amount|default:0|floatformat:0|intcomma }}</div></div>
         <div class="field"><div class="label">Commission Status</div><div class="value">{{ lead.get_commission_status_display }}</div></div>
         <div class="field"><div class="label">Converted</div><div class="value">{% if lead.converted_at %}{{ lead.converted_at|date:"d M Y H:i" }}{% else %}-{% endif %}</div></div>
         <div class="field"><div class="label">Paid</div><div class="value">{% if lead.commission_paid_at %}{{ lead.commission_paid_at|date:"d M Y H:i" }} by {{ lead.commission_paid_by|default:"HQ" }}{% else %}-{% endif %}</div></div>

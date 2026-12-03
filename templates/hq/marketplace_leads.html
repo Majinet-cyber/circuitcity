@@ -162,7 +162,7 @@
             <td><span class="source-badge">{{ lead.get_source_type_display }}</span></td>
             <td><span class="badge-soft status-{{ lead.status }}">{{ lead.get_status_display }}</span></td>
             <td>{% if lead.deal_amount %}MWK {{ lead.deal_amount|floatformat:0|intcomma }}{% else %}-{% endif %}</td>
-            <td>{{ lead.commission_percentage|floatformat:2 }}%</td>
+            <td>{{ lead.commission_percentage|floatformat:2|intcomma }}%</td>
             <td>MWK {{ lead.commission_amount|default:0|floatformat:0|intcomma }}</td>
             <td><span class="commission-badge commission-{{ lead.commission_status }}">{{ lead.get_commission_status_display }}</span></td>
             <td><a href="{% url 'hq:marketplace_lead_detail' lead.pk %}" class="btn btn-sm btn-outline-primary">View</a></td>
