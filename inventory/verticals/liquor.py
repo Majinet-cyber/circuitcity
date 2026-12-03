@@ -593,6 +593,7 @@ def dashboard(request):
     ctx = normalize_dashboard_context(request, ctx)
 
     ctx["game"] = _game_context(request, ctx.get("business") or base.base_context(request).get("business"), "liquor")
+    ctx["home"] = _liquor_home(request, ctx)
     ctx["game_accent"] = "#9f1239"
     return render(request, "verticals/liquor/dashboard.html", ctx)
 
@@ -1503,7 +1504,53 @@ def _game_context(request, business, vertical):
         user = request.user
         is_manager = user.is_superuser or user.is_staff or Membership.objects.filter(
             user=user, business=business, status="ACTIVE", role__in=("MANAGER", "BAR_MANAGER")).exists()
-        return game_summary(business=business, vertical=vertical, agent=None if is_manager else user)
+        # the compact home shows no leaderboard: skip its queries
+        return game_summary(business=business, vertical=vertical, agent=None if is_manager else user,
+                            with_leaderboard=False)
     except Exception:
         __import__("logging").getLogger(__name__).exception("dashboard game summary failed")
         return None
+
+
+def _liquor_home(request, ctx):
+    """Data for partials/home_compact.html (liquor). Real figures only."""
+    from django.db.models import Sum
+    from django.urls import reverse
+
+    from inventory.models_verticals import LiquorCredit
+
+    business = ctx.get("business")
+    owed = (LiquorCredit.objects.filter(business=business).exclude(status__in=["settled", "cancelled"])
+            .aggregate(a=Sum("amount"), p=Sum("amount_paid")))   # one query, not one per credit
+    outstanding = max(Decimal("0"), (owed["a"] or Decimal("0")) - (owed["p"] or Decimal("0")))
+    from django.db.models import Count, Q
+
+    counts = MerchProduct.objects.filter(business=business, kind=BusinessKind.LIQUOR, is_active=True).aggregate(
+        low=Count("id", filter=Q(quantity_in_stock__gt=0, quantity_in_stock__lte=5)),
+        out=Count("id", filter=Q(quantity_in_stock__lte=0)))
+    low, out = counts["low"], counts["out"]
+    m = ctx.get("membership")
+    is_manager = request.user.is_staff or ((getattr(m, "role", "") or "").upper() in ("MANAGER", "BAR_MANAGER"))
+    actions = []
+    if is_manager:
+        actions.append({"label": "Stock in", "icon": "bi-box-seam", "url": reverse("liquor:v3_stock_in")})
+    actions.append({"label": "Credit", "icon": "bi-journal-text", "url": reverse("liquor:credits_list")})
+    rows = [
+        {"label": "Inventory value", "icon": "bi-box", "value": f"MK {Decimal(ctx.get('total_stock_value') or 0):,.0f}",
+         "url": reverse("liquor:v3_products")},
+        {"label": "Stock alerts", "icon": "bi-exclamation-triangle",
+         "value": (f"{low} low · {out} out" if (low or out) else "All stocked"),
+         "sub": "Tap to restock" if (low or out) else "", "tone": "warn" if (low or out) else "good",
+         "url": reverse("liquor:v3_products")},
+        {"label": "Outstanding credit", "icon": "bi-person-lines-fill", "value": f"MK {outstanding:,.0f}",
+         "tone": "warn" if outstanding else "good", "url": reverse("liquor:credits_list")},
+    ]
+    return {"title": "Liquor & Bar", "color": "#a3297d", "icon": "bi-cup-straw", "sell_url": reverse("liquor:sell"),
+            "unit_word": "drinks", "actions": actions, "rows": rows}
+
+
+def _is_liquor_manager(request, business):
+    from tenants.models import Membership
+
+    return Membership.objects.filter(user=request.user, business=business, status="ACTIVE",
+                                     role__in=("MANAGER", "BAR_MANAGER")).exists()
