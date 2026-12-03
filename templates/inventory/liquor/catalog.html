@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% load humanize %}
 {% load static %}
 
 {% block title %}{{ category_display }} Catalog{% endblock %}
@@ -208,7 +209,7 @@
       <div class="product-name">{{ product.name }}</div>
       <div class="product-price">
         {% if product.price_per_bottle %}
-          MWK {{ product.price_per_bottle|floatformat:0 }}
+          MWK {{ product.price_per_bottle|floatformat:0|intcomma }}
         {% else %}
           Price not set
         {% endif %}

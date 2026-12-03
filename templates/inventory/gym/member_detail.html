@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% load humanize %}
 {% load static %}
 
 {% block title %}{{ member.name }} - {{ business.name }}{% endblock %}
@@ -583,7 +584,7 @@
                 <form method="post" action="{% url 'gym:member_pay_balance' member.id %}" class="mb-3" data-testid="gym-balance-form"
                       style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:10px;border:1px solid #e5e7eb;border-radius:8px;">
                     {% csrf_token %}
-                    <span>Owes <strong data-testid="gym-outstanding">MWK {{ outstanding|floatformat:0 }}</strong></span>
+                    <span>Owes <strong data-testid="gym-outstanding">MWK {{ outstanding|floatformat:0|intcomma }}</strong></span>
                     <input class="form-control" style="max-width:140px" name="amount" inputmode="decimal" placeholder="Amount" required>
                     <select class="form-select" style="max-width:160px" name="method">
                         <option value="cash">Cash</option><option value="bank">Bank</option>
@@ -607,7 +608,7 @@
                             <tbody>
                                 {% for payment in payments %}
                                 <tr>
-                                    <td class="fw-semibold">MWK {{ payment.amount|floatformat:2 }}</td>
+                                    <td class="fw-semibold">MWK {{ payment.amount|floatformat:2|intcomma }}</td>
                                     <td>
                                         {{ payment.start_date|date:"d M Y" }} - {{ payment.end_date|date:"d M Y" }}
                                     </td>

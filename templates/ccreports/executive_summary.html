@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% load humanize %}
 {% load static %}
 
 {% block title %}Executive Summary — {{ business.name|default:"Business" }}{% endblock %}
@@ -86,17 +87,17 @@
   <div class="kpi-grid">
     <div class="kpi-card">
       <div class="kl">Revenue (MTD)</div>
-      <div class="kv">MWK {{ pl.revenue|floatformat:0 }}</div>
+      <div class="kv">MWK {{ pl.revenue|floatformat:0|intcomma }}</div>
       <div class="kg">{{ pl.sales_count }} transactions</div>
     </div>
     <div class="kpi-card">
       <div class="kl">Gross Profit (MTD)</div>
-      <div class="kv {% if pl.gross_profit >= 0 %}green{% else %}red{% endif %}">MWK {{ pl.gross_profit|floatformat:0 }}</div>
+      <div class="kv {% if pl.gross_profit >= 0 %}green{% else %}red{% endif %}">MWK {{ pl.gross_profit|floatformat:0|intcomma }}</div>
       <div class="kg">Margin: {{ gross_margin }}%</div>
     </div>
     <div class="kpi-card">
       <div class="kl">Net Profit (MTD)</div>
-      <div class="kv {% if pl.net_profit >= 0 %}green{% else %}red{% endif %}">MWK {{ pl.net_profit|floatformat:0 }}</div>
+      <div class="kv {% if pl.net_profit >= 0 %}green{% else %}red{% endif %}">MWK {{ pl.net_profit|floatformat:0|intcomma }}</div>
     </div>
     <div class="kpi-card">
       <div class="kl">Credit Exposure</div>
@@ -114,7 +115,7 @@
     {% endif %}
     <div class="kpi-card">
       <div class="kl">Avg Transaction</div>
-      <div class="kv">MWK {{ pl.avg_transaction|floatformat:0 }}</div>
+      <div class="kv">MWK {{ pl.avg_transaction|floatformat:0|intcomma }}</div>
     </div>
   </div>
 
@@ -123,13 +124,13 @@
     <div class="section-card">
       <div class="section-head"><h3>📊 P&L Summary</h3></div>
       <div class="section-body">
-        <div class="pl-row"><div>Revenue</div><div class="fw-bold" style="color:#0891b2">MWK {{ pl.revenue|floatformat:0 }}</div></div>
+        <div class="pl-row"><div>Revenue</div><div class="fw-bold" style="color:#0891b2">MWK {{ pl.revenue|floatformat:0|intcomma }}</div></div>
         <div class="pl-row"><div>(-) COGS</div><div class="text-muted">({{ pl.cogs|floatformat:0 }})</div></div>
-        <div class="pl-row total"><div>Gross Profit</div><div>MWK {{ pl.gross_profit|floatformat:0 }}</div></div>
+        <div class="pl-row total"><div>Gross Profit</div><div>MWK {{ pl.gross_profit|floatformat:0|intcomma }}</div></div>
         <div class="pl-row"><div>(-) Expenses</div><div class="text-muted">({{ pl.expenses|floatformat:0 }})</div></div>
         <div class="pl-row total" style="margin-top:.25rem;border-top:2px solid #bbf7d0;padding-top:.75rem;">
           <div>Net Profit</div>
-          <div class="{% if pl.net_profit >= 0 %}text-success{% else %}text-danger{% endif %}">MWK {{ pl.net_profit|floatformat:0 }}</div>
+          <div class="{% if pl.net_profit >= 0 %}text-success{% else %}text-danger{% endif %}">MWK {{ pl.net_profit|floatformat:0|intcomma }}</div>
         </div>
         <div style="margin-top:1rem;text-align:center;">
           <a href="{% url 'reports:pl_report' %}" class="btn btn-outline-success btn-sm rounded-pill">View Full P&L →</a>
@@ -207,7 +208,7 @@
           <div class="fw-bold" style="font-size:.9rem;">{{ p.item__product__name|default:"Product" }}</div>
         </div>
         <div class="text-end">
-          <div class="fw-bold text-success">MWK {{ p.total|floatformat:0 }}</div>
+          <div class="fw-bold text-success">MWK {{ p.total|floatformat:0|intcomma }}</div>
           <div class="text-muted small">{{ p.units }} units</div>
         </div>
       </div>

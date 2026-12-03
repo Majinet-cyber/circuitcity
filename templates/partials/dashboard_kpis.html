@@ -220,7 +220,7 @@
                 <span class="kpi-icon">💵</span>
                 Revenue
             </div>
-            <div class="kpi-value">MWK {{ kpi_revenue|floatformat:0|default:"0" }}</div>
+            <div class="kpi-value">MWK {{ kpi_revenue|floatformat:0|intcomma|default:"0" }}</div>
             <div class="kpi-subtitle">Total sales in period</div>
             <div style="margin-top:0.5rem;font-size:0.75rem;color:#6b7280;opacity:0.7">Click for breakdown →</div>
         </a>
@@ -231,7 +231,7 @@
                 <span class="kpi-icon">📦</span>
                 COGS
             </div>
-            <div class="kpi-value">MWK {{ kpi_cogs|floatformat:0|default:"0" }}</div>
+            <div class="kpi-value">MWK {{ kpi_cogs|floatformat:0|intcomma|default:"0" }}</div>
             <div class="kpi-subtitle">Cost of goods sold</div>
             <div style="margin-top:0.5rem;font-size:0.75rem;color:#6b7280;opacity:0.7">Click for breakdown →</div>
         </a>
@@ -242,7 +242,7 @@
                 <span class="kpi-icon">📈</span>
                 Profit
             </div>
-            <div class="kpi-value">MWK {{ kpi_profit|floatformat:0|default:"0" }}</div>
+            <div class="kpi-value">MWK {{ kpi_profit|floatformat:0|intcomma|default:"0" }}</div>
             <div class="kpi-subtitle">Revenue - COGS</div>
             <div style="margin-top:0.5rem;font-size:0.75rem;color:#6b7280;opacity:0.7">Click for breakdown →</div>
         </a>
@@ -253,7 +253,7 @@
                 <span class="kpi-icon">🏪</span>
                 Stock Value
             </div>
-            <div class="kpi-value">MWK {{ kpi_stock_value|floatformat:0|default:"0" }}</div>
+            <div class="kpi-value">MWK {{ kpi_stock_value|floatformat:0|intcomma|default:"0" }}</div>
             <div class="kpi-subtitle">Current (at cost basis)</div>
             <div style="margin-top:0.5rem;font-size:0.75rem;color:#6b7280;opacity:0.7">Click for breakdown →</div>
         </a>

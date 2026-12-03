@@ -167,7 +167,7 @@
         <label class="form-label">Select Intake Batch *</label>
         <select name="intake_id" class="form-input" style="max-width:480px;">
           {% for i in intakes %}
-          <option value="{{ i.id }}">{{ i.intake_date|date:"d M Y" }} — {{ i.get_meat_type_display }} {{ i.intake_weight_kg }}kg — MWK {{ i.cost_per_kg|floatformat:2 }}/kg</option>
+          <option value="{{ i.id }}">{{ i.intake_date|date:"d M Y" }} — {{ i.get_meat_type_display }} {{ i.intake_weight_kg }}kg — MWK {{ i.cost_per_kg|floatformat:2|intcomma }}/kg</option>
           {% endfor %}
         </select>
       </div>
@@ -217,7 +217,7 @@
             <td style="font-family:monospace;font-size:.78rem;color:#64748b;">{{ i.batch_ref|default:"—" }}</td>
             <td style="text-align:right;font-weight:700;">{{ i.intake_weight_kg|floatformat:2 }} kg</td>
             <td style="text-align:right;color:#0f172a;font-weight:600;">MWK {{ i.total_cost|floatformat:0|intcomma }}</td>
-            <td style="text-align:right;color:#059669;font-weight:700;">MWK {{ i.cost_per_kg|floatformat:2 }}</td>
+            <td style="text-align:right;color:#059669;font-weight:700;">MWK {{ i.cost_per_kg|floatformat:2|intcomma }}</td>
             <td style="color:#94a3b8;font-size:.8rem;">{{ i.description|truncatewords:6|default:"—" }}</td>
           </tr>
           {% endfor %}

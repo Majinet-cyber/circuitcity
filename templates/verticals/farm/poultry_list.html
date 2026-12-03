@@ -74,7 +74,7 @@
         {% if bs.summary.feed_cost_per_egg %}
         <div style="background:#f8fafc;border-radius:8px;padding:6px 10px;">
           <div style="color:#64748b;">Feed/Egg</div>
-          <div style="font-weight:700;color:#0f172a;">MWK {{ bs.summary.feed_cost_per_egg|floatformat:2 }}</div>
+          <div style="font-weight:700;color:#0f172a;">MWK {{ bs.summary.feed_cost_per_egg|floatformat:2|intcomma }}</div>
         </div>
         {% endif %}
         {% if bs.summary.spoilage_rate %}

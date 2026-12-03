@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% load humanize %}
 {% load static %}
 
 {% block title %}{{ cat_label }} Stock · {{ business.name }}{% endblock %}
@@ -115,11 +116,11 @@
     </div>
     <div class="kpi-card">
       <div class="kpi-label">Stock Value (Cost)</div>
-      <div class="kpi-value" style="font-size:1.1rem">MWK {{ stock_value|floatformat:0 }}</div>
+      <div class="kpi-value" style="font-size:1.1rem">MWK {{ stock_value|floatformat:0|intcomma }}</div>
     </div>
     <div class="kpi-card">
       <div class="kpi-label">Sales Revenue</div>
-      <div class="kpi-value green" style="font-size:1.1rem">MWK {{ sold_revenue|floatformat:0 }}</div>
+      <div class="kpi-value green" style="font-size:1.1rem">MWK {{ sold_revenue|floatformat:0|intcomma }}</div>
     </div>
   </div>
 
@@ -195,9 +196,9 @@
               <span class="badge-sold">Sold</span>
             {% endif %}
           </td>
-          <td class="right">MWK {{ item.order_price|floatformat:0 }}</td>
+          <td class="right">MWK {{ item.order_price|floatformat:0|intcomma }}</td>
           <td class="right">
-            {% if item.selling_price %}MWK {{ item.selling_price|floatformat:0 }}{% else %}—{% endif %}
+            {% if item.selling_price %}MWK {{ item.selling_price|floatformat:0|intcomma }}{% else %}—{% endif %}
           </td>
           <td style="font-size:.8rem;color:var(--el-muted)">
             {{ item.payment_method|default:"—" }}

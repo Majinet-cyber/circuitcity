@@ -1,5 +1,6 @@
 {# templates/dash/admin_dashboard.html #}
 {% extends "base.html" %}
+{% load humanize %}
 {% load static %}
 {% block title %}Admin · Emajinet{% endblock %}
 
@@ -293,11 +294,11 @@
         </div>
         <div class="stat">
           <h4>MTD Revenue</h4>
-          <div class="big">MK {{ revenue_mtd|default:0|floatformat:0 }}</div>
+          <div class="big">MK {{ revenue_mtd|default:0|floatformat:0|intcomma }}</div>
         </div>
         <div class="stat">
           <h4>Projected (AI)</h4>
-          <div class="big">MK {{ projected_revenue|default:0|floatformat:0 }}</div>
+          <div class="big">MK {{ projected_revenue|default:0|floatformat:0|intcomma }}</div>
         </div>
       </div>
 
@@ -316,11 +317,11 @@
         </div>
         <div class="stat">
           <h4>Sales Value</h4>
-          <div class="big">MK {{ sales_value|default:0|floatformat:0 }}</div>
+          <div class="big">MK {{ sales_value|default:0|floatformat:0|intcomma }}</div>
         </div>
         <div class="stat">
           <h4>Profit {% if period == "all" %}(All time){% else %}(This month){% endif %}</h4>
-          <div class="big">MK {{ profit_value|default:0|floatformat:0 }}</div>
+          <div class="big">MK {{ profit_value|default:0|floatformat:0|intcomma }}</div>
         </div>
       </div>
 

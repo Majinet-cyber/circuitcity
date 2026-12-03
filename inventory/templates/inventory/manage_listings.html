@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% load humanize %}
 {% load static %}
 
 {% block title %}Manage Marketplace Listings{% endblock %}
@@ -43,7 +44,7 @@
                   </td>
                   <td>
                     {% if listing.price %}
-                      MWK {{ listing.price|floatformat:0 }}
+                      MWK {{ listing.price|floatformat:0|intcomma }}
                     {% else %}
                       <span class="text-muted">-</span>
                     {% endif %}

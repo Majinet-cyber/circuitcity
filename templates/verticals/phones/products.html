@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% load humanize %}
 {% load static %}
 
 {% block title %}Phone Products · Emajinet{% endblock %}
@@ -104,7 +105,7 @@
                   <div style="display:flex;align-items:center;justify-content:space-between">
                     <div>
                       <span style="color:#64748b">Cost:</span>
-                      <strong style="color:#0f172a" id="cost-price-{{ product.id }}">MK {{ product.default_cost_price|floatformat:0 }}</strong>
+                      <strong style="color:#0f172a" id="cost-price-{{ product.id }}">MK {{ product.default_cost_price|floatformat:0|intcomma }}</strong>
                     </div>
                     {% if IS_MANAGER %}
                       <button type="button" class="btn-edit-price" data-product-id="{{ product.id }}" data-cost-price="{{ product.default_cost_price|default:'' }}" data-selling-price="{{ product.default_selling_price|default:'' }}" style="background:none;border:none;color:#64748b;cursor:pointer;padding:2px 4px;font-size:0.85rem" title="Edit prices">
@@ -115,13 +116,13 @@
                   <div style="display:flex;align-items:center;justify-content:space-between">
                     <div>
                       <span style="color:#64748b">Selling:</span>
-                      <strong style="color:#16a34a" id="selling-price-{{ product.id }}">MK {{ product.default_selling_price|floatformat:0 }}</strong>
+                      <strong style="color:#16a34a" id="selling-price-{{ product.id }}">MK {{ product.default_selling_price|floatformat:0|intcomma }}</strong>
                     </div>
                   </div>
                   <div>
                     <span style="color:#64748b">Margin:</span>
                     <strong style="color:#3b82f6" id="margin-{{ product.id }}">
-                      MK {{ product.default_selling_price|add:"-"|add:product.default_cost_price|floatformat:0 }}
+                      MK {{ product.default_selling_price|add:"-"|add:product.default_cost_price|floatformat:0|intcomma }}
                     </strong>
                   </div>
                 </div>

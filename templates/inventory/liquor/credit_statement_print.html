@@ -1,3 +1,4 @@
+{% load humanize %}
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -179,15 +180,15 @@
     <div class="amount-section">
       <div class="amount-row">
         <span class="label">Total Credit Amount</span>
-        <span class="val">MK {{ credit.amount|floatformat:0 }}</span>
+        <span class="val">MK {{ credit.amount|floatformat:0|intcomma }}</span>
       </div>
       <div class="amount-row">
         <span class="label">Amount Paid</span>
-        <span class="val" style="color:#059669">MK {{ credit.amount_paid|floatformat:0 }}</span>
+        <span class="val" style="color:#059669">MK {{ credit.amount_paid|floatformat:0|intcomma }}</span>
       </div>
       <div class="amount-row total">
         <span class="label">Balance Remaining</span>
-        <span class="val">MK {{ credit.balance|floatformat:0 }}</span>
+        <span class="val">MK {{ credit.balance|floatformat:0|intcomma }}</span>
       </div>
     </div>
 
@@ -197,13 +198,13 @@
       {% for p in payments %}
       <div class="payment-row">
         <div>
-          <div style="font-weight:700;font-size:.9rem">MK {{ p.amount|floatformat:0 }}</div>
+          <div style="font-weight:700;font-size:.9rem">MK {{ p.amount|floatformat:0|intcomma }}</div>
           <div class="p-ref">
             {% if p.transaction_id %}Ref: {{ p.transaction_id }}{% else %}No reference{% endif %}
           </div>
         </div>
         <div style="text-align:right">
-          <div class="p-amount">+MK {{ p.amount|floatformat:0 }}</div>
+          <div class="p-amount">+MK {{ p.amount|floatformat:0|intcomma }}</div>
           <div class="p-date">{{ p.created_at|date:"d M Y" }}</div>
         </div>
       </div>

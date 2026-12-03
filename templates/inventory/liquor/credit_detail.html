@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% load humanize %}
 {% load static %}
 
 {% block title %}Credit Detail - {{ credit.customer_name }} - {{ business.name }}{% endblock %}
@@ -60,18 +61,18 @@
 
                 <div class="mb-3">
                     <div class="small text-muted">Total Amount</div>
-                    <div class="h4 mb-0">MWK {{ credit.amount|floatformat:2 }}</div>
+                    <div class="h4 mb-0">MWK {{ credit.amount|floatformat:2|intcomma }}</div>
                 </div>
 
                 <div class="mb-3">
                     <div class="small text-muted">Amount Paid</div>
-                    <div class="h5 mb-0 text-success">MWK {{ credit.amount_paid|floatformat:2 }}</div>
+                    <div class="h5 mb-0 text-success">MWK {{ credit.amount_paid|floatformat:2|intcomma }}</div>
                 </div>
 
                 <div class="mb-3">
                     <div class="small text-muted">Balance</div>
                     <div class="h5 mb-0 {% if credit.balance > 0 %}text-danger{% else %}text-muted{% endif %}">
-                        MWK {{ credit.balance|floatformat:2 }}
+                        MWK {{ credit.balance|floatformat:2|intcomma }}
                     </div>
                 </div>
 
@@ -174,7 +175,7 @@
                                 {% for payment in payments %}
                                 <tr>
                                     <td>
-                                        <span class="fw-semibold">MWK {{ payment.amount|floatformat:2 }}</span>
+                                        <span class="fw-semibold">MWK {{ payment.amount|floatformat:2|intcomma }}</span>
                                     </td>
                                     <td>
                                         {% if payment.transaction_id %}

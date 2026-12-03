@@ -1,3 +1,4 @@
+{% load humanize %}
 <!doctype html>
 <html lang="en">
 <head>
@@ -21,14 +22,14 @@
       <span class="badge">Payment Confirmed</span>
       <h1>Order #{{ order.pk }} — Paid</h1>
       <p>{{ order.listing.title }} from <strong>{{ order.seller_business.name }}</strong></p>
-      <p style="font-size:1.25rem;font-weight:900;color:#059669">MWK {{ order.total_amount|floatformat:0 }}</p>
+      <p style="font-size:1.25rem;font-weight:900;color:#059669">MWK {{ order.total_amount|floatformat:0|intcomma }}</p>
       <p>Your payment has been confirmed. The seller will contact you shortly using the details you provided.</p>
     {% else %}
       <div class="icon">⏳</div>
       <span class="badge" style="background:#fef3c7;color:#92400e">{{ order.get_payment_status_display }}</span>
       <h1>Order #{{ order.pk }}</h1>
       <p>{{ order.listing.title }} from {{ order.seller_business.name }}</p>
-      <p><strong>MWK {{ order.total_amount|floatformat:0 }}</strong></p>
+      <p><strong>MWK {{ order.total_amount|floatformat:0|intcomma }}</strong></p>
       <p>Your payment is being processed. If you completed the payment, refresh this page in a moment.</p>
     {% endif %}
     <a class="back-link" href="{% url 'marketplace:listing' order.seller_business.slug order.listing.listing_slug %}">← Return to listing</a>

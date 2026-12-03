@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% load humanize %}
 {% load static %}
 
 {% block title %}Record Payment - {{ business.name }}{% endblock %}
@@ -303,7 +304,7 @@
                             {% for payment in recent_payments %}
                             <tr>
                                 <td><a href="{% url 'gym:member_detail' payment.member.id %}" class="text-decoration-none text-primary">{{ payment.member.name }}</a></td>
-                                <td class="fw-semibold">MWK {{ payment.amount|floatformat:2 }}</td>
+                                <td class="fw-semibold">MWK {{ payment.amount|floatformat:2|intcomma }}</td>
                                 <td>{{ payment.end_date|date:"d M Y" }}</td>
                                 <td class="small text-muted">{{ payment.paid_at|date:"d M Y" }}</td>
                             </tr>

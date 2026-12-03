@@ -1,4 +1,5 @@
 {% extends "staticpages/base_public.html" %}
+{% load humanize %}
 {% load static marketplace_media %}
 
 {% block title %}{{ business.name }} – Emajinet Marketplace{% endblock %}
@@ -206,7 +207,7 @@
             {% endif %}
 
             {% if listing.price %}
-              <div class="listing-price">MWK {{ listing.price|floatformat:0 }}</div>
+              <div class="listing-price">MWK {{ listing.price|floatformat:0|intcomma }}</div>
             {% endif %}
 
             <button class="btn" onclick="toggleEnquiryForm({{ listing.id }})">

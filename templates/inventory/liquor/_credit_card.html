@@ -1,3 +1,4 @@
+{% load humanize %}
 {% comment %}
   Partial: single credit customer card
   Expects: credit, risk_level, risk_label, risk_color (from parent with-block)
@@ -22,9 +23,9 @@
 
   <!-- Card Body -->
   <div class="cc-body">
-    <div class="cc-debt">MK {{ credit.balance|floatformat:0 }}</div>
+    <div class="cc-debt">MK {{ credit.balance|floatformat:0|intcomma }}</div>
     <div style="font-size:.75rem;color:#94a3b8;margin-top:3px">
-      {% if credit.status == "settled" %}Fully settled{% elif credit.status == "partial" %}Partial — MK {{ credit.amount_paid|floatformat:0 }} paid{% else %}Full balance outstanding{% endif %}
+      {% if credit.status == "settled" %}Fully settled{% elif credit.status == "partial" %}Partial — MK {{ credit.amount_paid|floatformat:0|intcomma }} paid{% else %}Full balance outstanding{% endif %}
     </div>
 
     <div class="cc-meta" style="margin-top:12px">
@@ -60,7 +61,7 @@
       <div class="cc-warning-row">💳 Full balance outstanding — follow up for payment.</div>
     {% endif %}
     {% if credit.status == "partial" %}
-      <div class="cc-warning-row">📤 Partial payment received — MK {{ credit.balance|floatformat:0 }} still owed.</div>
+      <div class="cc-warning-row">📤 Partial payment received — MK {{ credit.balance|floatformat:0|intcomma }} still owed.</div>
     {% endif %}
   </div>
   {% endif %}

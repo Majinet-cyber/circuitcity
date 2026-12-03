@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% load humanize %}
 <!-- liquor-unit-conversion:v1 -->
 {% block title %}Liquor Stock · {{ business.name }}{% endblock %}
 
@@ -334,15 +335,15 @@
       <div class="lbl">Bottles in Stock</div>
     </div>
     <div class="stat-chip">
-      <div class="val" style="color:var(--lq-green)">MK {{ total_retail_value|floatformat:0 }}</div>
+      <div class="val" style="color:var(--lq-green)">MK {{ total_retail_value|floatformat:0|intcomma }}</div>
       <div class="lbl">Retail Value</div>
     </div>
     <div class="stat-chip">
-      <div class="val" style="color:#64748b">MK {{ total_cost_value|floatformat:0 }}</div>
+      <div class="val" style="color:#64748b">MK {{ total_cost_value|floatformat:0|intcomma }}</div>
       <div class="lbl">Cost Value</div>
     </div>
     <div class="stat-chip">
-      <div class="val" style="color:{% if expected_profit > 0 %}var(--lq-green){% else %}var(--lq-red){% endif %}">MK {{ expected_profit|floatformat:0 }}</div>
+      <div class="val" style="color:{% if expected_profit > 0 %}var(--lq-green){% else %}var(--lq-red){% endif %}">MK {{ expected_profit|floatformat:0|intcomma }}</div>
       <div class="lbl">Expected Profit</div>
     </div>
     <div class="stat-chip">
@@ -455,22 +456,22 @@
       <div class="price-row">
         <div class="price-item">
           <div class="price-label">Cost</div>
-          <div class="price-val">MK {{ product.cost_per_bottle|default:0|floatformat:0 }}</div>
+          <div class="price-val">MK {{ product.cost_per_bottle|default:0|floatformat:0|intcomma }}</div>
         </div>
         <div class="price-item">
           <div class="price-label">Sell Price</div>
-          <div class="price-val" style="color:var(--lq-green)">MK {{ product.price_per_bottle|default:0|floatformat:0 }}</div>
+          <div class="price-val" style="color:var(--lq-green)">MK {{ product.price_per_bottle|default:0|floatformat:0|intcomma }}</div>
         </div>
         {% if product.has_shots and product.price_per_shot %}
         <div class="price-item">
           <div class="price-label">Per Shot</div>
-          <div class="price-val" style="color:var(--cat-spirits-text)">MK {{ product.price_per_shot|floatformat:0 }}</div>
+          <div class="price-val" style="color:var(--cat-spirits-text)">MK {{ product.price_per_shot|floatformat:0|intcomma }}</div>
         </div>
         {% endif %}
         {% if product.has_glasses and product.price_per_glass %}
         <div class="price-item">
           <div class="price-label">Per Glass</div>
-          <div class="price-val" style="color:var(--cat-wine-text)">MK {{ product.price_per_glass|floatformat:0 }}</div>
+          <div class="price-val" style="color:var(--cat-wine-text)">MK {{ product.price_per_glass|floatformat:0|intcomma }}</div>
         </div>
         {% endif %}
       </div>

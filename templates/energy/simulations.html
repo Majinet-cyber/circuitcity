@@ -3627,7 +3627,7 @@ function updateROIGuide() {
        'Enable generator-as-backup mode to maximise solar displacement and savings.') +
       '</span></div>';
     summaryText = 'Diesel ROI is fastest by targeting daytime run hours with solar. Avoid oversized batteries — displace runtime first.';
-    relPay = '3–5 yrs'; relCapex = 'Moderate'; relSavings = 'MWK ' + (dieselHrs * 16).toFixed(0) + 'K/day'; relRel = 'High';
+    relPay = '3–5 yrs'; relCapex = 'Moderate'; relSavings = 'MWK ' + Math.round(dieselHrs * 16).toLocaleString('en-US') + 'K/day'; relRel = 'High';
 
   } else {
     // Household / default

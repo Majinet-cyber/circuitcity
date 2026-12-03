@@ -311,7 +311,7 @@
       {% endif %}
       <div class="sale-detail highlight">
         <span class="sale-detail-label">Selling Price</span>
-        <span class="sale-detail-value">MWK {{ wizard_data.selling_price|floatformat:0 }}</span>
+        <span class="sale-detail-value">MWK {{ wizard_data.selling_price|floatformat:0|intcomma }}</span>
       </div>
     </div>
 

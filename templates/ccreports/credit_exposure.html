@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% load humanize %}
 {% load static %}
 
 {% block title %}Credit Exposure Report — {{ business.name|default:"Business" }}{% endblock %}
@@ -82,11 +83,11 @@
     </div>
     <div class="kpi-card">
       <div class="kl">Total Portfolio Value</div>
-      <div class="kv" style="font-size:1.1rem;">MWK {{ summary.total_value|floatformat:0 }}</div>
+      <div class="kv" style="font-size:1.1rem;">MWK {{ summary.total_value|floatformat:0|intcomma }}</div>
     </div>
     <div class="kpi-card danger">
       <div class="kl">Outstanding Balance</div>
-      <div class="kv" style="font-size:1.1rem;">MWK {{ summary.total_outstanding|floatformat:0 }}</div>
+      <div class="kv" style="font-size:1.1rem;">MWK {{ summary.total_outstanding|floatformat:0|intcomma }}</div>
     </div>
     <div class="kpi-card danger">
       <div class="kl">Overdue (>90 days)</div>

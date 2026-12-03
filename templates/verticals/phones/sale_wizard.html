@@ -1,5 +1,6 @@
 {% extends "base.html" %}
 
+{% load humanize %}
 {% block title %}Phone Sale Wizard · Emajinet{% endblock %}
 
 {% block content %}
@@ -849,7 +850,7 @@
             {% if variant.default_selling_price %}
             <div class="model-price">
               <div class="model-price-label">Selling Price</div>
-              <div class="model-price-value">MK {{ variant.default_selling_price|floatformat:0 }}</div>
+              <div class="model-price-value">MK {{ variant.default_selling_price|floatformat:0|intcomma }}</div>
             </div>
             {% endif %}
           </div>
@@ -883,7 +884,7 @@
             {% if variant.default_selling_price %}
             <div class="model-price">
               <div class="model-price-label">Selling Price</div>
-              <div class="model-price-value">MK {{ variant.default_selling_price|floatformat:0 }}</div>
+              <div class="model-price-value">MK {{ variant.default_selling_price|floatformat:0|intcomma }}</div>
             </div>
             {% endif %}
           </div>

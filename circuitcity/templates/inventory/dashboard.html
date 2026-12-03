@@ -1,3 +1,4 @@
+{% load humanize %}
 {% load static %}
 <!DOCTYPE html>
 <!-- PROBE: NEW DASHBOARD v2.6.1 -->
@@ -337,11 +338,11 @@
             <div class="col-6 col-md-3">
               <div class="cc-card p-3 h-100 will-animate">
                 <div class="text-muted small fw-semibold">My Wallet ({{ wallet.month.month_label }})</div>
-                <div class="fs-4 fw-bold">MK {{ wallet.balance|default:0|floatformat:0 }}</div>
-                <div class="d-flex justify-content-between small mt-1"><span>Commission</span><strong>MK {{ wallet.month.commission|default:0|floatformat:0 }}</strong></div>
-                <div class="d-flex justify-content-between small"><span>Advance</span><strong>MK {{ wallet.month.advance|default:0|floatformat:0 }}</strong></div>
-                <div class="d-flex justify-content-between small"><span>Adjustment</span><strong>MK {{ wallet.month.adjustment|default:0|floatformat:0 }}</strong></div>
-                <div class="d-flex justify-content-between small"><span>Total (month)</span><strong>MK {{ wallet.month.total|default:0|floatformat:0 }}</strong></div>
+                <div class="fs-4 fw-bold">MK {{ wallet.balance|default:0|floatformat:0|intcomma }}</div>
+                <div class="d-flex justify-content-between small mt-1"><span>Commission</span><strong>MK {{ wallet.month.commission|default:0|floatformat:0|intcomma }}</strong></div>
+                <div class="d-flex justify-content-between small"><span>Advance</span><strong>MK {{ wallet.month.advance|default:0|floatformat:0|intcomma }}</strong></div>
+                <div class="d-flex justify-content-between small"><span>Adjustment</span><strong>MK {{ wallet.month.adjustment|default:0|floatformat:0|intcomma }}</strong></div>
+                <div class="d-flex justify-content-between small"><span>Total (month)</span><strong>MK {{ wallet.month.total|default:0|floatformat:0|intcomma }}</strong></div>
                 <a class="btn btn-sm btn-outline-secondary w-100 mt-2" href="/inventory/wallet/">Open Wallet</a>
               </div>
             </div>
@@ -574,23 +575,23 @@
                 <div class="row g-3">
                   <div class="col-6 col-md-4">
                     <div class="text-muted small fw-semibold">Sales Earnings</div>
-                    <div class="fs-4 fw-bold">MK {{ wallet.month.commission|default:0|floatformat:0 }}</div>
+                    <div class="fs-4 fw-bold">MK {{ wallet.month.commission|default:0|floatformat:0|intcomma }}</div>
                   </div>
                   <div class="col-6 col-md-4">
                     <div class="text-muted small fw-semibold">Advance</div>
-                    <div class="fs-4 fw-bold">MK {{ wallet.month.advance|default:0|floatformat:0 }}</div>
+                    <div class="fs-4 fw-bold">MK {{ wallet.month.advance|default:0|floatformat:0|intcomma }}</div>
                   </div>
                   <div class="col-6 col-md-4">
                     <div class="text-muted small fw-semibold">Bonus</div>
-                    <div class="fs-4 fw-bold">MK {{ wallet.month.bonus|default:0|floatformat:0 }}</div>
+                    <div class="fs-4 fw-bold">MK {{ wallet.month.bonus|default:0|floatformat:0|intcomma }}</div>
                   </div>
                   <div class="col-6 col-md-4">
                     <div class="text-muted small fw-semibold">Total (Monthly)</div>
-                    <div class="fs-4 fw-bold">MK {{ wallet.month.total|default:0|floatformat:0 }}</div>
+                    <div class="fs-4 fw-bold">MK {{ wallet.month.total|default:0|floatformat:0|intcomma }}</div>
                   </div>
                   <div class="col-6 col-md-4">
                     <div class="text-muted small fw-semibold">All-time Earnings</div>
-                    <div class="fs-4 fw-bold">MK {{ wallet.all_time_earnings|default:0|floatformat:0 }}</div>
+                    <div class="fs-4 fw-bold">MK {{ wallet.all_time_earnings|default:0|floatformat:0|intcomma }}</div>
                   </div>
                 </div>
 

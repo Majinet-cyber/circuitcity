@@ -384,7 +384,7 @@ function calculateBeerBottles() {
   // Update display
   calcBottles.textContent = totalBottles;
   calcCostPerBottle.textContent = totalBottles > 0 
-    ? 'MWK ' + costPerBottle.toFixed(2) 
+    ? 'MWK ' + Number(costPerBottle).toLocaleString('en-US', {minimumFractionDigits: 2, maximumFractionDigits: 2}) 
     : 'MWK 0.00';
   
   // Visual feedback

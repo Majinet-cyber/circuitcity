@@ -498,7 +498,7 @@
   <section class="metrics-grid">
     <article class="metric-card">
       <h3>💰 Revenue ({{ period_days }} days)</h3>
-      <p style="color:#16a34a">MK {{ revenue|floatformat:0|default:"0" }}</p>
+      <p style="color:#16a34a">MK {{ revenue|floatformat:0|intcomma|default:"0" }}</p>
       <small>Total sales revenue</small>
     </article>
     <article class="metric-card">
@@ -508,18 +508,18 @@
     </article>
     <article class="metric-card">
       <h3>⚙️ Admin Costs ({{ period_days }} days)</h3>
-      <p>MK {{ admin_costs|floatformat:0|default:"0" }}</p>
+      <p>MK {{ admin_costs|floatformat:0|intcomma|default:"0" }}</p>
       <small>Operational expenses</small>
     </article>
     <article class="metric-card">
       <h3>💸 COGS ({{ period_days }} days)</h3>
-      <p style="color:#dc2626">MK {{ inventory_costs|floatformat:0|default:"0" }}</p>
+      <p style="color:#dc2626">MK {{ inventory_costs|floatformat:0|intcomma|default:"0" }}</p>
       <small>Cost of stock sold · Stock purchased: MK {{ inventory_purchases_30d_mwk|floatformat:2|intcomma }}</small>
       <!-- LIQUOR_DASH_COGS_V3 -->
     </article>
     <article class="metric-card" style="grid-column:span 1">
       <h3>{% if net_profit >= 0 %}✅ Net Profit{% else %}⚠️ Net Loss{% endif %} ({{ period_days }} days)</h3>
-      <p style="{% if net_profit < 0 %}color:#dc2626{% else %}color:#16a34a{% endif %}">MK {{ net_profit|floatformat:0|default:"0" }}</p>
+      <p style="{% if net_profit < 0 %}color:#dc2626{% else %}color:#16a34a{% endif %}">MK {{ net_profit|floatformat:0|intcomma|default:"0" }}</p>
       <small>Revenue minus all costs</small>
       {% if net_profit < 0 %}
         <div style="margin-top:12px;padding:12px;background:#fef2f2;border-left:3px solid #dc2626;border-radius:8px">
@@ -546,7 +546,9 @@
     </article>
   </section>
 
-  <!-- Target vs Sales Panel (Goal 5) -->
+  <!-- Target vs Sales Panel (Goal 5): unit target, shown only when one is set; the revenue
+       target ring in the game panel covers the empty case. -->
+  {% if target_units > 0 %}
   <section class="recent-block">
     <h2 style="margin:0 0 10px;font-size:1.1rem">
       <i class="bi bi-bullseye"></i> Target vs Sales (This Month)
@@ -596,6 +598,7 @@
       </div>
     {% endif %}
   </section>
+  {% endif %}
 
   <!-- Business Insights Section -->
   <section class="recent-block">
@@ -917,7 +920,7 @@
       {% for pm in payment_mix %}
       <article class="metric-card">
         <h3>{{ pm.method }}</h3>
-        <p>MK {{ pm.amount|floatformat:0 }}</p>
+        <p>MK {{ pm.amount|floatformat:0|intcomma }}</p>
         <small style="color:#64748b">{{ pm.count }} transaction{{ pm.count|pluralize }}{% if pm.percent %} · {{ pm.percent }}%{% endif %}</small>
       </article>
       {% endfor %}
@@ -943,7 +946,7 @@
               {% endif %}
             </div>
             <div style="text-align:right">
-              <div style="font-size:1.3rem;font-weight:800;color:#dc2626">MK {{ credit.amount|floatformat:0 }}</div>
+              <div style="font-size:1.3rem;font-weight:800;color:#dc2626">MK {{ credit.amount|floatformat:0|intcomma }}</div>
               <div style="font-size:.75rem;color:#64748b;text-transform:uppercase;margin-top:2px">{{ credit.status }}</div>
             </div>
           </div>

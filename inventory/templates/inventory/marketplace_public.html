@@ -1,4 +1,5 @@
 {% extends "staticpages/base_public.html" %}
+{% load humanize %}
 {% load static marketplace_media %}
 
 {% block title %}Marketplace – Emajinet{% endblock %}
@@ -235,7 +236,7 @@
             {% endif %}
 
             {% if listing.price %}
-              <div class="listing-price">MWK {{ listing.price|floatformat:0 }}</div>
+              <div class="listing-price">MWK {{ listing.price|floatformat:0|intcomma }}</div>
             {% endif %}
 
             <a href="{% url 'inventory:business_public_page' listing.business.slug %}" class="btn">

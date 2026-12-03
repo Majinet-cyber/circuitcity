@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% load humanize %}
 {% load static %}
 
 {% block title %}Business Credit Score - {{ business.name }}{% endblock %}
@@ -235,7 +236,7 @@
         <div class="bc-card-title">Recommended Credit Limit</div>
         {% if credit.recommended_credit_limit_range %}
           <div class="bc-card-value">
-            MWK {{ credit.recommended_credit_limit_range.low|floatformat:0 }}
+            MWK {{ credit.recommended_credit_limit_range.low|floatformat:0|intcomma }}
             - {{ credit.recommended_credit_limit_range.high|floatformat:0 }}
           </div>
           <p class="bc-muted mb-0 mt-2">{{ credit.recommended_credit_limit_range.basis }}</p>
@@ -246,12 +247,12 @@
       </div>
       <div class="bc-card">
         <div class="bc-card-title">Average Monthly Revenue</div>
-        <div class="bc-card-value">MWK {{ credit.summary.avg_monthly_revenue|floatformat:0 }}</div>
+        <div class="bc-card-value">MWK {{ credit.summary.avg_monthly_revenue|floatformat:0|intcomma }}</div>
         <p class="bc-muted mb-0 mt-2">Based on recent recorded sales.</p>
       </div>
       <div class="bc-card">
         <div class="bc-card-title">Recurring Obligations</div>
-        <div class="bc-card-value">MWK {{ credit.summary.monthly_recurring_obligations|floatformat:0 }}</div>
+        <div class="bc-card-value">MWK {{ credit.summary.monthly_recurring_obligations|floatformat:0|intcomma }}</div>
         <p class="bc-muted mb-0 mt-2">Monthly equivalent of active recurring costs.</p>
       </div>
     </div>

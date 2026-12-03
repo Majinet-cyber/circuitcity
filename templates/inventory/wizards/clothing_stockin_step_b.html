@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% load humanize %}
 {% load static %}
 
 {% block title %}Add Clothing Product · Step 2 (Barcodes){% endblock %}
@@ -369,7 +370,7 @@
       </div>
       <div class="product-summary-item">
         <span>Price</span>
-        <span>MWK {{ draft.selling_price }}</span>
+        <span>MWK {{ draft.selling_price|floatformat:0|intcomma }}</span>
       </div>
       {% if draft.size %}
       <div class="product-summary-item">

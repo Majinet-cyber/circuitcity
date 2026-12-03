@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% load humanize %}
 {% load static %}
 
 {% block title %}Energy Command Center – {{ business.name }}{% endblock %}
@@ -296,7 +297,7 @@
             </div>
             {% if commerce and commerce.revenue_this_month %}
             <div>
-              <div class="en-hero-stat-val">MWK {{ commerce.revenue_this_month|floatformat:0 }}</div>
+              <div class="en-hero-stat-val">MWK {{ commerce.revenue_this_month|floatformat:0|intcomma }}</div>
               <div class="en-hero-stat-lbl">Revenue (Month)</div>
             </div>
             {% endif %}
@@ -480,7 +481,7 @@
       <div class="kl">Consumption (Month){% if is_new_workspace %} <span style="font-size:.5rem;color:#f59e0b;">▲</span>{% endif %}</div>
     </div>
     <div class="en-kpi-sm">
-      <div class="kv money" style="font-size:1.15rem;color:#4d7c0f;">MWK {{ stats.savings_this_month|default:0|floatformat:0 }}</div>
+      <div class="kv money" style="font-size:1.15rem;color:#4d7c0f;">MWK {{ stats.savings_this_month|default:0|floatformat:0|intcomma }}</div>
       <div class="kl">Est. Savings (Month){% if is_new_workspace %} <span style="font-size:.5rem;color:#f59e0b;">▲</span>{% endif %}</div>
     </div>
   </div>

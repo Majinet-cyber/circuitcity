@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% load humanize %}
 {% load static %}
 
 {% block title %}Sell Laptop · Inventory{% endblock %}
@@ -200,9 +201,9 @@
         </div>
         <div class="laptop-serial">Serial: {{ laptop.serial }}</div>
         {% if laptop.selling_price %}
-        <div class="laptop-price">MK {{ laptop.selling_price|floatformat:2 }}</div>
+        <div class="laptop-price">MK {{ laptop.selling_price|floatformat:2|intcomma }}</div>
         {% elif laptop.product.default_selling_price %}
-        <div class="laptop-price">MK {{ laptop.product.default_selling_price|floatformat:2 }}</div>
+        <div class="laptop-price">MK {{ laptop.product.default_selling_price|floatformat:2|intcomma }}</div>
         {% endif %}
         {% if laptop.location %}
         <div class="laptop-location">📍 {{ laptop.location.name }}</div>

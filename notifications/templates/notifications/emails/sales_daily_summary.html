@@ -1,3 +1,4 @@
+{% load humanize %}
 <!DOCTYPE html>
 <html>
 <head>
@@ -20,11 +21,11 @@
                 </tr>
                 <tr>
                     <td style="padding: 10px; border-bottom: 1px solid #ddd;"><strong>Total Revenue:</strong></td>
-                    <td style="padding: 10px; border-bottom: 1px solid #ddd; text-align: right;">MK {{ total_revenue|floatformat:2 }}</td>
+                    <td style="padding: 10px; border-bottom: 1px solid #ddd; text-align: right;">MK {{ total_revenue|floatformat:2|intcomma }}</td>
                 </tr>
                 {% if total_profit %}<tr>
                     <td style="padding: 10px; border-bottom: 1px solid #ddd;"><strong>Total Profit:</strong></td>
-                    <td style="padding: 10px; border-bottom: 1px solid #ddd; text-align: right;">MK {{ total_profit|floatformat:2 }}</td>
+                    <td style="padding: 10px; border-bottom: 1px solid #ddd; text-align: right;">MK {{ total_profit|floatformat:2|intcomma }}</td>
                 </tr>{% endif %}
             </table>
         </div>

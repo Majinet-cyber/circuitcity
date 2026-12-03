@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% load humanize %}
 {% load static %}
 
 {% block title %}Add Products · Phones{% endblock %}
@@ -512,7 +513,7 @@
               <span class="model-specs">{{ model.variant_label }}</span>
             </div>
             {% if model.default_cost_price %}
-            <div class="model-price">MWK {{ model.default_cost_price|floatformat:0 }}</div>
+            <div class="model-price">MWK {{ model.default_cost_price|floatformat:0|intcomma }}</div>
             {% endif %}
             <!-- Manager-only Remove button -->
             {% if request.user.is_staff or user.role == 'manager' or user.role == 'owner' %}

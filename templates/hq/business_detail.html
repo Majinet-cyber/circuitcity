@@ -327,7 +327,7 @@ canvas.sparkline { width: 100% !important; height: 120px !important; }
             <span class="info-key">Plan</span>
             <span class="info-val">{{ subscription.plan.name|default:"—" }}
               {% if subscription.plan.amount %}
-                <small style="color:#94a3b8;">(MWK {{ subscription.plan.amount|floatformat:0 }}/mo)</small>
+                <small style="color:#94a3b8;">(MWK {{ subscription.plan.amount|floatformat:0|intcomma }}/mo)</small>
               {% endif %}
             </span>
           </div>
