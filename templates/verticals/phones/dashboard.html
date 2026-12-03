@@ -150,39 +150,32 @@
       <span style="font-size:.85rem;font-weight:600;color:#64748b;margin-left:12px">{{ dashboard_kpis.range_label }}</span>
     </h2>
     
-    <style>
-  /* Solid colour KPI cards: white text on the card colour */
-  .ph-solid .metric-card{background:var(--c,#334155)!important;color:#fff!important;border:0!important;box-shadow:none!important}
-  .ph-solid .metric-card h3,.ph-solid .metric-card h3 i{color:rgba(255,255,255,.85)!important}
-  .ph-solid .metric-card p{color:#fff!important;font-variant-numeric:tabular-nums}
-  .ph-solid .metric-card small,.ph-solid .metric-card span,.ph-solid .metric-card div{color:rgba(255,255,255,.82)!important}
-</style>
-<div class="cc-kpi-grid ph-solid">
+    <div class="cc-kpi-grid">
       <!-- STOCK ON HAND -->
-      <article class="metric-card" style="--c:#334155">
+      <article class="metric-card">
         <h3><i class="bi bi-box-seam"></i> Stock on Hand</h3>
-        <p class="cc-minw-0">{{ dashboard_kpis.stock_on_hand|intcomma }}</p>
+        <p class="cc-minw-0" style="color:#0f172a">{{ dashboard_kpis.stock_on_hand|intcomma }}</p>
         <small>units in stock</small>
       </article>
       
       <!-- UNITS SOLD -->
-      <article class="metric-card" style="--c:#1e40af">
+      <article class="metric-card">
         <h3><i class="bi bi-cart-check"></i> Units Sold</h3>
-        <p class="cc-minw-0">{{ dashboard_kpis.units_sold|intcomma }}</p>
+        <p class="cc-minw-0" style="color:#3b82f6">{{ dashboard_kpis.units_sold|intcomma }}</p>
         <small>in selected period</small>
       </article>
       
       <!-- REVENUE -->
-      <article class="metric-card" style="--c:#047857">
+      <article class="metric-card">
         <h3><i class="bi bi-cash-stack"></i> Revenue</h3>
-        <p class="cc-amount cc-minw-0" title="MK {{ dashboard_kpis.revenue|floatformat:0|intcomma }}">MK {{ dashboard_kpis.revenue|floatformat:0|intcomma }}</p>
+        <p class="cc-amount cc-minw-0" style="color:#16a34a" title="MK {{ dashboard_kpis.revenue|floatformat:0|intcomma }}">MK {{ dashboard_kpis.revenue|floatformat:0|intcomma }}</p>
         <small>total sales amount</small>
       </article>
       
       <!-- COSTS (Enhanced with breakdown) -->
-      <article class="metric-card" style="--c:#b45309">
+      <article class="metric-card">
         <h3><i class="bi bi-receipt"></i> Costs</h3>
-        <p class="cc-amount cc-minw-0" title="MK {{ dashboard_kpis.total_costs|floatformat:0|intcomma }}">MK {{ dashboard_kpis.total_costs|floatformat:0|intcomma }}</p>
+        <p class="cc-amount cc-minw-0" style="color:#f59e0b" title="MK {{ dashboard_kpis.total_costs|floatformat:0|intcomma }}">MK {{ dashboard_kpis.total_costs|floatformat:0|intcomma }}</p>
         <small style="display:block;margin-top:4px;line-height:1.5">
           <span class="cc-amount cc-minw-0" title="Cost of goods: MK {{ dashboard_kpis.cost_of_goods|floatformat:0|intcomma }}">Cost of goods: MK {{ dashboard_kpis.cost_of_goods|floatformat:0|intcomma }}</span><br>
           <span class="cc-amount cc-minw-0" title="Business costs: MK {{ dashboard_kpis.business_costs|floatformat:0|intcomma }}">Business costs: MK {{ dashboard_kpis.business_costs|floatformat:0|intcomma }}</span>
@@ -190,9 +183,9 @@
       </article>
       
       <!-- PROFIT (with enhanced margin display) -->
-      <article class="metric-card" style="--c:{% if dashboard_kpis.profit >= 0 %}#15803d{% else %}#b91c1c{% endif %}">
+      <article class="metric-card" style="border:2px solid {% if dashboard_kpis.profit >= 0 %}#16a34a{% else %}#dc2626{% endif %}">
         <h3><i class="bi bi-trophy"></i> Profit</h3>
-        <p class="cc-amount cc-minw-0" title="{% if dashboard_kpis.profit < 0 %}-{% endif %}MK {{ dashboard_kpis.profit|abs|floatformat:0|intcomma }}">
+        <p class="cc-amount cc-minw-0" style="color:{% if dashboard_kpis.profit >= 0 %}#16a34a{% else %}#dc2626{% endif %}" title="{% if dashboard_kpis.profit < 0 %}-{% endif %}MK {{ dashboard_kpis.profit|abs|floatformat:0|intcomma }}">
           {% if dashboard_kpis.profit < 0 %}-{% endif %}MK {{ dashboard_kpis.profit|abs|floatformat:0|intcomma }}
         </p>
         <small>
