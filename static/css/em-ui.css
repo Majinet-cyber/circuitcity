@@ -48,7 +48,8 @@
 /* surfaces */
 .em-card { background: var(--em-surface); border: 1px solid var(--em-border); border-radius: var(--em-radius); padding: 16px; }
 .em-card + .em-card { margin-top: 16px; }
-.em-grid { display: grid; gap: var(--em-gap); }
+.em-grid { display: grid; gap: var(--em-gap); grid-template-columns: minmax(0, 1fr); }
+.em-grid > * { min-width: 0; }  /* children shrink to the screen instead of running off its edge */
 @media (min-width: 900px) { .em-grid-2 { grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); align-items: start; } }
 
 /* form controls */

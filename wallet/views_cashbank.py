@@ -257,8 +257,23 @@ def cash_statement(request: HttpRequest) -> HttpResponse:
         return redirect("wallet:cash_statement")
 
     ctx = _summary(request)
+    # Daily money in / out for the period (real ledger rows; empty days are zero)
+    from datetime import timedelta as _td
+
+    from django.db.models import Sum as _Sum
+
+    per_day = {}
+    for r in ctx["rows"].order_by().values("date", "direction").annotate(t=_Sum("amount")):
+        per_day.setdefault(r["date"], {"in": 0.0, "out": 0.0})["in" if r["direction"] == "cash_in" else "out"] += float(r["t"] or 0)
+    flow, d = [], ctx["period_start"]
+    while d and ctx["period_end"] and d <= ctx["period_end"] and len(flow) < 92:
+        v = per_day.get(d, {"in": 0.0, "out": 0.0})
+        flow.append({"d": d.strftime("%d %b"), "in": v["in"], "out": v["out"]})
+        d += _td(days=1)
     ctx.update(
         {
+            "flow": flow,
+            "net_movement": ctx["summary"]["total_cash_in"] - ctx["summary"]["total_cash_out"],
             "cash_in_categories": CASH_IN_CATEGORIES,
             "cash_out_categories": CASH_OUT_CATEGORIES,
             "payment_methods": CashBankTransaction.PaymentMethod.choices,
