@@ -132,13 +132,13 @@ a:hover{text-decoration:underline}
 
 .card-grid{
   display:grid; gap:var(--gap-3);
-  grid-template-columns:repeat(auto-fit, minmax(280px, 1fr));
+  grid-template-columns:repeat(auto-fit, minmax(min(280px, 100%), 1fr));
   grid-auto-rows:1fr;
 }
 
 .tiles{
   display:grid; gap:var(--gap-3);
-  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(220px, 100%), 1fr));
 }
 .tile{
   display:grid; place-items:center; text-align:center;
@@ -252,7 +252,7 @@ a:hover{text-decoration:underline}
 /* Settings rows */
 .form-row{
   display:grid; gap:10px;
-  grid-template-columns:minmax(140px, 1fr) 2.5fr;
+  grid-template-columns:minmax(min(140px, 100%), 1fr) 2.5fr;
   align-items:center;
 }
 @media (max-width:576px){ .form-row{ grid-template-columns:1fr } }

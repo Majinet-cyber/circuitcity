@@ -15,7 +15,7 @@
   .wizard-panel h2{margin:0 0 20px;font-size:1.3rem;font-weight:900;color:#0f172a;display:flex;align-items:center;gap:10px}
   .wizard-panel h2 i{color:#6366f1}
   
-  .category-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:12px;margin-bottom:20px}
+  .category-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(140px, 100%),1fr));gap:12px;margin-bottom:20px}
   .category-card{background:#fff;border:2px solid #e2e8f0;border-radius:12px;padding:16px;text-align:center;cursor:pointer;transition:all 0.2s}
   .category-card:hover{border-color:#6366f1;background:#f5f3ff;transform:translateY(-2px);box-shadow:0 4px 12px rgba(99,102,241,0.2)}
   .category-card.selected{border-color:#6366f1;background:#ede9fe}
@@ -62,7 +62,7 @@
   @media (max-width:768px){
     .sell-container{padding:12px}
     .wizard-panel{padding:20px}
-    .category-grid{grid-template-columns:repeat(auto-fill,minmax(100px,1fr))}
+    .category-grid{grid-template-columns:repeat(auto-fill,minmax(min(100px, 100%),1fr))}
   }
 </style>
 

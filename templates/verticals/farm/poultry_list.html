@@ -27,7 +27,7 @@
     </a>
   </div>
   {% else %}
-  <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:1rem;">
+  <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(min(280px, 100%),1fr));gap:1rem;">
     {% for bs in batch_summaries %}
     <div style="background:#fff;border:1px solid #e2e8f0;border-radius:20px;padding:1.25rem;box-shadow:0 2px 8px rgba(0,0,0,0.05);">
       <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:.875rem;">
@@ -44,7 +44,7 @@
 
       {% if bs.summary %}
       <!-- Egg stats -->
-      <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:.5rem;text-align:center;margin-bottom:.875rem;">
+      <div style="display:grid;grid-template-columns:repeat(3, minmax(0, 1fr));gap:.5rem;text-align:center;margin-bottom:.875rem;">
         <div style="background:#fef9c3;border-radius:10px;padding:.625rem .5rem;">
           <div style="font-size:1.25rem;font-weight:900;color:#92400e;">{{ bs.summary.eggs_today }}</div>
           <div style="font-size:.65rem;color:#78350f;font-weight:600;">Today</div>

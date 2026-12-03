@@ -27,7 +27,7 @@
   .btn-secondary{background:#f1f5f9;color:#475569}
   .btn-secondary:hover{background:#e2e8f0}
   .form-row{display:grid;grid-template-columns:1fr 1fr;gap:16px}
-  .specs-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:10px;margin:12px 0}
+  .specs-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(130px, 100%),1fr));gap:10px;margin:12px 0}
   /* Premium RAM/ROM Cards - Mobile First */
   .spec-button{background:#ffffff;border:3px solid #e2e8f0;border-radius:16px;padding:18px 14px;font-weight:800;color:#0f172a;cursor:pointer;transition:all 0.3s cubic-bezier(0.4,0,0.2,1);font-size:1rem;text-align:center;box-shadow:0 2px 8px rgba(15,23,42,0.04)}
   .spec-button:hover{background:#f8fafc;border-color:#cbd5e1;transform:translateY(-3px);box-shadow:0 8px 20px rgba(59,130,246,0.12)}
@@ -36,7 +36,7 @@
   .spec-button{position:relative}
   
   /* Brand Cards - Premium Style */
-  .brand-selection-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:12px;margin:12px 0}
+  .brand-selection-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(120px, 100%),1fr));gap:12px;margin:12px 0}
   .brand-card-btn{background:#ffffff;border:3px solid #e2e8f0;border-radius:16px;padding:20px 14px;font-weight:800;color:#0f172a;cursor:pointer;transition:all 0.3s cubic-bezier(0.4,0,0.2,1);font-size:1rem;text-align:center;position:relative;box-shadow:0 2px 8px rgba(15,23,42,0.04)}
   .brand-card-btn:hover{transform:translateY(-4px);box-shadow:0 12px 28px rgba(15,23,42,0.15)}
   .brand-card-btn.selected{border-color:var(--brand-color,#3b82f6);background:linear-gradient(135deg,var(--brand-color,#3b82f6),rgba(255,255,255,0.95));color:#fff;box-shadow:0 8px 24px rgba(59,130,246,0.35)}
@@ -44,16 +44,16 @@
   
   /* Mobile Responsive - 2 cards per row on phones */
   @media (max-width:640px){
-    .specs-grid{grid-template-columns:repeat(2,1fr);gap:12px}
+    .specs-grid{grid-template-columns:repeat(2, minmax(0, 1fr));gap:12px}
     .spec-button{padding:16px 12px;font-size:0.95rem}
-    .brand-selection-grid{grid-template-columns:repeat(2,1fr);gap:10px}
+    .brand-selection-grid{grid-template-columns:repeat(2, minmax(0, 1fr));gap:10px}
     .brand-card-btn{padding:18px 12px;font-size:0.95rem}
   }
   
   /* Tablet */
   @media (min-width:641px) and (max-width:1024px){
-    .specs-grid{grid-template-columns:repeat(3,1fr)}
-    .brand-selection-grid{grid-template-columns:repeat(3,1fr)}
+    .specs-grid{grid-template-columns:repeat(3, minmax(0, 1fr))}
+    .brand-selection-grid{grid-template-columns:repeat(3, minmax(0, 1fr))}
   }
 </style>
 

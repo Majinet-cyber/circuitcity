@@ -297,11 +297,10 @@
  */
 
 @media (max-width: 576px) {
-  /* Generic section wrappers */
-  .section,
-  .block,
-  .panel,
-  section {
+  /* Generic section wrappers. Not <section>/.panel: those are usually cards,
+     and zeroing their padding pushed card content against the card edge. */
+  .section:not([class*="card"]),
+  .block:not([class*="card"]) {
     padding-left: 0 !important;
     padding-right: 0 !important;
   }
@@ -334,8 +333,9 @@
  */
 
 @media (max-width: 576px) {
-  .cc-header,
-  .page-header {
+  /* Not .page-header: on many pages it is a coloured banner whose text then
+     touched its edges. */
+  .cc-header {
     padding-left: 0 !important;
     padding-right: 0 !important;
     margin-left: 0;

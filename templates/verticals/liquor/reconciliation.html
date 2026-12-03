@@ -18,7 +18,7 @@
   .lr-date button{padding:10px 20px;background:#f59e0b;color:#fff;border:none;border-radius:10px;font-weight:700;cursor:pointer}
   
   /* Summary */
-  .lr-summary{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px}
+  .lr-summary{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(200px, 100%),1fr));gap:12px}
   .lr-summary-card{background:#fff;border-radius:16px;padding:16px;box-shadow:0 4px 12px rgba(15,23,42,0.08);border:2px solid #e2e8f0}
   .lr-summary-card .label{font-size:11px;text-transform:uppercase;color:#64748b;font-weight:600;margin-bottom:6px}
   .lr-summary-card .value{font-size:28px;font-weight:800;color:#0f172a}
@@ -32,7 +32,7 @@
   .lr-agent-status-pending{background:#fef3c7;color:#92400e}
   .lr-agent-status-done{background:#dcfce7;color:#166534}
   
-  .lr-agent-stats{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:16px}
+  .lr-agent-stats{display:grid;grid-template-columns:repeat(4, minmax(0, 1fr));gap:12px;margin-bottom:16px}
   .lr-stat{background:#f8fafc;padding:12px;border-radius:12px;text-align:center}
   .lr-stat .label{font-size:10px;text-transform:uppercase;color:#64748b;margin-bottom:4px}
   .lr-stat .value{font-size:20px;font-weight:800;color:#0f172a}
@@ -50,7 +50,7 @@
   .lr-finalize-btn:disabled{opacity:0.5;cursor:not-allowed}
   
   @media (max-width:640px){
-    .lr-agent-stats{grid-template-columns:repeat(2,1fr)}
+    .lr-agent-stats{grid-template-columns:repeat(2, minmax(0, 1fr))}
   }
 </style>
 {% endblock %}

@@ -33,7 +33,7 @@
   .step-panel.active { display:block; }
 
   /* ── Category cards ── */
-  .cat-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(130px,1fr)); gap:.75rem; }
+  .cat-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(min(130px, 100%),1fr)); gap:.75rem; }
   .cat-card {
     display:flex; flex-direction:column; align-items:center; text-align:center; gap:.4rem;
     background:#fff; border-radius:14px; border:2px solid #e2e8f0; padding:1.1rem .7rem;
@@ -87,7 +87,7 @@
   .price-val { font-size:1.25rem; font-weight:800; color:#1e40af; }
 
   /* ── Addon suggestions ── */
-  .addon-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(160px,1fr)); gap:.6rem; margin-top:.85rem; }
+  .addon-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(min(160px, 100%),1fr)); gap:.6rem; margin-top:.85rem; }
   .addon-card { padding:.65rem .85rem; border-radius:10px; border:1.5px solid #e2e8f0;
     background:#f8fafc; font-size:.8rem; cursor:pointer; transition:all .15s; }
   .addon-card:hover { border-color:#2563eb; background:#eff6ff; }

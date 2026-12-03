@@ -31,7 +31,7 @@
 .cost-kg-label { font-size: .78rem; color: #166534; font-weight: 600; }
 
 /* Month summary */
-.month-summary { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px,1fr)); gap: 10px; margin-bottom: 20px; }
+.month-summary { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(150px, 100%),1fr)); gap: 10px; margin-bottom: 20px; }
 .ms-card { background: #fff; border: 1px solid #e2e8f0; border-radius: 12px; padding: 12px 14px; box-shadow: 0 1px 3px rgba(15,23,42,.04); }
 .ms-label { font-size: .68rem; text-transform: uppercase; letter-spacing: .06em; color: #64748b; font-weight: 700; margin-bottom: 4px; }
 .ms-val { font-size: 1.2rem; font-weight: 900; color: #0f172a; }
@@ -44,7 +44,7 @@
 .intake-table tr:hover td { background: #f8fafc; }
 
 /* Alloc grid */
-.alloc-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px,1fr)); gap: 10px; margin-bottom: 14px; }
+.alloc-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(200px, 100%),1fr)); gap: 10px; margin-bottom: 14px; }
 .alloc-card { background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 10px; padding: 12px 14px; }
 .alloc-card .ac-name { font-weight: 700; font-size: .88rem; color: #0f172a; margin-bottom: 3px; }
 .alloc-card .ac-meta { font-size: .72rem; color: #64748b; margin-bottom: 8px; }
@@ -94,7 +94,7 @@
     <form method="post" id="intake-form">
       {% csrf_token %}
       <input type="hidden" name="action" value="record_intake">
-      <div class="form-grid" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(175px,1fr));gap:14px;">
+      <div class="form-grid" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(min(175px, 100%),1fr));gap:14px;">
         <div>
           <label class="form-label">Date</label>
           <input type="date" name="intake_date" class="form-input" value="{{ today|date:'Y-m-d' }}" max="{{ today|date:'Y-m-d' }}">

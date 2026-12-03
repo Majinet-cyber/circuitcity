@@ -478,7 +478,7 @@
 
   .more-grid {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+    grid-template-columns: repeat(auto-fill, minmax(min(160px, 100%), 1fr));
     gap: 1rem;
   }
 
@@ -589,14 +589,14 @@
     .listing-page-wrap { padding: 2rem 1.25rem 4rem; }
     .gallery-main, .gallery-video, .gallery-main-placeholder { height: 300px; }
     .mkt-footer-inner { flex-direction: column; text-align: center; }
-    .more-grid { grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); }
+    .more-grid { grid-template-columns: repeat(auto-fill, minmax(min(130px, 100%), 1fr)); }
   }
 
   @media (max-width: 480px) {
     .gallery-main, .gallery-video, .gallery-main-placeholder { height: 240px; border-radius: 14px; }
     .price-display { font-size: 1.75rem; }
     .listing-title-big { font-size: 1.15rem; }
-    .more-grid { grid-template-columns: repeat(2, 1fr); }
+    .more-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   }
 
   /* ── ALERTS ── */

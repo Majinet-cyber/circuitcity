@@ -88,7 +88,7 @@
   /* Category Cards Grid */
   .category-grid {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(110px, 1fr));
+    grid-template-columns: repeat(auto-fill, minmax(min(110px, 100%), 1fr));
     gap: 10px;
   }
 
@@ -167,7 +167,7 @@
   /* Type Cards (dynamic by category) */
   .type-grid {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(100px, 1fr));
+    grid-template-columns: repeat(auto-fill, minmax(min(100px, 100%), 1fr));
     gap: 10px;
   }
 

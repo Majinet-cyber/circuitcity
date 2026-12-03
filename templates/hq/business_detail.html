@@ -57,11 +57,11 @@
 /* KPI Row */
 .kpi-row {
   display: grid;
-  grid-template-columns: repeat(2, 1fr);
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 16px;
   margin-bottom: 24px;
 }
-@media (min-width: 768px) { .kpi-row { grid-template-columns: repeat(4, 1fr); } }
+@media (min-width: 768px) { .kpi-row { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
 .kpi-card {
   background: #fff;
   border: 1px solid #e8ecf2;
@@ -465,7 +465,7 @@ canvas.sparkline { width: 100% !important; height: 120px !important; }
         <div class="hq-card-title"><i class="bi bi-shield-check"></i> Account Health Indicators</div>
       </div>
       <div class="hq-card-body">
-        <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:16px;">
+        <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(min(200px, 100%),1fr));gap:16px;">
           <!-- Subscription health -->
           <div>
             <div style="font-size:.75rem;font-weight:700;color:#94a3b8;margin-bottom:6px;">Subscription</div>

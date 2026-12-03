@@ -46,7 +46,7 @@
   /* KPI bar — strong, not faint */
   .kpis{
     display:grid;
-    grid-template-columns:repeat(auto-fit,minmax(240px,1fr));
+    grid-template-columns:repeat(auto-fit,minmax(min(240px, 100%),1fr));
     gap:12px;
     margin-bottom:12px;
   }
@@ -72,7 +72,7 @@
 
   /* Quick actions */
   .grid{
-    display:grid; grid-template-columns:repeat(auto-fit,minmax(240px,1fr)); gap:12px;
+    display:grid; grid-template-columns:repeat(auto-fit,minmax(min(240px, 100%),1fr)); gap:12px;
   }
   .action{
     display:flex; align-items:center; gap:.6rem;

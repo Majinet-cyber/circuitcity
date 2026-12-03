@@ -35,7 +35,7 @@
 
   /* Workspace type grid */
   .vertical-grid {
-    display: grid; grid-template-columns: repeat(4, 1fr); gap: .5rem;
+    display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .5rem;
     margin-bottom: 1.25rem;
   }
   .vk-item {
@@ -84,10 +84,10 @@
   .ic-generic    { background: #f1f5f9; color: #64748b; }
 
   @media(max-width: 500px) {
-    .vertical-grid { grid-template-columns: repeat(3, 1fr); }
+    .vertical-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   }
   @media(max-width: 360px) {
-    .vertical-grid { grid-template-columns: repeat(2, 1fr); }
+    .vertical-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   }
 </style>
 

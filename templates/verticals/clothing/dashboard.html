@@ -39,7 +39,7 @@
   .hero-actions .ghost{border:2px solid rgba(255,255,255,.9);color:#fff;background:rgba(255,255,255,0.1);backdrop-filter:blur(10px)}
   .hero-actions .ghost:hover{background:rgba(255,255,255,0.2);transform:translateY(-2px);box-shadow:0 6px 20px rgba(255,255,255,0.2)}
   .metric-card{background:#fff;border-radius:20px;padding:24px;box-shadow:0 4px 20px rgba(15,23,42,.08);transition:all 0.3s cubic-bezier(0.4,0,0.2,1);position:relative;overflow:hidden;border:1px solid rgba(226,232,240,0.5);min-width:0}
-  .metric-card::before{content:'';position:absolute;top:0;left:0;right:0;height:4px;background:linear-gradient(90deg,transparent,rgba(59,130,246,0.4),transparent);opacity:0;transition:opacity 0.3s}
+  .metric-card::before{display:none;content:'';position:absolute;top:0;left:0;right:0;height:4px;background:linear-gradient(90deg,transparent,rgba(59,130,246,0.4),transparent);opacity:0;transition:opacity 0.3s}
   .metric-card:hover::before{opacity:1}
   .metric-card:hover{transform:translateY(-6px);box-shadow:0 12px 40px rgba(15,23,42,.12);border-color:rgba(59,130,246,0.2)}
   .metric-card h3{margin:0 0 10px;font-size:.85rem;text-transform:uppercase;color:#64748b;letter-spacing:.12em;font-weight:600;display:flex;align-items:center;gap:8px}
@@ -164,7 +164,7 @@
   {% endif %}
 
   {% comment %}Top Model & Sales Trends{% endcomment %}
-  <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:16px">
+  <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(300px, 100%),1fr));gap:16px">
     {% if top_model %}
     <section class="recent-block">
       <h2 style="margin:0 0 12px;font-size:1.1rem">🏆 Top Model{% if active_range == 'today' %} (Today){% elif active_range == '7d' %} (Last 7 Days){% elif active_range == 'date' %} (Selected Day){% else %} (This Month){% endif %}</h2>
@@ -199,7 +199,7 @@
   {% if stock_summary %}
   <section class="recent-block">
     <h2 style="margin:0 0 16px;font-size:1.1rem">📦 Stock Summary</h2>
-    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:14px">
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(180px, 100%),1fr));gap:14px">
       {% for category in stock_summary %}
       <div class="stock-category-card">
         <span class="category-icon">{{ category.icon }}</span>

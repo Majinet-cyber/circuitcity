@@ -50,7 +50,7 @@
 /* KPI cards */
 .bm-stat-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(155px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(155px, 100%), 1fr));
   gap: 14px;
   margin-bottom: 1.5rem;
 }
@@ -397,7 +397,7 @@
   .bm-bulk-bar { align-items: stretch; }
   .bm-bulk-select,
   .bm-bulk-apply { width: 100%; }
-  .bm-stat-grid { grid-template-columns: repeat(3, 1fr); }
+  .bm-stat-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .bm-filter-bar form { flex-direction: column; }
   .bm-filter-group select,
   .bm-filter-group input { width: 100%; }
@@ -439,7 +439,7 @@
   .bm-table td:last-child { justify-content: flex-end; flex-wrap: wrap; }
 }
 @media (max-width: 480px) {
-  .bm-stat-grid { grid-template-columns: repeat(2, 1fr); }
+  .bm-stat-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 </style>
 {% endblock %}

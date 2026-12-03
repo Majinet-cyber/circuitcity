@@ -29,8 +29,8 @@
   .hw-hero a:hover { background: rgba(255,255,255,.3); }
 
   /* ---- Category grid (Step: choose) ---- */
-  .cat-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 16px; margin-top: 1rem; }
-  @media (max-width: 480px) { .cat-grid { grid-template-columns: repeat(2, 1fr); } }
+  .cat-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(200px, 100%), 1fr)); gap: 16px; margin-top: 1rem; }
+  @media (max-width: 480px) { .cat-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
   .cat-card {
     position: relative; background: #fff; border: 2.5px solid var(--hw-border);
     border-radius: 20px; padding: 22px 16px; text-align: center; cursor: pointer;

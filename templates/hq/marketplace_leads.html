@@ -10,13 +10,13 @@
   .lead-header{display:flex;justify-content:space-between;gap:1rem;align-items:flex-start;flex-wrap:wrap;margin-bottom:1.15rem;}
   .lead-header h1{font-size:clamp(1.55rem,3vw,2.15rem);font-weight:950;color:#0f172a;margin:0;letter-spacing:-.02em;}
   .lead-header p{color:#64748b;margin:.35rem 0 0;max-width:760px;}
-  .kpi-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:14px;margin-bottom:1rem;}
+  .kpi-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(180px, 100%),1fr));gap:14px;margin-bottom:1rem;}
   .kpi{background:rgba(255,255,255,.94);border:1px solid #bbf7d0;border-radius:18px;padding:16px;box-shadow:0 14px 36px rgba(5,150,105,.07);}
   .kpi .label{font-size:.7rem;text-transform:uppercase;letter-spacing:.06em;color:#64748b;font-weight:900;}
   .kpi .value{font-size:1.45rem;font-weight:950;color:#0f172a;margin-top:.2rem;letter-spacing:-.02em;}
   .kpi.money .value{color:#059669;}
-  .filters{background:#fff;border:1px solid #bbf7d0;border-radius:18px;padding:16px;display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px;margin-bottom:1rem;box-shadow:0 10px 28px rgba(15,23,42,.05);}
-  .lead-page .split-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px;margin-bottom:1rem;align-items:stretch;}
+  .filters{background:#fff;border:1px solid #bbf7d0;border-radius:18px;padding:16px;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(160px, 100%),1fr));gap:12px;margin-bottom:1rem;box-shadow:0 10px 28px rgba(15,23,42,.05);}
+  .lead-page .split-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(240px, 100%),1fr));gap:12px;margin-bottom:1rem;align-items:stretch;}
   .lead-page .panel{position:static!important;inset:auto!important;float:none!important;transform:none!important;background:#fff;border:1px solid #bbf7d0;border-radius:16px;padding:16px;box-shadow:0 10px 28px rgba(5,150,105,.06);min-width:0;}
   .lead-page .panel h3{font-size:.88rem;text-transform:uppercase;letter-spacing:.06em;color:#64748b;font-weight:900;margin:0 0 .75rem;}
   .mini-row{display:flex;justify-content:space-between;gap:1rem;border-bottom:1px solid #f1f5f9;padding:.42rem 0;font-size:.88rem;}

@@ -89,7 +89,7 @@
   .bc-label.gray { background:#f1f5f9; color:#64748b; }
   .bc-grid {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+    grid-template-columns: repeat(auto-fit, minmax(min(230px, 100%), 1fr));
     gap: 1rem;
     margin-bottom: 1.25rem;
   }
@@ -120,7 +120,7 @@
   }
   .bc-components {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+    grid-template-columns: repeat(auto-fit, minmax(min(280px, 100%), 1fr));
     gap: 1rem;
   }
   .bc-component-head {

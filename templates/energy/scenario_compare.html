@@ -8,7 +8,7 @@
 .page-wrapper{max-width:1400px;margin:0 auto;padding:16px}
 .page-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:24px;flex-wrap:wrap;gap:12px}
 .page-header h2{font-size:1.5rem;font-weight:700;color:#1e293b;margin:0}
-.compare-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:20px}
+.compare-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(300px, 100%),1fr));gap:20px}
 .scenario-card{background:#fff;border-radius:16px;padding:24px;box-shadow:0 2px 12px rgba(0,0,0,.06);border:2px solid transparent;transition:all .2s}
 .scenario-card.recommended{border-color:#10b981;box-shadow:0 4px 20px rgba(16,185,129,.15)}
 .scenario-card .badge-rec{background:#10b981;color:#fff;padding:4px 12px;border-radius:20px;font-size:.75rem;font-weight:600}
@@ -29,7 +29,7 @@
 .btn-primary-sm{background:#2563eb;color:#fff;border:none}
 .sensitivity{margin-top:24px;background:#f8fafc;border-radius:12px;padding:20px}
 .sensitivity h4{font-size:1rem;font-weight:700;margin:0 0 12px;color:#1e293b}
-.sens-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+.sens-grid{display:grid;grid-template-columns:repeat(3, minmax(0, 1fr));gap:12px}
 .sens-item{text-align:center;padding:12px;border-radius:8px;background:#fff}
 .sens-item .label{font-size:.75rem;color:#64748b;text-transform:uppercase;letter-spacing:.5px}
 .sens-item .val{font-size:1.1rem;font-weight:700;margin-top:4px;color:#1e293b}

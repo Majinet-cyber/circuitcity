@@ -47,7 +47,7 @@
 @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.4} }
 
 /* Hero KPIs */
-.hero-kpis { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+.hero-kpis { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
 .hkpi { background: rgba(255,255,255,0.06); border-radius: 12px; padding: 14px 16px; }
 .hkpi .hk-label { font-size: 0.7rem; text-transform: uppercase; letter-spacing: 0.07em; color: #64748b; font-weight: 700; margin-bottom: 6px; }
 .hkpi .hk-value { font-size: 1.5rem; font-weight: 900; color: #fff; line-height: 1.1; }
@@ -157,7 +157,7 @@
 @media (max-width: 900px) {
   .mm-hero { grid-template-columns: 1fr; }
   .hero-right { display: none; }
-  .hero-kpis { grid-template-columns: repeat(2, 1fr); }
+  .hero-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .mm-grid { grid-template-columns: 1fr; }
 }
 </style>

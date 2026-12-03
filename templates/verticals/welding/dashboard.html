@@ -151,7 +151,7 @@
 /* KPI Grid - Premium Cards */
 .kpi-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(200px, 100%), 1fr));
   gap: 1rem;
   margin-bottom: 1.5rem;
 }
@@ -212,7 +212,7 @@
 /* Charts Row */
 .charts-row {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(400px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(400px, 100%), 1fr));
   gap: 1.5rem;
   margin-bottom: 1.5rem;
 }
@@ -252,7 +252,7 @@
 /* Section Cards */
 .section-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(400px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(400px, 100%), 1fr));
   gap: 1.5rem;
   margin-bottom: 1.5rem;
 }
@@ -402,7 +402,7 @@
 
 .insights-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(180px, 100%), 1fr));
   gap: 1rem;
   padding: 1.5rem;
 }
@@ -492,7 +492,7 @@
   }
   
   .kpi-grid {
-    grid-template-columns: repeat(2, 1fr);
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
 
@@ -649,7 +649,7 @@
         <a href="{% url 'verticals:welding_jobs_list' %}" class="section-link">View All</a>
       </div>
       <div class="section-body" style="padding:1.25rem;">
-        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:10px;" data-testid="job-pipeline-stages">
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(120px, 100%),1fr));gap:10px;" data-testid="job-pipeline-stages">
           {% with q_count=quotes_pending jobs_pending=jobs_active %}
           <!-- Quotation Stage -->
           <div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:12px;padding:14px;text-align:center;position:relative;">
@@ -724,7 +724,7 @@
           </div>
         </div>
 
-        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-bottom:1.25rem;" data-testid="gamification-widgets">
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(150px, 100%),1fr));gap:12px;margin-bottom:1.25rem;" data-testid="gamification-widgets">
           <!-- Jobs Completed -->
           <div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:12px;padding:12px;">
             <div style="font-size:.7rem;color:#64748b;text-transform:uppercase;letter-spacing:.06em;margin-bottom:6px;">Jobs Completed</div>

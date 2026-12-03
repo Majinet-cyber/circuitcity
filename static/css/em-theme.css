@@ -214,24 +214,84 @@ body #subscription-actions {
 }
 
 /* ------------------------------------------------ app shell (phones)
-   Instagram-style use of the screen: thin outer margins, cards almost full
-   width, no padding stacked up by nested wrappers. */
+   One gutter only: 10px on <main>. Every wrapper between the viewport and the
+   cards (shell, main column, Bootstrap containers, page wrappers) adds no
+   horizontal padding, so cards use the full width. Grid/flex children may
+   shrink (min-width:0) so nothing is pushed off-screen. */
 @media (max-width: 640px) {
-  body main, body .cc-page, body main.cc-page, body .container, body .container-fluid {
-    padding-left: 8px !important; padding-right: 8px !important;
+  html body .cc-shell, html body .cc-main {
+    padding-left: 0 !important; padding-right: 0 !important;
+    margin-left: 0 !important; margin-right: 0 !important;
+    max-width: none !important; width: 100% !important;
   }
-  body .cc-page .cc-page, body .em, body .em .em, body .container .container,
-  body .container-fluid .container, body .content-wrapper, body .page-content {
+  html body main#app-main, html body main.cc-main {
+    padding-left: 10px !important; padding-right: 10px !important;
+    margin-left: 0 !important; margin-right: 0 !important;
+    width: 100% !important; max-width: 100% !important; box-sizing: border-box;
+  }
+  html body main#app-main .container, html body main#app-main .container-fluid,
+  html body main#app-main .container-sm, html body main#app-main .container-md, html body main#app-main .container-lg,
+  html body main#app-main .container-xl, html body main#app-main .container-xxl,
+  html body main#app-main .cc-page, html body main#app-main .vertical-page, html body main#app-main .em,
+  html body main#app-main .em-page, html body main#app-main .content-wrapper, html body main#app-main .page-content,
+  html body main#app-main .page-wrap, html body main#app-main .page-wrapper, html body main#app-main .wrap,
+  html body main#app-main .shell, html body main#app-main main {
+    padding-left: 0 !important; padding-right: 0 !important;
+    margin-left: 0 !important; margin-right: 0 !important; max-width: 100% !important;
+  }
+  html body main#app-main { --em-pad: 12px; }
+  /* Page wrappers (whatever each page calls them: .inventory-page, .sell-page,
+     .mr-wrap, .vp, .stock-container, .pharmacy-dashboard ...) are layout, not
+     cards: the 10px main gutter is the only outer gutter. */
+  html body main#app-main > :is(div, section, form, article):not([class*="card"]):not(.hc):not(.alert):not([class*="banner"]):not([class*="hero"]),
+  html body main#app-main > * > :is(div, form):is([class*="page"], [class*="wrap"], [class*="container"], [class*="dashboard"], .vp, .shell):not([class*="card"]),
+  html body main#app-main > :is(div, section) > div[style*="margin:0 auto"]:not([class*="card"]),
+  html body main#app-main > :is(div, section) > div[style*="margin: 0 auto"]:not([class*="card"]) {
     padding-left: 0 !important; padding-right: 0 !important; margin-left: 0 !important; margin-right: 0 !important;
+    max-width: 100% !important;
   }
-  body .card, body .em-card, body .panel, body .cc-card, body .liquor-glass-card, body .glass-card,
-  body section.metric-card, body .chart-card, body .recent-block {
-    border-radius: 14px !important; margin-left: 0 !important; margin-right: 0 !important;
+  html body main#app-main .row { --bs-gutter-x: .75rem; margin-left: calc(var(--bs-gutter-x) * -.5) !important; margin-right: calc(var(--bs-gutter-x) * -.5) !important; }
+  html body main#app-main *, html body main#app-main *::before, html body main#app-main *::after { box-sizing: border-box; }
+  html body main#app-main .row > *, html body main#app-main .d-flex > *, html body main#app-main .d-grid > *,
+  html body main#app-main [class*="grid"] > *, html body main#app-main [class*="flex"] > * { min-width: 0; }
+  html body main#app-main .card, html body main#app-main .em-card, html body main#app-main .panel,
+  html body main#app-main .cc-card, html body main#app-main .glass-card, html body main#app-main .liquor-glass-card,
+  html body main#app-main .chart-card, html body main#app-main .metric-card, html body main#app-main .hc-card,
+  html body main#app-main .recent-block {
+    max-width: 100%; margin-left: 0 !important; margin-right: 0 !important; border-radius: 14px !important;
   }
-  body .card > .card, body .em-card .em-card, body .panel .panel { box-shadow: none !important; border: 0 !important; padding: 0 !important; }
-  body h1, body .em-head h1 { font-size: 1.35rem !important; line-height: 1.2; }
-  body h2 { font-size: 1.1rem !important; }
+  html body main#app-main .card > .card, html body main#app-main .em-card .em-card, html body main#app-main .panel .panel {
+    box-shadow: none !important; border: 0 !important; padding: 0 !important;
+  }
+  /* Desktop two-column banners/headers stack on phones. */
+  html body main#app-main .d-flex.justify-content-between, html body main#app-main .em-head,
+  html body main#app-main .page-header, html body main#app-main .hero, html body main#app-main [class*="banner"] {
+    flex-wrap: wrap; row-gap: 10px;
+  }
+  html body main#app-main [class*="banner"] > *, html body main#app-main .hero > * { max-width: 100%; }
+  /* Chip rows (categories, payment methods, tabs) scroll sideways on their own. */
+  html body main#app-main .em-seg, html body main#app-main .nav-tabs, html body main#app-main .nav-pills,
+  html body main#app-main .pos-cats, html body main#app-main #cats, html body main#app-main .chips,
+  html body main#app-main [class*="pay-methods"], html body main#app-main [class*="payment-methods"] {
+    display: flex; flex-wrap: nowrap !important; overflow-x: auto; overscroll-behavior-x: contain;
+    -webkit-overflow-scrolling: touch; scrollbar-width: none; max-width: 100%;
+  }
+  html body main#app-main .em-seg > *, html body main#app-main .nav-tabs > *, html body main#app-main .nav-pills > *,
+  html body main#app-main #cats > *, html body main#app-main .chips > * { flex: 0 0 auto; }
+  /* Empty states: short, not a whole screen. */
+  html body main#app-main .empty-state, html body main#app-main .em-empty, html body main#app-main [class*="empty-state"] {
+    min-height: 0 !important; padding: 18px 14px !important;
+  }
+  html body main#app-main .empty-state i.bi, html body main#app-main [class*="empty-state"] i.bi { font-size: 1.6rem !important; }
+  html body main#app-main img, html body main#app-main canvas, html body main#app-main svg, html body main#app-main video { max-width: 100%; }
+  html body main#app-main table { max-width: none; }
+  html body h1, html body .em-head h1 { font-size: 1.35rem !important; line-height: 1.2; }
+  html body h2 { font-size: 1.1rem !important; }
 }
+
+/* No coloured accent strips above cards anywhere. */
+html body .card::before, html body .kpi-card::before, html body .metric-card::before, html body .stat-card::before,
+html body .kpi-cmd::before, html body .kpi-cmd-card::before, html body .em-card::before { display: none !important; }
 
 /* consistent controls and tasteful motion everywhere */
 body .btn, body .em-btn, body button.pos-unit, body .pos-cat { border-radius: 12px; }
@@ -239,3 +299,26 @@ body .btn:active, body .em-btn:active, body a.metric-card:active, body a.kpi-cmd
 @keyframes em-pop { 0% { transform: scale(.96); opacity: .6 } 60% { transform: scale(1.02); opacity: 1 } 100% { transform: scale(1) } }
 body .em-alert-ok, body .alert-success, body .messages .success { animation: em-pop .35s ease-out; }
 @media (prefers-reduced-motion: reduce) { body *, body *::before, body *::after { animation: none !important; transition: none !important; } }
+
+/* Category choosers (phones/electronics stock-in & sell): three compact tiles in a row on phones. */
+@media (max-width: 640px) {
+  html body main#app-main .cat-chooser { grid-template-columns: repeat(3, minmax(0, 1fr)) !important; gap: 8px !important; margin-bottom: 16px !important; }
+  html body main#app-main .cat-card { padding: 12px 6px !important; border-radius: 14px !important; }
+  html body main#app-main .cat-card .cat-icon { font-size: 1.6rem !important; margin-bottom: 4px !important; }
+  html body main#app-main .cat-card .cat-name { font-size: .85rem !important; }
+  html body main#app-main .cat-card .cat-sub { display: none; }
+}
+
+/* Stat/KPI grids: two per row on phones, not one tall card per figure. */
+@media (max-width: 640px) {
+  html body main#app-main :is(.stats-grid, .stat-grid, .kpi-grid, .kpis-grid, .metrics-grid, .metric-grid, .summary-grid, .kpi-row) {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important; gap: 10px !important;
+  }
+}
+
+/* Phones: the topbar has no room for the page title next to the business
+   switcher (it was squeezed to a single clipped letter); each page shows its
+   own heading below. */
+@media (max-width: 640px) {
+  html body .cc-header .topbar > h1 { display: none !important; }
+}

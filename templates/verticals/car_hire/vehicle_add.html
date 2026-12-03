@@ -100,19 +100,19 @@
 /* ===== QUICK ADD CARDS GRID ===== */
 .quick-add-grid {
     display: grid;
-    grid-template-columns: repeat(2, 1fr);
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 0.75rem;
 }
 
 @media (min-width: 640px) {
     .quick-add-grid {
-        grid-template-columns: repeat(3, 1fr);
+        grid-template-columns: repeat(3, minmax(0, 1fr));
     }
 }
 
 @media (min-width: 768px) {
     .quick-add-grid {
-        grid-template-columns: repeat(4, 1fr);
+        grid-template-columns: repeat(4, minmax(0, 1fr));
         gap: 1rem;
     }
 }
@@ -327,7 +327,7 @@
 
 .form-row {
     display: grid;
-    grid-template-columns: repeat(2, 1fr);
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 1rem;
 }
 
@@ -572,7 +572,7 @@
                    accept="image/jpeg,image/png,image/webp" multiple
                    style="display:none;" onchange="handleHirePhotoSelect(this.files)">
             <div id="hirePhotoPreviewGrid" style="
-              display: none; grid-template-columns: repeat(auto-fill, minmax(100px,1fr));
+              display: none; grid-template-columns: repeat(auto-fill, minmax(min(100px, 100%),1fr));
               gap: .5rem; margin-top: .75rem;"></div>
             <div id="hirePhotoCount" style="font-size:.74rem;color:#64748b;margin-top:.35rem;"></div>
         </div>

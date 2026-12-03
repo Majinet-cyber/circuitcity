@@ -218,7 +218,7 @@
    ============================================ */
 .hub-kpi-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(240px, 100%), 1fr));
   gap: clamp(14px, 2vw, 18px);
   margin-bottom: clamp(20px, 3vw, 28px);
 }
@@ -767,7 +767,7 @@
   }
   
   .hub-kpi-grid {
-    grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+    grid-template-columns: repeat(auto-fit, minmax(min(160px, 100%), 1fr));
     gap: 12px;
   }
   

@@ -75,7 +75,7 @@
 /* ===== PREMIUM PRODUCT CARDS (replaces product-row) ===== */
 .products-container {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+    grid-template-columns: repeat(auto-fill, minmax(min(240px, 100%), 1fr));
     gap: 12px;
 }
 @media(max-width:600px){ .products-container { grid-template-columns: 1fr; } }

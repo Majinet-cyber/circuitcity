@@ -75,10 +75,10 @@
 
   /* ── PRIMARY KPI GRID (3 major cards) ── */
   .en-kpi3 {
-    display:grid; grid-template-columns:repeat(3,1fr); gap:1rem; margin-bottom:1.5rem;
+    display:grid; grid-template-columns:repeat(3, minmax(0, 1fr)); gap:1rem; margin-bottom:1.5rem;
   }
   @media(max-width:640px) { .en-kpi3 { grid-template-columns:1fr; } }
-  @media(min-width:641px) and (max-width:900px) { .en-kpi3 { grid-template-columns:repeat(3,1fr); } }
+  @media(min-width:641px) and (max-width:900px) { .en-kpi3 { grid-template-columns:repeat(3, minmax(0, 1fr)); } }
 
   .en-kpi3-card {
     background:#fff; border-radius:var(--en-radius); border:1px solid var(--en-border);
@@ -107,9 +107,9 @@
 
   /* ── SECONDARY KPI ROW ── */
   .en-kpi-row {
-    display:grid; grid-template-columns:repeat(4,1fr); gap:.75rem; margin-bottom:1.5rem;
+    display:grid; grid-template-columns:repeat(4, minmax(0, 1fr)); gap:.75rem; margin-bottom:1.5rem;
   }
-  @media(max-width:768px) { .en-kpi-row { grid-template-columns:repeat(2,1fr); } }
+  @media(max-width:768px) { .en-kpi-row { grid-template-columns:repeat(2, minmax(0, 1fr)); } }
   .en-kpi-sm {
     background:#fff; border:1px solid var(--en-border); border-radius:12px;
     padding:.85rem .9rem; box-shadow:0 1px 4px rgba(15,23,42,.04); text-align:center;
@@ -138,7 +138,7 @@
 
   /* ── STOCK-IN CARDS ── */
   .stock-in-grid {
-    display:grid; grid-template-columns:repeat(auto-fill,minmax(128px,1fr)); gap:.65rem;
+    display:grid; grid-template-columns:repeat(auto-fill,minmax(min(128px, 100%),1fr)); gap:.65rem;
   }
   .stock-card {
     display:flex; flex-direction:column; align-items:center; justify-content:center;
@@ -347,7 +347,7 @@
         ⚡ Start Sizing →
       </a>
     </div>
-    <ol style="margin:0;padding-left:1.25rem;display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:.3rem .7rem;font-size:.82rem;color:#047857;">
+    <ol style="margin:0;padding-left:1.25rem;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(210px, 100%),1fr));gap:.3rem .7rem;font-size:.82rem;color:#047857;">
       <li><a href="{% url 'verticals:energy_site_create' %}" style="color:#059669;font-weight:600;">Register a site</a> — add location &amp; capacity</li>
       <li><a href="{% url 'verticals:energy_asset_create' %}" style="color:#059669;font-weight:600;">Add assets</a> — panels, batteries, inverters</li>
       <li><a href="{% url 'verticals:energy_sizing_create' %}" style="color:#059669;font-weight:600;">Run system sizing</a> — get recommendations</li>
@@ -369,7 +369,7 @@
       </div>
       <a href="{% url 'verticals:energy_site_create' %}" class="en-hero-btn-primary" style="background:#059669;color:#fff;font-size:.77rem;">+ Add Real Site</a>
     </div>
-    <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:.65rem;">
+    <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(min(140px, 100%),1fr));gap:.65rem;">
       {% for demo in demo_site_preview %}
       <div style="background:{% if demo.highlight %}linear-gradient(135deg,#ecfdf5,#d1fae5){% else %}#f8fafc{% endif %};border:1px solid #e2e8f0;border-radius:10px;padding:.75rem;text-align:center;">
         <div style="font-size:.58rem;font-weight:700;color:#f59e0b;text-transform:uppercase;letter-spacing:.05em;margin-bottom:.2rem;">DEMO</div>
@@ -420,7 +420,7 @@
     <div class="en-section-hdr mb-2">
       <p class="en-section-title mb-0" style="color:#059669;">💰 Financial Opportunity</p>
     </div>
-    <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:.6rem;">
+    <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(min(130px, 100%),1fr));gap:.6rem;">
       {% for fo in financial_opportunity %}
       <div style="text-align:center;">
         <div style="font-size:1.1rem;font-weight:800;color:{{ fo.color|default:'#059669' }};">{{ fo.value }}</div>
@@ -732,7 +732,7 @@
         </div>
       </div>
     </div>
-    <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:.75rem;">
+    <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(min(210px, 100%),1fr));gap:.75rem;">
       <div class="sim-card" onclick="toggleSim('battery')">
         <div class="sim-card-title">🔋 Add one more battery</div>
         <div class="sim-card-desc">Extends night autonomy by ~4h. Reduces blackout risk to Low.</div>
@@ -769,7 +769,7 @@
       <p class="en-section-title mb-0">🛒 Energy Commerce</p>
       <a href="{% url 'verticals:energy_catalog' %}" class="en-section-link">Product catalog →</a>
     </div>
-    <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:.75rem;margin-bottom:1rem;">
+    <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(min(150px, 100%),1fr));gap:.75rem;margin-bottom:1rem;">
       <div style="text-align:center;">
         <div style="font-size:1.2rem;font-weight:800;color:#059669;">
           {% if commerce.revenue_this_month %}{{ business.currency|default:"MWK" }} {{ commerce.revenue_this_month|floatformat:0|intcomma }}{% else %}—{% endif %}

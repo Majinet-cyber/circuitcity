@@ -320,7 +320,7 @@ input:focus, select:focus, textarea:focus, .form-control:focus {
    -------------------------------------------------------------------------- */
 .dashboard-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(260px, 100%), 1fr));
   gap: var(--cc-gap);
 }
 .cc-progress {
@@ -683,7 +683,7 @@ body.accounts-auth, body.accounts-forgot {
    -------------------------------------------------------------------------- */
 .bill-wrap{max-width:1100px;margin-inline:auto;display:grid;gap:16px}
 .g{border:1px solid var(--cc-border);border-radius:14px;background:color-mix(in oklab,var(--cc-card) 86%,transparent);backdrop-filter:blur(12px);box-shadow:var(--cc-shadow-sm);padding:16px}
-.plans{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:14px}
+.plans{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(250px, 100%),1fr));gap:14px}
 .plan-card{
   position:relative;display:flex;flex-direction:column;justify-content:space-between;
   padding:16px;border-radius:12px;border:1px solid var(--cc-border);

@@ -24,13 +24,13 @@
 }
 
 /* Summary bar */
-.summary-bar { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px,1fr)); gap: 10px; margin-bottom: 18px; }
+.summary-bar { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(140px, 100%),1fr)); gap: 10px; margin-bottom: 18px; }
 .sb-card { background: #fff; border: 1px solid #e2e8f0; border-radius: 11px; padding: 11px 13px; box-shadow: 0 1px 3px rgba(15,23,42,.04); }
 .sb-label { font-size: .67rem; text-transform: uppercase; letter-spacing: .06em; color: #64748b; font-weight: 700; margin-bottom: 3px; }
 .sb-val { font-size: 1.2rem; font-weight: 900; color: #0f172a; }
 
 /* Product cards grid */
-.prod-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px,1fr)); gap: 12px; }
+.prod-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(240px, 100%),1fr)); gap: 12px; }
 .prod-card {
   background: #fff; border: 1px solid #e2e8f0; border-radius: 14px;
   padding: 16px; box-shadow: 0 1px 4px rgba(15,23,42,.05);

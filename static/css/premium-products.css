@@ -176,7 +176,7 @@
 /* ===== PRICE DISPLAY ===== */
 .premium-price-row {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(120px, 100%), 1fr));
   gap: 12px;
   padding: 14px 0;
   margin: 14px 0;

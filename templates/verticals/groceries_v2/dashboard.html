@@ -14,16 +14,16 @@
   .gv2-hero p{margin:0;opacity:0.95;font-size:14px}
   
   /* Big 3 action cards - thumb-friendly */
-  .gv2-actions{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:16px}
+  .gv2-actions{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(140px, 100%),1fr));gap:16px}
   .gv2-action-card{background:#fff;border-radius:16px;padding:24px;text-align:center;box-shadow:0 4px 12px rgba(15,23,42,0.08);border:2px solid #e2e8f0;text-decoration:none;color:#0f172a;transition:all 0.3s cubic-bezier(0.4,0,0.2,1);position:relative;overflow:hidden}
-  .gv2-action-card::before{content:'';position:absolute;top:0;left:0;right:0;height:4px;background:linear-gradient(90deg,#10b981,#059669);opacity:0;transition:opacity 0.3s}
+  .gv2-action-card::before{display:none;content:'';position:absolute;top:0;left:0;right:0;height:4px;background:linear-gradient(90deg,#10b981,#059669);opacity:0;transition:opacity 0.3s}
   .gv2-action-card:hover{transform:translateY(-4px);box-shadow:0 12px 32px rgba(15,23,42,0.15);border-color:#10b981}
   .gv2-action-card:hover::before{opacity:1}
   .gv2-action-card .icon{font-size:42px;margin-bottom:12px;display:block}
   .gv2-action-card .label{font-weight:700;font-size:16px;color:#0f172a}
   
   /* KPI Cards - compact */
-  .gv2-kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:12px}
+  .gv2-kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(140px, 100%),1fr));gap:12px}
   .gv2-kpi{background:#fff;border-radius:16px;padding:16px;box-shadow:0 2px 8px rgba(15,23,42,0.06);border:1px solid #e2e8f0;transition:all 0.3s}
   .gv2-kpi:hover{box-shadow:0 4px 16px rgba(15,23,42,0.1);transform:translateY(-2px)}
   .gv2-kpi .label{font-size:11px;text-transform:uppercase;color:#64748b;font-weight:600;letter-spacing:0.05em;margin-bottom:6px}
@@ -44,9 +44,9 @@
   .gv2-product-item .qty.low{background:linear-gradient(135deg,#fee2e2,#fecaca);color:#991b1b}
   
   /* PHASE 5: Premium Gamification Strip */
-  .gv2-gamification-strip{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px}
+  .gv2-gamification-strip{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(180px, 100%),1fr));gap:12px}
   .gv2-gami-card{background:#fff;border-radius:16px;padding:16px;display:flex;align-items:center;gap:12px;box-shadow:0 4px 12px rgba(15,23,42,0.08);border:2px solid #e2e8f0;transition:all 0.3s;position:relative;overflow:hidden}
-  .gv2-gami-card::before{content:'';position:absolute;top:0;left:0;right:0;height:3px;opacity:0;transition:opacity 0.3s}
+  .gv2-gami-card::before{display:none;content:'';position:absolute;top:0;left:0;right:0;height:3px;opacity:0;transition:opacity 0.3s}
   .gv2-gami-card:hover{transform:translateY(-2px);box-shadow:0 6px 20px rgba(15,23,42,0.12)}
   .gv2-gami-card:hover::before{opacity:1}
   
@@ -86,7 +86,7 @@
   /* Responsive */
   @media (max-width:640px){
     .gv2-actions{grid-template-columns:1fr}
-    .gv2-kpis{grid-template-columns:repeat(2,1fr)}
+    .gv2-kpis{grid-template-columns:repeat(2, minmax(0, 1fr))}
   }
 </style>
 {% endblock %}

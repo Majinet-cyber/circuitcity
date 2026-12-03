@@ -18,14 +18,14 @@
   .hero h1{margin:0;font-weight:800;color:var(--cc-accent);display:flex;gap:.5rem;align-items:center}
   .panel{background:var(--cc-card);border:1px solid var(--cc-line);border-radius:16px;padding:1rem;
          box-shadow:0 6px 18px rgba(16,24,40,.06)}
-  .kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:.75rem;margin-bottom:1.25rem}
+  .kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(220px, 100%),1fr));gap:.75rem;margin-bottom:1.25rem}
   .kpi{display:flex;align-items:center;gap:.75rem;border:1px solid var(--cc-line);border-radius:14px;padding:.9rem;
        background:linear-gradient(180deg,#fff,rgba(255,255,255,.96))}
   .kpi .icon{width:42px;height:42px;border-radius:12px;display:grid;place-items:center;
              background:color-mix(in oklab,var(--cc-accent) 18%, transparent);color:var(--cc-accent)}
   .kpi .label{font-size:.9rem;color:var(--cc-muted);font-weight:700}
   .kpi .value{font-size:1.55rem;font-weight:800}
-  .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:.75rem}
+  .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(220px, 100%),1fr));gap:.75rem}
   .action{display:flex;align-items:center;gap:.6rem;border:1px solid var(--cc-line);border-radius:14px;padding:.85rem;
           background:var(--cc-card);text-decoration:none;color:var(--cc-ink);font-weight:700}
   .action:hover{filter:brightness(1.02)}

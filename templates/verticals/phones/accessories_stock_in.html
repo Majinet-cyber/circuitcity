@@ -14,7 +14,7 @@
   .wizard-step{display:none}
   .wizard-step.active{display:block}
   
-  .card-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:16px;margin:24px 0}
+  .card-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(200px, 100%),1fr));gap:16px;margin:24px 0}
   .choice-card{background:linear-gradient(135deg,#ffffff,#f8fafc);border:2px solid #e2e8f0;border-radius:16px;padding:24px;text-align:center;cursor:pointer;transition:all 0.3s;box-shadow:0 4px 12px rgba(15,23,42,0.08)}
   .choice-card:hover{transform:translateY(-4px);border-color:#f59e0b;box-shadow:0 12px 30px rgba(245,158,11,0.2)}
   .choice-card.selected{border-color:#f59e0b;background:linear-gradient(135deg,#fef3c7,#fed7aa);box-shadow:0 12px 30px rgba(245,158,11,0.3)}

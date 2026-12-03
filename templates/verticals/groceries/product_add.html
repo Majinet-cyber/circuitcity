@@ -66,14 +66,14 @@
   
   .category-grid, .item-grid, .variant-grid {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+    grid-template-columns: repeat(auto-fill, minmax(min(140px, 100%), 1fr));
     gap: 12px;
     margin-top: 16px;
   }
   
   @media (max-width: 640px) {
     .category-grid, .item-grid, .variant-grid {
-      grid-template-columns: repeat(auto-fill, minmax(100px, 1fr));
+      grid-template-columns: repeat(auto-fill, minmax(min(100px, 100%), 1fr));
       gap: 10px;
     }
   }

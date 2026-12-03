@@ -683,7 +683,9 @@
   <style>
     /* Ensure header containers are never display:none on mobile */
     @media (max-width: 991.98px){
-      header, .topbar, .navbar, .app-navbar, .cc-header, .page-header {
+      /* App chrome only. It used to match every <header> and .page-header, which
+         squeezed in-page banners into side-by-side columns on phones. */
+      .cc-header, .cc-header .topbar, body > header, .app-navbar {
         display: flex !important;
         align-items: center !important;
         min-height: 52px;

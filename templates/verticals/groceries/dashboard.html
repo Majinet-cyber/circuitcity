@@ -23,7 +23,7 @@
 
   /* ── Cards ── */
   .mc{background:#fff;border-radius:20px;padding:24px;box-shadow:0 4px 20px rgba(15,23,42,.08);transition:all 0.3s cubic-bezier(0.4,0,0.2,1);position:relative;overflow:hidden;border:1px solid rgba(226,232,240,0.5);min-width:0}
-  .mc::before{content:'';position:absolute;top:0;left:0;right:0;height:4px;background:linear-gradient(90deg,transparent,rgba(59,130,246,0.4),transparent);opacity:0;transition:opacity 0.3s}
+  .mc::before{display:none;content:'';position:absolute;top:0;left:0;right:0;height:4px;background:linear-gradient(90deg,transparent,rgba(59,130,246,0.4),transparent);opacity:0;transition:opacity 0.3s}
   .mc:hover::before{opacity:1}
   .mc:hover{transform:translateY(-6px);box-shadow:0 12px 40px rgba(15,23,42,.12);border-color:rgba(59,130,246,0.2)}
   .mc h3{margin:0 0 10px;font-size:.82rem;text-transform:uppercase;color:#64748b;letter-spacing:.12em;font-weight:600;display:flex;align-items:center;gap:8px}
@@ -31,8 +31,8 @@
   .mc small{display:block;margin-top:6px;font-size:0.73rem;color:#94a3b8}
 
   /* ── KPI grid ── */
-  .kpi-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:16px}
-  .kpi-grid-sm{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:14px}
+  .kpi-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(200px, 100%),1fr));gap:16px}
+  .kpi-grid-sm{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(160px, 100%),1fr));gap:14px}
 
   /* ── Section blocks ── */
   .rb{background:#fff;border-radius:20px;padding:24px;box-shadow:0 4px 20px rgba(15,23,42,.08);border:1px solid rgba(226,232,240,0.5);transition:box-shadow 0.3s}
@@ -40,8 +40,8 @@
   .rb h2{margin:0 0 16px;font-size:1.1rem;font-weight:700;color:#0f172a;display:flex;align-items:center;gap:8px}
 
   /* ── Two-column layout ── */
-  .two-col{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:20px}
-  .three-col{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:16px}
+  .two-col{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(300px, 100%),1fr));gap:20px}
+  .three-col{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(220px, 100%),1fr));gap:16px}
 
   /* ── List rows ── */
   .li-row{display:flex;justify-content:space-between;align-items:center;padding:10px 0;border-bottom:1px solid #f1f5f9;font-size:.9rem;color:#334155}
@@ -104,8 +104,8 @@
     .vp{padding:8px;gap:14px}
     .hero-actions{width:100%}
     .hero-actions a{flex:1;text-align:center;min-width:120px}
-    .kpi-grid{grid-template-columns:repeat(2,1fr)}
-    .kpi-grid-sm{grid-template-columns:repeat(2,1fr)}
+    .kpi-grid{grid-template-columns:repeat(2, minmax(0, 1fr))}
+    .kpi-grid-sm{grid-template-columns:repeat(2, minmax(0, 1fr))}
     .two-col,.three-col{grid-template-columns:1fr}
   }
   @media(max-width:480px){
@@ -414,7 +414,7 @@
   <!-- ── Reorder Suggestions ── -->
   <section class="rb" data-testid="reorder-suggestions">
     <h2>🔄 Reorder Suggestions</h2>
-    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;margin-top:4px;">
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(200px, 100%),1fr));gap:12px;margin-top:4px;">
       {% for item in reorder_suggestions %}
       <div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:14px;padding:14px;display:flex;justify-content:space-between;align-items:center;">
         <div>

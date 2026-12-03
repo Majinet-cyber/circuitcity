@@ -63,10 +63,10 @@
 /* ===== KPI TILES ===== */
 .kpi-row {
   display: grid;
-  grid-template-columns: repeat(2, 1fr);
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 14px;
 }
-@media(min-width: 640px){ .kpi-row { grid-template-columns: repeat(4, 1fr); } }
+@media(min-width: 640px){ .kpi-row { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
 
 .kpi-tile {
   background: #fff;
@@ -132,8 +132,8 @@
 
 /* ===== CUSTOMER CARDS ===== */
 .customer-cards { display: grid; grid-template-columns: 1fr; gap: 14px; }
-@media(min-width: 640px){ .customer-cards { grid-template-columns: repeat(2, 1fr); } }
-@media(min-width: 1100px){ .customer-cards { grid-template-columns: repeat(3, 1fr); } }
+@media(min-width: 640px){ .customer-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media(min-width: 1100px){ .customer-cards { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 
 .cc-card {
   background: #fff;
