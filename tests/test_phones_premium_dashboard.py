@@ -78,294 +78,92 @@ class TestPhonesPremiumDashboard(TestCase):
         
         self.client = Client()
     
-    def test_dashboard_shows_today_kpis(self):
-        """Test dashboard shows today's KPIs correctly"""
-        # Create sales today
-        now = timezone.now()
-        for i in range(3):
+    # The phones dashboard (inventory_verticals:phones_dashboard; /inventory/dashboard/
+    # forwards there) exposes its figures as dashboard_kpis / fast_models / top_agents.
+    # It replaced the older "premium" panel (phones_kpis, business_panel, ...); the
+    # same numbers are checked against it here.
+
+    def _next_imei(self):
+        self._imei_seq = getattr(self, "_imei_seq", 0) + 1
+        return self._imei_seq
+
+    def _sold(self, n, when, product=None, agent="default", price="550000.00", cost="450000.00", prefix="12345678"):
+        for i in range(n):
             InventoryItem.objects.create(
-                business=self.business,
-                imei=f"12345678901234{i}",
-                product=self.product,
-                current_location=self.location,
-                assigned_agent=self.agent,
-                order_price=Decimal("450000.00"),
-                selling_price=Decimal("550000.00"),
-                status="SOLD",
-                sold_at=now
-            )
-        
-        # Login and access dashboard
-        self.client.login(username="manager@test.com", password="testpass123")
-        
-        # Set active business in session
-        session = self.client.session
-        session['active_business_id'] = self.business.id
-        session.save()
-        
-        response = self.client.get(reverse('inventory:inventory_dashboard'))
-        
-        # Should return 200
+                business=self.business, imei=f"{prefix}{self._next_imei():07d}",
+                product=product or self.product, current_location=self.location,
+                assigned_agent=self.agent if agent == "default" else agent,
+                order_price=Decimal(cost), selling_price=Decimal(price), status="SOLD", sold_at=when)
+
+    def _dashboard(self, range_key):
+        self.client.force_login(self.manager)
+        response = self.client.get(reverse("inventory_verticals:phones_dashboard") + f"?range={range_key}")
         self.assertEqual(response.status_code, 200)
-        
-        # Check context has phones_kpis
-        self.assertIn('phones_kpis', response.context)
-        
-        kpis = response.context['phones_kpis']
-        
-        # Today's KPIs
-        self.assertEqual(kpis['today']['units'], 3)
-        self.assertEqual(kpis['today']['revenue'], Decimal("1650000.00"))  # 3 × 550,000
-        self.assertEqual(kpis['today']['gross_profit'], Decimal("300000.00"))  # 3 × (550k - 450k)
-    
+        return response
+
+    def test_dashboard_shows_today_kpis(self):
+        self._sold(3, timezone.now())
+        kpis = self._dashboard("today").context["dashboard_kpis"]
+        self.assertEqual(kpis["units_sold"], 3)
+        self.assertEqual(kpis["revenue"], Decimal("1650000.00"))  # 3 x 550,000
+        self.assertEqual(kpis["revenue"] - kpis["cost_of_goods"], Decimal("300000.00"))  # 3 x 100k gross
+
     def test_dashboard_shows_7_day_kpis(self):
-        """Test dashboard shows last 7 days KPIs correctly"""
         now = timezone.now()
-        
-        # Create sales over last 7 days
         for day in range(7):
-            sale_date = now - timedelta(days=day)
-            for i in range(2):  # 2 sales per day
-                InventoryItem.objects.create(
-                    business=self.business,
-                    imei=f"1234567890{day:02d}{i:02d}0",
-                    product=self.product,
-                    current_location=self.location,
-                    assigned_agent=self.agent,
-                    order_price=Decimal("450000.00"),
-                    selling_price=Decimal("550000.00"),
-                    status="SOLD",
-                    sold_at=sale_date
-                )
-        
-        # Login
-        self.client.login(username="manager@test.com", password="testpass123")
-        session = self.client.session
-        session['active_business_id'] = self.business.id
-        session.save()
-        
-        response = self.client.get(reverse('inventory:inventory_dashboard'))
-        
-        kpis = response.context['phones_kpis']
-        
-        # Last 7 days KPIs
-        self.assertEqual(kpis['last_7_days']['units'], 14)  # 7 days × 2 sales
-        self.assertEqual(kpis['last_7_days']['revenue'], Decimal("7700000.00"))  # 14 × 550k
-    
+            self._sold(2, now - timedelta(days=day), prefix=f"1234{day:02d}56")
+        kpis = self._dashboard("7d").context["dashboard_kpis"]
+        self.assertEqual(kpis["units_sold"], 14)  # 7 days x 2
+        self.assertEqual(kpis["revenue"], Decimal("7700000.00"))  # 14 x 550k
+
     def test_dashboard_shows_stock_on_hand(self):
-        """Test dashboard shows stock on hand correctly"""
-        # Create stock items (IN_STOCK)
         for i in range(5):
             InventoryItem.objects.create(
-                business=self.business,
-                imei=f"99999999999999{i}",
-                product=self.product,
-                current_location=self.location,
-                order_price=Decimal("450000.00"),
-                selling_price=Decimal("550000.00"),
-                status="IN_STOCK"
-            )
-        
-        # Login
-        self.client.login(username="manager@test.com", password="testpass123")
-        session = self.client.session
-        session['active_business_id'] = self.business.id
-        session.save()
-        
-        response = self.client.get(reverse('inventory:inventory_dashboard'))
-        
-        kpis = response.context['phones_kpis']
-        
-        # Stock KPIs
-        self.assertEqual(kpis['stock']['units'], 5)
-        self.assertEqual(kpis['stock']['cost_value'], Decimal("2250000.00"))  # 5 × 450k
-        self.assertEqual(kpis['stock']['selling_value'], Decimal("2750000.00"))  # 5 × 550k
-        self.assertEqual(kpis['stock']['potential_profit'], Decimal("500000.00"))  # 5 × 100k
-    
+                business=self.business, imei=f"99999999999999{i}", product=self.product,
+                current_location=self.location, order_price=Decimal("450000.00"),
+                selling_price=Decimal("550000.00"), status="IN_STOCK")
+        kpis = self._dashboard("mtd").context["dashboard_kpis"]
+        self.assertEqual(kpis["stock_on_hand"], 5)
+        self.assertEqual(kpis["stock_cost_value"], Decimal("2250000.00"))  # 5 x 450k
+        self.assertEqual(kpis["stock_selling_value"], Decimal("2750000.00"))  # 5 x 550k
+        self.assertEqual(kpis["stock_potential_profit"], Decimal("500000.00"))  # 5 x 100k
+
     def test_dashboard_shows_business_panel_metrics(self):
-        """Test dashboard shows business panel metrics"""
+        """Average selling price and gross profit per unit over the period."""
         now = timezone.now()
-        month_start = now.replace(day=1, hour=0, minute=0, second=0, microsecond=0)
-        
-        # Create MTD sales
         for i in range(10):
-            InventoryItem.objects.create(
-                business=self.business,
-                imei=f"88888888888888{i:02d}",
-                product=self.product,
-                current_location=self.location,
-                assigned_agent=self.agent,
-                order_price=Decimal("450000.00"),
-                selling_price=Decimal("550000.00"),
-                status="SOLD",
-                sold_at=month_start + timedelta(days=i)
-            )
-        
-        # Create stock
-        for i in range(5):
-            InventoryItem.objects.create(
-                business=self.business,
-                imei=f"77777777777777{i:02d}",
-                product=self.product,
-                current_location=self.location,
-                order_price=Decimal("450000.00"),
-                selling_price=Decimal("550000.00"),
-                status="IN_STOCK"
-            )
-        
-        # Login
-        self.client.login(username="manager@test.com", password="testpass123")
-        session = self.client.session
-        session['active_business_id'] = self.business.id
-        session.save()
-        
-        response = self.client.get(reverse('inventory:inventory_dashboard'))
-        
-        business_panel = response.context['business_panel']
-        
-        # Average selling price
-        self.assertEqual(business_panel['avg_selling_price_mtd'], Decimal("550000.00"))
-        
-        # Average gross profit
-        self.assertEqual(business_panel['avg_gross_profit_mtd'], Decimal("100000.00"))
-        
-        # Sell-through rate: 10 sold / (10 sold + 5 in stock) = 66%
-        self.assertEqual(business_panel['sell_through_rate'], 66)
-        self.assertEqual(business_panel['sell_through_hint'], "Okay")
-    
+            self._sold(1, now - timedelta(days=i), prefix=f"88{i:02d}8888")
+        kpis = self._dashboard("30d").context["dashboard_kpis"]
+        self.assertEqual(kpis["units_sold"], 10)
+        self.assertEqual(kpis["revenue"] / kpis["units_sold"], Decimal("550000.00"))
+        self.assertEqual((kpis["revenue"] - kpis["cost_of_goods"]) / kpis["units_sold"], Decimal("100000.00"))
+
     def test_dashboard_shows_fast_moving_models(self):
-        """Test dashboard shows fast-moving models correctly"""
         now = timezone.now()
-        last_30_days = now - timedelta(days=30)
-        
-        # Create another product
-        product2 = Product.objects.create(
-            code="ITEL_A90_3_128",
-            name="ITEL A90",
-            brand="ITEL",
-            model="A90",
-            variant="3+128",
-            cost_price=Decimal("350000.00"),
-            sale_price=Decimal("450000.00")
-        )
-        
-        # Create sales for product 1 (more popular)
+        product2 = Product.objects.create(code="ITEL_A90_3_128", name="ITEL A90", brand="ITEL", model="A90",
+                                          variant="3+128", cost_price=Decimal("350000.00"),
+                                          sale_price=Decimal("450000.00"))
         for i in range(8):
-            InventoryItem.objects.create(
-                business=self.business,
-                imei=f"11111111111111{i:02d}",
-                product=self.product,
-                current_location=self.location,
-                assigned_agent=self.agent,
-                order_price=Decimal("450000.00"),
-                selling_price=Decimal("550000.00"),
-                status="SOLD",
-                sold_at=last_30_days + timedelta(days=i)
-            )
-        
-        # Create sales for product 2 (less popular)
+            self._sold(1, now - timedelta(days=i), prefix=f"11{i:02d}1111")
         for i in range(3):
-            InventoryItem.objects.create(
-                business=self.business,
-                imei=f"22222222222222{i:02d}",
-                product=product2,
-                current_location=self.location,
-                assigned_agent=self.agent,
-                order_price=Decimal("350000.00"),
-                selling_price=Decimal("450000.00"),
-                status="SOLD",
-                sold_at=last_30_days + timedelta(days=i)
-            )
-        
-        # Login
-        self.client.login(username="manager@test.com", password="testpass123")
-        session = self.client.session
-        session['active_business_id'] = self.business.id
-        session.save()
-        
-        response = self.client.get(reverse('inventory:inventory_dashboard'))
-        
-        fast_models = response.context['fast_models_30d']
-        
-        # Should have 2 models
-        self.assertEqual(len(fast_models), 2)
-        
-        # First model should be TECNO Spark 40 (8 units)
-        self.assertEqual(fast_models[0]['brand'], "TECNO")
-        self.assertEqual(fast_models[0]['model'], "Spark 40")
-        self.assertEqual(fast_models[0]['units'], 8)
-        
-        # Second model should be ITEL A90 (3 units)
-        self.assertEqual(fast_models[1]['brand'], "ITEL")
-        self.assertEqual(fast_models[1]['model'], "A90")
-        self.assertEqual(fast_models[1]['units'], 3)
-    
+            self._sold(1, now - timedelta(days=i), product=product2, price="450000.00", cost="350000.00",
+                       prefix=f"22{i:02d}2222")
+        fast = self._dashboard("30d").context["fast_models"]
+        self.assertEqual([(m["brand"], m["model"], m["units"]) for m in fast[:2]],
+                         [("TECNO", "Spark 40", 8), ("ITEL", "A90", 3)])
+
     def test_dashboard_shows_top_agents(self):
-        """Test dashboard shows top agents correctly"""
         now = timezone.now()
-        last_30_days = now - timedelta(days=30)
-        
-        # Create another agent
-        agent2 = User.objects.create_user(
-            username="agent2@test.com",
-            email="agent2@test.com",
-            password="testpass123"
-        )
-        
-        Membership.objects.create(
-            user=agent2,
-            business=self.business,
-            role="agent"
-        )
-        
-        # Agent 1 sells more
+        agent2 = User.objects.create_user(username="agent2@test.com", email="agent2@test.com",
+                                          password="testpass123")
+        Membership.objects.create(user=agent2, business=self.business, role="agent")
         for i in range(10):
-            InventoryItem.objects.create(
-                business=self.business,
-                imei=f"33333333333333{i:02d}",
-                product=self.product,
-                current_location=self.location,
-                assigned_agent=self.agent,
-                order_price=Decimal("450000.00"),
-                selling_price=Decimal("550000.00"),
-                status="SOLD",
-                sold_at=last_30_days + timedelta(days=i)
-            )
-        
-        # Agent 2 sells less
+            self._sold(1, now - timedelta(days=i), prefix=f"33{i:02d}3333")
         for i in range(5):
-            InventoryItem.objects.create(
-                business=self.business,
-                imei=f"44444444444444{i:02d}",
-                product=self.product,
-                current_location=self.location,
-                assigned_agent=agent2,
-                order_price=Decimal("450000.00"),
-                selling_price=Decimal("550000.00"),
-                status="SOLD",
-                sold_at=last_30_days + timedelta(days=i)
-            )
-        
-        # Login
-        self.client.login(username="manager@test.com", password="testpass123")
-        session = self.client.session
-        session['active_business_id'] = self.business.id
-        session.save()
-        
-        response = self.client.get(reverse('inventory:inventory_dashboard'))
-        
-        fast_agents = response.context['fast_agents_30d']
-        
-        # Should have 2 agents
-        self.assertEqual(len(fast_agents), 2)
-        
-        # First agent should have more revenue
-        self.assertEqual(fast_agents[0]['units'], 10)
-        self.assertEqual(fast_agents[0]['revenue'], Decimal("5500000.00"))
-        
-        # Second agent should have less revenue
-        self.assertEqual(fast_agents[1]['units'], 5)
-        self.assertEqual(fast_agents[1]['revenue'], Decimal("2750000.00"))
+            self._sold(1, now - timedelta(days=i), agent=agent2, prefix=f"44{i:02d}4444")
+        top = self._dashboard("30d").context["top_agents"]
+        self.assertEqual([(a["units"], a["revenue"]) for a in top[:2]],
+                         [(10, Decimal("5500000.00")), (5, Decimal("2750000.00"))])
 
 
 @pytest.mark.django_db

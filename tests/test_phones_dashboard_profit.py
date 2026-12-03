@@ -10,7 +10,7 @@ from django.urls import reverse
 from django.utils import timezone
 
 from tenants.models import Business, Membership
-from inventory.models import Location
+from inventory.models import Product, Location
 from inventory.models import MerchProduct, InventoryItem
 from sales.models import Sale, PaymentMethod
 from wallet.models import WalletTransaction, Ledger, TxnType
@@ -53,11 +53,10 @@ class TestPhonesDashboardProfit(TestCase):
         )
         
         # Create product
-        self.product = MerchProduct.objects.create(
-            business=self.business,
+        # Phones stock (InventoryItem) points at the global phone catalogue Product
+        self.product = Product.objects.create(
             brand="Samsung",
             model="Galaxy S21",
-            category="PHONE",
         )
         
         self.client = Client()

@@ -41,8 +41,14 @@ def _get_wizard_data(request):
 
 
 def _set_wizard_data(request, data):
-    """Save wizard data to session"""
-    request.session[WIZARD_SESSION_KEY] = data
+    """Save wizard data to session. The session is JSON: Decimals (prices in the
+    price-validation result) and dates are converted, or saving the session
+    fails with "Object of type Decimal is not JSON serializable"."""
+    import json
+
+    from django.core.serializers.json import DjangoJSONEncoder
+
+    request.session[WIZARD_SESSION_KEY] = json.loads(json.dumps(data, cls=DjangoJSONEncoder))
     request.session.modified = True
 
 

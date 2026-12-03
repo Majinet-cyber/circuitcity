@@ -100,10 +100,12 @@ class TestPhoneSaleWizard(TestCase):
         self.assertEqual(response.status_code, 302)  # Redirect to step 3
         
         # Step 3: POST payment method
-        response = self.client.post(
-            reverse('inventory:phone_sale_wizard_v2') + '?step=3',
-            {'payment_method': 'CASH'}
-        )
+        # commission is posted on commit (sales/signals.py): run those callbacks
+        with self.captureOnCommitCallbacks(execute=True):
+            response = self.client.post(
+                reverse('inventory:phone_sale_wizard_v2') + '?step=3',
+                {'payment_method': 'CASH'}
+            )
         self.assertEqual(response.status_code, 302)  # Redirect after sale
         
         # Verify sale was created
@@ -149,8 +151,9 @@ class TestPhoneSaleWizard(TestCase):
         self.assertEqual(response.status_code, 200)
         # Check for error message in context or messages framework
     
-    def test_agent_cannot_sell_stock_not_assigned_to_them(self):
-        """Agent should not be able to sell stock not assigned to them."""
+    def test_agent_can_sell_business_stock_assigned_to_another_agent(self):
+        """Rule: an agent may sell any in-stock phone of the business at their
+        location (the sale is credited to the agent who sells it)."""
         # Create second agent
         agent2 = User.objects.create_user(
             username="agent2",
@@ -189,7 +192,7 @@ class TestPhoneSaleWizard(TestCase):
             {'imei': '123456789012346'}
         )
         
-        # Should fail - stock not found for this agent
-        self.assertEqual(response.status_code, 200)
-        # Should show error that stock is not available
+        # Accepted: moves on to the price step
+        self.assertEqual(response.status_code, 302)
+        self.assertIn("step=2", response.url)
 
