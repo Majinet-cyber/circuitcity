@@ -205,23 +205,31 @@ def _milestones(t, month, target, streak, best_day, today) -> List[Dict]:
 
 
 def leaderboard(*, business, vertical: str, start: date, end: date, limit: int = 5) -> List[Dict]:
+    from django.contrib.auth import get_user_model
+    from django.db.models.functions import Coalesce
+
     src = _source(business, vertical)
     if src is None:
         return []
     tz = timezone.get_current_timezone()
-    rows = (src.qs.annotate(_d=TruncDate(src.when, tzinfo=tz)).filter(_d__gte=start, _d__lte=end)
-            .exclude(**{f"{src.seller}__isnull": True})
-            .values(f"{src.seller}", f"{src.seller}__first_name", f"{src.seller}__last_name",
-                    f"{src.seller}__username")
+    rows = src.qs.annotate(_d=TruncDate(src.when, tzinfo=tz)).filter(_d__gte=start, _d__lte=end)
+    if vertical == "phones":
+        # Older phone sales only recorded the assigned agent, not sold_by.
+        rows = rows.annotate(_seller=Coalesce("sold_by", "assigned_agent"))
+    else:
+        rows = rows.annotate(_seller=F(src.seller))
+    rows = (rows.exclude(_seller__isnull=True).values("_seller")
             .annotate(revenue=Sum(src.amount), units=Sum(src.units) if src.units else Count("id"))
             .order_by("-revenue")[:limit])
+    rows = list(rows)
+    users = {u.pk: u for u in get_user_model().objects.filter(pk__in=[r["_seller"] for r in rows])}
     board = []
     for rank, r in enumerate(rows, start=1):
-        name = " ".join(x for x in (r[f"{src.seller}__first_name"], r[f"{src.seller}__last_name"]) if x) \
-            or (r[f"{src.seller}__username"] or "").split("@")[0]
-        board.append({"rank": rank, "user_id": r[src.seller], "name": name, "initials": "".join(
-            p[0] for p in name.split()[:2]).upper() or "?", "revenue": r["revenue"] or ZERO,
-            "units": int(r["units"] or 0)})
+        u = users.get(r["_seller"])
+        name = (u.get_full_name().strip() if u else "") or ((u.username or "").split("@")[0] if u else "Team member")
+        board.append({"rank": rank, "user_id": r["_seller"], "name": name,
+                      "initials": "".join(p[0] for p in name.split()[:2]).upper() or "?",
+                      "revenue": r["revenue"] or ZERO, "units": int(r["units"] or 0)})
     return board
 
 
