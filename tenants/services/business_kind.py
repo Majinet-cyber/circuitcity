@@ -104,6 +104,18 @@ CANONICAL_BUSINESS_KINDS = {
         "description": "Solar energy, battery systems, inverters & renewable power solutions",
         "dashboard_route": "energy:dashboard",  # Energy vertical dashboard
     },
+    "butchery": {
+        "display_name": "Butchery",
+        "icon": "🥩",
+        "description": "Meat sold by weight, carcass intake & cutting, wastage and stock value",
+        "dashboard_route": "butchery:dashboard",
+    },
+    "mixed_retail": {
+        "display_name": "General Store",
+        "icon": "🏬",
+        "description": "Any mix of products: phones (by serial), groceries, clothing, hardware...",
+        "dashboard_route": "mixed_retail:dashboard",
+    },
 }
 
 
@@ -195,6 +207,8 @@ def normalize_business_kind(value: str | None) -> str | None:
         "hardware / general dealers": "hardware",
         "general dealers": "hardware",
         "general dealer": "hardware",
+        "general_dealer": "hardware",
+        "general_dealers": "hardware",
         "hardware store": "hardware",
         # Cement / Building Materials
         "cement": "cement",

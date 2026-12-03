@@ -75,7 +75,7 @@ class TestVerticalsGymDashboardCosts(TestCase):
         - Add costs in /wallet/admin/costs/
         - Verify they appear on /verticals/gym/dashboard/
         """
-        today = timezone.now().date()
+        today = timezone.localdate()
         
         # Create admin wallet cost (as if added via /wallet/admin/costs/)
         # Rent: 150,000 MWK
@@ -133,7 +133,7 @@ class TestVerticalsGymDashboardCosts(TestCase):
         """
         Test that profit = revenue - costs on /verticals/gym/dashboard/.
         """
-        today = timezone.now().date()
+        today = timezone.localdate()
         now = timezone.now()
         
         # Add a cost (50,000 MWK)
@@ -207,7 +207,7 @@ class TestVerticalsGymDashboardCosts(TestCase):
             status="ACTIVE"
         )
         
-        today = timezone.now().date()
+        today = timezone.localdate()
         
         # Create cost for THIS gym (50k)
         WalletTransaction.objects.create(
@@ -322,7 +322,7 @@ class TestVerticalsGymDashboardCosts(TestCase):
         
         This is the REGRESSION test to ensure consistency.
         """
-        today = timezone.now().date()
+        today = timezone.localdate()
         
         # Add admin wallet cost
         WalletTransaction.objects.create(
@@ -398,7 +398,7 @@ class TestAdminWalletCostsSource(TestCase):
         
         This is how /wallet/admin/costs/ creates costs.
         """
-        today = timezone.now().date()
+        today = timezone.localdate()
         
         # Create a cost as the admin wallet system does
         txn = WalletTransaction.objects.create(
@@ -433,7 +433,7 @@ class TestAdminWalletCostsSource(TestCase):
         """
         Test that both recurring and once-off costs are correctly identified.
         """
-        today = timezone.now().date()
+        today = timezone.localdate()
         
         # Once-off cost
         WalletTransaction.objects.create(

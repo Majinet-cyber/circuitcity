@@ -85,7 +85,7 @@ class TestCementDashboardCostsFix(TestCase):
             amount=Decimal("5000.00"),
             category="transport",
             description="Delivery truck fuel",
-            cost_date=timezone.now().date(),
+            cost_date=timezone.localdate(),
             created_by=self.user,
         )
         CementCost.objects.create(
@@ -93,7 +93,7 @@ class TestCementDashboardCostsFix(TestCase):
             amount=Decimal("15000.00"),
             category="labor",
             description="Worker wages",
-            cost_date=timezone.now().date(),
+            cost_date=timezone.localdate(),
             created_by=self.user,
         )
 
@@ -121,7 +121,7 @@ class TestCementDashboardCostsFix(TestCase):
             amount=Decimal("50000.00"),
             category="rent",
             description="Monthly rent",
-            cost_date=timezone.now().date(),
+            cost_date=timezone.localdate(),
             created_by=self.user,
         )
 
@@ -153,7 +153,7 @@ class TestCementDashboardCostsFix(TestCase):
 
     def test_dashboard_costs_respects_date_filter(self):
         """Test that total_costs respects date range filters"""
-        today = timezone.now().date()
+        today = timezone.localdate()
         yesterday = today - timezone.timedelta(days=1)
         last_week = today - timezone.timedelta(days=7)
 
@@ -216,7 +216,7 @@ class TestCementDashboardCostsFix(TestCase):
             amount=Decimal("10000.00"),
             category="rent",
             description="Our business cost",
-            cost_date=timezone.now().date(),
+            cost_date=timezone.localdate(),
             created_by=self.user,
         )
         CementCost.objects.create(
@@ -224,7 +224,7 @@ class TestCementDashboardCostsFix(TestCase):
             amount=Decimal("50000.00"),
             category="rent",
             description="Other business cost",
-            cost_date=timezone.now().date(),
+            cost_date=timezone.localdate(),
             created_by=self.user,
         )
 
@@ -286,7 +286,7 @@ class TestCementDashboardCostsFix(TestCase):
             amount=Decimal("20000.00"),
             category="transport",
             description="Delivery costs",
-            cost_date=timezone.now().date(),
+            cost_date=timezone.localdate(),
             created_by=self.user,
         )
 
@@ -345,7 +345,7 @@ class TestCementDashboardEdgeCases(TestCase):
             amount=Decimal("9999999.99"),  # Max value within DecimalField(max_digits=12, decimal_places=2)
             category="other",
             description="Large cost",
-            cost_date=timezone.now().date(),
+            cost_date=timezone.localdate(),
             created_by=self.user,
         )
 

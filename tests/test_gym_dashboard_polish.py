@@ -78,7 +78,7 @@ class TestGymDashboardPolish(TestCase):
             is_archived=True  # Archived member
         )
         
-        self.today = timezone.now().date()
+        self.today = timezone.localdate()
         self.this_month_start = self.today.replace(day=1)
         
         # Create payments in different time periods

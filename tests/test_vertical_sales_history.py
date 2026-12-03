@@ -29,12 +29,15 @@ class PhonesVerticalSalesHistoryTests(TestCase):
             name='Test Phone Store',
             kind=BusinessKind.PHONES
         )
-        Membership.objects.create(user=self.user, business=self.business, role='manager')
+        Membership.objects.create(user=self.user, business=self.business, role='MANAGER', status='ACTIVE')
         
-        self.location = Location.objects.create(
-            business=self.business,
-            name='Main Store'
-        )
+        # A manager's pages are scoped to the business's default location
+        # (created with the business), so the sales are recorded there.
+        from tenants.scope import _default_location_for_business
+
+        default_id = _default_location_for_business(self.business)
+        self.location = (Location.objects.get(pk=default_id) if default_id else
+                         Location.objects.create(business=self.business, name='Main Store'))
         
         # Create a phone product
         self.product = Product.objects.create(
@@ -60,7 +63,7 @@ class PhonesVerticalSalesHistoryTests(TestCase):
                 item=item,
                 agent=self.user,
                 location=self.location,
-                sold_at=timezone.now().date() - timedelta(days=i),
+                sold_at=timezone.localdate() - timedelta(days=i),
                 price=Decimal('2500.00'),
                 payment_method='CASH'
             )
@@ -79,7 +82,7 @@ class PhonesVerticalSalesHistoryTests(TestCase):
         """Test that date filtering works"""
         self.client.login(username='testuser', password='testpass123')
         
-        today = timezone.now().date()
+        today = timezone.localdate()
         url = reverse('verticals:phones_sales_history')
         response = self.client.get(url, {'start': today.isoformat(), 'end': today.isoformat()})
         
@@ -148,7 +151,7 @@ class LiquorVerticalSalesHistoryTests(TestCase):
             name='Test Bar',
             kind=BusinessKind.LIQUOR
         )
-        Membership.objects.create(user=self.user, business=self.business, role='manager')
+        Membership.objects.create(user=self.user, business=self.business, role='MANAGER', status='ACTIVE')
         
         # Create a liquor product
         self.product = MerchProduct.objects.create(
@@ -189,7 +192,7 @@ class LiquorVerticalSalesHistoryTests(TestCase):
         """Test that date filtering works"""
         self.client.login(username='barman', password='testpass123')
         
-        today = timezone.now().date()
+        today = timezone.localdate()
         url = reverse('verticals:liquor_sales_history')
         response = self.client.get(url, {'start': today.isoformat(), 'end': today.isoformat()})
         
@@ -242,7 +245,7 @@ class PharmacyVerticalSalesHistoryTests(TestCase):
             name='Test Pharmacy',
             kind=BusinessKind.PHARMACY
         )
-        Membership.objects.create(user=self.user, business=self.business, role='manager')
+        Membership.objects.create(user=self.user, business=self.business, role='MANAGER', status='ACTIVE')
         
         # Create a pharmacy product
         self.product = MerchProduct.objects.create(
@@ -258,9 +261,9 @@ class PharmacyVerticalSalesHistoryTests(TestCase):
             business=self.business,
             batch_number='BATCH001',
             quantity=100,
-            unit_cost_price=Decimal('2.00'),
-            unit_selling_price=Decimal('5.00'),
-            expiry_date=timezone.now().date() + timedelta(days=365)
+            cost_price=Decimal('2.00'),
+            selling_price=Decimal('5.00'),
+            expiry_date=timezone.localdate() + timedelta(days=365)
         )
         
         # Create sales
@@ -291,7 +294,7 @@ class PharmacyVerticalSalesHistoryTests(TestCase):
         """Test that date filtering works"""
         self.client.login(username='pharmacist', password='testpass123')
         
-        today = timezone.now().date()
+        today = timezone.localdate()
         url = reverse('verticals:pharmacy_sales_history')
         response = self.client.get(url, {'start': today.isoformat(), 'end': today.isoformat()})
         

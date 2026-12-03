@@ -123,7 +123,7 @@ def setup_test_data():
             status="IN_STOCK",
             order_price=Decimal("1000.00"),
             selling_price=Decimal("1500.00"),
-            received_at=timezone.now().date()
+            received_at=timezone.localdate()
         )
         print(f"✅ Created stock item with IMEI: {test_imei}")
     

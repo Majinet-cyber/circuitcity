@@ -43,7 +43,7 @@ class AgentStreak(models.Model):
     @property
     def is_active_today(self):
         """Check if streak is active (activity today)"""
-        return self.last_activity_date == timezone.now().date()
+        return self.last_activity_date == timezone.localdate()
 
     def record_activity(self, activity_date=None):
         """
@@ -51,7 +51,7 @@ class AgentStreak(models.Model):
         Call this after a sale is made.
         """
         if activity_date is None:
-            activity_date = timezone.now().date()
+            activity_date = timezone.localdate()
 
         if not self.last_activity_date:
             # First activity
@@ -130,7 +130,7 @@ class AgentXP(models.Model):
         Add XP and check for level ups.
         Returns dict with level_up flag and new level.
         """
-        today = timezone.now().date()
+        today = timezone.localdate()
 
         # Reset daily XP if new day
         if self.last_xp_date != today:

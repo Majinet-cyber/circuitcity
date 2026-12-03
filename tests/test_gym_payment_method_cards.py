@@ -92,7 +92,7 @@ class TestGymPaymentForm(TestCase):
         """Test creating a payment with Cash payment method"""
         url = reverse("gym:add_payment")
         
-        today = timezone.now().date()
+        today = timezone.localdate()
         data = {
             "member": self.member.id,
             "membership_amount": "55000.00",
@@ -124,7 +124,7 @@ class TestGymPaymentForm(TestCase):
         """Test creating a payment with Mobile Money payment method"""
         url = reverse("gym:add_payment")
         
-        today = timezone.now().date()
+        today = timezone.localdate()
         data = {
             "member": self.member.id,
             "membership_amount": "55000.00",
@@ -145,7 +145,7 @@ class TestGymPaymentForm(TestCase):
         """Test creating a payment with Bank Transfer payment method"""
         url = reverse("gym:add_payment")
         
-        today = timezone.now().date()
+        today = timezone.localdate()
         data = {
             "member": self.member.id,
             "membership_amount": "55000.00",
@@ -166,7 +166,7 @@ class TestGymPaymentForm(TestCase):
         """Test that payment method is still required (validation works)"""
         url = reverse("gym:add_payment")
         
-        today = timezone.now().date()
+        today = timezone.localdate()
         data = {
             "member": self.member.id,
             "membership_amount": "55000.00",

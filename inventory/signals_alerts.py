@@ -82,7 +82,7 @@ def check_and_create_top_agent_alert(business):
         from django.db.models import Count, Sum
 
         # Check if we already have a top agent alert this week
-        week_start = timezone.now().date() - timedelta(days=timezone.now().weekday())
+        week_start = timezone.localdate() - timedelta(days=timezone.now().weekday())
         recent_alert_exists = Alert.objects.filter(
             business=business,
             alert_type="top_agent",
@@ -93,7 +93,7 @@ def check_and_create_top_agent_alert(business):
             return  # Already created this week
 
         # Find top agent this week
-        week_end = timezone.now().date()
+        week_end = timezone.localdate()
 
         top_agents = (
             Sale.objects.filter(

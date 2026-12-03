@@ -33,13 +33,12 @@ def business(db):
 
 @pytest.fixture
 def location(business):
-    """Create a test location"""
-    return Location.objects.create(
-        business=business,
-        name="Main Store",
-        city="Lilongwe",
-        is_default=True
-    )
+    """The business's default location (created with the business). Agents with no
+    assigned location work there; a second "default" would hide the stock."""
+    loc = Location.objects.filter(business=business).order_by("-is_default", "pk").first()
+    if loc is None:
+        loc = Location.objects.create(business=business, name="Main Store", city="Lilongwe", is_default=True)
+    return loc
 
 
 @pytest.fixture
@@ -403,7 +402,8 @@ class TestNoCrossAgentLeakage:
         client.login(username="manager", password="testpass123")
         
         # Get dashboard/stock list
-        response = client.get(reverse("inventory:inventory_dashboard"))
+        # /inventory/dashboard/ forwards phones businesses to their dashboard
+        response = client.get(reverse("inventory:inventory_dashboard"), follow=True)
         
         # Manager can see global stats (no specific test for agent names here)
         assert response.status_code == 200
@@ -418,7 +418,8 @@ class TestPaymentMethods:
         phone = InventoryItem.objects.create(
             business=business,
             product=product,
-            imei=f"111222333444{payment_method[:3]}",
+            imei={"CASH": "111222333444001", "BANK": "111222333444002",
+                  "MOBILE_MONEY": "111222333444003"}[payment_method],  # IMEIs are 15 digits
             order_price=Decimal("50000.00"),
             selling_price=Decimal("75000.00"),
             status="IN_STOCK",

@@ -235,7 +235,7 @@ def dashboard(request: HttpRequest) -> HttpResponse:
     filter_state = parse_farm_filters(request, business)
     filter_options = get_available_filter_options(business)
     
-    today = timezone.now().date()
+    today = timezone.localdate()
     
     # Get all ledger entries for computations (FILTERED)
     # FAIL-SAFE: Handle missing table gracefully (if migrations not applied)
@@ -712,7 +712,7 @@ def add_expense(request: HttpRequest) -> HttpResponse:
             amount = Decimal(request.POST.get("amount", "0"))
             entry = FarmLedgerEntry.objects.create(
                 business=business,
-                date=request.POST.get("date") or timezone.now().date(),
+                date=request.POST.get("date") or timezone.localdate(),
                 entry_type=FarmEntryType.EXPENSE,
                 enterprise_type=request.POST.get("enterprise_type", "general"),
                 category=request.POST.get("category", "other"),
@@ -758,7 +758,7 @@ def add_sale(request: HttpRequest) -> HttpResponse:
             amount = Decimal(request.POST.get("amount", "0"))
             entry = FarmLedgerEntry.objects.create(
                 business=business,
-                date=request.POST.get("date") or timezone.now().date(),
+                date=request.POST.get("date") or timezone.localdate(),
                 entry_type=FarmEntryType.SALE,
                 enterprise_type=request.POST.get("enterprise_type", "general"),
                 category="sale",
@@ -807,7 +807,7 @@ def livestock_list(request: HttpRequest) -> HttpResponse:
     all_events = FarmLivestockEvent.objects.filter(batch__business=business)
     events_data = [livestock_event_to_data(e) for e in all_events]
     
-    today = timezone.now().date()
+    today = timezone.localdate()
     batch_snapshots = []
     for batch in batches:
         batch_data = livestock_batch_to_data(batch)
@@ -882,7 +882,7 @@ def livestock_batch_create(request: HttpRequest) -> HttpResponse:
                 FarmLivestockEvent.objects.create(
                     batch=batch,
                     event_type="purchase",
-                    date=timezone.now().date(),
+                    date=timezone.localdate(),
                     count=initial_count,
                     notes="Initial stock on batch creation",
                     created_by=request.user,
@@ -941,7 +941,7 @@ def livestock_add_event(request: HttpRequest) -> HttpResponse:
             event = FarmLivestockEvent.objects.create(
                 batch=batch,
                 event_type=event_type,
-                date=request.POST.get("date") or timezone.now().date(),
+                date=request.POST.get("date") or timezone.localdate(),
                 count=count,
                 unit_price_mwk=_farm_parse_decimal(request.POST.get("unit_price")),
                 weight_kg=_farm_parse_decimal(request.POST.get("weight_kg")),
@@ -977,7 +977,7 @@ def livestock_add_event(request: HttpRequest) -> HttpResponse:
     if preselect_batch_id:
         try:
             selected_batch = FarmLivestockBatch.objects.get(id=preselect_batch_id, business=business)
-            today = timezone.now().date()
+            today = timezone.localdate()
             actions = get_recommended_actions_for_season(selected_batch, today, limit=4)
             recommended_actions = [action.to_dict() for action in actions]
         except FarmLivestockBatch.DoesNotExist:
@@ -1108,7 +1108,7 @@ def livestock_batch_detail(request: HttpRequest, batch_id: int) -> HttpResponse:
     from inventory.models_marketplace import ListingStatus
 
     listing = getattr(batch, "marketplace_listing", None)
-    today = timezone.now().date()
+    today = timezone.localdate()
     all_events = FarmLivestockEvent.objects.filter(batch__business=business)
     events_data = [livestock_event_to_data(e) for e in all_events]
     batch_data = livestock_batch_to_data(batch)
@@ -1262,7 +1262,7 @@ def livestock_simulate(request: HttpRequest, batch_id: int) -> HttpResponse:
 
     ctx = base.base_context(request)
     business = ctx.get("business")
-    today = timezone.now().date()
+    today = timezone.localdate()
 
     batch = get_object_or_404(FarmLivestockBatch, pk=batch_id, business=business)
     batch_data = livestock_batch_to_data(batch)
@@ -1365,7 +1365,7 @@ def egg_tracking_list(request: HttpRequest) -> HttpResponse:
 
     ctx = base.base_context(request)
     business = ctx.get("business")
-    today = timezone.now().date()
+    today = timezone.localdate()
 
     try:
         poultry_batches = PoultryBatch.objects.filter(business=business, is_active=True).order_by("-start_date")
@@ -1414,7 +1414,7 @@ def egg_tracking_record(request: HttpRequest) -> HttpResponse:
 
     ctx = base.base_context(request)
     business = ctx.get("business")
-    today = timezone.now().date()
+    today = timezone.localdate()
 
     batches = PoultryBatch.objects.filter(business=business, is_active=True)
     preselect_id = request.GET.get("batch_id") or request.POST.get("batch_id")
@@ -1598,7 +1598,7 @@ def crop_season_detail(request: HttpRequest, season_id: int) -> HttpResponse:
         CROP_ENTRY_TYPES,
     )
     
-    today = timezone.now().date()
+    today = timezone.localdate()
     recommended_actions = get_recommended_actions_for_season(season, today, limit=4)
     recommended_actions_data = [action.to_dict() for action in recommended_actions]
     
@@ -1849,7 +1849,7 @@ def egg_tracking_list(request: HttpRequest) -> HttpResponse:
     from inventory.services.farm_intelligence import compute_egg_summary
     ctx = base.base_context(request)
     business = ctx.get("business")
-    today = timezone.now().date()
+    today = timezone.localdate()
 
     try:
         layer_batches = PoultryBatch.objects.filter(
@@ -1911,7 +1911,7 @@ def egg_tracking_record(request: HttpRequest) -> HttpResponse:
     from inventory.models_farm import PoultryBatch, PoultryDailyRecord
     ctx = base.base_context(request)
     business = ctx.get("business")
-    today = timezone.now().date()
+    today = timezone.localdate()
 
     try:
         layer_batches = PoultryBatch.objects.filter(business=business, is_active=True)
@@ -1974,7 +1974,7 @@ def farm_business_health_view(request: HttpRequest) -> HttpResponse:
     from inventory.services.farm_intelligence import compute_farm_business_health
     ctx = base.base_context(request)
     business = ctx.get("business")
-    today = timezone.now().date()
+    today = timezone.localdate()
 
     try:
         ledger_qs = FarmLedgerEntry.objects.filter(business=business)

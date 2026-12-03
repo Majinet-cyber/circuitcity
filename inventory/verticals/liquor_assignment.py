@@ -222,7 +222,7 @@ def my_stock(request):
     performance = get_agent_performance(business=business, agent=request.user, days=30)
 
     # Today's performance
-    today = timezone.now().date()
+    today = timezone.localdate()
     today_recon = LiquorDailyReconciliation.objects.filter(business=business, agent=request.user, date=today).first()
 
     # Calculate totals from active assignments
@@ -307,9 +307,9 @@ def reconciliation_dashboard(request):
         try:
             date = timezone.datetime.strptime(date_str, "%Y-%m-%d").date()
         except ValueError:
-            date = timezone.now().date()
+            date = timezone.localdate()
     else:
-        date = timezone.now().date()
+        date = timezone.localdate()
 
     # Get agents with assignments on this date
     from django.contrib.auth import get_user_model

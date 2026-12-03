@@ -595,8 +595,8 @@ class TestDateRangeUtils(TestCase):
 
         assert start_dt is not None
         assert end_dt is not None
-        assert start_dt.date() == timezone.now().date()
-        assert end_dt.date() == timezone.now().date()
+        assert start_dt.date() == timezone.localdate()
+        assert end_dt.date() == timezone.localdate()
 
     def test_parse_date_range_7d(self):
         """Parse '7d' preset"""

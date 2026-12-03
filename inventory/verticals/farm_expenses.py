@@ -82,7 +82,7 @@ def expenses_record(request: HttpRequest) -> HttpResponse:
             
             entry = FarmLedgerEntry.objects.create(
                 business=business,
-                date=request.POST.get("date") or timezone.now().date(),
+                date=request.POST.get("date") or timezone.localdate(),
                 entry_type=FarmEntryType.EXPENSE,
                 enterprise_type=request.POST.get("enterprise_type", "general"),
                 category=request.POST.get("category", "other"),

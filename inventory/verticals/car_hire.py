@@ -150,7 +150,7 @@ def dashboard(request: HttpRequest) -> HttpResponse:
     if not business:
         return redirect("verticals:no_business")
     
-    today = timezone.now().date()
+    today = timezone.localdate()
     now = timezone.now()
     
     # ===== PARSE FILTERS (SSOT) =====
@@ -271,8 +271,9 @@ def dashboard(request: HttpRequest) -> HttpResponse:
     # Costs for filtered period
     costs_filtered_qs = CarHireCost.objects.filter(
         business=business,
-        incurred_on__gte=start_date,
-        incurred_on__lt=end_date,
+        # "All time" has no bounds (start/end are None)
+        **({"incurred_on__gte": start_date} if start_date else {}),
+        **({"incurred_on__lt": end_date} if end_date else {}),
     )
     if selected_vehicle:
         costs_filtered_qs = costs_filtered_qs.filter(vehicle=selected_vehicle)
@@ -297,8 +298,9 @@ def dashboard(request: HttpRequest) -> HttpResponse:
     # Additional revenue from CarHireRevenue entries (beyond trip revenue)
     additional_revenue_filtered = CarHireRevenue.objects.filter(
         business=business,
-        received_on__gte=start_date,
-        received_on__lt=end_date,
+        # "All time" has no bounds (start/end are None)
+        **({"received_on__gte": start_date} if start_date else {}),
+        **({"received_on__lt": end_date} if end_date else {}),
     )
     if selected_vehicle:
         additional_revenue_filtered = additional_revenue_filtered.filter(vehicle=selected_vehicle)
@@ -1173,7 +1175,7 @@ def maintenance_add(request: HttpRequest) -> HttpResponse:
             record = MaintenanceRecord.objects.create(
                 vehicle=vehicle,
                 maintenance_type=request.POST.get("maintenance_type", MaintenanceType.SERVICE),
-                date=request.POST.get("date") or timezone.now().date(),
+                date=request.POST.get("date") or timezone.localdate(),
                 description=request.POST.get("description", ""),
                 odometer=int(request.POST.get("odometer")) if request.POST.get("odometer") else None,
                 cost=Decimal(request.POST.get("cost", "0")),
@@ -1222,7 +1224,7 @@ def revenue_list(request: HttpRequest) -> HttpResponse:
     if not business:
         return redirect("verticals:no_business")
     
-    today = timezone.now().date()
+    today = timezone.localdate()
     
     # Parse date range from request
     date_range = parse_date_range_from_request(request)
@@ -1301,7 +1303,7 @@ def revenue_add(request: HttpRequest) -> HttpResponse:
             category = request.POST.get("category", "other")
             description = request.POST.get("description", "").strip()
             notes = request.POST.get("notes", "")
-            received_on = request.POST.get("received_on") or timezone.now().date()
+            received_on = request.POST.get("received_on") or timezone.localdate()
             vehicle_id = request.POST.get("vehicle_id") or None
             
             if not description:
@@ -1360,7 +1362,7 @@ def costs_list(request: HttpRequest) -> HttpResponse:
     if not business:
         return redirect("verticals:no_business")
     
-    today = timezone.now().date()
+    today = timezone.localdate()
     
     # Parse date range from request
     date_range = parse_date_range_from_request(request)
@@ -1447,7 +1449,7 @@ def costs_add(request: HttpRequest) -> HttpResponse:
             category = request.POST.get("category", "other")
             description = request.POST.get("description", "").strip()
             notes = request.POST.get("notes", "")
-            incurred_on = request.POST.get("incurred_on") or timezone.now().date()
+            incurred_on = request.POST.get("incurred_on") or timezone.localdate()
             vehicle_id = request.POST.get("vehicle_id") or None
             
             if not description:

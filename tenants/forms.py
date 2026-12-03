@@ -263,7 +263,7 @@ class InviteAgentForm(forms.Form):
         """
         Pass `business` if you want to populate the location dropdown.
         Example:
-            form = InviteAgentForm(request.POST or None, business=request.business)
+            form = InviteAgentForm(request.POST if request.method == "POST" else None, business=request.business)
         """
         super().__init__(*args, **kwargs)
         # Populate location choices if Location model is available and business provided

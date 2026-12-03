@@ -227,7 +227,7 @@ def analytics_dashboard(request: HttpRequest) -> HttpResponse:
         except Exception:
             ctx = {}
 
-        today = date.today()
+        today = timezone.localdate()
 
         # Provide safe defaults for error case
         default_sections = ["sales", "profit", "cash_mix", "top_products"]

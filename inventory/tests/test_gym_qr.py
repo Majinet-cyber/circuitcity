@@ -107,8 +107,8 @@ class TestGymCheckIn:
         member = GymMember.objects.create(business=business, name="Test Member", phone="0999555555")
 
         # Activate membership
-        member.membership_start = date.today()
-        member.membership_end = date.today() + timedelta(days=30)
+        member.membership_start = timezone.localdate()
+        member.membership_end = timezone.localdate() + timedelta(days=30)
         member.save()
 
         # Check in
@@ -134,13 +134,13 @@ class TestGymCheckIn:
         assert member.monthly_checkins == 0
 
         # First check-in
-        member.update_checkin_stats(checkin_date=date.today())
+        member.update_checkin_stats(checkin_date=timezone.localdate())
 
         # Verify stats updated
         assert member.streak_days == 1
         assert member.total_checkins == 1
         assert member.monthly_checkins == 1
-        assert member.last_checkin_date == date.today()
+        assert member.last_checkin_date == timezone.localdate()
 
     def test_streak_continuation(self):
         """Test that consecutive day check-ins build streak"""
@@ -152,9 +152,9 @@ class TestGymCheckIn:
         member = GymMember.objects.create(business=business, name="Streak Test", phone="0999777777")
 
         # Check in on consecutive days
-        day1 = date.today() - timedelta(days=2)
-        day2 = date.today() - timedelta(days=1)
-        day3 = date.today()
+        day1 = timezone.localdate() - timedelta(days=2)
+        day2 = timezone.localdate() - timedelta(days=1)
+        day3 = timezone.localdate()
 
         member.update_checkin_stats(checkin_date=day1)
         assert member.streak_days == 1
@@ -175,15 +175,15 @@ class TestGymCheckIn:
         member = GymMember.objects.create(business=business, name="Break Streak Test", phone="0999888888")
 
         # Build streak
-        day1 = date.today() - timedelta(days=5)
-        day2 = date.today() - timedelta(days=4)
+        day1 = timezone.localdate() - timedelta(days=5)
+        day2 = timezone.localdate() - timedelta(days=4)
 
         member.update_checkin_stats(checkin_date=day1)
         member.update_checkin_stats(checkin_date=day2)
         assert member.streak_days == 2
 
         # Skip a few days and check in again
-        day_after_gap = date.today()
+        day_after_gap = timezone.localdate()
         member.update_checkin_stats(checkin_date=day_after_gap)
 
         # Streak should reset to 1

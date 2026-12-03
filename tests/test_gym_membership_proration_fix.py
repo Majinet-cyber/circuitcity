@@ -233,7 +233,7 @@ class TestGymMemberSetPaid:
 
     def test_set_paid_with_exact_fee(self, gym_member):
         """set_paid with exact monthly fee should grant 30 days."""
-        today = timezone.now().date()
+        today = timezone.localdate()
 
         gym_member.set_paid(
             payment_date=today,
@@ -248,7 +248,7 @@ class TestGymMemberSetPaid:
 
     def test_set_paid_with_overpayment(self, gym_member):
         """set_paid with overpayment should grant more than 30 days."""
-        today = timezone.now().date()
+        today = timezone.localdate()
 
         gym_member.set_paid(
             payment_date=today,
@@ -266,7 +266,7 @@ class TestGymMemberSetPaid:
 
     def test_set_paid_with_double_payment(self, gym_member):
         """set_paid with double payment should grant 60 days."""
-        today = timezone.now().date()
+        today = timezone.localdate()
 
         gym_member.set_paid(
             payment_date=today,
@@ -308,7 +308,7 @@ class TestRegressionScenarios:
             membership_fee=Decimal("30000.00"),  # Different fee
         )
 
-        today = timezone.now().date()
+        today = timezone.localdate()
 
         # Pay exactly their monthly fee
         member.set_paid(

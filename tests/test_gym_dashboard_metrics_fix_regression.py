@@ -56,8 +56,8 @@ class TestGymDashboardMetricsRegression:
             phone="0999123456",
             email="john@example.com",
             status=GymMemberStatus.ACTIVE,
-            membership_start=timezone.now().date(),
-            membership_end=timezone.now().date() + timedelta(days=30),
+            membership_start=timezone.localdate(),
+            membership_end=timezone.localdate() + timedelta(days=30),
         )
         return member
 
@@ -83,15 +83,15 @@ class TestGymDashboardMetricsRegression:
             membership_amount=Decimal("55000.00"),
             trainer_fee=Decimal("0.00"),
             payment_method=PaymentMethod.CASH,
-            start_date=timezone.now().date(),
-            end_date=timezone.now().date() + timedelta(days=30),
+            start_date=timezone.localdate(),
+            end_date=timezone.localdate() + timedelta(days=30),
             is_active=True,
         )
         # Force amount to NULL (bypass save() logic)
         GymPayment.objects.filter(id=payment.id).update(amount=None)
 
         # Get metrics
-        today = timezone.now().date()
+        today = timezone.localdate()
         metrics = get_gym_dashboard_metrics(business, today, today)
 
         # CRITICAL: Revenue must be > 0 (not showing "MWK 0")
@@ -114,15 +114,15 @@ class TestGymDashboardMetricsRegression:
             membership_amount=Decimal("60000.00"),
             trainer_fee=Decimal("15000.00"),
             payment_method=PaymentMethod.MOBILE_MONEY,
-            start_date=timezone.now().date(),
-            end_date=timezone.now().date() + timedelta(days=30),
+            start_date=timezone.localdate(),
+            end_date=timezone.localdate() + timedelta(days=30),
             is_active=True,
         )
         # Force amount to 0 (bypass save() logic)
         GymPayment.objects.filter(id=payment.id).update(amount=0)
 
         # Get metrics
-        today = timezone.now().date()
+        today = timezone.localdate()
         metrics = get_gym_dashboard_metrics(business, today, today)
 
         # CRITICAL: Revenue must be > 0 and equal to membership_amount + trainer_fee
@@ -140,7 +140,7 @@ class TestGymDashboardMetricsRegression:
         Test with multiple payments in various states (amount=0, NULL, correct).
         Revenue should always be correct.
         """
-        today = timezone.now().date()
+        today = timezone.localdate()
         
         # Payment 1: Normal (amount will be auto-calculated by save())
         p1 = GymPayment.objects.create(
@@ -210,7 +210,7 @@ class TestGymDashboardMetricsRegression:
         """
         Test that payment mix breakdown sums to total revenue.
         """
-        today = timezone.now().date()
+        today = timezone.localdate()
         
         # Create payments with different methods
         GymPayment.objects.create(
@@ -264,8 +264,8 @@ class TestGymDashboardMetricsRegression:
             membership_amount=Decimal("55000.00"),
             trainer_fee=Decimal("15000.00"),
             payment_method=PaymentMethod.CASH,
-            start_date=timezone.now().date(),
-            end_date=timezone.now().date() + timedelta(days=30),
+            start_date=timezone.localdate(),
+            end_date=timezone.localdate() + timedelta(days=30),
             is_active=True,
         )
         
@@ -296,8 +296,8 @@ class TestGymDashboardMetricsRegression:
             membership_amount=Decimal("55000.00"),
             trainer_fee=Decimal("0.00"),
             payment_method=PaymentMethod.CASH,
-            start_date=timezone.now().date(),
-            end_date=timezone.now().date() + timedelta(days=30),
+            start_date=timezone.localdate(),
+            end_date=timezone.localdate() + timedelta(days=30),
             is_active=True,
         )
         # Force amount to NULL
@@ -308,8 +308,8 @@ class TestGymDashboardMetricsRegression:
             membership_amount=Decimal("60000.00"),
             trainer_fee=Decimal("10000.00"),
             payment_method=PaymentMethod.MOBILE_MONEY,
-            start_date=timezone.now().date(),
-            end_date=timezone.now().date() + timedelta(days=30),
+            start_date=timezone.localdate(),
+            end_date=timezone.localdate() + timedelta(days=30),
             is_active=True,
         )
         # Force amount to 0

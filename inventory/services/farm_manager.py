@@ -372,7 +372,7 @@ def compute_livestock_snapshot(
         LivestockSnapshotResult with counts, rates, and valuation
     """
     if as_of_date is None:
-        as_of_date = timezone.now().date()
+        as_of_date = timezone.localdate()
     
     # Filter events for this batch up to as_of_date
     batch_events = [
@@ -968,7 +968,7 @@ def compute_livestock_intelligence(
         LivestockIntelligenceResult with all intelligence fields
     """
     if today is None:
-        today = timezone.now().date()
+        today = timezone.localdate()
 
     # --- Counts from events ---
     batch_events = [e for e in events if e["batch_id"] == batch["id"] and e["date"] <= today]

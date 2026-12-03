@@ -85,7 +85,7 @@ class RollbackPermissionsTestCase(TestCase):
             agent=self.agent1,
             location=self.location,
             price=Decimal("500000.00"),
-            sold_at=timezone.now().date(),
+            sold_at=timezone.localdate(),
             payment_method="CASH",
         )
 

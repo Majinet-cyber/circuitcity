@@ -24,6 +24,19 @@ from django.contrib.staticfiles.storage import staticfiles_storage
 register = template.Library()
 
 
+def _static_exists(path: str) -> bool:
+    """True if the static file ships with the app: collected (STATIC_ROOT, as on
+    Render) or still in a source static dir (dev/tests before collectstatic)."""
+    try:
+        if staticfiles_storage.exists(path):
+            return True
+    except Exception:
+        pass
+    from django.contrib.staticfiles import finders
+
+    return bool(finders.find(path))
+
+
 @register.simple_tag
 def brand_icon(brand_name: str) -> str:
     """
@@ -63,8 +76,8 @@ def brand_icon(brand_name: str) -> str:
 
         # Check if the file exists before trying to get its URL
         # This prevents WhiteNoise from raising ValueError on missing files
-        if staticfiles_storage.exists(brand_path):
-            return staticfiles_storage.url(brand_path)
+        if _static_exists(brand_path):
+            return static(brand_path)
         else:
             # File doesn't exist, use fallback
             return static(fallback_path)
@@ -100,8 +113,8 @@ def brand_icon_path(brand_logo_path: str) -> str:
             return static(fallback_path)
 
         # Check if the file exists
-        if staticfiles_storage.exists(brand_logo_path):
-            return staticfiles_storage.url(brand_logo_path)
+        if _static_exists(brand_logo_path):
+            return static(brand_logo_path)
         else:
             # File doesn't exist, use fallback
             return static(fallback_path)

@@ -32,7 +32,7 @@ def get_workshop_intelligence(business) -> dict:
     except ImportError:
         return {}
 
-    today = timezone.now().date()
+    today = timezone.localdate()
     thirty_days_ago = today - timedelta(days=30)
     seven_days_ago = today - timedelta(days=7)
 
@@ -128,7 +128,7 @@ def get_client_analytics(business) -> dict:
     except ImportError:
         return {}
 
-    thirty_days_ago = timezone.now().date() - timedelta(days=30)
+    thirty_days_ago = timezone.localdate() - timedelta(days=30)
 
     # Top clients by job count
     top_clients_jobs = (
@@ -182,7 +182,7 @@ def get_production_insights(business) -> list[dict]:
         return []
 
     insights = []
-    today = timezone.now().date()
+    today = timezone.localdate()
     seven_days_ago = today - timedelta(days=7)
     thirty_days_ago = today - timedelta(days=30)
 

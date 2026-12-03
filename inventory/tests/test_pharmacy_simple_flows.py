@@ -33,6 +33,7 @@ from inventory.services.pharmacy_sale import (
     sell_pharmacy,
     OutOfStockError,
 )
+from django.utils import timezone as dj_timezone
 
 User = get_user_model()
 
@@ -532,7 +533,7 @@ class TestFIFO(PharmacySimpleFlowsTest):
             cost_price=Decimal("10.00"),
             selling_price=Decimal("20.00"),
             batch_number="BATCH001",
-            expiry_date=date.today() + timedelta(days=60),
+            expiry_date=dj_timezone.localdate() + timedelta(days=60),
         )
 
         # Stock in batch 2 (expires in 30 days - earlier!)
@@ -546,7 +547,7 @@ class TestFIFO(PharmacySimpleFlowsTest):
             cost_price=Decimal("10.00"),
             selling_price=Decimal("20.00"),
             batch_number="BATCH002",
-            expiry_date=date.today() + timedelta(days=30),
+            expiry_date=dj_timezone.localdate() + timedelta(days=30),
         )
 
         # Sell by product_id (should use FIFO - batch 2 first)

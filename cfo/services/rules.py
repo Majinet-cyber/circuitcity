@@ -2,6 +2,7 @@
 from decimal import Decimal
 from django.db.models import Sum
 from ..models import Expense, Budget, Alert, ForecastSnapshot, CashLedger
+from django.utils import timezone as dj_timezone
 
 
 def ensure_alert(kind, severity, subject_type, subject_id, message):
@@ -11,7 +12,7 @@ def ensure_alert(kind, severity, subject_type, subject_id, message):
 
 
 def run_rules():
-    today = date.today()
+    today = dj_timezone.localdate()
 
     # Rule 1: Low runway
     snap = ForecastSnapshot.objects.order_by("-created_at").first()

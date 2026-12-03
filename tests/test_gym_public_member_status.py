@@ -72,7 +72,7 @@ def active_gym_member(business):
     
     # Create active payment
     manager = User.objects.create_user(username="gym_manager_active", password="pass")
-    today = timezone.now().date()
+    today = timezone.localdate()
     GymPayment.objects.create(
         member=member,
         membership_amount=Decimal("55000.00"),
@@ -107,7 +107,7 @@ def expired_gym_member(business):
     
     # Create expired payment
     manager = User.objects.create_user(username="gym_manager_expired", password="pass")
-    today = timezone.now().date()
+    today = timezone.localdate()
     GymPayment.objects.create(
         member=member,
         membership_amount=Decimal("55000.00"),

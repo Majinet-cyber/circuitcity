@@ -78,7 +78,7 @@ class TestThirtyDayMembershipLogic:
         assert member.membership_end is None
         
         # Set as paid
-        payment_date = date.today()
+        payment_date = timezone.localdate()
         member.set_paid(
             payment_date=payment_date,
             membership_fee=gym_settings.default_membership_price,
@@ -152,7 +152,7 @@ class TestThirtyDayMembershipLogic:
         )
         
         # First payment
-        first_payment_date = date.today() - timedelta(days=35)
+        first_payment_date = timezone.localdate() - timedelta(days=35)
         member.set_paid(
             payment_date=first_payment_date,
             membership_fee=gym_settings.default_membership_price,
@@ -161,10 +161,10 @@ class TestThirtyDayMembershipLogic:
         )
         
         # Member should be expired
-        assert member.membership_end < date.today()
+        assert member.membership_end < timezone.localdate()
         
         # Renew
-        renewal_date = date.today()
+        renewal_date = timezone.localdate()
         member.set_paid(
             payment_date=renewal_date,
             membership_fee=gym_settings.default_membership_price,
@@ -206,7 +206,7 @@ class TestPaymentStatusBuckets:
         )
         
         member.set_paid(
-            payment_date=date.today(),
+            payment_date=timezone.localdate(),
             membership_fee=gym_settings.default_membership_price,
             trainer_fee=Decimal("0.00"),
             paid_by=manager
@@ -224,7 +224,7 @@ class TestPaymentStatusBuckets:
         )
         
         # Set paid 35 days ago (past 30-day window)
-        old_payment_date = date.today() - timedelta(days=35)
+        old_payment_date = timezone.localdate() - timedelta(days=35)
         member.set_paid(
             payment_date=old_payment_date,
             membership_fee=gym_settings.default_membership_price,
@@ -254,7 +254,7 @@ class TestPaymentStatusBuckets:
             phone="0999222222"
         )
         active.set_paid(
-            payment_date=date.today(),
+            payment_date=timezone.localdate(),
             membership_fee=gym_settings.default_membership_price,
             trainer_fee=Decimal("0.00"),
             paid_by=manager
@@ -267,7 +267,7 @@ class TestPaymentStatusBuckets:
             phone="0999333333"
         )
         behind.set_paid(
-            payment_date=date.today() - timedelta(days=35),
+            payment_date=timezone.localdate() - timedelta(days=35),
             membership_fee=gym_settings.default_membership_price,
             trainer_fee=Decimal("0.00"),
             paid_by=manager
@@ -298,7 +298,7 @@ class TestCheckInsAndConversion:
             phone="0999888999"
         )
         member.set_paid(
-            payment_date=date.today(),
+            payment_date=timezone.localdate(),
             membership_fee=gym_settings.default_membership_price,
             trainer_fee=Decimal("0.00"),
             paid_by=manager
@@ -327,7 +327,7 @@ class TestCheckInsAndConversion:
                 phone=f"099900{i}00{i}"
             )
             member.set_paid(
-                payment_date=date.today(),
+                payment_date=timezone.localdate(),
                 membership_fee=gym_settings.default_membership_price,
                 trainer_fee=Decimal("0.00"),
                 paid_by=manager
@@ -341,7 +341,7 @@ class TestCheckInsAndConversion:
             )
         
         # Calculate conversion
-        today_start = timezone.now().replace(hour=0, minute=0, second=0, microsecond=0)
+        today_start = timezone.localtime().replace(hour=0, minute=0, second=0, microsecond=0)
         today_checkins = GymCheckIn.objects.filter(
             business=business,
             timestamp__gte=today_start
@@ -365,7 +365,7 @@ class TestCheckInsAndConversion:
                 phone=f"099911{i}11{i}"
             )
             member.set_paid(
-                payment_date=date.today(),
+                payment_date=timezone.localdate(),
                 membership_fee=gym_settings.default_membership_price,
                 trainer_fee=Decimal("0.00"),
                 paid_by=manager
@@ -390,7 +390,7 @@ class TestCheckInsAndConversion:
         )
         
         # Calculate conversion
-        today_start = timezone.now().replace(hour=0, minute=0, second=0, microsecond=0)
+        today_start = timezone.localtime().replace(hour=0, minute=0, second=0, microsecond=0)
         today_checkins = GymCheckIn.objects.filter(
             business=business,
             timestamp__gte=today_start
@@ -409,7 +409,7 @@ class TestCheckInsAndConversion:
     
     def test_no_checkins_zero_conversion(self, business):
         """Test conversion percentage is 0 when there are no check-ins"""
-        today_start = timezone.now().replace(hour=0, minute=0, second=0, microsecond=0)
+        today_start = timezone.localtime().replace(hour=0, minute=0, second=0, microsecond=0)
         today_checkins = GymCheckIn.objects.filter(
             business=business,
             timestamp__gte=today_start
@@ -455,7 +455,7 @@ class TestDashboardIntegration:
             phone="0999222222"
         )
         active.set_paid(
-            payment_date=date.today(),
+            payment_date=timezone.localdate(),
             membership_fee=gym_settings.default_membership_price,
             trainer_fee=Decimal("0.00"),
             paid_by=manager
@@ -513,7 +513,7 @@ class TestGymCheckinSuccess:
             phone="0991234567"
         )
         member.set_paid(
-            payment_date=date.today(),
+            payment_date=timezone.localdate(),
             membership_fee=gym_settings.default_membership_price,
             trainer_fee=Decimal("0.00"),
             paid_by=manager
@@ -566,7 +566,7 @@ class TestGymCheckinSuccess:
             phone="0991234568"
         )
         member.set_paid(
-            payment_date=date.today(),
+            payment_date=timezone.localdate(),
             membership_fee=gym_settings.default_membership_price,
             trainer_fee=Decimal("0.00"),
             paid_by=manager
@@ -603,7 +603,7 @@ class TestGymCheckinSuccess:
             phone="0991234569"
         )
         member.set_paid(
-            payment_date=date.today(),
+            payment_date=timezone.localdate(),
             membership_fee=gym_settings.default_membership_price,
             trainer_fee=Decimal("0.00"),
             paid_by=manager

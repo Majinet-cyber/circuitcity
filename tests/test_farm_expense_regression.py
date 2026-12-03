@@ -55,7 +55,7 @@ class TestFarmExpenseTotalCalculation:
         response = client.post(
             reverse('verticals:farm_expenses_record'),
             {
-                'date': str(timezone.now().date()),
+                'date': str(timezone.localdate()),
                 'enterprise_type': 'maize',
                 'category': FarmExpenseCategory.FERTILISER,
                 'description': 'Fertiliser',
@@ -102,7 +102,7 @@ class TestFarmExpenseTotalCalculation:
         response = client.post(
             reverse('verticals:farm_expenses_record'),
             {
-                'date': str(timezone.now().date()),
+                'date': str(timezone.localdate()),
                 'enterprise_type': 'general',
                 'category': FarmExpenseCategory.LABOUR,
                 'description': 'Farm labour',
@@ -141,7 +141,7 @@ class TestFarmExpenseTotalCalculation:
         response = client.post(
             reverse('verticals:farm_expenses_record'),
             {
-                'date': str(timezone.now().date()),
+                'date': str(timezone.localdate()),
                 'enterprise_type': 'maize',
                 'category': FarmExpenseCategory.SEEDS,
                 'description': 'Maize seeds',

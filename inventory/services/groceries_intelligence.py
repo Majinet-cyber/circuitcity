@@ -33,7 +33,7 @@ def get_inventory_intelligence(business) -> dict:
         return {}
 
     products = MerchProduct.objects.filter(business=business, kind="grocery", is_active=True)
-    today = timezone.now().date()
+    today = timezone.localdate()
     thirty_days_ago = today - timedelta(days=30)
 
     total_products = products.count()
@@ -97,7 +97,7 @@ def get_sales_analytics(business, days=30) -> dict:
     except ImportError:
         return {}
 
-    today = timezone.now().date()
+    today = timezone.localdate()
     since = today - timedelta(days=days)
 
     sales = GrocerySale.objects.filter(business=business, sold_at__date__gte=since)
@@ -174,7 +174,7 @@ def get_restock_recommendations(business) -> list[dict]:
         return []
 
     products = MerchProduct.objects.filter(business=business, kind="grocery", is_active=True)
-    today = timezone.now().date()
+    today = timezone.localdate()
     fourteen_days_ago = today - timedelta(days=14)
 
     recommendations = []

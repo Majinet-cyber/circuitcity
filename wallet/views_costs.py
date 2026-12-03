@@ -94,7 +94,7 @@ def admin_cost_list(request: HttpRequest) -> HttpResponse:
     # Ensure recurring costs are created for current month (idempotent)
     try:
         from datetime import date
-        today = timezone.now().date()
+        today = timezone.localdate()
         month_start = date(today.year, today.month, 1)
         ensure_monthly_recurring_costs(business, month_start)
     except Exception as e:

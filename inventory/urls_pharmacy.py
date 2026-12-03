@@ -52,3 +52,13 @@ urlpatterns = [
     path("api/sell/", views_pharmacy.api_sell, name="api_sell"),
     path("api/product-suggestions/add/", views_pharmacy.api_add_product_suggestion, name="api_add_product_suggestion"),  # NEW: Add suggested product to catalog
 ]
+
+# Every pharmacy page belongs to pharmacy businesses only. (No view checked the
+# business type, so e.g. a clothing shop could open pharmacy stock-in and write
+# pharmacy batches into its own data.) Other kinds are redirected with a message.
+from inventory.authz import require_business_kind as _require_kind  # noqa: E402
+from inventory.business_kinds import BusinessKind as _BK  # noqa: E402
+
+for _p in urlpatterns:
+    if hasattr(_p, "callback") and _p.callback is not None:
+        _p.callback = _require_kind(_BK.PHARMACY)(_p.callback)

@@ -270,9 +270,11 @@
       <a href="{% url 'liquor:sell' %}" style="background:#fff;color:#7c3aed;font-size:1.05rem;padding:14px 26px;border-radius:999px;font-weight:800;box-shadow:0 6px 20px rgba(0,0,0,.2);display:inline-flex;align-items:center;gap:8px;text-decoration:none;transition:all 0.2s" onmouseenter="this.style.transform='translateY(-2px)'" onmouseleave="this.style.transform=''">
         <i class="bi bi-cart-check-fill"></i> Sell Now
       </a>
+      {% if IS_MANAGER %}{# stock-in is manager-only #}
       <a href="{% url 'liquor:scan_in' %}" style="background:rgba(255,255,255,.15);color:#fff;border:2px solid rgba(255,255,255,.8);font-size:.95rem;padding:12px 22px;border-radius:999px;font-weight:700;display:inline-flex;align-items:center;gap:8px;text-decoration:none;transition:all 0.2s" onmouseenter="this.style.background='rgba(255,255,255,.25)'" onmouseleave="this.style.background='rgba(255,255,255,.15)'">
         <i class="bi bi-upc-scan"></i> Scan In
       </a>
+      {% endif %}
       <a href="{% url 'liquor:credits_list' %}" style="background:rgba(239,68,68,.3);color:#fff;border:2px solid rgba(239,68,68,.7);font-size:.95rem;padding:12px 22px;border-radius:999px;font-weight:700;display:inline-flex;align-items:center;gap:8px;text-decoration:none;transition:all 0.2s">
         <i class="bi bi-person-credit-card"></i> Credit
       </a>

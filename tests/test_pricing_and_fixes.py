@@ -85,7 +85,8 @@ class NavbarPricingLinkTests(TestCase):
 
     def test_homepage_has_pricing_link(self):
         """Test that homepage navbar contains Pricing link"""
-        response = self.client.get('/')
+        # "/" sends visitors to the marketing home page; follow it.
+        response = self.client.get('/', follow=True)
         content = response.content.decode('utf-8')
         
         # Check for pricing link
@@ -94,11 +95,12 @@ class NavbarPricingLinkTests(TestCase):
 
     def test_pricing_link_points_to_correct_url(self):
         """Test that Pricing link points to /pricing/"""
-        response = self.client.get('/')
+        response = self.client.get('/', follow=True)
         content = response.content.decode('utf-8')
         
-        # Check that the link exists and points to /pricing/
+        # Check that the link exists and points to the pricing page
         self.assertTrue(
+            f'href="{reverse("staticpages:pricing")}"' in content or
             'href="/pricing/"' in content or 
             "href='/pricing/'" in content or
             'staticpages:pricing' in content,
@@ -146,7 +148,8 @@ class MobileTableSliderTests(TestCase):
         response = self.client.get('/inventory/list/?view=all')
         content = response.content.decode('utf-8')
         
-        self.assertIn('cc-swipe-hint', content,
+        # the stock list's swipe hint is .cc-table-slider__hint (was .cc-swipe-hint)
+        self.assertTrue('cc-swipe-hint' in content or 'cc-table-slider__hint' in content,
                      "Stock list should have swipe hint")
         self.assertIn('Swipe', content,
                      "Stock list should show swipe instruction")
@@ -304,7 +307,7 @@ class IntegrationTests(TestCase):
     def test_complete_user_flow(self):
         """Test complete user flow: landing -> pricing -> signup"""
         # 1. Visit landing page
-        response = self.client.get('/')
+        response = self.client.get('/', follow=True)  # "/" redirects to the marketing home page
         self.assertEqual(response.status_code, 200)
         
         # 2. Check pricing link exists
@@ -322,7 +325,8 @@ class IntegrationTests(TestCase):
         self.client.login(username='integration', password='test123')
         
         # 1. Visit dashboard
-        response = self.client.get('/inventory/dashboard/')
+        # /inventory/dashboard/ forwards to the business's own dashboard
+        response = self.client.get('/inventory/dashboard/', follow=True)
         self.assertEqual(response.status_code, 200)
         
         # 2. Check that API endpoints are accessible
@@ -344,6 +348,6 @@ class IntegrationTests(TestCase):
         
         # Check for mobile enhancements
         self.assertIn('cc-table-slider', content)
-        self.assertIn('cc-swipe-hint', content)
+        self.assertTrue('cc-swipe-hint' in content or 'cc-table-slider__hint' in content)
         self.assertIn('@media (max-width: 991px)', content)
 

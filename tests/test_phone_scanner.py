@@ -22,6 +22,11 @@ class ScannerPageTests(TestCase):
             email='test@example.com',
             password='testpass123'
         )
+        # Scanning needs a business the user manages (no business -> redirect)
+        from tenants.models import Business, Membership
+        self.business = Business.objects.create(name=f"Scanner {self.__class__.__name__}", business_kind="phones",
+                                                created_by=self.user)
+        Membership.objects.create(user=self.user, business=self.business, role="MANAGER", status="ACTIVE")
         self.client.login(username='testuser', password='testpass123')
 
     def test_scan_in_page_loads(self):
@@ -114,6 +119,11 @@ class ScannerBackendValidationTests(TestCase):
             email='test@example.com',
             password='testpass123'
         )
+        # Scanning needs a business the user manages (no business -> redirect)
+        from tenants.models import Business, Membership
+        self.business = Business.objects.create(name=f"Scanner {self.__class__.__name__}", business_kind="phones",
+                                                created_by=self.user)
+        Membership.objects.create(user=self.user, business=self.business, role="MANAGER", status="ACTIVE")
         self.client.login(username='testuser', password='testpass123')
 
     def test_invalid_imei_shows_message_not_500(self):
@@ -230,6 +240,11 @@ class ScannerJavaScriptTests(TestCase):
             email='test@example.com',
             password='testpass123'
         )
+        # Scanning needs a business the user manages (no business -> redirect)
+        from tenants.models import Business, Membership
+        self.business = Business.objects.create(name=f"Scanner {self.__class__.__name__}", business_kind="phones",
+                                                created_by=self.user)
+        Membership.objects.create(user=self.user, business=self.business, role="MANAGER", status="ACTIVE")
         self.client.login(username='testuser', password='testpass123')
 
     def test_scan_page_has_camera_code(self):
@@ -288,15 +303,11 @@ class ScannerIMEIValidationTests(TestCase):
 
     def test_imei_extraction_from_longer_string(self):
         """Test that IMEI can be extracted from longer strings."""
-        # Scanner should extract last 15 digits
-        longer = '000123456789012345999'
-        expected = '123456789012345'
-        
-        # Extract last 15 digits (mimics scanner logic)
-        digits_only = ''.join(c for c in longer if c.isdigit())
-        if len(digits_only) >= 15:
-            extracted = digits_only[-15:]
-            self.assertEqual(extracted, expected)
+        # The scan endpoints keep the last 15 digits of a pasted/scanned string
+        from inventory.views_scan import _normalize_imei
+
+        self.assertEqual(_normalize_imei('IMEI: 000-123456789012345'), '123456789012345')
+        self.assertEqual(_normalize_imei('35 209900 176148 1'), '352099001761481')
 
 
 class ScannerErrorHandlingTests(TestCase):
@@ -310,6 +321,11 @@ class ScannerErrorHandlingTests(TestCase):
             email='test@example.com',
             password='testpass123'
         )
+        # Scanning needs a business the user manages (no business -> redirect)
+        from tenants.models import Business, Membership
+        self.business = Business.objects.create(name=f"Scanner {self.__class__.__name__}", business_kind="phones",
+                                                created_by=self.user)
+        Membership.objects.create(user=self.user, business=self.business, role="MANAGER", status="ACTIVE")
         self.client.login(username='testuser', password='testpass123')
 
     def test_missing_business_handled(self):
@@ -351,6 +367,11 @@ class ScannerIntegrationTests(TestCase):
             email='test@example.com',
             password='testpass123'
         )
+        # Scanning needs a business the user manages (no business -> redirect)
+        from tenants.models import Business, Membership
+        self.business = Business.objects.create(name=f"Scanner {self.__class__.__name__}", business_kind="phones",
+                                                created_by=self.user)
+        Membership.objects.create(user=self.user, business=self.business, role="MANAGER", status="ACTIVE")
         self.client.login(username='testuser', password='testpass123')
 
     def test_scan_in_workflow_pages_load(self):
@@ -393,6 +414,11 @@ class ScannerFeatureTests(TestCase):
             email='test@example.com',
             password='testpass123'
         )
+        # Scanning needs a business the user manages (no business -> redirect)
+        from tenants.models import Business, Membership
+        self.business = Business.objects.create(name=f"Scanner {self.__class__.__name__}", business_kind="phones",
+                                                created_by=self.user)
+        Membership.objects.create(user=self.user, business=self.business, role="MANAGER", status="ACTIVE")
         self.client.login(username='testuser', password='testpass123')
 
     def test_scanner_supports_multiple_formats(self):

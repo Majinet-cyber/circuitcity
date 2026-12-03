@@ -42,7 +42,7 @@ def get_period_from_request(request, default_to_current_month: bool = True) -> T
 
     If default_to_current_month=True and no params given, returns current month range.
     """
-    today = timezone.now().date()
+    today = timezone.localdate()
 
     # Try month/year first (most specific)
     month_str = request.GET.get("month", "").strip()

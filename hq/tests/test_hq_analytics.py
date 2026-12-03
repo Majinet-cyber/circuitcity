@@ -57,7 +57,7 @@ class HQAnalyticsTestCase(TestCase):
             item=self.item,
             agent=self.agent,
             location=self.location,
-            sold_at=timezone.now().date(),
+            sold_at=timezone.localdate(),
             price=Decimal("100000.00"),
             payment_method="CASH",
         )
@@ -70,7 +70,7 @@ class HQAnalyticsTestCase(TestCase):
 
     def test_analytics_service_basic(self):
         """Test basic analytics service functionality."""
-        end_date = timezone.now().date()
+        end_date = timezone.localdate()
         start_date = end_date - timedelta(days=30)
 
         data = get_hq_analytics_data(start_date=start_date, end_date=end_date)
@@ -89,7 +89,7 @@ class HQAnalyticsTestCase(TestCase):
 
     def test_analytics_service_with_filters(self):
         """Test analytics service with filters."""
-        end_date = timezone.now().date()
+        end_date = timezone.localdate()
         start_date = end_date - timedelta(days=30)
 
         # Filter by business
@@ -105,7 +105,7 @@ class HQAnalyticsTestCase(TestCase):
 
     def test_analytics_api_endpoint(self):
         """Test analytics API endpoint."""
-        end_date = timezone.now().date()
+        end_date = timezone.localdate()
         start_date = end_date - timedelta(days=30)
 
         response = self.client.get(
@@ -119,7 +119,7 @@ class HQAnalyticsTestCase(TestCase):
 
     def test_analytics_api_with_filters(self):
         """Test analytics API with various filters."""
-        end_date = timezone.now().date()
+        end_date = timezone.localdate()
         start_date = end_date - timedelta(days=30)
 
         # Test with business filter
@@ -156,7 +156,7 @@ class HQAnalyticsTestCase(TestCase):
     def test_analytics_empty_data(self):
         """Test analytics with no data (empty result set)."""
         # Use date range with no sales
-        future_date = timezone.now().date() + timedelta(days=365)
+        future_date = timezone.localdate() + timedelta(days=365)
 
         data = get_hq_analytics_data(start_date=future_date, end_date=future_date + timedelta(days=1))
 

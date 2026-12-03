@@ -138,12 +138,12 @@ class PharmacySaleCorrectionTests(TestCase):
             business=self.business,
             merch_product=self.product,
             batch_number="AMX001",
-            expiry_date=date.today() + timedelta(days=365),
+            expiry_date=timezone.localdate() + timedelta(days=365),
             quantity=100,
             reorder_level=10,
             cost_price=Decimal("30.00"),
             selling_price=Decimal("60.00"),
-            received_date=date.today(),
+            received_date=timezone.localdate(),
         )
         self.sale = _make_sale(
             business=self.business,
@@ -409,12 +409,12 @@ class PharmacySaleCorrectionTests(TestCase):
             business=self.other_business,
             merch_product=other_product,
             batch_number="IBU001",
-            expiry_date=date.today() + timedelta(days=180),
+            expiry_date=timezone.localdate() + timedelta(days=180),
             quantity=50,
             reorder_level=5,
             cost_price=Decimal("20.00"),
             selling_price=Decimal("40.00"),
-            received_date=date.today(),
+            received_date=timezone.localdate(),
         )
         other_sale = _make_sale(
             business=self.other_business,

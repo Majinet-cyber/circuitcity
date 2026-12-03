@@ -42,7 +42,7 @@ class PharmacyBatchTestCase(TestCase):
             business=self.business,
             merch_product=self.product,
             batch_number="BATCH001",
-            expiry_date=timezone.now().date() + timedelta(days=365),
+            expiry_date=timezone.localdate() + timedelta(days=365),
             quantity=100,
             cost_price=Decimal("50.00"),
             selling_price=Decimal("75.00"),
@@ -59,7 +59,7 @@ class PharmacyBatchTestCase(TestCase):
             business=self.business,
             merch_product=self.product,
             batch_number="NEAR001",
-            expiry_date=timezone.now().date() + timedelta(days=20),
+            expiry_date=timezone.localdate() + timedelta(days=20),
             quantity=50,
             cost_price=Decimal("50.00"),
             selling_price=Decimal("75.00"),
@@ -73,7 +73,7 @@ class PharmacyBatchTestCase(TestCase):
             business=self.business,
             merch_product=self.product,
             batch_number="EXP001",
-            expiry_date=timezone.now().date() - timedelta(days=10),
+            expiry_date=timezone.localdate() - timedelta(days=10),
             quantity=25,
             cost_price=Decimal("50.00"),
             selling_price=Decimal("75.00"),
@@ -88,7 +88,7 @@ class PharmacyBatchTestCase(TestCase):
             business=self.business,
             merch_product=self.product,
             batch_number="LOW001",
-            expiry_date=timezone.now().date() + timedelta(days=365),
+            expiry_date=timezone.localdate() + timedelta(days=365),
             quantity=5,
             reorder_level=10,
             cost_price=Decimal("50.00"),
@@ -223,7 +223,7 @@ class PharmacyBatchesPageTestCase(TestCase):
             business=self.business,
             merch_product=self.product,
             batch_number="BATCH001",
-            expiry_date=timezone.now().date() + timedelta(days=365),
+            expiry_date=timezone.localdate() + timedelta(days=365),
             quantity=100,
             cost_price=Decimal("50.00"),
             selling_price=Decimal("75.00"),
@@ -388,7 +388,7 @@ class PharmacyStockInCategoryTestCase(TestCase):
                 "cost_price": "10.00",
                 "selling_price": "15.00",
                 "batch_number": "BATCH-TEST-001",
-                "expiry_date": (timezone.now().date() + timedelta(days=365)).strftime("%Y-%m-%d"),
+                "expiry_date": (timezone.localdate() + timedelta(days=365)).strftime("%Y-%m-%d"),
                 "reorder_level": "10",
             }
 
@@ -434,7 +434,7 @@ class PharmacyStockInCategoryTestCase(TestCase):
                 "cost_price": "10.00",
                 "selling_price": "15.00",
                 "batch_number": "BATCH-INVALID-001",
-                "expiry_date": (timezone.now().date() + timedelta(days=365)).strftime("%Y-%m-%d"),
+                "expiry_date": (timezone.localdate() + timedelta(days=365)).strftime("%Y-%m-%d"),
             }
 
             response = self.client.post(url, post_data, follow=True)

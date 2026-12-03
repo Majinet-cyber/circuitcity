@@ -219,7 +219,7 @@ def fast_sell_sell(request):
 
             # Mark item as sold
             item.status = "SOLD"
-            item.sold_at = timezone.now().date()
+            item.sold_at = timezone.localdate()
             item.save(update_fields=["status", "sold_at"])
 
             # Create sale record
@@ -227,7 +227,7 @@ def fast_sell_sell(request):
                 item=item,
                 agent=request.user,
                 location=location,
-                sold_at=timezone.now().date(),
+                sold_at=timezone.localdate(),
                 price=selling_price,
                 payment_method=payment_method,
                 commission_pct=Decimal("0"),  # Default, can be updated by signals
@@ -237,7 +237,7 @@ def fast_sell_sell(request):
             from sales.models import Sale
             from django.db.models import Sum, Count
 
-            today = timezone.now().date()
+            today = timezone.localdate()
             today_sales = Sale.objects.filter(
                 business=business, sold_by=request.user, created_at__date=today
             ).aggregate(count=Count("id"), revenue=Sum("price"))
@@ -297,7 +297,7 @@ def fast_sell_kpis(request):
         qs = qs.filter(sold_by=request.user)
 
     # Date range filter
-    today = timezone.now().date()
+    today = timezone.localdate()
 
     if range_type == "today":
         qs_today = qs.filter(created_at__date=today)

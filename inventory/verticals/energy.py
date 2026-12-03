@@ -105,7 +105,7 @@ def dashboard(request: HttpRequest) -> HttpResponse:
     biz = get_active_business(request)
     m = _models()
 
-    today = timezone.now().date()
+    today = timezone.localdate()
 
     ctx = {
         "business": biz,
@@ -814,7 +814,7 @@ def maintenance_create(request: HttpRequest) -> HttpResponse:
         except (ValueError, TypeError):
             health_after = None
 
-        performed_at = request.POST.get("performed_at") or str(timezone.now().date())
+        performed_at = request.POST.get("performed_at") or str(timezone.localdate())
 
         AssetMaintenanceRecord.objects.create(
             asset=asset,
@@ -966,7 +966,7 @@ def economics(request: HttpRequest) -> HttpResponse:
         from django.db.models import Sum
         EnergySite = m["EnergySite"]
         SavingsRecord = m["SavingsRecord"]
-        today = timezone.now().date()
+        today = timezone.localdate()
         month_start = today.replace(day=1)
 
         for site in EnergySite.objects.filter(business=biz).order_by("name"):
@@ -1051,7 +1051,7 @@ def forecasting(request: HttpRequest) -> HttpResponse:
         from django.db.models import Avg
         EnergySite = m["EnergySite"]
         EnergyReading = m["EnergyReading"]
-        today = timezone.now().date()
+        today = timezone.localdate()
         thirty_ago = today - timedelta(days=29)
         ninety_ago = today - timedelta(days=89)
 
@@ -1130,7 +1130,7 @@ def api_add_reading(request: HttpRequest) -> JsonResponse:
     try:
         data = json.loads(request.body)
         site_id = data.get("site_id")
-        reading_date = data.get("reading_date") or str(timezone.now().date())
+        reading_date = data.get("reading_date") or str(timezone.localdate())
         generation_kwh = data.get("generation_kwh")
         consumption_kwh = data.get("consumption_kwh")
         battery_soc_pct = data.get("battery_soc_pct")
@@ -1448,7 +1448,7 @@ def monitoring(request: HttpRequest) -> HttpResponse:
         EnergySite = m["EnergySite"]
         EnergyAsset = m["EnergyAsset"]
         EnergyReading = m["EnergyReading"]
-        today = timezone.now().date()
+        today = timezone.localdate()
         seven_ago = today - timedelta(days=6)
 
         for site in EnergySite.objects.filter(business=biz, status="active").order_by("name"):
@@ -1576,7 +1576,7 @@ def load_management(request: HttpRequest) -> HttpResponse:
         from django.db.models import Avg, Max, Sum
         EnergySite = m["EnergySite"]
         EnergyReading = m["EnergyReading"]
-        today = timezone.now().date()
+        today = timezone.localdate()
         thirty_ago = today - timedelta(days=29)
 
         for site in EnergySite.objects.filter(business=biz, status="active").order_by("name"):
@@ -1651,7 +1651,7 @@ def technicians(request: HttpRequest) -> HttpResponse:
     overdue = []
     if m:
         TechnicianVisit = m["TechnicianVisit"]
-        today = timezone.now().date()
+        today = timezone.localdate()
 
         all_visits = TechnicianVisit.objects.filter(business=biz).select_related(
             "site", "technician", "related_alert"
@@ -1698,7 +1698,7 @@ def technician_visit_create(request: HttpRequest) -> HttpResponse:
             site=site,
             technician=request.user,
             visit_type=request.POST.get("visit_type", "maintenance"),
-            scheduled_date=request.POST.get("scheduled_date") or str(timezone.now().date()),
+            scheduled_date=request.POST.get("scheduled_date") or str(timezone.localdate()),
             description=request.POST.get("description", "").strip(),
         )
         messages.success(request, "Visit scheduled.")
@@ -1845,7 +1845,7 @@ def proposal_update_status(request: HttpRequest, run_id: int) -> HttpResponse:
     EnergySite = m["EnergySite"]
     run = get_object_or_404(SSR, id=run_id, business=biz)
     action = request.POST.get("action", "")
-    today = timezone.now().date()
+    today = timezone.localdate()
 
     if action == "send_proposal":
         run.proposal_status = "proposal_sent"
@@ -1915,7 +1915,7 @@ def portfolio(request: HttpRequest) -> HttpResponse:
     SavingsRecord = m["SavingsRecord"]
 
     from django.db.models import Avg, Count, Sum
-    thirty_days_ago = timezone.now().date() - timedelta(days=30)
+    thirty_days_ago = timezone.localdate() - timedelta(days=30)
 
     sites = EnergySite.objects.filter(business=biz, status="active")
     site_data = []
@@ -2310,7 +2310,7 @@ def energy_stock_in(request: HttpRequest) -> HttpResponse:
         "BUSINESS_VERTICAL": "energy",
         "products": products,
         "category_choices": category_choices,
-        "today": timezone.now().date().isoformat(),
+        "today": timezone.localdate().isoformat(),
         "wizard_presets": wizard_presets,
     }
     return render(request, "energy/stock_in.html", ctx)

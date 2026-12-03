@@ -426,7 +426,7 @@ def generate_all_insights(
         List of FarmInsight objects, sorted by priority
     """
     if today is None:
-        today = timezone.now().date()
+        today = timezone.localdate()
     
     all_insights = []
     
@@ -521,7 +521,7 @@ def get_recommended_actions_for_season(
         List of FarmInsight objects specific to this season/batch
     """
     if today is None:
-        today = timezone.now().date()
+        today = timezone.localdate()
     
     insights = []
     

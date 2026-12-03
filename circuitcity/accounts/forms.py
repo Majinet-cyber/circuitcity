@@ -857,6 +857,7 @@ class ManagerWizardStep2Form(forms.Form):
         label="Currency",
         choices=[],  # populated in __init__ from country_currency module
         initial="MWK",
+        required=False,  # defaults from the country (MWK when none) -- one less mandatory field
         widget=forms.Select(attrs={"id": "id_currency"}),
     )
     subdomain = forms.CharField(
@@ -881,6 +882,17 @@ class ManagerWizardStep2Form(forms.Form):
         except Exception:
             self.fields["country"].choices = [("MW", "Malawi"), ("ZM", "Zambia"), ("ZW", "Zimbabwe"), ("MZ", "Mozambique"), ("TZ", "Tanzania")]
             self.fields["currency"].choices = [("MWK", "MWK – Malawian Kwacha"), ("USD", "USD – US Dollar"), ("ZMW", "ZMW – Zambian Kwacha")]
+
+    def clean_currency(self):
+        currency = (self.cleaned_data.get("currency") or "").strip()
+        if currency:
+            return currency
+        try:
+            from core.country_currency import get_default_currency
+
+            return get_default_currency(self.data.get("country") or "MW") or "MWK"
+        except Exception:
+            return "MWK"
 
     def clean_business_name(self):
         name = (self.cleaned_data.get("business_name") or "").strip()

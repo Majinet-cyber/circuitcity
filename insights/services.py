@@ -63,7 +63,7 @@ def _product_price(product: Optional[Product]) -> float:
 
 
 def week_start(dt) -> date:
-    d = timezone.localdate() if hasattr(dt, "tzinfo") else date.today()
+    d = timezone.localdate() if hasattr(dt, "tzinfo") else timezone.localdate()
     # If dt is a datetime, prefer its date in local tz
     try:
         d = timezone.localdate(dt)
@@ -102,7 +102,7 @@ def ema_with_weekday(series_by_day: List[Tuple[int, float]], alpha: float = 0.30
         cnts[dow] += 1.0
     avg = max(1e-6, sum(units_only) / max(1.0, len(units_only)))
     mult = [(sums[i] / cnts[i]) / avg for i in range(7)]
-    next_dow = (date.today().weekday() + 1) % 7
+    next_dow = (timezone.localdate().weekday() + 1) % 7
     return base * mult[next_dow]
 
 

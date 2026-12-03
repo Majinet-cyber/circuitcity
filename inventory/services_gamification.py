@@ -46,7 +46,7 @@ def record_agent_activity(*, business, agent, activity_date=None) -> AgentStreak
     Call this after any qualifying activity (e.g. sale, stock-in).
     """
     if activity_date is None:
-        activity_date = timezone.now().date()
+        activity_date = timezone.localdate()
 
     streak, created = AgentStreak.objects.get_or_create(
         business=business,
@@ -132,7 +132,7 @@ def process_sale_gamification(*, business, agent, sale_revenue: Decimal, sale_da
         }
     """
     if sale_date is None:
-        sale_date = timezone.now().date()
+        sale_date = timezone.localdate()
 
     # Update streak
     streak = record_agent_activity(business=business, agent=agent, activity_date=sale_date)
@@ -277,7 +277,7 @@ def generate_daily_leaderboard(*, business, date=None) -> List[DailyLeaderboard]
     from django.db.models import Sum, Count
 
     if date is None:
-        date = timezone.now().date()
+        date = timezone.localdate()
 
     # Get sales for the date
     sales_data = (
@@ -354,7 +354,7 @@ def get_agent_stats(*, business, agent, days=30) -> Dict[str, Any]:
     )
 
     # Today's rank
-    today = timezone.now().date()
+    today = timezone.localdate()
     rank_entry = DailyLeaderboard.objects.filter(business=business, date=today, agent=agent).first()
 
     return {

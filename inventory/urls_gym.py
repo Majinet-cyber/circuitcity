@@ -50,6 +50,8 @@ urlpatterns = [
     path("leaderboard/", views_gym.gym_leaderboard, name="leaderboard"),
     # Payments
     path("payment/add/", views_gym.add_payment, name="add_payment"),
+    path("plans/", views_gym.plans, name="plans"),
+    path("member/<int:member_id>/pay-balance/", views_gym.member_pay_balance, name="member_pay_balance"),
     # Settings
     path("settings/", views_gym.gym_settings_view, name="settings"),
     # Trainers

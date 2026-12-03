@@ -156,7 +156,7 @@ class IntegrationTestCase(TestCase):
         """Test milestones are awarded correctly."""
         from hq.utils_gamification import check_and_award_milestones
 
-        today = timezone.now().date()
+        today = timezone.localdate()
         year, month = today.year, today.month
 
         # Award milestones for agent1 (25 sales)

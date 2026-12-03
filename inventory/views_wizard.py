@@ -653,7 +653,9 @@ def clothing_wizard_submit(request):
                 # Use first barcode for product-level barcode field
                 barcode_value = barcodes_list[0] if barcodes_list else ""
             else:
-                # Single barcode
+                # Single barcode (the scan step may send it as a one-item list)
+                if not barcode_value and barcodes_list:
+                    barcode_value = barcodes_list[0]
                 if not barcode_value:
                     # FIXED: Return 200 with validation error instead of 400
                     return JsonResponse(

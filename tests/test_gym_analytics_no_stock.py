@@ -52,8 +52,8 @@ class TestGymAnalyticsNoStock(TestCase):
             phone='+265991234567',
             email='john@test.com',
             joined_at=timezone.now() - timedelta(days=30),
-            membership_start=date.today() - timedelta(days=30),
-            membership_end=date.today() + timedelta(days=30),
+            membership_start=timezone.localdate() - timedelta(days=30),
+            membership_end=timezone.localdate() + timedelta(days=30),
             status='ACTIVE',
         )
         
@@ -63,8 +63,8 @@ class TestGymAnalyticsNoStock(TestCase):
             phone='+265991234568',
             email='jane@test.com',
             joined_at=timezone.now(),
-            membership_start=date.today(),
-            membership_end=date.today() + timedelta(days=30),
+            membership_start=timezone.localdate(),
+            membership_end=timezone.localdate() + timedelta(days=30),
             status='ACTIVE',
         )
         
@@ -75,8 +75,8 @@ class TestGymAnalyticsNoStock(TestCase):
             paid_by=self.user,
             paid_at=timezone.now() - timedelta(days=5),
             payment_method='CASH',
-            start_date=date.today() - timedelta(days=30),
-            end_date=date.today() + timedelta(days=30),
+            start_date=timezone.localdate() - timedelta(days=30),
+            end_date=timezone.localdate() + timedelta(days=30),
         )
         
         self.payment2 = GymPayment.objects.create(
@@ -85,8 +85,8 @@ class TestGymAnalyticsNoStock(TestCase):
             paid_by=self.user,
             paid_at=timezone.now(),
             payment_method='MOBILE_MONEY',
-            start_date=date.today(),
-            end_date=date.today() + timedelta(days=30),
+            start_date=timezone.localdate(),
+            end_date=timezone.localdate() + timedelta(days=30),
         )
         
         self.client = Client()
@@ -101,7 +101,7 @@ class TestGymAnalyticsNoStock(TestCase):
         """GymAdapter.kpis() returns member-related metrics, not stock metrics."""
         adapter = GymAdapter()
         
-        today = date.today()
+        today = timezone.localdate()
         start_date = today - timedelta(days=30)
         end_date = today
         
@@ -172,7 +172,7 @@ class TestGymAnalyticsNoStock(TestCase):
         """GymAdapter.charts() returns appropriate data without stock details."""
         adapter = GymAdapter()
         
-        today = date.today()
+        today = timezone.localdate()
         start_date = today - timedelta(days=7)
         end_date = today
         
@@ -203,7 +203,7 @@ class TestGymAnalyticsNoStock(TestCase):
         """GymAdapter.vertical_sections() returns gym-specific sections."""
         adapter = GymAdapter()
         
-        today = date.today()
+        today = timezone.localdate()
         start_date = today - timedelta(days=30)
         end_date = today
         
@@ -228,7 +228,7 @@ class TestGymAnalyticsNoStock(TestCase):
         import time
         
         adapter = GymAdapter()
-        today = date.today()
+        today = timezone.localdate()
         
         start_time = time.time()
         kpis = adapter.kpis(
@@ -259,14 +259,14 @@ class TestGymAnalyticsNoStock(TestCase):
             phone='+265991111111',
             email='other@test.com',
             joined_at=timezone.now(),
-            membership_start=date.today(),
-            membership_end=date.today() + timedelta(days=30),
+            membership_start=timezone.localdate(),
+            membership_end=timezone.localdate() + timedelta(days=30),
             status='ACTIVE',
         )
         
         # Query for original business
         adapter = GymAdapter()
-        today = date.today()
+        today = timezone.localdate()
         
         kpis = adapter.kpis(
             business=self.business,

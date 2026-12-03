@@ -202,7 +202,7 @@ class FarmHealthComponentsTest(TestCase):
 
     def test_farm_components_no_crash_empty(self):
         biz = _make_farm_business("farm-comp-test")
-        today = date.today()
+        today = timezone.localdate()
         result = _farm_health_components(biz, today.replace(day=1), today)
         self.assertIsInstance(result, dict)
 
@@ -216,7 +216,7 @@ class FarmHealthComponentsTest(TestCase):
             animal_type=FarmAnimalType.CATTLE,
             count_current=18,
         )
-        today = date.today()
+        today = timezone.localdate()
         result = _farm_health_components(biz, today.replace(day=1), today)
         # Should have mortality component
         self.assertIn("farm_mortality", result)

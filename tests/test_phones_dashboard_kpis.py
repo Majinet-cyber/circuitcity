@@ -59,8 +59,7 @@ class PhonesDashboardKPIsTestCase(TestCase):
             brand='TestBrand',
             model='X100',
             variant='128GB',
-            category='phones',
-        )
+        )  # Product is the global phone catalogue (no category field)
         
         self.client = Client()
         self.client.login(username='testmanager', password='testpass123')

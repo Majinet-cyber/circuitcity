@@ -143,7 +143,12 @@ class TestGymSettingsView:
         assert "gym_settings" in response.context
 
     def test_settings_view_creates_default_trainers(self, client, gym_business, manager_user):
-        """Test that accessing settings view creates default trainers"""
+        """Opening settings must NOT invent trainers.
+
+        It used to create "Lester", "Steve", "Philip" and "Ben" in every gym
+        business (one gym's staff appearing in all customers' data). Trainers
+        are added by the gym; the page must work with none.
+        """
         client.force_login(manager_user)
         session = client.session
         session["active_business_id"] = gym_business.id
@@ -157,14 +162,7 @@ class TestGymSettingsView:
         
         assert response.status_code == 200
         
-        # Check that default trainers were created
-        trainers = GymTrainer.objects.filter(business=gym_business, is_active=True)
-        trainer_names = [t.name for t in trainers]
-        
-        assert "Lester" in trainer_names
-        assert "Steve" in trainer_names
-        assert "Philip" in trainer_names
-        assert "Ben" in trainer_names
+        assert GymTrainer.objects.filter(business=gym_business).count() == 0
 
     def test_settings_form_updates_fees(self, client, gym_business, manager_user):
         """Test that settings form can update fees"""
@@ -477,12 +475,10 @@ class TestGymIntegration:
         response = client.post(settings_url, settings_data)
         assert response.status_code == 302
         
-        # 2. Verify default trainers were created
-        trainers = GymTrainer.objects.filter(business=gym_business, is_active=True)
-        assert trainers.count() >= 4
-        
+        # 2. The gym adds its own trainer (no invented default trainers)
+        trainer = GymTrainer.objects.create(business=gym_business, name="Chimwemwe", is_active=True)
+
         # 3. Add member with trainer
-        trainer = trainers.first()
         member_url = reverse("gym:member_add_old")
         member_data = {
             "name": "Integration Test Member",

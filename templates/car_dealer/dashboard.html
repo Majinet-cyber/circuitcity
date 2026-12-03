@@ -182,9 +182,11 @@
           <a href="{% url 'car_dealer:vehicle_list' %}?status=sold" class="cd-hero-btn-ghost">
             <i class="bi bi-receipt"></i> Sales History
           </a>
+          {% if IS_MANAGER %}{# marketplace management is manager-only #}
           <a href="{% url 'inventory:manage_listings' %}" class="cd-hero-btn-ghost">
             <i class="bi bi-shop-window"></i> Marketplace
           </a>
+          {% endif %}
           {% if stats.total == 0 %}
           <a href="{% url 'car_dealer:seed_data' %}" class="cd-hero-btn-ghost" style="border-color:rgba(251,191,36,.6);color:#fbbf24;">
             <i class="bi bi-database-fill-add"></i> Seed Make/Model Data

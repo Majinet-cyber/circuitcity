@@ -15,6 +15,7 @@ from decimal import Decimal
 from django.contrib.auth import get_user_model
 from django.test import TestCase, Client
 from django.urls import reverse, NoReverseMatch
+from django.utils import timezone as dj_timezone
 
 User = get_user_model()
 
@@ -37,14 +38,14 @@ def _make_user_and_business():
         kind=BusinessKind.ENERGY,
         is_active=True,
     )
-    Membership.objects.create(user=user, business=biz, role="owner", status="active")
+    Membership.objects.create(user=user, business=biz, role="MANAGER", status="ACTIVE")
     return user, biz
 
 
 def _auth_client(user, biz):
     """Return an authenticated test Client with an active business session."""
     c = Client()
-    c.login(username=user.username, password="testpass123")
+    c.force_login(user)  # fixtures use different passwords; login itself is not under test here
     session = c.session
     session["active_business_id"] = biz.id
     session.save()
@@ -71,7 +72,7 @@ class TestPharmacySalesTrendJson(TestCase):
             kind=BusinessKind.PHARMACY,
             is_active=True,
         )
-        Membership.objects.create(user=self.user, business=self.biz, role="owner", status="active")
+        Membership.objects.create(user=self.user, business=self.biz, role="MANAGER", status="ACTIVE")
         self.client = _auth_client(self.user, self.biz)
 
     def _get_trend(self, params=None):
@@ -131,7 +132,7 @@ class TestPharmacyAddProductEndpoint(TestCase):
             kind=BusinessKind.PHARMACY,
             is_active=True,
         )
-        Membership.objects.create(user=self.user, business=self.biz, role="owner", status="active")
+        Membership.objects.create(user=self.user, business=self.biz, role="MANAGER", status="ACTIVE")
         self.client = _auth_client(self.user, self.biz)
 
     def _post_add(self, payload):
@@ -275,7 +276,7 @@ class TestEnergyCommerceModels(TestCase):
             quantity=50,
             cost_price=Decimal("500"),
             supplier="Solar Supplies Ltd",
-            received_date=date.today(),
+            received_date=dj_timezone.localdate(),
         )
         self.assertEqual(si.quantity, 50)
         self.assertEqual(si.total_cost, Decimal("25000"))
@@ -300,7 +301,7 @@ class TestEnergyCommerceViews(TestCase):
             kind=BusinessKind.ENERGY,
             is_active=True,
         )
-        Membership.objects.create(user=self.user, business=self.biz, role="owner", status="active")
+        Membership.objects.create(user=self.user, business=self.biz, role="MANAGER", status="ACTIVE")
         self.client = _auth_client(self.user, self.biz)
 
     def _get(self, name):
@@ -345,7 +346,7 @@ class TestEnergyCatalogSeeding(TestCase):
             kind=BusinessKind.ENERGY,
             is_active=True,
         )
-        Membership.objects.create(user=self.user, business=self.biz, role="owner", status="active")
+        Membership.objects.create(user=self.user, business=self.biz, role="MANAGER", status="ACTIVE")
         self.client = _auth_client(self.user, self.biz)
 
     def test_seed_creates_products(self):

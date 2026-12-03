@@ -62,7 +62,7 @@ def get_membership_status(member: "GymMember", today: Optional[date] = None) -> 
     """
     if today is None:
         # Use business-local timezone-aware date
-        today = timezone.now().date()
+        today = timezone.localdate()
 
     # Check if membership dates exist
     if not member.membership_start or not member.membership_end:
@@ -125,7 +125,7 @@ def set_membership_dates(payment_date: Optional[date] = None) -> tuple[date, dat
         - Total days = 30 (Jan 1 through Jan 30 inclusive)
     """
     if payment_date is None:
-        payment_date = timezone.now().date()
+        payment_date = timezone.localdate()
 
     membership_start = payment_date
     # For exactly 30 days inclusive, end date is start + 29 days
@@ -168,7 +168,7 @@ def compute_membership_days(start_date: date, duration_days: int, today: Optiona
         - Display: "0 / 30 days"
     """
     if today is None:
-        today = timezone.now().date()
+        today = timezone.localdate()
 
     total_days = duration_days
 
@@ -277,7 +277,7 @@ def calculate_membership_period(
         amount: Payment amount in MWK
         member: GymMember instance
         start_date: Desired start date (defaults to today if member inactive)
-        today: Current date for testing (defaults to timezone.now().date())
+        today: Current date for testing (defaults to timezone.localdate())
 
     Returns:
         Tuple of (new_start, new_end, days_granted)
@@ -304,7 +304,7 @@ def calculate_membership_period(
         - days_granted = 60
     """
     if today is None:
-        today = timezone.now().date()
+        today = timezone.localdate()
 
     # Calculate days to grant based on amount and member's monthly fee
     days_granted = calculate_prorated_days(amount, monthly_fee=member.membership_fee)

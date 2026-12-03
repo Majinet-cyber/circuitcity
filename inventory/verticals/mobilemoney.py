@@ -120,7 +120,7 @@ def _generate_insights(ctx: dict) -> list[str]:
 @require_business
 def dashboard(request):
     business = get_active_business(request)
-    today = timezone.now().date()
+    today = timezone.localdate()
     week_start = today - timedelta(days=today.weekday())
     month_start = today.replace(day=1)
 
@@ -377,7 +377,7 @@ def transactions(request):
 @require_business
 def credits(request):
     business = get_active_business(request)
-    today = timezone.now().date()
+    today = timezone.localdate()
 
     if request.method == "POST":
         action = request.POST.get("action", "create")
@@ -494,7 +494,7 @@ def credit_repayment(request, credit_id):
 @require_business
 def commissions(request):
     business = get_active_business(request)
-    today = timezone.now().date()
+    today = timezone.localdate()
     week_start = today - timedelta(days=today.weekday())
     month_start = today.replace(day=1)
 
@@ -590,7 +590,7 @@ def commissions(request):
 @require_business
 def reconciliation(request):
     business = get_active_business(request)
-    today = timezone.now().date()
+    today = timezone.localdate()
 
     if request.method == "POST":
         try:

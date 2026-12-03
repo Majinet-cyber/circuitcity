@@ -619,7 +619,9 @@ def sales_history(request):
 
     # Location filtering
     if location and hasattr(LiquorSale, "location"):
-        sales_qs = sales_qs.filter(location=location)
+        # Sales with no location (recorded before locations, or whose location
+        # was deleted -> SET_NULL) belong to the business; keep them visible.
+        sales_qs = sales_qs.filter(Q(location=location) | Q(location__isnull=True))
 
     # Parse filter parameters
     start_date = request.GET.get("start", "")
@@ -720,7 +722,9 @@ def sales_export_csv(request):
     sales_qs = LiquorSale.objects.filter(business=business).select_related("product", "sold_by")
 
     if location and hasattr(LiquorSale, "location"):
-        sales_qs = sales_qs.filter(location=location)
+        # Sales with no location (recorded before locations, or whose location
+        # was deleted -> SET_NULL) belong to the business; keep them visible.
+        sales_qs = sales_qs.filter(Q(location=location) | Q(location__isnull=True))
 
     # Apply filters
     start_date = request.GET.get("start", "")
@@ -1395,7 +1399,9 @@ def sales_trend_json(request):
     sales_qs = LiquorSale.objects.filter(business=business)
 
     if location and hasattr(LiquorSale, "location"):
-        sales_qs = sales_qs.filter(location=location)
+        # Sales with no location (recorded before locations, or whose location
+        # was deleted -> SET_NULL) belong to the business; keep them visible.
+        sales_qs = sales_qs.filter(Q(location=location) | Q(location__isnull=True))
 
     # Generate daily data for the date range
     labels = []

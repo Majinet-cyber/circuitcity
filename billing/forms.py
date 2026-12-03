@@ -8,6 +8,7 @@ from django import forms
 from django.core.exceptions import ValidationError
 
 from .models import SubscriptionPlan, Payment
+from django.utils import timezone as dj_timezone
 
 
 # ---------------------------
@@ -110,8 +111,8 @@ class CardForm(forms.Form):
     )
     exp_year = forms.IntegerField(
         label="Exp. year",
-        min_value=date.today().year,
-        max_value=date.today().year + 15,
+        min_value=dj_timezone.localdate().year,
+        max_value=dj_timezone.localdate().year + 15,
         widget=forms.NumberInput(attrs={"class": "input", "style": "max-width:140px"}),
     )
     cvv = forms.CharField(
@@ -136,7 +137,7 @@ class CardForm(forms.Form):
         month = cleaned.get("exp_month")
         year = cleaned.get("exp_year")
         if month and year:
-            today = date.today()
+            today = dj_timezone.localdate()
             if year < today.year or (year == today.year and month < today.month):
                 raise ValidationError("Card is expired.")
         return cleaned

@@ -22,6 +22,7 @@ from inventory.business_kinds import BusinessKind
 from inventory.helpers import get_active_business
 from tenants.utils import require_business
 from inventory.models_verticals import GymMember
+from django.utils import timezone as dj_timezone
 
 logger = logging.getLogger(__name__)
 
@@ -396,7 +397,7 @@ def bulk_qr_pdf(request):
         )
 
     # Build filename
-    today_str = date.today().strftime("%Y-%m-%d")
+    today_str = dj_timezone.localdate().strftime("%Y-%m-%d")
     # Sanitize business name for filename
     business_name = "".join(c for c in business.name if c.isalnum() or c in (" ", "-", "_")).strip()
     business_name = business_name.replace(" ", "_")[:30]  # Limit length

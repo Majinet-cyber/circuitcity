@@ -86,7 +86,7 @@ class TestPharmacyDashboardPolish(TestCase):
         )
 
         # Create test batches with different stock levels and prices
-        today = timezone.now().date()
+        today = timezone.localdate()
 
         self.batch1 = PharmacyBatch.objects.create(
             business=self.business,
@@ -470,7 +470,7 @@ class TestPharmacyDashboardChartData(TestCase):
             is_active=True,
         )
 
-        today = timezone.now().date()
+        today = timezone.localdate()
         self.batch = PharmacyBatch.objects.create(
             business=self.business,
             merch_product=self.product,

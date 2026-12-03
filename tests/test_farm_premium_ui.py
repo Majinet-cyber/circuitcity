@@ -124,7 +124,7 @@ class FarmFilterIntegrationTest(TestCase):
         
         filter_state = parse_farm_filters(request, self.business)
         
-        today = timezone.now().date()
+        today = timezone.localdate()
         self.assertEqual(filter_state.start_date, today)
         self.assertEqual(filter_state.end_date, today)
         self.assertEqual(filter_state.range_preset, "today")
@@ -140,7 +140,7 @@ class FarmFilterIntegrationTest(TestCase):
         
         filter_state = parse_farm_filters(request, self.business)
         
-        today = timezone.now().date()
+        today = timezone.localdate()
         month_start = today.replace(day=1)
         
         self.assertEqual(filter_state.start_date, month_start)

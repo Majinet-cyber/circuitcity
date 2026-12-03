@@ -349,15 +349,15 @@ class PhoneDashboardMetricsTestCase(TestCase):
         )
 
         # Add business cost (rent)
-        # Use timezone.now().date() to be consistent with Django's timezone handling
-        # (date.today() uses local timezone, but dashboard uses timezone.now() which may differ)
+        # Use timezone.localdate() to be consistent with Django's timezone handling
+        # (timezone.localdate() uses local timezone, but dashboard uses timezone.now() which may differ)
         WalletTransaction.objects.create(
             business=self.business,
             ledger=Ledger.COMPANY,
             type=TxnType.COST_ONCE_OFF,
             amount=Decimal("-100000.00"),  # Negative = expense
             note="Rent",
-            effective_date=timezone.now().date(),
+            effective_date=timezone.localdate(),
             created_by=self.user,
         )
 

@@ -40,7 +40,7 @@ def pharmacy_dashboard_enhanced(request: HttpRequest) -> HttpResponse:
     - Unified cost calculation (COGS + Admin Wallet)
     """
     business: Business = request.business
-    today = timezone.now().date()
+    today = timezone.localdate()
 
     # ===== DATE FILTERING =====
     range_param = request.GET.get("range", "today")
@@ -190,7 +190,7 @@ def _get_admin_wallet_costs(business: Business, start_date, end_date) -> Decimal
         try:
             from datetime import date
 
-            today = timezone.now().date()
+            today = timezone.localdate()
             month_start = date(today.year, today.month, 1)
             ensure_monthly_recurring_costs(business, month_start)
         except Exception as e:

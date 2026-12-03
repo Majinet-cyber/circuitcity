@@ -54,7 +54,7 @@ def dashboard(request):
     items_in_stock = sum(p.quantity_in_stock or 0 for p in products)
 
     # Sales data (from actual sales)
-    today = timezone.now().date()
+    today = timezone.localdate()
     from django.db import connection
     from django.db.models import DecimalField, F, Sum, Value
     from django.db.models.functions import Coalesce

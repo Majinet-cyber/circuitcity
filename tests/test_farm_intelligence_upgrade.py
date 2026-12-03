@@ -35,6 +35,7 @@ from inventory.services.farm_intelligence import (
     LivestockSimulationResult,
     HousingPlannerResult,
 )
+from django.utils import timezone as dj_timezone
 
 
 # ─────────────────────────────────────────────────────────────────────────────
@@ -383,7 +384,7 @@ class CropSeasonIntelligenceTest(TestCase):
     """compute_crop_season_intelligence evaluates crop health and forecasts."""
 
     def _ci(self, **overrides):
-        today = date.today()
+        today = dj_timezone.localdate()
         defaults = dict(
             season_id=1,
             season_name="Maize Season 1",
@@ -408,17 +409,17 @@ class CropSeasonIntelligenceTest(TestCase):
         self.assertIsInstance(self._ci(), CropSeasonIntelligence)
 
     def test_harvest_approaching_when_30_days_away(self):
-        today = date.today()
+        today = dj_timezone.localdate()
         result = self._ci(end_date=today + timedelta(days=20))
         self.assertIn(result.harvest_readiness, ("approaching", "ready"))
 
     def test_harvest_not_due_far_future(self):
-        today = date.today()
+        today = dj_timezone.localdate()
         result = self._ci(end_date=today + timedelta(days=120))
         self.assertEqual(result.harvest_readiness, "not_due")
 
     def test_harvest_overdue_past_end_date(self):
-        today = date.today()
+        today = dj_timezone.localdate()
         result = self._ci(end_date=today - timedelta(days=14))
         self.assertEqual(result.harvest_readiness, "overdue")
 

@@ -59,7 +59,7 @@ class GymEmailTasksTestCase(TestCase):
         )
 
         # Set up dates
-        self.today = timezone.now().date()
+        self.today = timezone.localdate()
         self.two_days_ago = self.today - timedelta(days=2)
 
     def test_inactivity_reminder_eligibility(self):

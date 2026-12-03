@@ -244,7 +244,7 @@ def get_cement_default_variant() -> dict:
 
 @login_required
 @require_business
-@require_business_kind(BusinessKind.CEMENT)
+@require_business_kind(BusinessKind.CEMENT, BusinessKind.HARDWARE)  # hardware uses the bulk-goods screens
 def dashboard(request):
     """Cement/Hardware dashboard with KPIs, filters, payment mix, and top products"""
     business = get_active_business(request)
@@ -499,7 +499,7 @@ def dashboard(request):
 
 @login_required
 @require_business
-@require_business_kind(BusinessKind.CEMENT)
+@require_business_kind(BusinessKind.CEMENT, BusinessKind.HARDWARE)  # hardware uses the bulk-goods screens
 def stock_list(request):
     """List all cement/hardware products with premium KPIs"""
     business = get_active_business(request)
@@ -584,7 +584,7 @@ def stock_list(request):
 
 @login_required
 @require_business
-@require_business_kind(BusinessKind.CEMENT)
+@require_business_kind(BusinessKind.CEMENT, BusinessKind.HARDWARE)  # hardware uses the bulk-goods screens
 def stock_in(request):
     """
     Hardware / Cement Stock-In wizard.
@@ -787,7 +787,7 @@ def stock_in(request):
                             try:
                                 ProductPriceHistory.objects.get_or_create(
                                     product=product,
-                                    effective_date=date.today(),
+                                    effective_date=timezone.localdate(),
                                     defaults={
                                         'selling_price': product.selling_price,
                                         'cost_price': product.cost_price,
@@ -890,7 +890,7 @@ def stock_in(request):
 
 @login_required
 @require_business
-@require_business_kind(BusinessKind.CEMENT)
+@require_business_kind(BusinessKind.CEMENT, BusinessKind.HARDWARE)  # hardware uses the bulk-goods screens
 def sell(request):
     """Gamified sell flow for cement: Brand → Product → Quantity → Payment"""
     business = get_active_business(request)
@@ -1098,7 +1098,7 @@ def sell(request):
 
 @login_required
 @require_business
-@require_business_kind(BusinessKind.CEMENT)
+@require_business_kind(BusinessKind.CEMENT, BusinessKind.HARDWARE)  # hardware uses the bulk-goods screens
 def costs(request):
     """Manage costs for cement business (transport, labor, rent, utilities, etc.)"""
     business = get_active_business(request)
@@ -1124,7 +1124,7 @@ def costs(request):
 
             from django.utils.dateparse import parse_date
 
-            cost_date_obj = parse_date(cost_date) if cost_date else timezone.now().date()
+            cost_date_obj = parse_date(cost_date) if cost_date else timezone.localdate()
 
             with transaction.atomic():
                 CementCost.objects.create(
@@ -1174,7 +1174,7 @@ def costs(request):
         "total_costs": total_costs,
         "categories": categories,
         "active_tab": "costs",
-        "today": timezone.now().date(),
+        "today": timezone.localdate(),
     }
 
     return render(request, "verticals/cement/costs.html", context)
@@ -1182,7 +1182,7 @@ def costs(request):
 
 @login_required
 @require_business
-@require_business_kind(BusinessKind.CEMENT)
+@require_business_kind(BusinessKind.CEMENT, BusinessKind.HARDWARE)  # hardware uses the bulk-goods screens
 def analytics(request):
     """Comprehensive analytics for cement/hardware with date filters"""
     business = get_active_business(request)
@@ -1322,7 +1322,7 @@ def analytics(request):
 
 @login_required
 @require_business
-@require_business_kind(BusinessKind.CEMENT)
+@require_business_kind(BusinessKind.CEMENT, BusinessKind.HARDWARE)  # hardware uses the bulk-goods screens
 @manager_required
 def undo_sale(request, sale_id: int):
     """
@@ -1406,7 +1406,7 @@ def undo_sale(request, sale_id: int):
 
 @login_required
 @require_business
-@require_business_kind(BusinessKind.CEMENT)
+@require_business_kind(BusinessKind.CEMENT, BusinessKind.HARDWARE)  # hardware uses the bulk-goods screens
 @manager_required
 def edit_sale(request, sale_id: int):
     """
@@ -1530,7 +1530,7 @@ def edit_sale(request, sale_id: int):
 # ============================================================
 @login_required
 @require_business
-@require_business_kind(BusinessKind.CEMENT)
+@require_business_kind(BusinessKind.CEMENT, BusinessKind.HARDWARE)  # hardware uses the bulk-goods screens
 def products_catalog(request):
     """
     Hardware Product Catalog - Category-based, searchable, no duplicates.
@@ -1601,7 +1601,7 @@ def products_catalog(request):
 
 @login_required
 @require_business
-@require_business_kind(BusinessKind.CEMENT)
+@require_business_kind(BusinessKind.CEMENT, BusinessKind.HARDWARE)  # hardware uses the bulk-goods screens
 def product_detail(request, slug: str):
     """
     Product detail page with variation picker.

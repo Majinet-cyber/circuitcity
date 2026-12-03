@@ -31,7 +31,7 @@ def ensure_monthly_recurring_costs(business, month_start: Optional[date] = None)
     
     # Default to current month
     if month_start is None:
-        today = timezone.now().date()
+        today = timezone.localdate()
         month_start = date(today.year, today.month, 1)
     
     # Ensure month_start is actually the first day of a month

@@ -172,7 +172,7 @@ class PharmacyDashboardCostsTest(TestCase):
     def test_pharmacy_dashboard_includes_admin_costs(self):
         """Pharmacy dashboard should include admin costs in total costs."""
         # Create admin costs for today
-        today = timezone.now().date()
+        today = timezone.localdate()
         
         WalletTransaction.objects.create(
             ledger=Ledger.COMPANY,
@@ -216,7 +216,7 @@ class PharmacyDashboardCostsTest(TestCase):
         )
         
         # Count instances before
-        today = timezone.now().date()
+        today = timezone.localdate()
         month_start = date(today.year, today.month, 1)
         instances_before = WalletTransaction.objects.filter(
             business=self.business,

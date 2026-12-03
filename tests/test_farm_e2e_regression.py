@@ -99,7 +99,7 @@ class TestFarmDashboard:
         # Add an expense
         FarmLedgerEntry.objects.create(
             business=farm_business,
-            date=timezone.now().date(),
+            date=timezone.localdate(),
             entry_type=FarmEntryType.EXPENSE,
             enterprise_type="pigs",
             category=FarmExpenseCategory.FEED,
@@ -114,7 +114,7 @@ class TestFarmDashboard:
         # Add a sale
         FarmLedgerEntry.objects.create(
             business=farm_business,
-            date=timezone.now().date(),
+            date=timezone.localdate(),
             entry_type=FarmEntryType.SALE,
             enterprise_type="pigs",
             category="sale",
@@ -151,7 +151,7 @@ class TestLedgerManagement:
         response = authenticated_client.post(
             reverse('verticals:farm_add_expense'),
             {
-                'date': str(timezone.now().date()),
+                'date': str(timezone.localdate()),
                 'enterprise_type': 'maize',
                 'category': FarmExpenseCategory.FERTILISER,
                 'description': 'Urea fertiliser for maize field',
@@ -183,7 +183,7 @@ class TestLedgerManagement:
         response = authenticated_client.post(
             reverse('verticals:farm_add_sale'),
             {
-                'date': str(timezone.now().date()),
+                'date': str(timezone.localdate()),
                 'enterprise_type': 'maize',
                 'description': 'Sold maize harvest to ADMARC',
                 'amount': '500000',
@@ -213,7 +213,7 @@ class TestLedgerManagement:
         # Create some entries
         FarmLedgerEntry.objects.create(
             business=farm_business,
-            date=timezone.now().date(),
+            date=timezone.localdate(),
             entry_type=FarmEntryType.EXPENSE,
             enterprise_type="pigs",
             category=FarmExpenseCategory.FEED,
@@ -224,7 +224,7 @@ class TestLedgerManagement:
         
         FarmLedgerEntry.objects.create(
             business=farm_business,
-            date=timezone.now().date(),
+            date=timezone.localdate(),
             entry_type=FarmEntryType.SALE,
             enterprise_type="pigs",
             description="Sold pigs",
@@ -295,7 +295,7 @@ class TestLivestockManagement:
             {
                 'batch_id': batch.id,
                 'event_type': 'birth',
-                'date': str(timezone.now().date()),
+                'date': str(timezone.localdate()),
                 'count': '3',
                 'notes': '3 kids born today',
             },
@@ -329,7 +329,7 @@ class TestCropManagement:
 
     def test_add_crop_season(self, authenticated_client, farm_business, farm_user):
         """Should be able to create a crop season."""
-        today = timezone.now().date()
+        today = timezone.localdate()
         end_date = today + timedelta(days=120)
         
         response = authenticated_client.post(
@@ -370,7 +370,7 @@ class TestCropManagement:
             business=farm_business,
             crop_type=FarmCropType.TOBACCO,
             name='2026 Tobacco Season',
-            start_date=timezone.now().date(),
+            start_date=timezone.localdate(),
             area_value=Decimal('2'),
             area_unit='acre',
             status=FarmSeasonStatus.ACTIVE,
@@ -426,7 +426,7 @@ class TestMalawiSpecificFeatures:
         # Create an entry
         FarmLedgerEntry.objects.create(
             business=farm_business,
-            date=timezone.now().date(),
+            date=timezone.localdate(),
             entry_type=FarmEntryType.SALE,
             enterprise_type="maize",
             description="Maize sale",
@@ -447,7 +447,7 @@ class TestProfitabilityCalculations:
 
     def test_net_profit_calculation(self, authenticated_client, farm_business, farm_user):
         """Net profit should be Income - Expenses."""
-        today = timezone.now().date()
+        today = timezone.localdate()
         
         # Add expenses
         FarmLedgerEntry.objects.create(
@@ -504,7 +504,7 @@ class TestErrorHandling:
         response = authenticated_client.post(
             reverse('verticals:farm_add_expense'),
             {
-                'date': str(timezone.now().date()),
+                'date': str(timezone.localdate()),
                 'enterprise_type': 'general',
                 'category': FarmExpenseCategory.OTHER,
                 'amount': '-1000',  # Negative amount
@@ -531,7 +531,7 @@ class TestErrorHandling:
             {
                 'batch_id': batch.id,
                 'event_type': 'death',
-                'date': str(timezone.now().date()),
+                'date': str(timezone.localdate()),
                 'count': '100',  # More than batch has
                 'notes': 'Disease outbreak',
             },
@@ -584,7 +584,7 @@ class TestCompleteWorkflow:
         3. Record harvest sale
         4. View profitability
         """
-        today = timezone.now().date()
+        today = timezone.localdate()
         
         # Step 1: Create a maize season
         response = authenticated_client.post(

@@ -28,12 +28,14 @@ class TestPlanResolver(TestCase):
         from billing.services.plan_resolver import get_default_trial_plan
         
         # Create starter plan
-        plan = SubscriptionPlan.objects.create(
-            code="starter",
+        plan = SubscriptionPlan.objects.update_or_create(
+            code="starter",  # seeded by billing migration 0016
+            defaults=dict(
             name="Starter",
             amount=Decimal("0.00"),
             is_active=True,
-        )
+            ),
+        )[0]
         
         result = get_default_trial_plan()
         

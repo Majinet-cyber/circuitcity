@@ -22,6 +22,7 @@ from inventory.models import InventoryItem, Location, Product
 from inventory.models_phone_products import PhoneProductCatalog
 from tenants.models import Business
 from tenants.models import Business
+from django.utils import timezone as dj_timezone
 
 
 # Helper to set active business in session
@@ -143,7 +144,7 @@ class TestScanInCreatePhoneUnit:
         assert item.is_active is True
         assert item.current_location == location
         assert item.order_price == Decimal("450000.00")  # From catalog default_cost_price
-        assert item.received_at == date.today()
+        assert item.received_at == dj_timezone.localdate()
     
     def test_scan_in_with_explicit_order_price(self, client, agent, business, location, phone_catalog):
         """Test that explicit order_price overrides catalog default"""
@@ -189,7 +190,7 @@ class TestScanInCreatePhoneUnit:
 class TestScanInRejectsDuplicateIMEI:
     """Test duplicate IMEI rejection logic"""
     
-    def test_scan_in_rejects_duplicate_imei_in_stock(self, client, agent, business, location, phone_catalog):
+    def test_scan_in_rejects_duplicate_imei_in_stock(self, client, agent, business, location, phone_catalog, generic_product):
         """Test that scanning the same IMEI twice is rejected (both in stock)"""
         client.force_login(agent)
         set_active_business(client, business)
@@ -198,7 +199,7 @@ class TestScanInRejectsDuplicateIMEI:
         InventoryItem.objects.create(
             business=business,
             imei="999999999999999",
-            product_id=None,
+            product=generic_product,  # a device always has a product (NOT NULL)
             order_price=Decimal("450000.00"),
             status="IN_STOCK",
             current_location=location,
@@ -225,7 +226,7 @@ class TestScanInRejectsDuplicateIMEI:
         count = InventoryItem.objects.filter(business=business, imei="999999999999999").count()
         assert count == 1
     
-    def test_scan_in_rejects_duplicate_imei_even_if_sold(self, client, agent, business, location, phone_catalog):
+    def test_scan_in_rejects_duplicate_imei_even_if_sold(self, client, agent, business, location, phone_catalog, generic_product):
         """Test that duplicate IMEI is rejected even if original item was sold"""
         client.force_login(agent)
         set_active_business(client, business)
@@ -235,7 +236,7 @@ class TestScanInRejectsDuplicateIMEI:
         InventoryItem.objects.create(
             business=business,
             imei="888888888888888",
-            product_id=None,
+            product=generic_product,  # a device always has a product (NOT NULL)
             order_price=Decimal("450000.00"),
             status="SOLD",
             current_location=location,
@@ -397,7 +398,7 @@ class TestScanInDashboardConsistency:
         
         assert in_stock_count == 3
     
-    def test_stock_count_decreases_after_sale(self, client, agent, business, location):
+    def test_stock_count_decreases_after_sale(self, client, agent, business, location, generic_product):
         """Test that selling a phone reduces stock count"""
         client.force_login(agent)
         set_active_business(client, business)
@@ -406,7 +407,7 @@ class TestScanInDashboardConsistency:
         item = InventoryItem.objects.create(
             business=business,
             imei="444444444444444",
-            product_id=None,
+            product=generic_product,  # a device always has a product (NOT NULL)
             order_price=Decimal("450000.00"),
             status="IN_STOCK",
             current_location=location,

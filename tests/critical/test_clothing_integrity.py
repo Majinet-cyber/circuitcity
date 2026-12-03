@@ -197,3 +197,16 @@ def test_till_page_search_and_sell_without_barcode(shop):
     })
     assert ClothingSale.objects.filter(receipt_ref="WEB-CL").count() == 2
     assert client.get("/verticals/clothing/api/resolve/?code=BELT001").json()["item"]["product_id"] == x["belt"].pk
+
+
+def test_payment_method_case_does_not_turn_bank_into_cash(shop):
+    """Older screens post "BANK"; it used to miss the method table and be booked as cash."""
+    from wallet.models import SalePayment
+
+    user, business, _, x = shop
+    svc.sell(business=business, user=user, receipt_ref="CASE1", payment_method="BANK",
+             lines=[{"product_id": x["belt"].pk, "quantity": 1}])
+    assert ClothingSale.objects.get(receipt_ref="CASE1").payment_method == "bank"
+    methods = set(SalePayment.objects.filter(business=business, reference="clothing:receipt:CASE1")
+                  .values_list("method", flat=True))
+    assert methods == {"bank"}

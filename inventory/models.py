@@ -2196,7 +2196,7 @@ class RecurringCost(models.Model):
         from datetime import date, timedelta
         import calendar
 
-        base = self.last_posted_date or date.today()
+        base = self.last_posted_date or timezone.localdate()
 
         if self.frequency == RecurringCostFrequency.WEEKLY:
             return base + timedelta(weeks=1)

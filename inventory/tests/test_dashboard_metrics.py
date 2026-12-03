@@ -68,7 +68,7 @@ class DashboardMetricsTestCase(TestCase):
             item=self.item,
             agent=self.user,
             location=self.location,
-            sold_at=timezone.now().date(),
+            sold_at=timezone.localdate(),
             price=Decimal("150000.00"),
             payment_method="CASH",
         )
@@ -101,7 +101,7 @@ class DashboardMetricsTestCase(TestCase):
             type=TxnType.COST_ONCE_OFF,
             amount=Decimal("-50000.00"),  # MK 50,000 cost (negative)
             note="Office rent",
-            effective_date=timezone.now().date(),
+            effective_date=timezone.localdate(),
             is_recurring=False,
         )
 
@@ -144,7 +144,7 @@ class DashboardMetricsTestCase(TestCase):
             type=TxnType.COST_ONCE_OFF,
             amount=Decimal("-30000.00"),  # MK 30,000 cost
             note="Utilities",
-            effective_date=timezone.now().date(),
+            effective_date=timezone.localdate(),
             is_recurring=False,
         )
 
@@ -180,7 +180,7 @@ class DashboardMetricsTestCase(TestCase):
             type=TxnType.COST_ONCE_OFF,
             amount=Decimal("-20000.00"),
             note="Rent",
-            effective_date=timezone.now().date(),
+            effective_date=timezone.localdate(),
             is_recurring=False,
         )
 
@@ -190,7 +190,7 @@ class DashboardMetricsTestCase(TestCase):
             type=TxnType.COST_ONCE_OFF,
             amount=Decimal("-15000.00"),
             note="Utilities",
-            effective_date=timezone.now().date(),
+            effective_date=timezone.localdate(),
             is_recurring=False,
         )
 
@@ -200,7 +200,7 @@ class DashboardMetricsTestCase(TestCase):
             type=TxnType.COST_ONCE_OFF,
             amount=Decimal("-10000.00"),
             note="Marketing",
-            effective_date=timezone.now().date(),
+            effective_date=timezone.localdate(),
             is_recurring=False,
         )
 
@@ -235,8 +235,8 @@ class DashboardMetricsTestCase(TestCase):
             type=TxnType.COST_RECURRING,
             amount=Decimal("-25000.00"),  # Monthly rent
             note="Monthly rent",
-            effective_date=timezone.now().date() - timedelta(days=30),
-            effective_from=timezone.now().date() - timedelta(days=30),
+            effective_date=timezone.localdate() - timedelta(days=30),
+            effective_from=timezone.localdate() - timedelta(days=30),
             is_recurring=True,
             recurrence="monthly",
         )
@@ -279,7 +279,7 @@ class DashboardMetricsTestCase(TestCase):
             type=TxnType.COST_ONCE_OFF,
             amount=Decimal("-100000.00"),
             note="Other business cost",
-            effective_date=timezone.now().date(),
+            effective_date=timezone.localdate(),
             is_recurring=False,
         )
 
@@ -290,7 +290,7 @@ class DashboardMetricsTestCase(TestCase):
             type=TxnType.COST_ONCE_OFF,
             amount=Decimal("-10000.00"),
             note="Our business cost",
-            effective_date=timezone.now().date(),
+            effective_date=timezone.localdate(),
             is_recurring=False,
         )
 
@@ -323,7 +323,7 @@ class DashboardMetricsTestCase(TestCase):
             type=TxnType.COST_ONCE_OFF,
             amount=Decimal("-50000.00"),
             note="Old cost",
-            effective_date=timezone.now().date() - timedelta(days=10),
+            effective_date=timezone.localdate() - timedelta(days=10),
             is_recurring=False,
         )
 
@@ -334,7 +334,7 @@ class DashboardMetricsTestCase(TestCase):
             type=TxnType.COST_ONCE_OFF,
             amount=Decimal("-30000.00"),
             note="Current cost",
-            effective_date=timezone.now().date(),
+            effective_date=timezone.localdate(),
             is_recurring=False,
         )
 

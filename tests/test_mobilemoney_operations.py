@@ -410,7 +410,7 @@ class TestCreditDebtRecords:
     def test_overdue_credit_is_flagged(self, mm_business, mm_user):
         """Credit with past due date and unpaid is detected as overdue."""
         from inventory.models_mobilemoney import MobileMoneyCredit, CreditType
-        past_date = timezone.now().date() - timedelta(days=3)
+        past_date = timezone.localdate() - timedelta(days=3)
         credit = MobileMoneyCredit.objects.create(
             business=mm_business,
             credit_type=CreditType.CUSTOMER_CREDIT,
@@ -424,7 +424,7 @@ class TestCreditDebtRecords:
     def test_future_due_date_not_overdue(self, mm_business, mm_user):
         """Credit with future due date is not overdue."""
         from inventory.models_mobilemoney import MobileMoneyCredit, CreditType
-        future_date = timezone.now().date() + timedelta(days=7)
+        future_date = timezone.localdate() + timedelta(days=7)
         credit = MobileMoneyCredit.objects.create(
             business=mm_business,
             credit_type=CreditType.CUSTOMER_CREDIT,
@@ -438,7 +438,7 @@ class TestCreditDebtRecords:
     def test_paid_credit_not_overdue(self, mm_business, mm_user):
         """Paid credit is never flagged as overdue even if past due date."""
         from inventory.models_mobilemoney import MobileMoneyCredit, CreditType
-        past_date = timezone.now().date() - timedelta(days=10)
+        past_date = timezone.localdate() - timedelta(days=10)
         credit = MobileMoneyCredit.objects.create(
             business=mm_business,
             credit_type=CreditType.CUSTOMER_CREDIT,
@@ -480,7 +480,7 @@ class TestDailyReconciliation:
         from inventory.models_mobilemoney import MobileMoneyReconciliation
         recon = MobileMoneyReconciliation.objects.create(
             business=mm_business,
-            date=date.today(),
+            date=timezone.localdate(),
             opening_cash=Decimal("100000"),
             opening_float=Decimal("50000"),
             total_cash_in=Decimal("40000"),
@@ -496,7 +496,7 @@ class TestDailyReconciliation:
         from inventory.models_mobilemoney import MobileMoneyReconciliation
         recon = MobileMoneyReconciliation.objects.create(
             business=mm_business,
-            date=date.today(),
+            date=timezone.localdate(),
             opening_cash=Decimal("100000"),
             opening_float=Decimal("0"),
             total_cash_in=Decimal("50000"),
@@ -512,7 +512,7 @@ class TestDailyReconciliation:
         from inventory.models_mobilemoney import MobileMoneyReconciliation
         recon = MobileMoneyReconciliation.objects.create(
             business=mm_business,
-            date=date.today(),
+            date=timezone.localdate(),
             opening_cash=Decimal("100000"),
             opening_float=Decimal("0"),
             total_cash_in=Decimal("20000"),
@@ -529,7 +529,7 @@ class TestDailyReconciliation:
         from inventory.models_mobilemoney import MobileMoneyReconciliation
         recon = MobileMoneyReconciliation.objects.create(
             business=mm_business,
-            date=date.today(),
+            date=timezone.localdate(),
             opening_cash=Decimal("100000"),
             opening_float=Decimal("0"),
             total_cash_in=Decimal("20000"),
@@ -545,7 +545,7 @@ class TestDailyReconciliation:
         from inventory.models_mobilemoney import MobileMoneyReconciliation
         recon = MobileMoneyReconciliation.objects.create(
             business=mm_business,
-            date=date.today(),
+            date=timezone.localdate(),
             opening_cash=Decimal("100000"),
             opening_float=Decimal("0"),
             total_cash_in=Decimal("0"),
@@ -562,7 +562,7 @@ class TestDailyReconciliation:
         from inventory.models_mobilemoney import MobileMoneyReconciliation
         recon = MobileMoneyReconciliation.objects.create(
             business=mm_business,
-            date=date.today(),
+            date=timezone.localdate(),
             opening_cash=Decimal("50000"),
             actual_closing_cash=Decimal("50000"),
             total_commissions=Decimal("3500"),
@@ -574,7 +574,7 @@ class TestDailyReconciliation:
         """Cannot create two reconciliations for same business and date."""
         from inventory.models_mobilemoney import MobileMoneyReconciliation
         from django.db import IntegrityError
-        today = date.today()
+        today = timezone.localdate()
         MobileMoneyReconciliation.objects.create(
             business=mm_business,
             date=today,
@@ -838,7 +838,7 @@ class TestMMViews:
         except NoReverseMatch:
             pytest.skip("mobilemoney:reconciliation URL not found")
         c.post(url, {
-            "date": date.today().isoformat(),
+            "date": timezone.localdate().isoformat(),
             "opening_cash": "100000",
             "opening_float": "50000",
             "actual_closing_cash": "95000",
@@ -1100,7 +1100,7 @@ class TestRegressionExistingFlows:
         from inventory.models_mobilemoney import MobileMoneyReconciliation
         recon = MobileMoneyReconciliation.objects.create(
             business=mm_business,
-            date=date.today(),
+            date=timezone.localdate(),
             opening_cash=Decimal("50000"),
             total_cash_in=Decimal("10000"),
             total_cash_out=Decimal("5000"),

@@ -115,7 +115,7 @@ def parse_farm_filters(request: HttpRequest, business=None) -> FilterState:
     Returns:
         FilterState with resolved dates and facets
     """
-    today = timezone.now().date()
+    today = timezone.localdate()
     
     # Parse date range preset
     range_preset = request.GET.get("range", "mtd").lower()

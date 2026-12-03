@@ -221,7 +221,7 @@ class ManagerRollbackPermissionTest(TestCase):
             item=item,
             agent=self.agent,
             location=self.location,
-            sold_at=timezone.now().date(),
+            sold_at=timezone.localdate(),
             price=Decimal("100000.00"),
         )
 

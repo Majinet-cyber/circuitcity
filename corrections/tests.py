@@ -23,6 +23,7 @@ from corrections.service import CorrectionService
 from inventory.models_verticals import GymMember, GymPayment
 from inventory.models import InventoryItem
 from tenants.models import Business, Location, Membership
+from django.utils import timezone as dj_timezone
 
 User = get_user_model()
 
@@ -580,7 +581,7 @@ class TestGymPaymentCorrections(TestCase):
         )
         
         # Create a gym payment
-        today = date.today()
+        today = dj_timezone.localdate()
         self.payment = GymPayment.objects.create(
             member=self.member,
             membership_amount=Decimal('55000.00'),
@@ -643,7 +644,7 @@ class TestGymPaymentCorrections(TestCase):
             membership_fee=Decimal('50000.00'),
         )
         from datetime import date, timedelta
-        today = date.today()
+        today = dj_timezone.localdate()
         other_payment = GymPayment.objects.create(
             member=other_member,
             membership_amount=Decimal('50000.00'),

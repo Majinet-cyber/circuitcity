@@ -80,7 +80,7 @@ class TestNewMemberPaymentIsActiveAndNotInArrears:
         )
         
         # Record payment (simulating set_paid)
-        today = timezone.now().date()
+        today = timezone.localdate()
         member.set_paid(
             payment_date=today,
             membership_fee=Decimal("150.00"),
@@ -201,7 +201,7 @@ class TestCheckinMarksPresent:
         )
         
         # Give member active membership
-        today = timezone.now().date()
+        today = timezone.localdate()
         member.set_paid(payment_date=today, membership_fee=Decimal("150.00"), paid_by=manager_user)
         
         # Check in member
@@ -212,7 +212,7 @@ class TestCheckinMarksPresent:
         )
         
         # Verify check-in exists
-        today_start = timezone.now().replace(hour=0, minute=0, second=0, microsecond=0)
+        today_start = timezone.localtime().replace(hour=0, minute=0, second=0, microsecond=0)
         checked_in_today = GymCheckIn.objects.filter(
             business=gym_business,
             member=member,
@@ -229,7 +229,7 @@ class TestCheckinMarksPresent:
             phone="0977000007"
         )
         
-        today = timezone.now().date()
+        today = timezone.localdate()
         member.set_paid(payment_date=today, membership_fee=Decimal("150.00"), paid_by=manager_user)
         
         # First check-in
@@ -240,7 +240,7 @@ class TestCheckinMarksPresent:
         )
         
         # Try second check-in (view should prevent this, but let's check count)
-        today_start = timezone.now().replace(hour=0, minute=0, second=0, microsecond=0)
+        today_start = timezone.localtime().replace(hour=0, minute=0, second=0, microsecond=0)
         existing_count = GymCheckIn.objects.filter(
             business=gym_business,
             member=member,
@@ -303,7 +303,7 @@ class TestTrainerAssignmentAndFeePrompt:
             trainer=trainer
         )
         
-        today = timezone.now().date()
+        today = timezone.localdate()
         member.set_paid(payment_date=today, membership_fee=Decimal("150.00"), paid_by=manager_user)
         
         # Record trainer fee
@@ -330,7 +330,7 @@ class TestTrainerAssignmentAndFeePrompt:
             trainer=trainer
         )
         
-        today = timezone.now().date()
+        today = timezone.localdate()
         member.set_paid(payment_date=today, membership_fee=Decimal("150.00"), paid_by=manager_user)
         member.refresh_from_db()
         
@@ -408,7 +408,7 @@ class TestDashboardInArrearsAccuracy:
     
     def test_dashboard_counts_multiple_members_correctly(self, gym_business, manager_user):
         """Dashboard should accurately count active vs in arrears members"""
-        today = timezone.now().date()
+        today = timezone.localdate()
         
         # Create 3 members with different statuses
         

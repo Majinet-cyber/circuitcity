@@ -190,7 +190,7 @@ def dashboard(request: HttpRequest) -> HttpResponse:
     # Import the Revenue and Cost models
     from inventory.models_welding import WeldingRevenue, WeldingCost
     
-    today = timezone.now().date()
+    today = timezone.localdate()
     
     # Parse date range from request
     from inventory.verticals.base import parse_date_range_from_request
@@ -588,7 +588,7 @@ def stock_in(request: HttpRequest) -> HttpResponse:
                 move_type="in",
                 quantity=quantity,
                 unit_cost_mwk=Decimal(unit_cost) if unit_cost else None,
-                date=request.POST.get("date") or timezone.now().date(),
+                date=request.POST.get("date") or timezone.localdate(),
                 notes=request.POST.get("notes", ""),
                 created_by=request.user,
             )
@@ -1334,7 +1334,7 @@ def invoice_from_quote(request: HttpRequest, quote_id: int) -> HttpResponse:
         subtotal=quote.subtotal,
         total=quote.total,
         status=WeldingInvoiceStatus.DRAFT,
-        issue_date=timezone.now().date(),
+        issue_date=timezone.localdate(),
         terms=quote.terms,
         created_by=request.user,
     )
@@ -1590,7 +1590,7 @@ def sales(request: HttpRequest) -> HttpResponse:
     if not business:
         return redirect("verticals:no_business")
     
-    today = timezone.now().date()
+    today = timezone.localdate()
     month_start = today.replace(day=1)
     
     # Get filter parameters
@@ -1737,7 +1737,7 @@ def revenue_list(request: HttpRequest) -> HttpResponse:
     
     from inventory.models_welding import WeldingRevenue
     
-    today = timezone.now().date()
+    today = timezone.localdate()
     
     # Parse date range from request
     from inventory.verticals.base import parse_date_range_from_request
@@ -1818,7 +1818,7 @@ def revenue_add(request: HttpRequest) -> HttpResponse:
             category = request.POST.get("category", "other")
             description = request.POST.get("description", "").strip()
             notes = request.POST.get("notes", "")
-            received_on = request.POST.get("received_on") or timezone.now().date()
+            received_on = request.POST.get("received_on") or timezone.localdate()
             
             if not description:
                 messages.error(request, "Description is required.")
@@ -1866,7 +1866,7 @@ def costs_list(request: HttpRequest) -> HttpResponse:
     
     from inventory.models_welding import WeldingCost
     
-    today = timezone.now().date()
+    today = timezone.localdate()
     
     # Parse date range from request
     from inventory.verticals.base import parse_date_range_from_request
@@ -1947,7 +1947,7 @@ def costs_add(request: HttpRequest) -> HttpResponse:
             category = request.POST.get("category", "other")
             description = request.POST.get("description", "").strip()
             notes = request.POST.get("notes", "")
-            incurred_on = request.POST.get("incurred_on") or timezone.now().date()
+            incurred_on = request.POST.get("incurred_on") or timezone.localdate()
             
             if not description:
                 messages.error(request, "Description is required.")

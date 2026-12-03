@@ -57,7 +57,7 @@ def _make_site(business, name="Test Solar Site", **kwargs):
         "status": "active",
         "location": "Area 3, Lilongwe",
         "installed_capacity_kw": Decimal("10.0"),
-        "commissioning_date": date.today() - timedelta(days=365),
+        "commissioning_date": timezone.localdate() - timedelta(days=365),
     }
     defaults.update(kwargs)
     return EnergySite.objects.create(**defaults)
@@ -71,7 +71,7 @@ def _make_asset(site, business, asset_type="battery", **kwargs):
         "asset_type": asset_type,
         "brand": "Victron",
         "model_name": "Lithium 200Ah",
-        "install_date": date.today() - timedelta(days=200),
+        "install_date": timezone.localdate() - timedelta(days=200),
         "maintenance_interval_days": 90,
         "health_score": 85,
         "status": "operational",
@@ -690,7 +690,7 @@ class NotifySaleCompletionPharmacyTest(TestCase):
             business=self.business,
             merch_product=self.product,
             batch_number="TEST001",
-            expiry_date=date.today() + timedelta(days=365),
+            expiry_date=timezone.localdate() + timedelta(days=365),
             quantity=100,
             cost_price=Decimal("80.00"),
             selling_price=Decimal("150.00"),

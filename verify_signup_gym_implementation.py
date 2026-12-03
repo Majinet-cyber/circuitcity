@@ -102,7 +102,7 @@ def test_gym_adapter_returns_member_metrics():
         )
         
         adapter = GymAdapter()
-        today = date.today()
+        today = timezone.localdate()
         
         kpis = adapter.kpis(
             business=business,

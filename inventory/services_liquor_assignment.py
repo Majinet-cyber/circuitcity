@@ -181,7 +181,7 @@ def generate_daily_reconciliation(*, business, agent, date=None) -> LiquorDailyR
         LiquorDailyReconciliation instance
     """
     if date is None:
-        date = timezone.now().date()
+        date = timezone.localdate()
 
     # Get or create reconciliation record
     recon, created = LiquorDailyReconciliation.objects.get_or_create(
