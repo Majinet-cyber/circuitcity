@@ -1,3 +1,4 @@
+{% load humanize %}
 {% load marketplace_media %}
 <!doctype html>
 <html lang="en">
@@ -31,7 +32,7 @@
   </section>
   <section class="card">
     <div class="muted">{{ business.name }}</div>
-    <div class="price">{{ business.currency }} {{ listing.price|floatformat:0 }}</div>
+    <div class="price">{{ business.currency }} {{ listing.price|floatformat:0|intcomma }}</div>
     {% if messages %}{% for m in messages %}<div style="background:#fee2e2;color:#991b1b;border-radius:12px;padding:.65rem;margin:.75rem 0;">{{ m }}</div>{% endfor %}{% endif %}
     <form method="post">
       {% csrf_token %}

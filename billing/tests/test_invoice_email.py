@@ -188,15 +188,13 @@ class TestInvoicePaidEmailIntegration:
             "invoice": invoice,
         }
 
-    @patch("billing.tasks.send_invoice_paid_email.delay")
-    def test_email_task_queued_when_invoice_marked_paid(self, mock_email_task, setup_data):
-        """Test that email task is queued when invoice marked paid via domain service."""
+    def test_email_sent_when_invoice_marked_paid(self, setup_data, django_capture_on_commit_callbacks):
+        """Marking an invoice paid emails it once the payment commits. (Production has
+        no Celery worker, so this used to only queue a task nobody ran.)"""
         from billing import domain
         from billing.models import PaymentTransaction
 
         invoice = setup_data["invoice"]
-
-        # Create payment transaction
         transaction = PaymentTransaction.objects.create(
             business=setup_data["business"],
             provider="PAYCHANGU",
@@ -205,12 +203,14 @@ class TestInvoicePaidEmailIntegration:
             currency="MWK",
             status=PaymentTransaction.Status.SUCCESS,
         )
+        mail.outbox.clear()
+        with django_capture_on_commit_callbacks(execute=True):
+            domain.apply_payment_to_invoice(invoice, transaction)
 
-        # Mark invoice paid via domain service
-        domain.apply_payment_to_invoice(invoice, transaction)
-
-        # Email task should be queued
-        mock_email_task.assert_called_once_with(invoice.id)
+        assert len(mail.outbox) == 1
+        assert invoice.number in mail.outbox[0].subject
+        invoice.refresh_from_db()
+        assert invoice.email_sent_at is not None
 
     def test_email_template_renders_correctly(self, setup_data):
         """Test that email templates render without errors."""

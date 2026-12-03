@@ -1,3 +1,4 @@
+{% load humanize %}
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -715,7 +716,7 @@
         <h1 class="listing-title-big">{{ listing.title }}</h1>
 
         {% if listing.price %}
-          <div class="price-display">{{ business.currency }} {{ listing.price|floatformat:0 }}</div>
+          <div class="price-display">{{ business.currency }} {{ listing.price|floatformat:0|intcomma }}</div>
           <a href="{% url 'marketplace:checkout' business.slug listing.listing_slug %}" class="submit-btn" style="margin:.8rem 0 0;text-decoration:none;">
             Buy Now / Checkout
           </a>
@@ -831,7 +832,7 @@
         <div class="more-body">
           <div class="more-title">{{ other.title }}</div>
           {% if other.price %}
-            <div class="more-price">{{ business.currency }} {{ other.price|floatformat:0 }}</div>
+            <div class="more-price">{{ business.currency }} {{ other.price|floatformat:0|intcomma }}</div>
           {% endif %}
         </div>
       </a>

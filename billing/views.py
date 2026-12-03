@@ -165,13 +165,10 @@ def _send_invoice_email(inv: Invoice) -> None:
     Lightweight email fanout using existing notifications plumbing.
     Falls back to console backend in DEBUG.
     """
-    try:
-        from billing.notifications import send_invoice_email  # our convenience wrapper
+    # billing.notifications never existed, so this silently sent nothing.
+    from billing import invoice_mail
 
-        send_invoice_email(inv)
-    except Exception:
-        # best-effort: no crash if email layer isn't ready
-        pass
+    invoice_mail.send_now(inv.pk, force=True)
 
 
 def _send_invoice_whatsapp(inv: Invoice) -> None:

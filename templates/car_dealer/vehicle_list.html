@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% load humanize %}
 {% load static marketplace_media %}
 
 {% block title %}Vehicle Inventory – {{ business.name }}{% endblock %}
@@ -162,7 +163,7 @@
             {% if vehicle.color %} · {{ vehicle.color }}{% endif %}
           </div>
           {% if vehicle.selling_price %}
-          <div class="veh-card-price">{{ business.currency }} {{ vehicle.selling_price|floatformat:0 }}</div>
+          <div class="veh-card-price">{{ business.currency }} {{ vehicle.selling_price|floatformat:0|intcomma }}</div>
           {% endif %}
         </div>
         <div class="veh-card-footer">

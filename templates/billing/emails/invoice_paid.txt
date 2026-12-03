@@ -1,3 +1,4 @@
+{% load humanize %}
 PAYMENT CONFIRMED!
 ================
 
@@ -14,7 +15,7 @@ Payment Date: {{ invoice.paid_at|date:"F d, Y" }}
 {% endif %}Payment Method: {{ payment_method|default:"Mobile Money" }}
 {% if provider_reference %}Reference: {{ provider_reference }}
 {% endif %}
-Amount Paid: {{ invoice.currency }} {{ invoice.total|floatformat:2 }}
+Amount Paid: {{ invoice.currency }} {{ invoice.total|floatformat:2|intcomma }}
 
 {% if download_url %}
 DOWNLOAD INVOICE

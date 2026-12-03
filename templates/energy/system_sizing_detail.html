@@ -95,19 +95,19 @@
         <div class="row g-3">
           <div class="col-6">
             <div style="font-size:.72rem;color:#64748b;text-transform:uppercase;">Equipment CapEx</div>
-            <div style="font-size:1.2rem;font-weight:800;color:#0f172a;">{{ business.currency }} {{ run.estimated_capex|default:"0"|floatformat:0 }}</div>
+            <div style="font-size:1.2rem;font-weight:800;color:#0f172a;">{{ business.currency }} {{ run.estimated_capex|default:"0"|floatformat:0|intcomma }}</div>
           </div>
           <div class="col-6">
             <div style="font-size:.72rem;color:#64748b;text-transform:uppercase;">Installation</div>
-            <div style="font-size:1.2rem;font-weight:800;color:#0f172a;">{{ business.currency }} {{ run.estimated_installation_cost|default:"0"|floatformat:0 }}</div>
+            <div style="font-size:1.2rem;font-weight:800;color:#0f172a;">{{ business.currency }} {{ run.estimated_installation_cost|default:"0"|floatformat:0|intcomma }}</div>
           </div>
           <div class="col-6">
             <div style="font-size:.72rem;color:#64748b;text-transform:uppercase;">Monthly Savings</div>
-            <div style="font-size:1.2rem;font-weight:800;color:#059669;">{{ business.currency }} {{ run.projected_monthly_savings|default:"0"|floatformat:0 }}</div>
+            <div style="font-size:1.2rem;font-weight:800;color:#059669;">{{ business.currency }} {{ run.projected_monthly_savings|default:"0"|floatformat:0|intcomma }}</div>
           </div>
           <div class="col-6">
             <div style="font-size:.72rem;color:#64748b;text-transform:uppercase;">Annual Savings</div>
-            <div style="font-size:1.2rem;font-weight:800;color:#059669;">{{ business.currency }} {{ run.projected_annual_savings|default:"0"|floatformat:0 }}</div>
+            <div style="font-size:1.2rem;font-weight:800;color:#059669;">{{ business.currency }} {{ run.projected_annual_savings|default:"0"|floatformat:0|intcomma }}</div>
           </div>
           <div class="col-4">
             <div style="font-size:.72rem;color:#64748b;text-transform:uppercase;">Payback</div>
@@ -119,7 +119,7 @@
           </div>
           <div class="col-4">
             <div style="font-size:.72rem;color:#64748b;text-transform:uppercase;">Cost/kWh</div>
-            <div style="font-size:1.4rem;font-weight:800;">{{ business.currency }} {{ run.cost_per_kwh|default:"–"|floatformat:0 }}</div>
+            <div style="font-size:1.4rem;font-weight:800;">{{ business.currency }} {{ run.cost_per_kwh|default:"–"|floatformat:0|intcomma }}</div>
           </div>
         </div>
       </div>

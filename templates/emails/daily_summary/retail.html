@@ -1,3 +1,4 @@
+{% load humanize %}
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -76,15 +77,15 @@
           <div class="kpi-label">Total Sales Today</div>
         </div>
         <div class="kpi-card accent">
-          <div class="kpi-value">{{ currency }} {{ total_revenue|floatformat:0 }}</div>
+          <div class="kpi-value">{{ currency }} {{ total_revenue|floatformat:0|intcomma }}</div>
           <div class="kpi-label">Total Revenue</div>
         </div>
         <div class="kpi-card">
-          <div class="kpi-value">{{ currency }} {{ total_profit|floatformat:0 }}</div>
+          <div class="kpi-value">{{ currency }} {{ total_profit|floatformat:0|intcomma }}</div>
           <div class="kpi-label">Total Profit</div>
         </div>
         <div class="kpi-card">
-          <div class="kpi-value">{{ currency }} {{ total_cogs|floatformat:0 }}</div>
+          <div class="kpi-value">{{ currency }} {{ total_cogs|floatformat:0|intcomma }}</div>
           <div class="kpi-label">Total COGS</div>
         </div>
       </div>
@@ -106,7 +107,7 @@
         {% if biggest_sale_amount %}
         <div class="highlight-row">
           <span class="highlight-label">Biggest Sale</span>
-          <span class="highlight-value">{{ currency }} {{ biggest_sale_amount|floatformat:0 }}{% if biggest_sale_ref %} · {{ biggest_sale_ref }}{% endif %}</span>
+          <span class="highlight-value">{{ currency }} {{ biggest_sale_amount|floatformat:0|intcomma }}{% if biggest_sale_ref %} · {{ biggest_sale_ref }}{% endif %}</span>
         </div>
         {% endif %}
       </div>
