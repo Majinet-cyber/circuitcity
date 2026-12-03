@@ -639,11 +639,10 @@
     <div class="kpi-cmd-icon bg-blue"><i class="bi bi-currency-dollar"></i></div>
     <div class="kpi-cmd-label">Total Revenue</div>
     <div class="kpi-cmd-value" id="valRevenue">
-      {% if kpis.revenue %}{{ kpis.revenue|floatformat:0|format_mwk }}{% else %}<span class="demo-value">MWK 12.4M</span>{% endif %}
+      {% if kpis.revenue %}{{ kpis.revenue|floatformat:0|format_mwk }}{% else %}MWK 0{% endif %}
     </div>
     {% if kpis.revenue %}<span class="kpi-cmd-trend up"><i class="bi bi-arrow-up-short"></i>Live</span>
     {% else %}<span class="kpi-cmd-trend neutral"><i class="bi bi-clock"></i>Awaiting data</span>{% endif %}
-    {% if not kpis.revenue %}<span class="kpi-cmd-demo-badge">DEMO</span>{% endif %}
   </div>
 
 
@@ -651,11 +650,10 @@
     <div class="kpi-cmd-icon bg-green"><i class="bi bi-bag-check"></i></div>
     <div class="kpi-cmd-label">Total Sales</div>
     <div class="kpi-cmd-value" id="valSales">
-      {% if kpis.sales_count %}{{ kpis.sales_count }}{% else %}<span class="demo-value">3,842</span>{% endif %}
+      {% if kpis.sales_count %}{{ kpis.sales_count }}{% else %}0{% endif %}
     </div>
     {% if kpis.sales_count %}<span class="kpi-cmd-trend up"><i class="bi bi-arrow-up-short"></i>Live</span>
     {% else %}<span class="kpi-cmd-trend neutral"><i class="bi bi-clock"></i>Awaiting data</span>{% endif %}
-    {% if not kpis.sales_count %}<span class="kpi-cmd-demo-badge">DEMO</span>{% endif %}
   </div>
 
 
@@ -663,11 +661,10 @@
     <div class="kpi-cmd-icon bg-purple"><i class="bi bi-graph-up"></i></div>
     <div class="kpi-cmd-label">Total Profit</div>
     <div class="kpi-cmd-value" id="valProfit">
-      {% if kpis.profit %}{{ kpis.profit|floatformat:0|format_mwk }}{% else %}<span class="demo-value">MWK 3.1M</span>{% endif %}
+      {% if kpis.profit %}{{ kpis.profit|floatformat:0|format_mwk }}{% else %}MWK 0{% endif %}
     </div>
     {% if kpis.profit %}<span class="kpi-cmd-trend up"><i class="bi bi-arrow-up-short"></i>Live</span>
     {% else %}<span class="kpi-cmd-trend neutral"><i class="bi bi-clock"></i>Awaiting data</span>{% endif %}
-    {% if not kpis.profit %}<span class="kpi-cmd-demo-badge">DEMO</span>{% endif %}
   </div>
 
 
@@ -675,11 +672,10 @@
     <div class="kpi-cmd-icon bg-sky"><i class="bi bi-buildings"></i></div>
     <div class="kpi-cmd-label">Active Businesses</div>
     <div class="kpi-cmd-value" id="valBiz">
-      {% if kpis.total_businesses %}{{ kpis.total_businesses }}{% else %}<span class="demo-value">47</span>{% endif %}
+      {% if kpis.total_businesses %}{{ kpis.total_businesses }}{% else %}0{% endif %}
     </div>
     {% if kpis.total_businesses %}<span class="kpi-cmd-trend up"><i class="bi bi-arrow-up-short"></i>Live</span>
     {% else %}<span class="kpi-cmd-trend neutral"><i class="bi bi-clock"></i>Awaiting data</span>{% endif %}
-    {% if not kpis.total_businesses %}<span class="kpi-cmd-demo-badge">DEMO</span>{% endif %}
   </div>
 
 
@@ -687,11 +683,10 @@
     <div class="kpi-cmd-icon bg-indigo"><i class="bi bi-repeat"></i></div>
     <div class="kpi-cmd-label">MRR</div>
     <div class="kpi-cmd-value" id="valMRR">
-      {% if billing_kpis.mrr %}{{ billing_kpis.mrr|floatformat:0|format_mwk }}{% else %}<span class="demo-value">MWK 1.2M</span>{% endif %}
+      {% if billing_kpis.mrr %}{{ billing_kpis.mrr|floatformat:0|format_mwk }}{% else %}MWK 0{% endif %}
     </div>
     {% if billing_kpis.mrr %}<span class="kpi-cmd-trend up"><i class="bi bi-arrow-up-short"></i>Live</span>
     {% else %}<span class="kpi-cmd-trend neutral"><i class="bi bi-clock"></i>Awaiting data</span>{% endif %}
-    {% if not billing_kpis.mrr %}<span class="kpi-cmd-demo-badge">DEMO</span>{% endif %}
   </div>
 
 
@@ -699,13 +694,12 @@
     <div class="kpi-cmd-icon bg-teal"><i class="bi bi-shield-check"></i></div>
     <div class="kpi-cmd-label">Active Subscriptions</div>
     <div class="kpi-cmd-value" id="valSubs">
-      {% if billing_kpis.active_subscriptions %}{{ billing_kpis.active_subscriptions }}{% else %}<span class="demo-value">38</span>{% endif %}
+      {% if billing_kpis.active_subscriptions %}{{ billing_kpis.active_subscriptions }}{% else %}0{% endif %}
     </div>
     {% if billing_kpis.trialing_subscriptions %}
     <span class="kpi-cmd-trend neutral"><i class="bi bi-clock-history"></i> +{{ billing_kpis.trialing_subscriptions }} trialing</span>
     {% elif billing_kpis.active_subscriptions %}<span class="kpi-cmd-trend up"><i class="bi bi-arrow-up-short"></i>Live</span>
     {% else %}<span class="kpi-cmd-trend neutral"><i class="bi bi-clock"></i>Awaiting data</span>{% endif %}
-    {% if not billing_kpis.active_subscriptions %}<span class="kpi-cmd-demo-badge">DEMO</span>{% endif %}
   </div>
 
 
@@ -713,12 +707,11 @@
     <div class="kpi-cmd-icon bg-lime"><i class="bi bi-percent"></i></div>
     <div class="kpi-cmd-label">Collections Rate</div>
     <div class="kpi-cmd-value" id="valCollect">
-      {% if billing_kpis.collections_rate %}{{ billing_kpis.collections_rate }}%{% else %}<span class="demo-value">87.4%</span>{% endif %}
+      {% if billing_kpis.collections_rate %}{{ billing_kpis.collections_rate }}%{% else %}0{% endif %}
     </div>
     {% if billing_kpis.collections_rate >= 80 %}<span class="kpi-cmd-trend up"><i class="bi bi-arrow-up-short"></i>Healthy</span>
     {% elif billing_kpis.collections_rate > 0 %}<span class="kpi-cmd-trend down"><i class="bi bi-arrow-down-short"></i>Below target</span>
     {% else %}<span class="kpi-cmd-trend neutral"><i class="bi bi-clock"></i>Awaiting data</span>{% endif %}
-    {% if not billing_kpis.collections_rate %}<span class="kpi-cmd-demo-badge">DEMO</span>{% endif %}
   </div>
 
 
@@ -726,13 +719,12 @@
     <div class="kpi-cmd-icon bg-amber"><i class="bi bi-receipt"></i></div>
     <div class="kpi-cmd-label">Open Invoices</div>
     <div class="kpi-cmd-value" id="valInvoices">
-      {% if billing_kpis.open_invoices %}{{ billing_kpis.open_invoices }}{% else %}<span class="demo-value">12</span>{% endif %}
+      {% if billing_kpis.open_invoices %}{{ billing_kpis.open_invoices }}{% else %}0{% endif %}
     </div>
     {% if billing_kpis.outstanding_amount %}
     <span class="kpi-cmd-trend down"><i class="bi bi-exclamation-circle"></i>{{ billing_kpis.outstanding_amount|floatformat:0|format_mwk }} outstanding</span>
     {% elif billing_kpis.open_invoices == 0 %}<span class="kpi-cmd-trend neutral"><i class="bi bi-clock"></i>Awaiting data</span>
     {% else %}<span class="kpi-cmd-trend neutral"><i class="bi bi-check-circle"></i>All clear</span>{% endif %}
-    {% if not billing_kpis.open_invoices %}<span class="kpi-cmd-demo-badge">DEMO</span>{% endif %}
   </div>
 
 
@@ -740,12 +732,11 @@
     <div class="kpi-cmd-icon bg-rose"><i class="bi bi-exclamation-triangle"></i></div>
     <div class="kpi-cmd-label">Churn Risk</div>
     <div class="kpi-cmd-value" id="valChurn">
-      {% if billing_kpis.churn_risk %}{{ billing_kpis.churn_risk }}{% else %}<span class="demo-value">3</span>{% endif %}
+      {% if billing_kpis.churn_risk %}{{ billing_kpis.churn_risk }}{% else %}0{% endif %}
     </div>
     {% if billing_kpis.churn_risk > 5 %}<span class="kpi-cmd-trend down"><i class="bi bi-arrow-down-short"></i>Needs attention</span>
     {% elif billing_kpis.churn_risk > 0 %}<span class="kpi-cmd-trend neutral"><i class="bi bi-dash"></i>Monitor</span>
     {% else %}<span class="kpi-cmd-trend neutral"><i class="bi bi-clock"></i>Awaiting data</span>{% endif %}
-    {% if not billing_kpis.churn_risk %}<span class="kpi-cmd-demo-badge">DEMO</span>{% endif %}
   </div>
 
 
@@ -753,11 +744,10 @@
     <div class="kpi-cmd-icon bg-amber"><i class="bi bi-person-badge"></i></div>
     <div class="kpi-cmd-label">Active Agents</div>
     <div class="kpi-cmd-value" id="valAgents">
-      {% if kpis.total_agents %}{{ kpis.total_agents }}{% else %}<span class="demo-value">124</span>{% endif %}
+      {% if kpis.total_agents %}{{ kpis.total_agents }}{% else %}0{% endif %}
     </div>
     {% if kpis.total_agents %}<span class="kpi-cmd-trend up"><i class="bi bi-arrow-up-short"></i>Live</span>
     {% else %}<span class="kpi-cmd-trend neutral"><i class="bi bi-clock"></i>Awaiting data</span>{% endif %}
-    {% if not kpis.total_agents %}<span class="kpi-cmd-demo-badge">DEMO</span>{% endif %}
   </div>
 
 </div><!-- /.kpi-command-grid -->
@@ -1008,59 +998,8 @@
 (function() {
   'use strict';
 
-  /* =====================================================
-     DEMO DATA (shown when live data is all zeros)
-     ===================================================== */
-  const DEMO_DAYS = 30;
-  function makeDemoDailyRevenue() {
-    const data = [];
-    const base = 380000;
-    for (let i = DEMO_DAYS - 1; i >= 0; i--) {
-      const d = new Date();
-      d.setDate(d.getDate() - i);
-      const label = (d.getMonth()+1).toString().padStart(2,'0') + '/' + d.getDate().toString().padStart(2,'0');
-      const v = base + (Math.random() - 0.3) * base * 0.8 + (Math.sin(i * 0.4) * base * 0.3);
-      data.push({ date_short: label, revenue: Math.max(50000, Math.round(v)) });
-    }
-    return data;
-  }
-  function makeDemoDailyProfit(revData) {
-    return revData.map(d => ({ date_short: d.date_short, profit: Math.round(d.revenue * (0.22 + Math.random() * 0.08)) }));
-  }
-
-  const DEMO_REVENUE_TREND  = makeDemoDailyRevenue();
-  const DEMO_PROFIT_TREND   = makeDemoDailyProfit(DEMO_REVENUE_TREND);
-
-  const DEMO_VERTICAL_MIX = [
-    { vertical: 'Retail',    revenue: 4800000, percentage: 38 },
-    { vertical: 'Energy',    revenue: 3700000, percentage: 29 },
-    { vertical: 'Phones',    revenue: 2300000, percentage: 18 },
-    { vertical: 'Pharmacy',  revenue: 900000,  percentage: 7  },
-    { vertical: 'Gym',       revenue: 1000000, percentage: 8  },
-  ];
-
-  const DEMO_PAYMENT_MIX = [
-    { method_display: 'Mobile Money', amount: 5800000, percentage: 47 },
-    { method_display: 'Cash',         amount: 3900000, percentage: 31 },
-    { method_display: 'Card',         amount: 2100000, percentage: 17 },
-    { method_display: 'Bank Transfer',amount:  600000, percentage: 5  },
-  ];
-
-  const DEMO_TOP_BIZ = [
-    { name: 'Sunrise Electronics',  revenue: 2400000, sales_count: 312 },
-    { name: 'City Pharmacy',        revenue: 1800000, sales_count: 245 },
-    { name: 'Blantyre Liquor Hub',  revenue: 1350000, sales_count: 189 },
-    { name: 'FitZone Gym',          revenue:  980000, sales_count: 143 },
-    { name: 'Power & Light Energy', revenue:  760000, sales_count: 98  },
-  ];
-
-  const DEMO_TOP_AGENTS = [
-    { name: 'Chisomo Banda',    revenue: 1200000, sales_count: 148 },
-    { name: 'Tadala Phiri',     revenue:  980000, sales_count: 121 },
-    { name: 'Mavuto Mwale',     revenue:  870000, sales_count: 108 },
-    { name: 'Grace Tembo',      revenue:  720000, sales_count: 94  },
-    { name: 'Patrick Kumwenda', revenue:  610000, sales_count: 79  },
-  ];
+  /* No sample data: empty series show an empty state. */
+  const DEMO_REVENUE_TREND = [], DEMO_PROFIT_TREND = [], DEMO_VERTICAL_MIX = [], DEMO_PAYMENT_MIX = [], DEMO_TOP_BIZ = [], DEMO_TOP_AGENTS = [];
 
   /* =====================================================
      LOAD LIVE DATA
@@ -1086,7 +1025,16 @@
   const bizData     = hasBiz      ? LIVE_TOP_BIZ       : DEMO_TOP_BIZ;
   const agentsData  = hasAgents   ? LIVE_TOP_AGENTS    : DEMO_TOP_AGENTS;
 
-  const isUsingDemo = !hasRevenue;
+  const isUsingDemo = false;
+  function emptyState(id, msg) {
+    const c = document.getElementById(id); if (!c) return false;
+    c.parentElement.innerHTML = '<div style="display:flex;align-items:center;justify-content:center;min-height:140px;color:#64748b;font-size:13px;background:#f8fafc;border-radius:12px;text-align:center;padding:16px">' + msg + '</div>';
+    return true;
+  }
+  if (!hasRevenue) emptyState('chartRevenueTrend', 'No sales recorded in this period.');
+  if (!hasProfit) emptyState('chartProfitTrend', 'No profit data in this period.');
+  if (!hasVertical) emptyState('chartVerticalMix', 'No sales by vertical in this period.');
+  if (!hasPayment) emptyState('chartPaymentMix', 'No payments recorded in this period.');
 
   /* =====================================================
      CHART HELPERS
@@ -1283,7 +1231,7 @@
           <td><span style="font-weight:600;font-size:13px;">MWK ${(b.revenue/1000000).toFixed(2)}M</span></td>
           <td><span style="color:#64748b;">${b.sales_count}</span></td>
         </tr>`
-      ).join('') + `<tr><td colspan="4" style="text-align:center;padding:8px;font-size:11px;color:#94a3b8;background:#fafafa;">Demo data — awaiting live sales</td></tr>`;
+      ).join('') + `<tr><td colspan="4" style="text-align:center;padding:8px;font-size:11px;color:#94a3b8;background:#fafafa;">No sales recorded in this period.</td></tr>`;
     }
   }
 
@@ -1297,7 +1245,7 @@
           <td><span style="font-weight:600;font-size:13px;">MWK ${(a.revenue/1000000).toFixed(2)}M</span></td>
           <td><span style="color:#64748b;">${a.sales_count}</span></td>
         </tr>`
-      ).join('') + `<tr><td colspan="4" style="text-align:center;padding:8px;font-size:11px;color:#94a3b8;background:#fafafa;">Demo data — awaiting live sales</td></tr>`;
+      ).join('') + `<tr><td colspan="4" style="text-align:center;padding:8px;font-size:11px;color:#94a3b8;background:#fafafa;">No sales recorded in this period.</td></tr>`;
     }
   }
 

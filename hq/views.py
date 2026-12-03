@@ -754,81 +754,21 @@ def dashboard(request):
         ctx["bug_monitor_enabled"] = False
 
     # -------------------------------------------------------------------
-    # DEMO FALLBACK VALUES
-    # View-level only — never touches the database.
-    # Used when genuine data is zero so the dashboard looks alive.
+    # REAL PLATFORM SERIES (hq.metrics). No demo/fallback values: an empty
+    # platform shows zeros and empty states.
     # -------------------------------------------------------------------
-    using_demo = False
-    _D = Decimal
-
-    def _demo_if_zero(ctx_key, demo_val, *, check_key=None):
-        """Replace a ctx value with demo_val if it is falsy/zero. Returns True if demo used."""
-        k = check_key or ctx_key
-        real = ctx.get(k, 0)
-        try:
-            is_zero = not real or _D(str(real)) == _D("0")
-        except Exception:
-            is_zero = not real
-        if is_zero:
-            ctx[ctx_key] = demo_val
-            return True
-        return False
-
-    # Only activate demo mode if we have no real transactions at all
-    total_sales_ever = Sale.objects.count()
-    if total_sales_ever == 0:
-        using_demo = True
-        # Platform Pulse demo values
-        _demo_if_zero("mrr_sum", _D("8700000.00"))
-        _demo_if_zero("revenue_30d", _D("12400000.00"))
-        _demo_if_zero("gross_profit_30d", _D("3200000.00"))
-        _demo_if_zero("sales_count", 386, check_key="sales_count")
-        # Stock
-        _demo_if_zero("stock_in_7d", 248)
-        _demo_if_zero("stock_out_7d", 412)
-        # Agents
-        _demo_if_zero("agents_new_30d", 6)
-        # Invoices
-        if ctx.get("open_invoices", 0) == 0:
-            ctx["open_invoices"] = 14
-            ctx["open_total"] = _D("2100000.00")
-        # Wallet
-        _demo_if_zero("wallet_in_30d", _D("9800000.00"))
-        _demo_if_zero("wallet_out_30d", _D("4300000.00"))
-        # Collection rate demo
-        if ctx.get("collection_rate", 0) == 0:
-            ctx["collection_rate"] = 87
-        # Demo monthly chart data (12 months plausible arc)
-        import json as _json
-        if not any(json.loads(ctx.get("monthly_sales_labels", "[]"))):
-            ctx["monthly_sales_labels"] = _json.dumps(
-                ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
-            )
-            ctx["monthly_sales_data"] = _json.dumps([12, 19, 31, 27, 42, 38, 55, 48, 61, 53, 72, 68])
-            ctx["monthly_revenue_data"] = _json.dumps([
-                520000, 840000, 1200000, 1050000, 1680000, 1490000,
-                2200000, 1940000, 2480000, 2100000, 2900000, 2740000,
-            ])
-            ctx["sales_ytd_count"] = 526
-            ctx["sales_ytd_revenue"] = 20140000
-            ctx["sales_peak_month_label"] = "November"
-            ctx["sales_peak_month_count"] = 72
-            ctx["sales_peak_month_revenue"] = 2900000
-        # Demo top agents
-        if not ctx.get("top_agents"):
-            ctx["top_agents"] = [
-                {"name": "Takondwa Banda", "sales_count": 87, "revenue": _D("3480000")},
-                {"name": "Chisomo Phiri", "sales_count": 74, "revenue": _D("2960000")},
-                {"name": "Lumbani Mwale", "sales_count": 61, "revenue": _D("2440000")},
-                {"name": "Grace Zimba", "sales_count": 53, "revenue": _D("2120000")},
-                {"name": "Patrick Njobvu", "sales_count": 47, "revenue": _D("1880000")},
-            ]
-        # Demo sales_revenue (period metric) and agents_total
-        _demo_if_zero("sales_revenue", _D("12400000.00"))
-        _demo_if_zero("agents_total", 24)
-        _demo_if_zero("wallet_balance", _D("5500000.00"))
-
-    ctx["using_demo"] = using_demo
+    from hq import metrics as _M
+    _today = timezone.localdate()
+    ctx["merchant_takings_30d"] = _M.merchant_takings(_today - timedelta(days=29), _today + timedelta(days=1))
+    ctx["platform_income_30d"] = _M.platform_income(_today - timedelta(days=29), _today + timedelta(days=1))
+    ctx["hq_series"] = {  # dict: the template applies json_script
+        "year": _M.year_series(year),
+        "daily": _M.daily_series(30),
+        "verticals": _M.businesses_by_vertical(),
+        "takings_by_vertical": _M.takings_by_vertical(30),
+        "payment_mix": _M.payment_mix(30),
+    }
+    ctx["using_demo"] = False
 
     # -------------------------------------------------------------------
     # Per-metric "awaiting" flags — shown even when NOT in full demo mode.
@@ -836,9 +776,9 @@ def dashboard(request):
     # zeros for metrics that are genuinely absent (but real data may exist
     # outside the selected period filter).
     # -------------------------------------------------------------------
-    ctx["mrr_awaiting"] = not using_demo and ctx.get("mrr_sum", 0) == 0
-    ctx["collection_awaiting"] = not using_demo and ctx.get("collection_rate", 0) == 0
-    ctx["wallet_awaiting"] = not using_demo and ctx.get("wallet_in_30d", 0) == 0 and ctx.get("wallet_out_30d", 0) == 0
+    ctx["mrr_awaiting"] = ctx.get("mrr_sum", 0) == 0
+    ctx["collection_awaiting"] = ctx.get("collection_rate", 0) == 0
+    ctx["wallet_awaiting"] = ctx.get("wallet_in_30d", 0) == 0 and ctx.get("wallet_out_30d", 0) == 0
 
     # Net stock movement (computed once, used by template arithmetic-free)
     _stock_in = ctx.get("stock_in_7d", 0) or 0
