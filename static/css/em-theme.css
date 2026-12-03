@@ -56,63 +56,44 @@ body .card:hover, body [class*="glass-card"]:hover {
   box-shadow: var(--em-shadow-sm) !important;
 }
 
-/* ------------------------------------------------ solid metric cards (app-wide)
-   Every KPI / metric / stat card is a full solid colour with white text.
-   (This rule used to force them WHITE with !important, which turned the
-   white figures of coloured cards invisible: the "blank statistics".)
-   A card can choose its colour with --card-bg; otherwise the palette is
-   assigned by position so neighbouring cards differ. */
+/* ------------------------------------------------ metric cards (app-wide)
+   Clean white, lightly glassmorphic cards with dark, always-visible text.
+   No coloured top lines, no multi-colour accents. (This rule used to force
+   cards white while some templates kept white text: blank statistics. Text
+   is now forced dark so every figure is readable.) */
 body .metric-card, body .kpi-card, body .stat-card, body .kpi-cmd {
-  --card-fallback: #4f46e5;
-  background: var(--card-bg, var(--kpi-accent, var(--card-fallback))) !important;
+  background: rgba(255, 255, 255, .88) !important;
   background-image: none !important;
-  color: #fff !important;
-  border: 0 !important;
+  -webkit-backdrop-filter: blur(10px) !important;
+  backdrop-filter: blur(10px) !important;
+  color: #0f172a !important;
+  border: 1px solid rgba(15, 23, 42, .06) !important;
   border-radius: 16px !important;
-  box-shadow: 0 6px 18px rgba(15, 23, 42, .10) !important;
-  padding: 14px 16px !important;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, .04), 0 8px 24px rgba(15, 23, 42, .06) !important;
+  padding: 16px 18px !important;
   min-width: 0;
   position: relative;
-  overflow: hidden;
-  -webkit-backdrop-filter: none !important;
-  backdrop-filter: none !important;
   transition: transform .15s ease, box-shadow .15s ease;
 }
-body .metric-card::after, body .kpi-card::after, body .stat-card::after, body .kpi-cmd::after {
-  /* soft light in the corner: depth without a gradient banner look */
-  content: ""; position: absolute; right: -28px; top: -28px; width: 96px; height: 96px; border-radius: 50%;
-  background: rgba(255, 255, 255, .10); pointer-events: none; display: block; left: auto; bottom: auto;
+body .metric-card::before, body .metric-card::after, body .kpi-card::before, body .kpi-card::after,
+body .stat-card::before, body .stat-card::after, body .kpi-cmd::before, body .kpi-cmd::after { display: none !important; content: none !important; }
+body a.metric-card:hover, body a.kpi-card:hover, body a.stat-card:hover, body a.kpi-cmd:hover {
+  transform: translateY(-2px); box-shadow: 0 2px 4px rgba(15, 23, 42, .05), 0 14px 30px rgba(15, 23, 42, .10) !important; cursor: pointer;
 }
-body a.metric-card:hover, body a.kpi-card:hover, body a.stat-card:hover, body .metric-card[data-href]:hover,
-body .kpi-cmd[data-href]:hover { transform: translateY(-2px); box-shadow: 0 10px 24px rgba(15, 23, 42, .16) !important; cursor: pointer; }
-body :is(.metric-card, .kpi-card, .stat-card, .kpi-cmd):nth-child(8n+1) { --card-fallback: #4f46e5; }
-body :is(.metric-card, .kpi-card, .stat-card, .kpi-cmd):nth-child(8n+2) { --card-fallback: #059669; }
-body :is(.metric-card, .kpi-card, .stat-card, .kpi-cmd):nth-child(8n+3) { --card-fallback: #2563eb; }
-body :is(.metric-card, .kpi-card, .stat-card, .kpi-cmd):nth-child(8n+4) { --card-fallback: #d97706; }
-body :is(.metric-card, .kpi-card, .stat-card, .kpi-cmd):nth-child(8n+5) { --card-fallback: #0d9488; }
-body :is(.metric-card, .kpi-card, .stat-card, .kpi-cmd):nth-child(8n+6) { --card-fallback: #7c3aed; }
-body :is(.metric-card, .kpi-card, .stat-card, .kpi-cmd):nth-child(8n+7) { --card-fallback: #e11d48; }
-body :is(.metric-card, .kpi-card, .stat-card, .kpi-cmd):nth-child(8n+8) { --card-fallback: #334155; }
-/* everything inside reads white (inline coloured text used to vanish or clash) */
-body :is(.metric-card, .kpi-card, .stat-card, .kpi-cmd) :is(h1, h2, h3, h4, h5, h6, p, span, strong, b, div, i, a, small, label, .kpi-value, .kpi-val, .stat-value, .value) {
-  color: #fff !important;
-}
-body :is(.metric-card, .kpi-card, .stat-card, .kpi-cmd) :is(h3, h4, h5, h6, small, .kpi-label, .stat-label, .label, .kpi-sub) {
-  color: rgba(255, 255, 255, .84) !important;
-}
-body .metric-card h3 { font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: .05em; margin: 0 0 6px; }
-body .metric-card p { font-size: 22px; font-weight: 750; font-variant-numeric: tabular-nums; margin: 0; line-height: 1.15; overflow-wrap: anywhere; }
+body :is(.metric-card, .kpi-card, .stat-card, .kpi-cmd) :is(p, strong, b, .kpi-value, .kpi-val, .stat-value, .value) { color: #0f172a !important; }
+body :is(.metric-card, .kpi-card, .stat-card, .kpi-cmd) :is(h3, h4, h5, h6, small, span, .kpi-label, .stat-label, .label, .kpi-sub) { color: #64748b !important; }
+body :is(.metric-card, .kpi-card, .stat-card, .kpi-cmd) i { color: #94a3b8 !important; }
+body .metric-card h3, body .kpi-cmd .kpi-label { font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: .05em; margin: 0 0 6px; }
+body .metric-card p, body .kpi-cmd .kpi-val { font-size: 22px; font-weight: 750; font-variant-numeric: tabular-nums; margin: 0; line-height: 1.15; overflow-wrap: anywhere; }
 body .metric-card small { display: block; font-size: 12px; margin-top: 4px; }
-body :is(.metric-card, .kpi-card, .stat-card) .skeleton, body .kpi-card.skeleton-loader { background: rgba(255,255,255,.18) !important; }
-body :is(.metric-card, .kpi-card, .stat-card, .kpi-cmd) :is(.badge, .chip, [class*="badge"]) { background: rgba(255,255,255,.18) !important; color: #fff !important; border: 0 !important; }
-/* compact two-column metric grids on phones */
+/* phones: cards full width, clean stacking */
 @media (max-width: 640px) {
   body .cc-kpi-grid, body .metrics-grid, body .kpi-grid, body .kpi-row, body .kpi-grid-today, body .stats-grid {
-    display: grid !important; grid-template-columns: repeat(2, minmax(0, 1fr)) !important; gap: 10px !important;
+    display: grid !important; grid-template-columns: 1fr !important; gap: 10px !important;
   }
-  body .metric-card, body .kpi-card, body .stat-card, body .kpi-cmd { padding: 12px 12px !important; border-radius: 14px !important; }
-  body .metric-card p, body .kpi-card .kpi-value, body .kpi-cmd .kpi-val { font-size: 18px !important; }
+  body .metric-card, body .kpi-card, body .stat-card, body .kpi-cmd { width: 100% !important; padding: 14px 16px !important; }
 }
+
 
 /* no decorative motion */
 body .fade-in, body .animate__animated, body [class*="pulse"], body [class*="shimmer"], body [class*="glow"] {
@@ -231,3 +212,30 @@ body #subscription-actions {
   body:has([data-cy="mobile-nav-menu"]) #sidebarOpen { display: none !important; }
   body:has([data-cy="mobile-nav-menu"]) .cc-header .topbar { padding-left: 12px !important; }
 }
+
+/* ------------------------------------------------ app shell (phones)
+   Instagram-style use of the screen: thin outer margins, cards almost full
+   width, no padding stacked up by nested wrappers. */
+@media (max-width: 640px) {
+  body main, body .cc-page, body main.cc-page, body .container, body .container-fluid {
+    padding-left: 8px !important; padding-right: 8px !important;
+  }
+  body .cc-page .cc-page, body .em, body .em .em, body .container .container,
+  body .container-fluid .container, body .content-wrapper, body .page-content {
+    padding-left: 0 !important; padding-right: 0 !important; margin-left: 0 !important; margin-right: 0 !important;
+  }
+  body .card, body .em-card, body .panel, body .cc-card, body .liquor-glass-card, body .glass-card,
+  body section.metric-card, body .chart-card, body .recent-block {
+    border-radius: 14px !important; margin-left: 0 !important; margin-right: 0 !important;
+  }
+  body .card > .card, body .em-card .em-card, body .panel .panel { box-shadow: none !important; border: 0 !important; padding: 0 !important; }
+  body h1, body .em-head h1 { font-size: 1.35rem !important; line-height: 1.2; }
+  body h2 { font-size: 1.1rem !important; }
+}
+
+/* consistent controls and tasteful motion everywhere */
+body .btn, body .em-btn, body button.pos-unit, body .pos-cat { border-radius: 12px; }
+body .btn:active, body .em-btn:active, body a.metric-card:active, body a.kpi-cmd:active, body .pos-tile:active { transform: scale(.98); }
+@keyframes em-pop { 0% { transform: scale(.96); opacity: .6 } 60% { transform: scale(1.02); opacity: 1 } 100% { transform: scale(1) } }
+body .em-alert-ok, body .alert-success, body .messages .success { animation: em-pop .35s ease-out; }
+@media (prefers-reduced-motion: reduce) { body *, body *::before, body *::after { animation: none !important; transition: none !important; } }
