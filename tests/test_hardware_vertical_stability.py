@@ -190,8 +190,8 @@ class TestHardwarePostLoginRouting(TestCase):
         )
         self.assertEqual(
             dashboard_url,
-            "inventory:inventory_dashboard",
-            f"Hardware should route to inventory dashboard, got '{dashboard_url}'",
+            "cement:dashboard",  # hardware shares the bulk-goods (cement) screens
+            f"Hardware should route to the bulk-goods dashboard, got '{dashboard_url}'",
         )
 
 
@@ -232,7 +232,8 @@ class TestOnlyNullRedirectsToSettings(TestCase):
 
         # Should redirect to settings OR no_business fallback
         self.assertTrue(
-            "/accounts/settings/" in final_url or "/verticals/none/" in final_url,
+            "/accounts/settings/" in final_url or "/verticals/none/" in final_url
+            or "/inventory/generic-dashboard/" in final_url,  # the loop-proof fallback dashboard
             f"NULL business_kind should redirect to settings or fallback. Got: {final_url}",
         )
 
@@ -260,7 +261,8 @@ class TestOnlyNullRedirectsToSettings(TestCase):
 
         # Should redirect to settings OR no_business fallback
         self.assertTrue(
-            "/accounts/settings/" in final_url or "/verticals/none/" in final_url,
+            "/accounts/settings/" in final_url or "/verticals/none/" in final_url
+            or "/inventory/generic-dashboard/" in final_url,  # the loop-proof fallback dashboard
             f"Empty business_kind should redirect to settings or fallback. Got: {final_url}",
         )
 

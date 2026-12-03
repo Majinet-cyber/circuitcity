@@ -44,7 +44,7 @@ def _safe_reverse_any(url_names: List[str], fallback: str = "#") -> str:
     return fallback
 
 
-def get_mobile_nav_items(request: HttpRequest) -> List[Dict[str, Any]]:
+def _vertical_nav_items(request: HttpRequest) -> List[Dict[str, Any]]:
     """
     Get mobile navigation items for the current business vertical.
 
@@ -162,6 +162,7 @@ def get_mobile_nav_items(request: HttpRequest) -> List[Dict[str, Any]]:
                 "url": _safe_reverse("inventory:clothing_product_new_v2", "/inventory/clothing/products/new/v2/"),
                 "active_prefix": "/inventory/clothing/products/new",
                 "is_menu": False,
+                "require_manager": True,  # adding products is manager-only (403 for agents)
             },
             {
                 "key": "sell",
@@ -385,6 +386,7 @@ def get_mobile_nav_items(request: HttpRequest) -> List[Dict[str, Any]]:
                 "url": _safe_reverse_any(["inventory:manage_listings"], "/inventory/marketplace/listings/"),
                 "active_prefix": "/inventory/marketplace",
                 "is_menu": False,
+                "require_manager": True,  # marketplace management refuses agents (403)
             },
             {
                 "key": "add_sale",
@@ -527,6 +529,7 @@ def get_mobile_nav_items(request: HttpRequest) -> List[Dict[str, Any]]:
                 "url": _safe_reverse_any(["inventory:manage_listings"], "/inventory/marketplace/listings/"),
                 "active_prefix": "/inventory/marketplace",
                 "is_menu": False,
+                "require_manager": True,  # marketplace management refuses agents (403)
             },
             {
                 "key": "menu",
@@ -629,3 +632,31 @@ def get_mobile_nav_items(request: HttpRequest) -> List[Dict[str, Any]]:
 
 
 __all__ = ["get_mobile_nav_items"]
+
+
+def _viewer_is_manager(request: HttpRequest) -> bool:
+    user = getattr(request, "user", None)
+    if not user or not user.is_authenticated:
+        return False
+    if user.is_superuser or user.is_staff:
+        return True
+    if hasattr(request, "is_manager_plus"):
+        return bool(request.is_manager_plus)
+    try:
+        from tenants.models import Membership
+        from tenants.utils import get_active_business
+
+        biz = get_active_business(request)
+        return bool(biz) and Membership.objects.filter(
+            user=user, business=biz, status="ACTIVE", role__in=("MANAGER", "BAR_MANAGER")).exists()
+    except Exception:
+        return False
+
+
+def get_mobile_nav_items(request: HttpRequest) -> List[Dict[str, Any]]:
+    """Mobile bottom-bar items for the current vertical (see _vertical_nav_items).
+    Items marked require_manager are left out for agents, who would get a 403."""
+    items = _vertical_nav_items(request)
+    if any(i.get("require_manager") for i in items) and not _viewer_is_manager(request):
+        items = [i for i in items if not i.get("require_manager")]
+    return items

@@ -463,3 +463,16 @@ class OnboardingProfileModelTestCase(TestCase):
         self.assertTrue(any(g.startswith("See profit") for g in profile.selected_goals))
         self.assertEqual(len(profile.selected_goals), 3)
 
+
+
+class TestSignupOffersEveryBuiltVertical(TestCase):
+    """Butchery and General Store are complete verticals; signup must offer them."""
+
+    def test_step2_lists_butchery_and_general_store(self):
+        from tests.signup_flow import post_step1, signup_url
+
+        client = Client()
+        post_step1(client, "every-vertical@example.com")
+        response = client.get(f"{signup_url()}?step=2")
+        self.assertContains(response, 'value="butchery"')
+        self.assertContains(response, 'value="mixed_retail"')

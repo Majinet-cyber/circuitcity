@@ -32,40 +32,53 @@ class CementRedirectFixTest(TestCase):
             business_kind=BusinessKind.CEMENT,
             owner=self.user,
         )
+        from tenants.models import Membership
+        Membership.objects.create(user=self.user, business=self.business, role="MANAGER", status="ACTIVE")
         self.client.force_login(self.user)
         session = self.client.session
         session["active_business_id"] = self.business.id
         session.save()
 
+    def _seeded_cement(self):
+        from inventory.cement_seed import seed_cement_defaults
+        from inventory.models import MerchProduct
+
+        seed_cement_defaults(self.business)
+        return MerchProduct.objects.filter(business=self.business, kind=BusinessKind.CEMENT, is_active=True).first()
+
     def test_stock_in_step1_redirect_no_error(self):
-        """POST to stock-in step 1 should redirect without NoReverseMatch"""
-        response = self.client.post(reverse("cement:stock_in"), {"step": "1", "brand": "Dangote"}, follow=False)
-
-        # Should redirect (302) not crash
+        """Step 1 (choose a seeded cement product) redirects to step 2 without NoReverseMatch."""
+        product = self._seeded_cement()
+        self.assertIsNotNone(product, "default cement brands are seeded")
+        url = reverse("cement:stock_in") + "?category=construction-materials&step=1"
+        response = self.client.post(url, {"product_id": product.pk}, follow=False)
         self.assertEqual(response.status_code, 302)
-
-        # Location header should contain step=2 querystring
         self.assertIn("step=2", response.url)
         self.assertIn("/cement/stock-in", response.url)
 
     def test_stock_in_step2_redirect_no_error(self):
-        """POST to stock-in step 2 should redirect without NoReverseMatch"""
-        # Set up session for step 2
-        session = self.client.session
-        session["cement_stock_in_brand"] = "Dangote"
-        session.save()
-
-        response = self.client.post(
-            reverse("cement:stock_in"), {"step": "2", "brand": "Dangote", "product_name": "Cement 50kg"}, follow=False
-        )
-
+        """Step 2 (quantity & prices) saves the stock and redirects."""
+        product = self._seeded_cement()
+        before = product.quantity_in_stock or 0
+        base = reverse("cement:stock_in") + "?category=construction-materials"
+        self.client.post(base + "&step=1", {"product_id": product.pk})
+        response = self.client.post(base + "&step=2", {"quantity": "10", "cost_price": "9000",
+                                                       "selling_price": "11000"}, follow=False)
         self.assertEqual(response.status_code, 302)
-        self.assertIn("step=3", response.url)
+        product.refresh_from_db()
+        self.assertEqual(product.quantity_in_stock, before + 10)
 
     def test_sell_step1_redirect_no_error(self):
-        """POST to sell step 1 should redirect without NoReverseMatch"""
-        response = self.client.post(reverse("cement:sell"), {"step": "1", "brand": "Dangote"}, follow=False)
+        """Sell step 1 (choose a stocked brand) redirects to step 2."""
+        from inventory.verticals.cement import build_cement_brand_choices
 
+        product = self._seeded_cement()
+        product.quantity_in_stock = 5
+        product.selling_price = 11000
+        product.save(update_fields=["quantity_in_stock", "selling_price"])
+        brands = build_cement_brand_choices(self.business)
+        self.assertTrue(brands, "a stocked brand is offered")
+        response = self.client.post(reverse("cement:sell"), {"step": "1", "brand": brands[0]["key"]}, follow=False)
         self.assertEqual(response.status_code, 302)
         self.assertIn("step=2", response.url)
         self.assertIn("/cement/sell", response.url)
@@ -82,6 +95,8 @@ class CementSidebarWiringTest(TestCase):
             business_kind=BusinessKind.CEMENT,
             owner=self.user,
         )
+        from tenants.models import Membership
+        Membership.objects.create(user=self.user, business=self.business, role="MANAGER", status="ACTIVE")
         self.client.force_login(self.user)
         session = self.client.session
         session["active_business_id"] = self.business.id
@@ -145,6 +160,8 @@ class PaintVariationGroupingTest(TestCase):
             business_kind=BusinessKind.CEMENT,
             owner=self.user,
         )
+        from tenants.models import Membership
+        Membership.objects.create(user=self.user, business=self.business, role="MANAGER", status="ACTIVE")
 
     def test_normalize_product_base_name(self):
         """normalize_product_base_name should remove size suffixes"""
@@ -239,20 +256,21 @@ class PaintVariationGroupingTest(TestCase):
 
     def test_get_unique_variations_no_duplicates(self):
         """get_unique_variations should return unique variations only"""
-        # Create duplicate variations (should be prevented in UI)
-        paint_1l_a = MerchProduct.objects.create(
+        # Duplicate names are refused by the database (unique per business), so the
+        # helper is fed unsaved instances, as when grouping a list built in memory.
+        paint_1l_a = MerchProduct(
             business=self.business,
             name="Paint 1L",
             spec_label="1L",
             kind=BusinessKind.CEMENT,
         )
-        paint_1l_b = MerchProduct.objects.create(
+        paint_1l_b = MerchProduct(
             business=self.business,
             name="Paint 1L",
             spec_label="1L",
             kind=BusinessKind.CEMENT,
         )
-        paint_4l = MerchProduct.objects.create(
+        paint_4l = MerchProduct(
             business=self.business,
             name="Paint 4L",
             spec_label="4L",
@@ -270,34 +288,17 @@ class PaintVariationGroupingTest(TestCase):
         self.assertIn("1L", variation_labels)
         self.assertIn("4L", variation_labels)
 
-    def test_cement_stock_in_shows_grouped_products(self):
-        """Cement stock-in step 2 should show grouped products in context"""
+    def test_cement_stock_in_lists_each_brand_once(self):
+        """Stock-in step 1 offers each cement brand once (paints and other goods
+        go through the category flow, grouped by group_products_by_base_name)."""
+        from inventory.cement_seed import seed_cement_defaults
+
+        seed_cement_defaults(self.business)
         self.client = Client()
         self.client.force_login(self.user)
-        session = self.client.session
-        session["active_business_id"] = self.business.id
-        session["cement_stock_in_brand"] = "Paint"
-        session.save()
-
-        # Create paint products
-        MerchProduct.objects.create(
-            business=self.business,
-            name="Paint 1L",
-            spec_label="1L",
-            kind=BusinessKind.CEMENT,
-        )
-        MerchProduct.objects.create(
-            business=self.business,
-            name="Paint 4L",
-            spec_label="4L",
-            kind=BusinessKind.CEMENT,
-        )
-
-        response = self.client.get(f"{reverse('cement:stock_in')}?step=2")
+        response = self.client.get(f"{reverse('cement:stock_in')}?category=construction-materials&step=1")
 
         self.assertEqual(response.status_code, 200)
-        self.assertIn("grouped_products", response.context)
-
-        grouped = response.context["grouped_products"]
-        self.assertIn("Paint", grouped)
-        self.assertEqual(len(grouped["Paint"]), 2)
+        brands = [b["brand_name"].lower() for b in response.context["cement_brand_products"]]
+        self.assertTrue(brands)
+        self.assertEqual(len(brands), len(set(brands)))

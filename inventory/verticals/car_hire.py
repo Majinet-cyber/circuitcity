@@ -271,8 +271,9 @@ def dashboard(request: HttpRequest) -> HttpResponse:
     # Costs for filtered period
     costs_filtered_qs = CarHireCost.objects.filter(
         business=business,
-        incurred_on__gte=start_date,
-        incurred_on__lt=end_date,
+        # "All time" has no bounds (start/end are None)
+        **({"incurred_on__gte": start_date} if start_date else {}),
+        **({"incurred_on__lt": end_date} if end_date else {}),
     )
     if selected_vehicle:
         costs_filtered_qs = costs_filtered_qs.filter(vehicle=selected_vehicle)
@@ -297,8 +298,9 @@ def dashboard(request: HttpRequest) -> HttpResponse:
     # Additional revenue from CarHireRevenue entries (beyond trip revenue)
     additional_revenue_filtered = CarHireRevenue.objects.filter(
         business=business,
-        received_on__gte=start_date,
-        received_on__lt=end_date,
+        # "All time" has no bounds (start/end are None)
+        **({"received_on__gte": start_date} if start_date else {}),
+        **({"received_on__lt": end_date} if end_date else {}),
     )
     if selected_vehicle:
         additional_revenue_filtered = additional_revenue_filtered.filter(vehicle=selected_vehicle)

@@ -34,23 +34,17 @@ class HardwareDisplayNameTest(TestCase):
     """Test that display name is correctly mapped to 'Hardware & General Dealers'"""
 
     def test_vertical_display_name_mapping(self):
-        """Cement vertical code should display as 'Hardware & General Dealers'"""
-        display_name = get_vertical_display_name("cement")
+        """Hardware is its own vertical (no longer the cement code) and is labelled as such"""
+        display_name = get_vertical_display_name("hardware")
         self.assertEqual(display_name, "Hardware & General Dealers")
         # Ensure no "Cement Store" is returned
         self.assertNotIn("Cement Store", display_name)
 
     def test_business_kind_choices_label(self):
-        """BusinessKind.CEMENT should have correct label"""
-        cement_label = None
-        for value, label in BusinessKind.choices:
-            if value == "cement":
-                cement_label = label
-                break
-
-        self.assertIsNotNone(cement_label)
-        self.assertEqual(cement_label, "Hardware & General Dealers")
-        self.assertNotIn("Cement", cement_label)
+        """BusinessKind.HARDWARE carries the hardware label (cement keeps its own)"""
+        labels = dict(BusinessKind.choices)
+        self.assertEqual(labels.get("hardware"), "Hardware & General Dealers")
+        self.assertNotIn("Hardware", labels.get("cement", ""))
 
 
 class HardwareSidebarVisibilityTest(TestCase):
@@ -303,7 +297,7 @@ class HardwareNoRegressionsTest(TestCase):
         response = self.client.get(reverse("verticals:cement_dashboard"))
         self.assertEqual(response.status_code, 200)
         # Should show new display name
-        self.assertContains(response, "Hardware & General Dealers")
+        self.assertContains(response, "Hardware &amp; General Dealers")  # HTML-escaped
 
     def test_cement_stock_in_still_works(self):
         """Existing stock-in flow should still work"""
@@ -333,11 +327,15 @@ class HardwareSignupTest(TestCase):
 
     def test_signup_form_includes_hardware(self):
         """Signup form should include Hardware & General Dealers option"""
-        response = self.client.get(reverse("accounts:signup_manager"))
+        # The business type is chosen on step 2 (after the account step)
+        from tests.signup_flow import post_step1
+
+        post_step1(self.client, "hwlabel@example.com")
+        response = self.client.get(reverse("accounts:signup_manager") + "?step=2")
         self.assertEqual(response.status_code, 200)
 
         # Check that the new label appears
-        self.assertContains(response, "Hardware & General Dealers")
+        self.assertContains(response, "Hardware &amp; General Dealers")  # HTML-escaped
 
         # Check that old label doesn't appear
         self.assertNotContains(response, "Cement Store")

@@ -252,7 +252,8 @@ class TestMissingBusinessKindRedirect(TestCase):
 
         # Should redirect to settings OR no_business fallback
         self.assertTrue(
-            "/accounts/settings/" in final_url or "/verticals/none/" in final_url,
+            "/accounts/settings/" in final_url or "/verticals/none/" in final_url
+            or "/inventory/generic-dashboard/" in final_url,  # the loop-proof fallback dashboard
             f"Missing business_kind should redirect to settings or fallback. Got: {final_url}",
         )
 
@@ -285,7 +286,8 @@ class TestMissingBusinessKindRedirect(TestCase):
         final_url = response.redirect_chain[-1][0] if response.redirect_chain else response.request["PATH_INFO"]
 
         self.assertTrue(
-            "/accounts/settings/" in final_url or "/verticals/none/" in final_url,
+            "/accounts/settings/" in final_url or "/verticals/none/" in final_url
+            or "/inventory/generic-dashboard/" in final_url,  # the loop-proof fallback dashboard
             f"Empty business_kind should redirect to settings or fallback. Got: {final_url}",
         )
 

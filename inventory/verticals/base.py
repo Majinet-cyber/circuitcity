@@ -104,13 +104,18 @@ def base_context(request) -> Dict[str, Any]:
     except Exception:
         url_time_logs = ""
 
+    # Reports and the business simulator refuse agents (403): only offer them
+    # to managers. "simulator:home" is the retired simulator (410 Gone).
+    _user = getattr(request, "user", None)
+    _is_manager = bool(_user and (_user.is_staff or _user.is_superuser)) or (
+        (getattr(membership, "role", "") or "").upper() in ("MANAGER", "BAR_MANAGER"))
     try:
-        url_reports = reverse("reports:home")
+        url_reports = reverse("reports:home") if _is_manager else ""
     except Exception:
         url_reports = ""
 
     try:
-        url_simulator = reverse("simulator:home")
+        url_simulator = reverse("simulator:business_home") if _is_manager else ""
     except Exception:
         url_simulator = ""
 

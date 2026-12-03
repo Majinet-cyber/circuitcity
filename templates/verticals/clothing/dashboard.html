@@ -318,7 +318,7 @@
   <section class="recent-block">
     <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px">
       <h2 style="margin:0;font-size:1.1rem">Latest drops</h2>
-      <a class="btn btn-sm btn-outline-primary" href="{{ clothing_add_url|default:'/inventory/clothing/products/new/v2/' }}">Add item</a>
+      {% if IS_MANAGER %}<a class="btn btn-sm btn-outline-primary" href="{{ clothing_add_url|default:'/inventory/clothing/products/new/v2/' }}">Add item</a>{% endif %}
     </div>
     {% if recent_products %}
       <ul class="recent-list">
@@ -342,7 +342,7 @@
     {% else %}
       <div class="empty-state">
         <span class="empty-state-icon">👕</span>
-        <p class="empty-state-text">No drops yet — <a href="{{ clothing_add_url|default:'/inventory/clothing/products/new/v2/' }}" class="empty-state-link">add your first item</a></p>
+        <p class="empty-state-text">No drops yet{% if IS_MANAGER %} — <a href="{{ clothing_add_url|default:'/inventory/clothing/products/new/v2/' }}" class="empty-state-link">add your first item</a>{% endif %}</p>
       </div>
     {% endif %}
   </section>

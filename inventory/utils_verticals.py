@@ -1004,7 +1004,7 @@ def get_vertical_sidebar_items(business_kind: str) -> list[dict]:
                 "icon": "bi-droplet-half",
                 "active_prefix": "/inventory/wizard/liquor",
                 "active_pattern": "/inventory/wizard/liquor",
-                "require_manager": False,
+                "require_manager": True,  # wizard is manager_required
                 "is_menu": False,
                 "is_header": False,
                 "group": "more",
