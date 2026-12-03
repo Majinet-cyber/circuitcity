@@ -73,7 +73,7 @@
             <td>MWK {{ row.summary.monthly_recurring_obligations|default:0|floatformat:0|intcomma }}</td>
             <td>
               {% if row.limit_range.low %}
-              MWK {{ row.limit_range.low|floatformat:0|intcomma }} - {{ row.limit_range.high|floatformat:0 }}
+              MWK {{ row.limit_range.low|floatformat:0|intcomma }} - {{ row.limit_range.high|floatformat:0|intcomma }}
               {% else %}
               <span class="muted">Build more history</span>
               {% endif %}

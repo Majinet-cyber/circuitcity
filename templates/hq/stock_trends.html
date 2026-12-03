@@ -159,12 +159,12 @@
       </div>
       <div class="kpi">
         <div class="label">Sell-through (%)</div>
-        <div class="value">{{ sell_through_pct|floatformat:0 }}%</div>
+        <div class="value">{{ sell_through_pct|floatformat:0|intcomma }}%</div>
         <div class="text-muted small">Out ÷ In (all time)</div>
       </div>
       <div class="kpi">
         <div class="label">Avg Daily Out (Period)</div>
-        <div class="value">{{ avg_daily_out|floatformat:2 }}</div>
+        <div class="value">{{ avg_daily_out|floatformat:2|intcomma }}</div>
         <div class="text-muted small">Mean daily sales in selected range</div>
       </div>
       <div class="kpi">

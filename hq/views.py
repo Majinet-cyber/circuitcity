@@ -13,7 +13,7 @@ from django.contrib.auth.decorators import login_required
 from django.core.exceptions import FieldError
 from django.core.paginator import Paginator
 from django.db import models
-from django.db.models import Count, DecimalField, Q, Sum, Value
+from django.db.models import Count, DecimalField, F, Q, Sum, Value
 from django.db.models.functions import Cast, Coalesce, TruncDate, TruncMonth
 from django.http import HttpResponse, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
@@ -297,7 +297,8 @@ def dashboard(request):
     ctx["new_biz_7d"] = Business.objects.filter(created_at__gte=seven).count() if _field(Business, "created_at") else 0
 
     zero_dec = Value(0, output_field=DecimalField(max_digits=18, decimal_places=2))
-    ctx["active_subs"] = Subscription.objects.filter(status__in=["TRIAL", "ACTIVE", "trial", "active"]).count()
+    # Paying subscriptions only: trials are tracked separately (trial_subs) and are not revenue.
+    ctx["active_subs"] = Subscription.objects.filter(status__in=["ACTIVE", "active"]).count()
     if _field(Subscription, "plan"):
         ctx["mrr_sum"] = Subscription.objects.filter(status__in=["ACTIVE", "active"]).aggregate(
             v=Coalesce(Sum("plan__amount"), zero_dec)
@@ -542,7 +543,7 @@ def dashboard(request):
             # PostgreSQL/MySQL: use DB-level aggregation
             sales_by_day = (
                 Sale.objects.filter(sold_at__isnull=False, sold_at__gte=start_date, sold_at__lt=end_date)
-                .annotate(day=TruncDate("sold_at"))
+                .annotate(day=F("sold_at"))  # sales.Sale.sold_at is a DateField; TruncDate needs a datetime
                 .values("day")
                 .annotate(count=Count("id"), revenue=Coalesce(Sum("price"), zero_dec))
                 .order_by("day")
@@ -915,7 +916,7 @@ def monthly_drill_down_api(request):
             # PostgreSQL/MySQL: use DB-level aggregation
             sales_by_day = (
                 Sale.objects.filter(sold_at__isnull=False, sold_at__gte=start_date, sold_at__lt=end_date)
-                .annotate(day=TruncDate("sold_at"))
+                .annotate(day=F("sold_at"))  # sales.Sale.sold_at is a DateField; TruncDate needs a datetime
                 .values("day")
                 .annotate(count=Count("id"), revenue=Coalesce(Sum("price"), zero_dec))
                 .order_by("day")
@@ -938,7 +939,7 @@ def monthly_drill_down_api(request):
                 # SQLite fallback
                 onboardings_raw = (
                     Membership.objects.filter(
-                        role="AGENT", created_at__isnull=False, created_at__gte=start_date, created_at__lt=end_date
+                        role="AGENT", created_at__isnull=False, created_at__date__gte=start_date, created_at__date__lt=end_date
                     )
                     .values("created_at")
                     .order_by("created_at")
@@ -961,7 +962,7 @@ def monthly_drill_down_api(request):
                 # PostgreSQL/MySQL
                 onboardings_by_day = (
                     Membership.objects.filter(
-                        role="AGENT", created_at__isnull=False, created_at__gte=start_date, created_at__lt=end_date
+                        role="AGENT", created_at__isnull=False, created_at__date__gte=start_date, created_at__date__lt=end_date
                     )
                     .annotate(day=TruncDate("created_at"))
                     .values("day")

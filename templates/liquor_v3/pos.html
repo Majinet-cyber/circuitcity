@@ -23,7 +23,7 @@
         .pos-cats::-webkit-scrollbar{display:none}
         .pos-cat{flex:0 0 auto;border:0;border-radius:999px;padding:9px 14px;font-weight:650;font-size:.9rem;background:#f1f5f9;color:#334155;cursor:pointer;display:flex;align-items:center;gap:6px;transition:background .15s,color .15s,transform .1s}
         .pos-cat:active{transform:scale(.97)}
-        .pos-cat[aria-pressed="true"]{background:#0f172a;color:#fff}
+        .pos-cat[aria-pressed="true"]{background:var(--cat,#db2777);color:#fff;box-shadow:0 4px 12px rgba(15,23,42,.18)}
         .pos-cat .n{font-size:.72rem;opacity:.7;font-variant-numeric:tabular-nums}
         .pos-tools{display:flex;gap:8px;align-items:center;margin:2px 0 12px}
         .pos-tools input[type=search]{flex:1;min-width:0}
@@ -186,14 +186,20 @@
   function renderCats() {
     var box = document.getElementById('cats'); box.innerHTML = '';
     CATS.forEach(function (c) {
-      var n = c.key === 'top' ? products.filter(function (p) { return p.sold_30d > 0 && p.in_stock; }).length
-            : c.key === 'all' ? products.filter(function (p) { return p.in_stock; }).length
-            : products.filter(function (p) { return p.category === c.key && p.in_stock; }).length;
+      var inCat = products.filter(function (p) {
+        return p.in_stock && (c.key === 'top' ? p.sold_30d > 0 : c.key === 'all' || p.category === c.key);
+      });
+      var n = inCat.length;
+      // Stock in bottles only (every liquor product sells by the bottle); never adds shots/glasses/crates together.
+      var btl = inCat.reduce(function (s, p) { var u = p.units.filter(function (x) { return x.unit === 'bottle'; })[0]; return s + (u ? Math.max(u.available, 0) : 0); }, 0);
       if (c.key !== 'all' && n === 0 && !(c.key === activeCat)) return;   // hide empty categories
       var b = document.createElement('button'); b.type = 'button'; b.className = 'pos-cat'; b.setAttribute('role', 'tab');
       b.setAttribute('aria-pressed', c.key === activeCat ? 'true' : 'false');
       b.innerHTML = '<span aria-hidden="true"></span><span></span><span class="n"></span>';
-      b.children[0].textContent = c.emoji; b.children[1].textContent = c.label; b.children[2].textContent = n;
+      b.children[0].textContent = c.emoji; b.children[1].textContent = c.label;
+      b.children[2].textContent = n + (btl ? ' · ' + btl.toLocaleString() + ' btl' : '');
+      b.title = n + ' product' + (n === 1 ? '' : 's') + ' in stock' + (btl ? ', ' + btl.toLocaleString() + ' bottles' : '');
+      if (c.band) b.style.setProperty('--cat', c.band);
       b.addEventListener('click', function () { activeCat = c.key; q.value = ''; renderCats(); renderPicker(); });
       box.appendChild(b);
     });

@@ -1,4 +1,5 @@
 {% extends "hq/base.html" %}
+{% load humanize %}
 {% load static marketplace_media %}
 
 {% block title %}Marketplace Listing Moderation — HQ{% endblock %}
@@ -154,7 +155,7 @@
         </p>
         {% if listing.price %}
         <p style="font-size:.85rem;font-weight:700;color:#059669;margin-bottom:.5rem;">
-          {{ listing.price|floatformat:0 }} MWK
+          {{ listing.price|floatformat:0|intcomma }} MWK
         </p>
         {% endif %}
         {% if listing.description %}
