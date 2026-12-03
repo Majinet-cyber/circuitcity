@@ -875,6 +875,8 @@ def dashboard(request):
 
     ctx = normalize_dashboard_context(request, ctx)
 
+    ctx["game"] = _game_context(request, ctx.get("business") or base.base_context(request).get("business"), "phones")
+    ctx["game_accent"] = "#4338ca"
     return render(request, "verticals/phones/dashboard.html", ctx)
 
 
@@ -1251,3 +1253,18 @@ __all__ = [
     "accessories_stock_in_api",
     "accessories_sell_api",
 ]
+
+
+def _game_context(request, business, vertical):
+    """Game panel data (inventory.services.dashboard_game). Never breaks the dashboard."""
+    try:
+        from inventory.services.dashboard_game import game_summary
+        from tenants.models import Membership
+
+        user = request.user
+        is_manager = user.is_superuser or user.is_staff or Membership.objects.filter(
+            user=user, business=business, status="ACTIVE", role__in=("MANAGER", "BAR_MANAGER")).exists()
+        return game_summary(business=business, vertical=vertical, agent=None if is_manager else user)
+    except Exception:
+        __import__("logging").getLogger(__name__).exception("dashboard game summary failed")
+        return None

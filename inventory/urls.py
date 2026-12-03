@@ -1106,6 +1106,7 @@ urlpatterns = [
     path("stocks/", _redirect_to("inventory:stock_list")),
     # Generic dashboard (safe fallback for unrecognized verticals - NO redirects)
     path("generic-dashboard/", _need_biz(views.generic_dashboard), name="generic_dashboard"),
+    path("dashboard-game/target/", _need_biz(__import__("inventory.views_game", fromlist=["set_target"]).set_target), name="game_set_target"),
     # Legacy inventory dashboard (not vertical-specific)
     path("dashboard/", _need_biz(_inventory_dashboard), name="inventory_dashboard"),
     path("dashboard", _redirect_to("inventory:inventory_dashboard"), name="dashboard"),

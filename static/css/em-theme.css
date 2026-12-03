@@ -160,3 +160,10 @@ body #subscription-actions {
 @media (min-width: 768px) {
   body .cc-header .topbar { box-shadow: none !important; border-bottom: 1px solid var(--em-border); }
 }
+
+/* Desktop top bar: it shares .cc-page with the page container, which reserves
+   ~80px at the bottom for the mobile dock; the header showed that as an empty
+   white band under the title. */
+@media (min-width: 768px) {
+  body .cc-header .topbar { padding-bottom: 18px !important; min-height: 0 !important; align-items: center; }
+}
