@@ -446,6 +446,26 @@ def _parse_legacy_range(request, range_param: str, today: date, now) -> Dict[str
             "range_label": "Last 30 days",
         }
     
+    # One specific day: ?range=date&date=YYYY-MM-DD (invalid date -> MTD below)
+    if range_param == "date":
+        try:
+            day = date.fromisoformat(request.GET.get("date", ""))
+        except ValueError:
+            day = None
+        if day is not None:
+            return {
+                "filter_mode": "custom",
+                "period": None,
+                "month": None,
+                "year": None,
+                "active_range": "date",
+                "start_date": _date_to_aware_datetime(day),
+                "end_date": _date_to_aware_datetime(day + timedelta(days=1)),  # Exclusive end
+                "selected_date": day,
+                "date_param": day.isoformat(),
+                "range_label": day.strftime("%d %b %Y"),
+            }
+
     # Custom date range
     if range_param == "custom":
         start_param = request.GET.get("start", "")

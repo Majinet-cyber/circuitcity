@@ -26,10 +26,8 @@ class ClothingBarcodeFlowTest(TestCase):
         self.client = Client()
         self.user = User.objects.create_user(
             username="manager",
-            password="testpass123",
-            is_staff=True,
-            is_superuser=True
-        )
+            password="testpass123"
+        )  # a store manager, not an HQ superuser (superusers go to HQ)
         self.business = Business.objects.create(
             name="Test Clothing Store",
             slug="test-clothing-barcode",
@@ -37,8 +35,10 @@ class ClothingBarcodeFlowTest(TestCase):
             created_by=self.user,
             status="ACTIVE",
         )
-        self.user.active_business = self.business
-        self.user.save()
+        # The user manages the business (a superuser alone gets no tenant access;
+        # User has no active_business field, the membership is what counts).
+        from tenants.models import Membership
+        Membership.objects.create(user=self.user, business=self.business, role="MANAGER", status="ACTIVE")
 
         self.client.login(username="manager", password="testpass123")
         self.submit_url = reverse("inventory:clothing_wizard_submit")
@@ -246,16 +246,7 @@ class ClothingBarcodeFlowTest(TestCase):
                 },
                 "expected_error_contains": "category"
             },
-            # Missing size
-            {
-                "data": {
-                    "category": "shirt",
-                    "selling_price": "5000.00",
-                    "initial_stock": 1,
-                    "has_barcode": "no"
-                },
-                "expected_error_contains": "size"
-            },
+            # (Size is optional: belts, bags and caps have none.)
             # Invalid selling price (zero)
             {
                 "data": {
@@ -420,10 +411,8 @@ class ClothingBarcodeFlowEdgeCasesTest(TestCase):
         self.client = Client()
         self.user = User.objects.create_user(
             username="manager",
-            password="testpass123",
-            is_staff=True,
-            is_superuser=True
-        )
+            password="testpass123"
+        )  # a store manager, not an HQ superuser (superusers go to HQ)
         self.business = Business.objects.create(
             name="Test Store Edge Cases",
             slug="test-edge-cases",
@@ -431,8 +420,10 @@ class ClothingBarcodeFlowEdgeCasesTest(TestCase):
             created_by=self.user,
             status="ACTIVE",
         )
-        self.user.active_business = self.business
-        self.user.save()
+        # The user manages the business (a superuser alone gets no tenant access;
+        # User has no active_business field, the membership is what counts).
+        from tenants.models import Membership
+        Membership.objects.create(user=self.user, business=self.business, role="MANAGER", status="ACTIVE")
 
         self.client.login(username="manager", password="testpass123")
         self.submit_url = reverse("inventory:clothing_wizard_submit")

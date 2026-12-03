@@ -437,9 +437,10 @@ class ClothingSalesHistoryTestCase(TestCase):
             sold_by=self.user
         )
         
-        # Get trend for original business
+        # Get trend for original business. 30 days covers all setUp sales (one is
+        # 5 days old, so MTD would miss it in the first days of a month).
         url = reverse('verticals:clothing_sales_trend_json')
-        response = self.client.get(url, {'range': 'mtd'})
+        response = self.client.get(url, {'range': '30d'})
         
         self.assertEqual(response.status_code, 200)
         data = json.loads(response.content)

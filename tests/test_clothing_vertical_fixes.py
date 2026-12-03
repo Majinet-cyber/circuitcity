@@ -27,8 +27,10 @@ class ClothingSellPaymentMethodTest(TestCase):
             created_by=self.user,
             status="ACTIVE",
         )
-        self.user.active_business = self.business
-        self.user.save()
+        # The user manages the business (a superuser alone gets no tenant access;
+        # User has no active_business field, the membership is what counts).
+        from tenants.models import Membership
+        Membership.objects.create(user=self.user, business=self.business, role="MANAGER", status="ACTIVE")
 
         # Create a test product
         self.product = MerchProduct.objects.create(
@@ -49,26 +51,14 @@ class ClothingSellPaymentMethodTest(TestCase):
         self.client.login(username="testuser", password="testpass123")
 
     def test_sell_page_contains_payment_cards(self):
-        """Test that sell page contains payment method cards (not dropdown)"""
+        """The sell page (now the till) offers each payment method and split payment."""
         url = reverse("verticals:clothing_sell")
-        response = self.client.get(url)
+        response = self.client.get(url, follow=True)  # /clothing/sell/ opens the till
 
         self.assertEqual(response.status_code, 200)
-
-        # Check for payment card elements
-        self.assertContains(response, 'class="payment-card"')
-        self.assertContains(response, 'data-method="CASH"')
-        self.assertContains(response, 'data-method="MOBILE_MONEY"')
-        self.assertContains(response, 'data-method="BANK"')
-
-        # Check for hidden input
-        self.assertContains(response, 'name="payment_method"')
-        self.assertContains(response, 'id="payment_method_value"')
-
-        # Ensure it's not using old dropdown (no <select> tag for payment_method)
-        # Note: The form might still have a select in the background for other fields,
-        # but the payment method should use cards
-        self.assertContains(response, "selectPaymentMethod")  # JS function
+        for method in ("cash", "airtel_money", "mpamba", "bank", "credit"):
+            self.assertContains(response, f'name="payment_method" value="{method}"')
+        self.assertContains(response, 'name="split" value="1"')
 
     def test_sell_with_cash_payment(self):
         """Test completing a sale with CASH payment method"""
@@ -89,7 +79,7 @@ class ClothingSellPaymentMethodTest(TestCase):
         # Check that sale was created
         sale = ClothingSale.objects.filter(business=self.business, product=self.product).first()
         self.assertIsNotNone(sale)
-        self.assertEqual(sale.payment_method, "CASH")
+        self.assertEqual(sale.payment_method, "cash")  # stored as the PaymentMethod choice value
         self.assertEqual(sale.quantity, 2)
         self.assertEqual(sale.unit_price, Decimal("5000.00"))
 
@@ -112,7 +102,7 @@ class ClothingSellPaymentMethodTest(TestCase):
         # Check that sale was created with correct payment method
         sale = ClothingSale.objects.filter(business=self.business, product=self.product).first()
         self.assertIsNotNone(sale)
-        self.assertEqual(sale.payment_method, "MOBILE_MONEY")
+        self.assertEqual(sale.payment_method, "mobile_money")  # stored as the PaymentMethod choice value
 
     def test_sell_with_bank_payment(self):
         """Test completing a sale with BANK payment method"""
@@ -133,7 +123,7 @@ class ClothingSellPaymentMethodTest(TestCase):
         # Check that sale was created with correct payment method
         sale = ClothingSale.objects.filter(business=self.business, product=self.product).first()
         self.assertIsNotNone(sale)
-        self.assertEqual(sale.payment_method, "BANK")
+        self.assertEqual(sale.payment_method, "bank")  # stored as the PaymentMethod choice value
 
 
 class ClothingDashboardRecentSalesTest(TestCase):
@@ -149,8 +139,10 @@ class ClothingDashboardRecentSalesTest(TestCase):
             created_by=self.user,
             status="ACTIVE",
         )
-        self.user.active_business = self.business
-        self.user.save()
+        # The user manages the business (a superuser alone gets no tenant access;
+        # User has no active_business field, the membership is what counts).
+        from tenants.models import Membership
+        Membership.objects.create(user=self.user, business=self.business, role="MANAGER", status="ACTIVE")
 
         # Create test products
         self.product1 = MerchProduct.objects.create(
@@ -272,7 +264,7 @@ class ClothingBarcodeWizardValidationTest(TestCase):
     def setUp(self):
         self.client = Client()
         self.user = User.objects.create_user(
-            username="manager", password="testpass123", is_staff=True, is_superuser=True
+            username="manager", password="testpass123"
         )
         self.business = Business.objects.create(
             name="Test Clothing Store",
@@ -281,8 +273,10 @@ class ClothingBarcodeWizardValidationTest(TestCase):
             created_by=self.user,
             status="ACTIVE",
         )
-        self.user.active_business = self.business
-        self.user.save()
+        # The user manages the business (a superuser alone gets no tenant access;
+        # User has no active_business field, the membership is what counts).
+        from tenants.models import Membership
+        Membership.objects.create(user=self.user, business=self.business, role="MANAGER", status="ACTIVE")
 
         self.client.login(username="manager", password="testpass123")
 

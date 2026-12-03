@@ -226,7 +226,7 @@
     <article class="metric-card">
       <h3>🧾 Sales Count{% if active_range == 'today' %} (Today){% elif active_range == '7d' %} (7D){% elif active_range == 'date' %} (Day){% else %} (MTD){% endif %}</h3>
       <p>{{ total_sales_count|default:"0" }}</p>
-      <small>Transaction count</small>
+      <small>Transaction count · <a href="{% url 'verticals:clothing_sales_history' %}" data-cy="clothing-sales-history-link">View sales history →</a></small>
     </article>
     <article class="metric-card">
       <h3>👗 Products</h3>

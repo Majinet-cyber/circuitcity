@@ -60,6 +60,15 @@ def _products(business):
     return MerchProduct.objects.filter(business=business, kind=BusinessKind.CLOTHING)
 
 
+def _movement(product, action, user, **changes):
+    """Stock-movement trail (ClothingProductLog, exported in backups as
+    "Clothing Stock Movements")."""
+    from inventory.models_verticals import ClothingProductLog
+
+    ClothingProductLog.objects.create(product=product, action=action, changes=changes,
+                                      performed_by=user if getattr(user, "pk", None) else None)
+
+
 def _label(product, variant=None, unit=None) -> str:
     parts = [product.name if product else "Item"]
     size = (variant.size if variant else (unit.size if unit else "")) or ""
@@ -139,6 +148,10 @@ def sell(*, business, user, lines: List[Dict], payments: Optional[Dict] = None, 
     from inventory.models_verticals import ClothingSale, ClothingVariant
     from wallet import payment_allocation as PA
 
+    # Screens send "BANK" / "Mobile_Money" etc.; an unrecognised case used to
+    # fall back to cash, booking a bank sale into the cash drawer.
+    payment_method = (payment_method or "cash").strip().lower()
+
     receipt_ref = (receipt_ref or "").strip()[:40] or uuid.uuid4().hex[:10].upper()
     existing = ClothingSale.all_objects.filter(business=business, receipt_ref=receipt_ref)
     if existing.exists():
@@ -202,6 +215,9 @@ def sell(*, business, user, lines: List[Dict], payments: Optional[Dict] = None, 
             payment_method="cash", sold_by=user, sold_at=now, notes=notes or "",
             customer_name=customer_name, customer_phone=customer_phone,
         )
+        _movement(product, "sold", user, quantity_sold=qty, receipt_ref=receipt_ref, sale_id=sale.pk,
+                  variant_id=getattr(variant, "pk", None), barcode=getattr(unit, "barcode", None),
+                  unit_price=str(price))
         if unit:
             unit.status, unit.sold_at = "SOLD", timezone.localdate()
             unit.save(update_fields=["status", "sold_at", "updated_at"])
@@ -255,6 +271,9 @@ def return_items(*, business, receipt_ref: str, user, reason: str = "", sale_ids
         raise ValidationError("This receipt was partly on credit: return the whole receipt.")
 
     for s in lines:
+        if s.product_id:
+            _movement(s.product, "stock_in", user, returned_qty=s.quantity, receipt_ref=receipt_ref,
+                      sale_id=s.pk, reason=(reason or "Returned")[:120])
         if s.barcode_unit_id:
             ClothingBarcodeUnit.objects.filter(pk=s.barcode_unit_id).update(status="IN_STOCK", sold_at=None)
         elif s.variant_id:
@@ -340,6 +359,8 @@ def receive(*, business, quantity, unit_cost=None, product_id=None, variant_id=N
     else:
         product.quantity_in_stock = (product.quantity_in_stock or 0) + qty
         product.save(update_fields=["quantity_in_stock", "cost_price"])
+    _movement(product, "stock_in", user, quantity_added=qty, variant_id=getattr(variant, "pk", None),
+              unit_cost=None if unit_cost in (None, "") else str(unit_cost), cost_price=str(product.cost_price))
     return {"ok": True, "added": qty, "cost_price": product.cost_price}
 
 

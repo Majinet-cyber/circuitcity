@@ -533,7 +533,8 @@ class TestClothingScanIn(TestCase):
         # Product stock should be updated
         product.refresh_from_db()
         self.assertEqual(product.quantity_in_stock, 13)  # 10 + 3
-        self.assertEqual(product.cost_price, Decimal('520.00'))  # Updated
+        # Cost is re-averaged over the whole stock: (10 x 500 + 3 x 520) / 13
+        self.assertEqual(product.cost_price, Decimal('504.62'))
 
 
 @pytest.mark.django_db
@@ -635,7 +636,7 @@ class TestClothingSell(TestCase):
     def test_sell_with_different_payment_methods(self):
         """Test selling with different payment methods"""
         # Cash sale
-        self.client.post(reverse('inventory:verticals:clothing_sell'), {
+        self.client.post(reverse('verticals:clothing_sell'), {
             'product': self.product.id,
             'quantity': 1,
             'selling_price': '800.00',
@@ -643,7 +644,7 @@ class TestClothingSell(TestCase):
         }, follow=True)
         
         # Mobile money sale
-        self.client.post(reverse('inventory:verticals:clothing_sell'), {
+        self.client.post(reverse('verticals:clothing_sell'), {
             'product': self.product.id,
             'quantity': 1,
             'selling_price': '800.00',
@@ -651,7 +652,7 @@ class TestClothingSell(TestCase):
         }, follow=True)
         
         # Bank sale
-        self.client.post(reverse('inventory:verticals:clothing_sell'), {
+        self.client.post(reverse('verticals:clothing_sell'), {
             'product': self.product.id,
             'quantity': 1,
             'selling_price': '800.00',
@@ -920,6 +921,9 @@ class TestClothingDashboardDateFilters(TestCase):
     
     def test_dashboard_inventory_value_calculations(self):
         """Test that inventory value and retail value are calculated correctly from current stock"""
+        # Start from an empty shop: setUp's product (100 x 500) is real stock and
+        # would otherwise be counted in the values below.
+        MerchProduct.objects.filter(pk=self.product.pk).update(quantity_in_stock=0)
         # Create products with stock
         product1 = MerchProduct.objects.create(
             business=self.business,
@@ -970,6 +974,9 @@ class TestClothingDashboardDateFilters(TestCase):
     
     def test_dashboard_inventory_value_reflects_after_stock_in(self):
         """Test that inventory value updates immediately after stock-in, even without sales"""
+        # Start from an empty shop: setUp's product (100 x 500) is real stock and
+        # would otherwise be counted in the values below.
+        MerchProduct.objects.filter(pk=self.product.pk).update(quantity_in_stock=0)
         # Initially no stock
         response = self.client.get(reverse('verticals:clothing_dashboard'))
         self.assertEqual(response.status_code, 200)
@@ -999,6 +1006,9 @@ class TestClothingDashboardDateFilters(TestCase):
     
     def test_dashboard_business_isolation(self):
         """Test that dashboard only shows data for the active business"""
+        # Start from an empty shop: setUp's product (100 x 500) is real stock and
+        # would otherwise be counted in the values below.
+        MerchProduct.objects.filter(pk=self.product.pk).update(quantity_in_stock=0)
         # Create another business
         other_business = Business.objects.create(
             name='Other Fashion Store',

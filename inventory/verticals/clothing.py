@@ -297,6 +297,10 @@ def dashboard(request):
             "range_label": range_label,
             "custom_start": custom_start,
             "custom_end": custom_end,
+            # The cards label themselves "(Today)", "(7D)", "(Day)" or "(MTD)" from this
+            "active_range": {"last7": "7d"}.get(date_range_ctx.get("active_range"),
+                                                 date_range_ctx.get("active_range")),
+            "selected_date": date_range_ctx.get("selected_date"),
             **ctx_enhancements,  # Merge dashboard enhancements
         }
     )
@@ -1832,7 +1836,7 @@ def sales_trend_json(request):
     date_range_ctx = base.parse_date_range_from_request(request)
     start_date = date_range_ctx["start_date"]
     end_date = date_range_ctx["end_date"]
-    range_param = date_range_ctx["active_range"]
+    range_param = {"last7": "7d"}.get(date_range_ctx["active_range"], date_range_ctx["active_range"])
 
     # Build sales queryset using unified helper (same as clothing_sales_metrics)
     sales_qs = base.clothing_sales_queryset(

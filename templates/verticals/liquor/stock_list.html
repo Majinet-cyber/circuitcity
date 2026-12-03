@@ -312,9 +312,11 @@
       <p>{{ total_products }} product{{ total_products|pluralize }} · {{ total_quantity }} bottles in stock</p>
     </div>
     <div class="hero-btns">
+      {% if IS_MANAGER %}{# stock-in is manager-only #}
       <a href="{% url 'liquor:scan_in' %}" class="hero-btn-primary">
         <i class="bi bi-upc-scan"></i> Scan In
       </a>
+      {% endif %}
       <a href="{% url 'liquor:sell' %}" class="hero-btn-ghost">
         <i class="bi bi-cart-check-fill"></i> Sell
       </a>
@@ -503,10 +505,12 @@
 
       <!-- Quick Actions -->
       <div class="quick-actions">
+        {% if IS_MANAGER %}{# stock-in is manager-only #}
         <a href="{% url 'liquor:scan_in' %}?product={{ product.id }}"
            class="qa-btn qa-restock">
           <i class="bi bi-arrow-up-circle"></i> Restock
         </a>
+        {% endif %}
         <a href="{% url 'liquor:sell' %}?product={{ product.id }}"
            class="qa-btn qa-sell">
           <i class="bi bi-cart-check"></i> Sell
@@ -526,9 +530,11 @@
       {% if search_query or selected_category %}Try adjusting your search or category filter.
       {% else %}Add liquor products to start tracking inventory.{% endif %}
     </p>
+    {% if IS_MANAGER %}{# stock-in is manager-only #}
     <a href="{% url 'liquor:scan_in' %}" class="hero-btn-primary" style="display:inline-flex;margin:16px auto 0">
       <i class="bi bi-plus-circle"></i> Add First Product
     </a>
+    {% endif %}
   </div>
   {% endif %}
 </div>
