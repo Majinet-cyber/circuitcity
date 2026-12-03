@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% load humanize %}
 {% load static %}
 
 {% block title %}P&L Report — {{ business.name|default:"Business" }}{% endblock %}
@@ -78,15 +79,15 @@
   <div class="kpi-grid">
     <div class="kpi-card blue">
       <div class="kl">Total Revenue</div>
-      <div class="kv">MWK {{ pl.revenue|floatformat:0 }}</div>
+      <div class="kv">MWK {{ pl.revenue|floatformat:0|intcomma }}</div>
     </div>
     <div class="kpi-card">
       <div class="kl">Cost of Goods (COGS)</div>
-      <div class="kv">MWK {{ pl.cogs|floatformat:0 }}</div>
+      <div class="kv">MWK {{ pl.cogs|floatformat:0|intcomma }}</div>
     </div>
     <div class="kpi-card green">
       <div class="kl">Gross Profit</div>
-      <div class="kv">MWK {{ pl.gross_profit|floatformat:0 }}</div>
+      <div class="kv">MWK {{ pl.gross_profit|floatformat:0|intcomma }}</div>
     </div>
     <div class="kpi-card">
       <div class="kl">Gross Margin</div>
@@ -94,7 +95,7 @@
     </div>
     <div class="kpi-card {% if pl.net_profit >= 0 %}green{% else %}red{% endif %}">
       <div class="kl">Net Profit</div>
-      <div class="kv">MWK {{ pl.net_profit|floatformat:0 }}</div>
+      <div class="kv">MWK {{ pl.net_profit|floatformat:0|intcomma }}</div>
     </div>
     <div class="kpi-card">
       <div class="kl">Transactions</div>
@@ -111,23 +112,23 @@
     <div class="section-body">
       <div class="pl-row">
         <div>Revenue (Sales)</div>
-        <div class="amount positive">MWK {{ pl.revenue|floatformat:0 }}</div>
+        <div class="amount positive">MWK {{ pl.revenue|floatformat:0|intcomma }}</div>
       </div>
       <div class="pl-row">
         <div>(-) Cost of Goods Sold</div>
-        <div class="amount negative">(MWK {{ pl.cogs|floatformat:0 }})</div>
+        <div class="amount negative">(MWK {{ pl.cogs|floatformat:0|intcomma }})</div>
       </div>
       <div class="pl-row total">
         <div>= Gross Profit</div>
-        <div class="amount {% if pl.gross_profit >= 0 %}positive{% else %}negative{% endif %}">MWK {{ pl.gross_profit|floatformat:0 }}</div>
+        <div class="amount {% if pl.gross_profit >= 0 %}positive{% else %}negative{% endif %}">MWK {{ pl.gross_profit|floatformat:0|intcomma }}</div>
       </div>
       <div class="pl-row" style="margin-top:.5rem;">
         <div>(-) Operating Expenses</div>
-        <div class="amount negative">(MWK {{ pl.expenses|floatformat:0 }})</div>
+        <div class="amount negative">(MWK {{ pl.expenses|floatformat:0|intcomma }})</div>
       </div>
       <div class="pl-row total">
         <div>= Net Profit</div>
-        <div class="amount {% if pl.net_profit >= 0 %}positive{% else %}negative{% endif %}">MWK {{ pl.net_profit|floatformat:0 }}</div>
+        <div class="amount {% if pl.net_profit >= 0 %}positive{% else %}negative{% endif %}">MWK {{ pl.net_profit|floatformat:0|intcomma }}</div>
       </div>
       <div class="pl-row" style="margin-top:.5rem;border-top:1px dashed #e2e8f0;padding-top:.7rem;">
         <div class="text-muted small">Net Margin</div>
@@ -150,7 +151,7 @@
           <div class="text-muted" style="font-size:.78rem;">{{ product.item__product__model_number|default:"" }}</div>
         </div>
         <div class="text-end">
-          <div class="fw-bold" style="color:#059669;">MWK {{ product.total|floatformat:0 }}</div>
+          <div class="fw-bold" style="color:#059669;">MWK {{ product.total|floatformat:0|intcomma }}</div>
           <div class="text-muted small">{{ product.units }} units</div>
         </div>
       </div>
@@ -168,7 +169,7 @@
       <div class="trend-bar-wrap">
         {% for m in pl.monthly_trend %}
         {% if max_rev > 0 %}
-        <div class="trend-bar" style="height:{{ m.revenue|floatformat:0 }}px;max-height:80px;min-height:4px;" title="{{ m.month }}: MWK {{ m.revenue|floatformat:0 }}">
+        <div class="trend-bar" style="height:{{ m.revenue|floatformat:0 }}px;max-height:80px;min-height:4px;" title="{{ m.month }}: MWK {{ m.revenue|floatformat:0|intcomma }}">
           <span class="tip">{{ m.month|slice:":3" }}</span>
         </div>
         {% endif %}

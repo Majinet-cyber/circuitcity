@@ -219,7 +219,7 @@
             {% else %}
               <div>
                 <span class="small muted">Amount:</span>
-                <strong>MWK {{ config.fixed_commission_amount|floatformat:0 }}</strong>
+                <strong>MWK {{ config.fixed_commission_amount|floatformat:0|intcomma }}</strong>
               </div>
             {% endif %}
           </div>

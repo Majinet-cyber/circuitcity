@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% load humanize %}
 {% load static %}
 
 {% block title %}Sell {{ cat_label }} — Step {{ current_step }} · {{ business.name }}{% endblock %}
@@ -280,7 +281,7 @@ input[type=radio].pay-radio { display:none; }
           {% endif %}
         </div>
         <div style="color:var(--w-muted);font-size:.8rem">
-          Cost: MWK {{ unit.order_price|floatformat:0 }}
+          Cost: MWK {{ unit.order_price|floatformat:0|intcomma }}
         </div>
       </div>
       {% endfor %}
@@ -320,7 +321,7 @@ input[type=radio].pay-radio { display:none; }
       <div style="font-size:.78rem;color:var(--w-muted);margin-top:3px">🔋 Battery: {{ battery_health }}</div>
       {% endif %}
       {% if cost_price %}
-      <div style="font-size:.8rem;color:var(--w-muted);margin-top:4px">Cost price: MWK {{ cost_price|floatformat:0 }}</div>
+      <div style="font-size:.8rem;color:var(--w-muted);margin-top:4px">Cost price: MWK {{ cost_price|floatformat:0|intcomma }}</div>
       {% endif %}
     </div>
 
@@ -368,7 +369,7 @@ input[type=radio].pay-radio { display:none; }
       <div class="summary-row">
         <span class="summary-label">Selling Price</span>
         <span class="summary-value" style="color:var(--w-green);font-size:1rem">
-          MWK {{ selling_price|floatformat:0 }}
+          MWK {{ selling_price|floatformat:0|intcomma }}
         </span>
       </div>
     </div>

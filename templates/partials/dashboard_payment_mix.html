@@ -1,3 +1,4 @@
+{% load humanize %}
 {% comment %}
 Payment mix card for dashboard and sales views.
 
@@ -187,7 +188,7 @@ Context variables expected (lowercase, with UPPERCASE fallback):
         </div>
         
         <div class="payment-mix-details">
-          <span class="payment-mix-amount">MK {{ pm.amount|floatformat:0 }}</span>
+          <span class="payment-mix-amount">MK {{ pm.amount|floatformat:0|intcomma }}</span>
           <span class="payment-mix-count">{{ pm.count }} transaction{{ pm.count|pluralize }}</span>
         </div>
       </div>

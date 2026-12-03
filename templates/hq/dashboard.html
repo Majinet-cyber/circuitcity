@@ -1,4 +1,5 @@
 {% extends "hq/base_hq.html" %}
+{% load humanize %}
 {% load static %}
 
 {% block title %}HQ Command Center — Emajinet{% endblock %}
@@ -583,7 +584,7 @@
       <div class="kpi-value {% if using_demo %}is-demo{% endif %}">{{ open_invoices|default:"0" }}</div>
       <span class="kpi-trend {% if open_invoices > 0 %}down{% else %}up{% endif %}">
         {% if open_invoices > 0 %}
-          <i class="bi bi-exclamation-circle"></i> MWK {{ open_total|floatformat:0 }} outstanding
+          <i class="bi bi-exclamation-circle"></i> MWK {{ open_total|floatformat:0|intcomma }} outstanding
         {% else %}
           <i class="bi bi-check-circle"></i> All cleared
         {% endif %}
@@ -653,7 +654,7 @@
           <div>
             <div style="font-size:10.5px;color:#94a3b8;font-weight:700;text-transform:uppercase;letter-spacing:.5px;">YTD TOTAL</div>
             <div style="font-size:1.25rem;font-weight:800;color:#0f172a;">{{ sales_ytd_count|default:"0" }}</div>
-            <div style="font-size:11px;color:#64748b;">MWK {{ sales_ytd_revenue|floatformat:0|default:"0" }}</div>
+            <div style="font-size:11px;color:#64748b;">MWK {{ sales_ytd_revenue|floatformat:0|intcomma|default:"0" }}</div>
           </div>
           <div style="text-align:right;">
             <div style="font-size:10.5px;color:#94a3b8;font-weight:700;text-transform:uppercase;letter-spacing:.5px;">PEAK MONTH</div>
@@ -699,11 +700,11 @@
           <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:10px;">
             <div style="padding:10px;background:#f0fdf4;border-radius:10px;text-align:center;">
               <div style="font-size:10px;color:#94a3b8;font-weight:700;text-transform:uppercase;letter-spacing:.5px;">Incoming</div>
-              <div style="font-size:1.1rem;font-weight:800;color:#166534;">MWK {{ wallet_in_30d|floatformat:0|default:"0" }}</div>
+              <div style="font-size:1.1rem;font-weight:800;color:#166534;">MWK {{ wallet_in_30d|floatformat:0|intcomma|default:"0" }}</div>
             </div>
             <div style="padding:10px;background:#fff1f2;border-radius:10px;text-align:center;">
               <div style="font-size:10px;color:#94a3b8;font-weight:700;text-transform:uppercase;letter-spacing:.5px;">Outgoing</div>
-              <div style="font-size:1.1rem;font-weight:800;color:#991b1b;">MWK {{ wallet_out_30d|floatformat:0|default:"0" }}</div>
+              <div style="font-size:1.1rem;font-weight:800;color:#991b1b;">MWK {{ wallet_out_30d|floatformat:0|intcomma|default:"0" }}</div>
             </div>
           </div>
           <div class="wallet-chart-wrap">
@@ -748,7 +749,7 @@
       <div class="ops-stat-row"><span class="ops-stat-label">Active Subs</span><span class="ops-stat-value">{{ active_subs }}</span></div>
       <div class="ops-stat-row"><span class="ops-stat-label">On Trial</span><span class="ops-stat-value">{{ trial_subs }}</span></div>
       <div class="ops-stat-row"><span class="ops-stat-label">Expired/Cancelled</span><span class="ops-stat-value">{{ expired_subs }}</span></div>
-      <div class="ops-stat-row"><span class="ops-stat-label">MRR</span><span class="ops-stat-value">MWK {{ mrr_sum|floatformat:0|default:"0" }}</span></div>
+      <div class="ops-stat-row"><span class="ops-stat-label">MRR</span><span class="ops-stat-value">MWK {{ mrr_sum|floatformat:0|intcomma|default:"0" }}</span></div>
     </div>
 
 
@@ -760,7 +761,7 @@
         </span>
       </div>
       <div class="ops-stat-row"><span class="ops-stat-label">Open Invoices</span><span class="ops-stat-value">{{ open_invoices }}</span></div>
-      <div class="ops-stat-row"><span class="ops-stat-label">Outstanding</span><span class="ops-stat-value">MWK {{ open_total|floatformat:0|default:"0" }}</span></div>
+      <div class="ops-stat-row"><span class="ops-stat-label">Outstanding</span><span class="ops-stat-value">MWK {{ open_total|floatformat:0|intcomma|default:"0" }}</span></div>
       <div class="ops-stat-row"><span class="ops-stat-label">Collection Rate</span>
         <span class="ops-stat-value {% if collection_rate >= 85 %}text-success{% elif collection_rate >= 70 %}text-warning{% elif collection_awaiting %}text-muted{% else %}text-danger{% endif %}">
           {% if collection_awaiting %}—{% else %}{{ collection_rate }}%{% endif %}
@@ -880,7 +881,7 @@
               </td>
               <td><div class="top-name">{{ agent.name }}</div></td>
               <td><span style="font-weight:700;color:#0f172a;">{{ agent.sales_count }}</span></td>
-              <td><span style="font-weight:700;color:#0f172a;font-size:12px;">MWK {{ agent.revenue|floatformat:0 }}</span></td>
+              <td><span style="font-weight:700;color:#0f172a;font-size:12px;">MWK {{ agent.revenue|floatformat:0|intcomma }}</span></td>
             </tr>
             {% endfor %}
           </tbody>
@@ -988,7 +989,7 @@
       <div class="chart-card-body">
         <div style="display:grid;gap:10px;">
           <div class="ops-stat-row"><span class="ops-stat-label">Total Transactions</span><span class="ops-stat-value">{{ sales_count|default:"0" }}</span></div>
-          <div class="ops-stat-row"><span class="ops-stat-label">Total Revenue</span><span class="ops-stat-value">MWK {{ sales_revenue|floatformat:0|default:"0" }}</span></div>
+          <div class="ops-stat-row"><span class="ops-stat-label">Total Revenue</span><span class="ops-stat-value">MWK {{ sales_revenue|floatformat:0|intcomma|default:"0" }}</span></div>
           <div class="ops-stat-row"><span class="ops-stat-label">Period</span>
             <span class="ops-stat-value">
               {% if start_date and end_date %}{{ start_date|date:"M d" }} – {{ end_date|date:"M d, Y" }}{% else %}All Time{% endif %}
@@ -1004,7 +1005,7 @@
       <div class="chart-card-body">
         <div style="display:grid;gap:10px;">
           <div class="ops-stat-row"><span class="ops-stat-label">Open Invoices</span><span class="ops-stat-value">{{ open_invoices }}</span></div>
-          <div class="ops-stat-row"><span class="ops-stat-label">Outstanding</span><span class="ops-stat-value">MWK {{ open_total|floatformat:0|default:"0" }}</span></div>
+          <div class="ops-stat-row"><span class="ops-stat-label">Outstanding</span><span class="ops-stat-value">MWK {{ open_total|floatformat:0|intcomma|default:"0" }}</span></div>
           <div class="ops-stat-row"><span class="ops-stat-label">Collection Rate</span>
             <span class="ops-stat-value" style="color:{% if collection_awaiting %}#94a3b8{% elif collection_rate >= 85 %}#166534{% elif collection_rate >= 70 %}#92400e{% else %}#991b1b{% endif %};">
               {% if collection_awaiting %}—{% else %}{{ collection_rate }}%{% endif %}
@@ -1027,11 +1028,11 @@
         </div>
         {% else %}
         <div style="display:grid;gap:10px;">
-          <div class="ops-stat-row"><span class="ops-stat-label">Incoming (30d)</span><span class="ops-stat-value text-success">MWK {{ wallet_in_30d|floatformat:0|default:"0" }}</span></div>
-          <div class="ops-stat-row"><span class="ops-stat-label">Outgoing (30d)</span><span class="ops-stat-value text-danger">MWK {{ wallet_out_30d|floatformat:0|default:"0" }}</span></div>
+          <div class="ops-stat-row"><span class="ops-stat-label">Incoming (30d)</span><span class="ops-stat-value text-success">MWK {{ wallet_in_30d|floatformat:0|intcomma|default:"0" }}</span></div>
+          <div class="ops-stat-row"><span class="ops-stat-label">Outgoing (30d)</span><span class="ops-stat-value text-danger">MWK {{ wallet_out_30d|floatformat:0|intcomma|default:"0" }}</span></div>
           <div class="ops-stat-row"><span class="ops-stat-label">Balance</span>
             <span class="ops-stat-value" style="color:{% if wallet_balance >= 0 %}#166534{% else %}#991b1b{% endif %};">
-              MWK {{ wallet_balance|floatformat:0|default:"0" }}
+              MWK {{ wallet_balance|floatformat:0|intcomma|default:"0" }}
             </span>
           </div>
         </div>

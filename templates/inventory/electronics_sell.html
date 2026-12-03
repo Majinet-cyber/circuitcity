@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% load humanize %}
 {% load static %}
 
 {% block title %}Scan &amp; Sell · Inventory{% endblock %}
@@ -187,7 +188,7 @@
               {{ item.catalog_product.ram_str }}{% if item.catalog_product.ram_str and item.catalog_product.storage_str %} · {% endif %}{{ item.catalog_product.storage_str }}
             </div>
             <div class="item-serial">SN: {{ item.serial_number|truncatechars:18 }}</div>
-            {% if item.selling_price %}<div class="item-price">MWK {{ item.selling_price|floatformat:0 }}</div>{% endif %}
+            {% if item.selling_price %}<div class="item-price">MWK {{ item.selling_price|floatformat:0|intcomma }}</div>{% endif %}
           </div>
         </div>
         {% endfor %}

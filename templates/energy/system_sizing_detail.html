@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% load humanize %}
 {% load static %}
 
 {% block title %}{{ run.title }} – System Sizing{% endblock %}
@@ -242,7 +243,7 @@
           <tr>
             <td><span class="badge {% if scenario == 'pessimistic' %}bg-danger{% elif scenario == 'optimistic' %}bg-success{% else %}bg-secondary{% endif %}" style="font-size:.7rem;text-transform:capitalize;">{{ scenario }}</span></td>
             <td class="text-end fw-bold">{% if data.payback_years %}{{ data.payback_years|floatformat:1 }} yrs{% else %}—{% endif %}</td>
-            <td class="text-end fw-bold" style="color:{% if data.npv and data.npv > 0 %}#059669{% else %}#dc2626{% endif %};">{% if data.npv %}MWK {{ data.npv|floatformat:0 }}{% else %}—{% endif %}</td>
+            <td class="text-end fw-bold" style="color:{% if data.npv and data.npv > 0 %}#059669{% else %}#dc2626{% endif %};">{% if data.npv %}MWK {{ data.npv|floatformat:0|intcomma }}{% else %}—{% endif %}</td>
             <td class="text-end fw-bold">{% if data.roi_pct %}{{ data.roi_pct|floatformat:0 }}%{% else %}—{% endif %}</td>
             <td style="font-size:.75rem;color:#64748b;">{{ data.note|default:"" }}</td>
           </tr>

@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% load humanize %}
 {% load static %}
 
 {% block title %}Add {{ category_label }} · Electronics{% endblock %}
@@ -422,7 +423,7 @@
             {% if m.cpu %}<br><span style="font-size:.72rem">{{ m.cpu }}</span>{% endif %}
           </div>
           {% if m.default_selling_price %}
-          <div class="recent-card-price">MWK {{ m.default_selling_price|floatformat:0 }}</div>
+          <div class="recent-card-price">MWK {{ m.default_selling_price|floatformat:0|intcomma }}</div>
           {% endif %}
           <div class="recent-card-stock">
             {{ m.stock_count }} in stock

@@ -1,3 +1,4 @@
+{% load humanize %}
 <!DOCTYPE html>
 <html>
 <head>
@@ -21,7 +22,7 @@
             <h1>Payment Received</h1>
         </div>
         <div class="content">
-            <div class="amount">MWK {{ payment.amount|floatformat:2 }}</div>
+            <div class="amount">MWK {{ payment.amount|floatformat:2|intcomma }}</div>
 
             <div class="detail-row">
                 <span class="detail-label">Member:</span>
@@ -48,12 +49,12 @@
             </div>
             <div class="detail-row">
                 <span class="detail-label">Membership Fee:</span>
-                <span class="detail-value">MWK {{ payment.membership_amount|floatformat:2 }}</span>
+                <span class="detail-value">MWK {{ payment.membership_amount|floatformat:2|intcomma }}</span>
             </div>
             {% if payment.trainer_fee > 0 %}
             <div class="detail-row">
                 <span class="detail-label">Trainer Fee:</span>
-                <span class="detail-value">MWK {{ payment.trainer_fee|floatformat:2 }}</span>
+                <span class="detail-value">MWK {{ payment.trainer_fee|floatformat:2|intcomma }}</span>
             </div>
             {% endif %}
             <div class="detail-row">

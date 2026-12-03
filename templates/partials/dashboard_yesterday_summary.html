@@ -1,3 +1,4 @@
+{% load humanize %}
 {% comment %}
 Yesterday summary card for dashboard.
 
@@ -153,7 +154,7 @@ FAILSAFE: If variable is missing or None, this partial renders nothing (no crash
       
       <div class="yesterday-stat">
         <div class="yesterday-stat-label">Revenue</div>
-        <div class="yesterday-stat-value">MK {{ summary.total_revenue|floatformat:0 }}</div>
+        <div class="yesterday-stat-value">MK {{ summary.total_revenue|floatformat:0|intcomma }}</div>
       </div>
     </div>
     
@@ -163,7 +164,7 @@ FAILSAFE: If variable is missing or None, this partial renders nothing (no crash
         {% for pm in summary.payment_mix %}
           <div class="yesterday-payment-item">
             <span class="yesterday-payment-method">{{ pm.method }} ({{ pm.count }})</span>
-            <span class="yesterday-payment-amount">MK {{ pm.amount|floatformat:0 }}</span>
+            <span class="yesterday-payment-amount">MK {{ pm.amount|floatformat:0|intcomma }}</span>
           </div>
         {% endfor %}
       </div>

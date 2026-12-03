@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% load humanize %}
 {% load static %}
 
 {% block title %}Liquor Products · Emajinet{% endblock %}
@@ -335,30 +336,30 @@
               {% if p.cost_per_bottle %}
               <div class="premium-price-item">
                 <span class="premium-price-label">Cost (Bottle)</span>
-                <span class="premium-price-value cost" title="MK {{ p.cost_per_bottle|floatformat:0 }}">
-                  MK {{ p.cost_per_bottle|floatformat:0 }}
+                <span class="premium-price-value cost" title="MK {{ p.cost_per_bottle|floatformat:0|intcomma }}">
+                  MK {{ p.cost_per_bottle|floatformat:0|intcomma }}
                 </span>
               </div>
               {% endif %}
               <div class="premium-price-item">
                 <span class="premium-price-label">Bottle</span>
-                <span class="premium-price-value selling" title="MK {{ p.price_per_bottle|floatformat:0 }}">
-                  MK {{ p.price_per_bottle|floatformat:0 }}
+                <span class="premium-price-value selling" title="MK {{ p.price_per_bottle|floatformat:0|intcomma }}">
+                  MK {{ p.price_per_bottle|floatformat:0|intcomma }}
                 </span>
               </div>
               {% if p.has_shots and p.price_per_shot %}
               <div class="premium-price-item">
                 <span class="premium-price-label">Shot</span>
-                <span class="premium-price-value" title="MK {{ p.price_per_shot|floatformat:0 }}">
-                  MK {{ p.price_per_shot|floatformat:0 }}
+                <span class="premium-price-value" title="MK {{ p.price_per_shot|floatformat:0|intcomma }}">
+                  MK {{ p.price_per_shot|floatformat:0|intcomma }}
                 </span>
               </div>
               {% endif %}
               {% if p.has_glasses and p.price_per_glass %}
               <div class="premium-price-item">
                 <span class="premium-price-label">Glass</span>
-                <span class="premium-price-value" title="MK {{ p.price_per_glass|floatformat:0 }}">
-                  MK {{ p.price_per_glass|floatformat:0 }}
+                <span class="premium-price-value" title="MK {{ p.price_per_glass|floatformat:0|intcomma }}">
+                  MK {{ p.price_per_glass|floatformat:0|intcomma }}
                 </span>
               </div>
               {% endif %}
@@ -371,7 +372,7 @@
               </span>
               {% if p.cost_per_shot %}
               <span class="premium-badge" style="background: #fff7ed; color: #9a3412; border-color: #fed7aa; margin-left: 6px;">
-                💰 MK {{ p.cost_per_shot|floatformat:0 }} cost/shot
+                💰 MK {{ p.cost_per_shot|floatformat:0|intcomma }} cost/shot
               </span>
               {% endif %}
             </div>
@@ -384,7 +385,7 @@
               </span>
               {% if p.cost_per_glass %}
               <span class="premium-badge" style="background: #fff7ed; color: #9a3412; border-color: #fed7aa; margin-left: 6px;">
-                💰 MK {{ p.cost_per_glass|floatformat:0 }} cost/glass
+                💰 MK {{ p.cost_per_glass|floatformat:0|intcomma }} cost/glass
               </span>
               {% endif %}
             </div>

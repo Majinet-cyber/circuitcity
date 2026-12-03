@@ -1,5 +1,6 @@
 {% extends "hq/base_hq.html" %}
 
+{% load humanize %}
 {% block title %}Business Credit Scores - HQ{% endblock %}
 {% block topbar_title %}Business Credit Scores{% endblock %}
 
@@ -68,11 +69,11 @@
               {% endif %}
             </td>
             <td><span class="risk-pill risk-{{ row.status_color|default:'gray' }}">{{ row.label }}</span></td>
-            <td>MWK {{ row.summary.avg_monthly_revenue|default:0|floatformat:0 }}</td>
-            <td>MWK {{ row.summary.monthly_recurring_obligations|default:0|floatformat:0 }}</td>
+            <td>MWK {{ row.summary.avg_monthly_revenue|default:0|floatformat:0|intcomma }}</td>
+            <td>MWK {{ row.summary.monthly_recurring_obligations|default:0|floatformat:0|intcomma }}</td>
             <td>
               {% if row.limit_range.low %}
-              MWK {{ row.limit_range.low|floatformat:0 }} - {{ row.limit_range.high|floatformat:0 }}
+              MWK {{ row.limit_range.low|floatformat:0|intcomma }} - {{ row.limit_range.high|floatformat:0 }}
               {% else %}
               <span class="muted">Build more history</span>
               {% endif %}

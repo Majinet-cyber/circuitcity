@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% load humanize %}
 {% load static %}
 
 {% block title %}Sell Liquor - {{ business.name }}{% endblock %}
@@ -346,19 +347,19 @@
                           {% if p.price_per_bottle %}
                           <div class="pc-price-item">
                             <div class="pc-price-label">Bottle</div>
-                            <div class="pc-price-val">MK {{ p.price_per_bottle|floatformat:0 }}</div>
+                            <div class="pc-price-val">MK {{ p.price_per_bottle|floatformat:0|intcomma }}</div>
                           </div>
                           {% endif %}
                           {% if p.has_shots and p.price_per_shot %}
                           <div class="pc-price-item">
                             <div class="pc-price-label">Shot</div>
-                            <div class="pc-price-val" style="color:#7c3aed">MK {{ p.price_per_shot|floatformat:0 }}</div>
+                            <div class="pc-price-val" style="color:#7c3aed">MK {{ p.price_per_shot|floatformat:0|intcomma }}</div>
                           </div>
                           {% endif %}
                           {% if p.has_glasses and p.price_per_glass %}
                           <div class="pc-price-item">
                             <div class="pc-price-label">Glass</div>
-                            <div class="pc-price-val" style="color:#be185d">MK {{ p.price_per_glass|floatformat:0 }}</div>
+                            <div class="pc-price-val" style="color:#be185d">MK {{ p.price_per_glass|floatformat:0|intcomma }}</div>
                           </div>
                           {% endif %}
                         </div>
@@ -583,7 +584,7 @@
                                     <div class="fw-semibold small">{{ sale.product.name }}</div>
                                     <div class="small text-muted">
                                         {{ sale.quantity }} {{ sale.get_unit_display }}{% if sale.quantity > 1 %}s{% endif %}
-                                        · MK {{ sale.total_price|floatformat:0 }}
+                                        · MK {{ sale.total_price|floatformat:0|intcomma }}
                                     </div>
                                 </div>
                                 <div class="text-end">
@@ -1106,8 +1107,8 @@
         const saleTotal = parseFloat(estimatedTotal?.textContent || 0);
         const remaining = saleTotal - totalPaid;
         
-        paymentMixTotal.textContent = 'MK ' + totalPaid.toFixed(0);
-        paymentMixRemaining.textContent = 'MK ' + remaining.toFixed(0);
+        paymentMixTotal.textContent = 'MK ' + Math.round(totalPaid).toLocaleString('en-US');
+        paymentMixRemaining.textContent = 'MK ' + Math.round(remaining).toLocaleString('en-US');
         
         // Change color based on remaining
         if (remaining === 0 && totalPaid > 0) {

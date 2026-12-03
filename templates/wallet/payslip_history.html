@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% load humanize %}
 {% block title %}Payslip History · Emajinet{% endblock %}
 {% block header_title %}Payslip History{% endblock %}
 
@@ -25,8 +26,8 @@
           <td>{{ p.reference }}</td>
           <td>{{ p.user.username }}</td>
           <td>{{ p.period_start|date:"Y-m-d" }} → {{ p.period_end|date:"Y-m-d" }}</td>
-          <td class="text-end">MK {{ p.gross|floatformat:0 }}</td>
-          <td class="text-end">MK {{ p.net|floatformat:0 }}</td>
+          <td class="text-end">MK {{ p.gross|floatformat:0|intcomma }}</td>
+          <td class="text-end">MK {{ p.net|floatformat:0|intcomma }}</td>
           <td>{{ p.display_status }}</td>
           <td>{{ p.email_to }}</td>
         </tr>

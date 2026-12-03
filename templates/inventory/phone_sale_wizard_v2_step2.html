@@ -302,7 +302,7 @@
         <div class="form-text">Order cost: {{ cost_price_formatted }}</div>
         {% endif %}
         {% if wizard_data.suggested_price %}
-        <div class="form-text">Suggested: MWK {{ wizard_data.suggested_price|floatformat:0 }}</div>
+        <div class="form-text">Suggested: MWK {{ wizard_data.suggested_price|floatformat:0|intcomma }}</div>
         {% endif %}
         
         <!-- Real-time pricing intelligence feedback -->

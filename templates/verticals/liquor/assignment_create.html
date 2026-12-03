@@ -68,7 +68,7 @@
         <option value="">-- Select Product --</option>
         {% for product in products %}
         <option value="{{ product.id }}" data-stock="{{ product.quantity_in_stock }}" data-price="{{ product.selling_price }}">
-          {{ product.name }} - MK {{ product.selling_price|floatformat:0 }}
+          {{ product.name }} - MK {{ product.selling_price|floatformat:0|intcomma }}
         </option>
         {% endfor %}
       </select>

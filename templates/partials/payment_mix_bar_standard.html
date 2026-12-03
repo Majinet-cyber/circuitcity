@@ -1,3 +1,4 @@
+{% load humanize %}
 {% comment %}
 =======================================================================
 PAYMENT MIX BAR - Standardized Component (Phones/Clothing Style)
@@ -42,7 +43,7 @@ Features:
           <i class="bi {% if pm.method == 'Cash' %}bi-cash-stack{% elif pm.method == 'Bank' %}bi-bank{% else %}bi-phone{% endif %}"></i>
           {{ pm.method }}
         </h3>
-        <p class="amount">MK {{ pm.amount|floatformat:0 }}</p>
+        <p class="amount">MK {{ pm.amount|floatformat:0|intcomma }}</p>
         <small>
           <span class="percentage-badge">{{ pm.percentage }}% of revenue</span>
         </small>

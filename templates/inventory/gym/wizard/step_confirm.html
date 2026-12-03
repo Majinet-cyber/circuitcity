@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% load humanize %}
 {% load static %}
 
 {% block title %}Confirm Member - {{ business.name }}{% endblock %}
@@ -237,17 +238,17 @@
             <h5 class="mb-3 fw-bold">Membership Fees</h5>
             <div class="fee-row">
                 <span class="fee-label">Membership Fee (30 days)</span>
-                <span class="fee-value">MWK {{ membership_fee|floatformat:2 }}</span>
+                <span class="fee-value">MWK {{ membership_fee|floatformat:2|intcomma }}</span>
             </div>
             {% if trainer_fee > 0 %}
             <div class="fee-row">
                 <span class="fee-label">Trainer Fee</span>
-                <span class="fee-value">MWK {{ trainer_fee|floatformat:2 }}</span>
+                <span class="fee-value">MWK {{ trainer_fee|floatformat:2|intcomma }}</span>
             </div>
             {% endif %}
             <div class="fee-row total-row">
                 <span class="fee-label">Total Amount</span>
-                <span class="fee-value">MWK {{ total_fee|floatformat:2 }}</span>
+                <span class="fee-value">MWK {{ total_fee|floatformat:2|intcomma }}</span>
             </div>
         </div>
         

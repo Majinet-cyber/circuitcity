@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% load humanize %}
 {% load static %}
 
 {% block title %}Laptop Products · Inventory{% endblock %}
@@ -150,7 +151,7 @@
           <div class="price-label">Cost Price</div>
           <div class="price-value">
             {% if product.default_cost_price %}
-              MK {{ product.default_cost_price|floatformat:2 }}
+              MK {{ product.default_cost_price|floatformat:2|intcomma }}
             {% else %}
               <span class="text-muted">Not set</span>
             {% endif %}
@@ -160,7 +161,7 @@
           <div class="price-label">Selling Price</div>
           <div class="price-value">
             {% if product.default_selling_price %}
-              MK {{ product.default_selling_price|floatformat:2 }}
+              MK {{ product.default_selling_price|floatformat:2|intcomma }}
             {% else %}
               <span class="text-muted">Not set</span>
             {% endif %}
