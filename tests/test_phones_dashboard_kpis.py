@@ -16,7 +16,7 @@ from django.contrib.auth import get_user_model
 from django.urls import reverse
 from django.utils import timezone
 
-from tenants.models import Business
+from tenants.models import Business, Membership
 from inventory.models import InventoryItem, Product, Location
 from inventory.business_kinds import BusinessKind
 from wallet.models import WalletTransaction, Ledger, TxnType
@@ -33,7 +33,7 @@ class PhonesDashboardKPIsTestCase(TestCase):
             username='testmanager',
             email='manager@test.com',
             password='testpass123',
-            is_staff=True,
+            # (store manager via membership, not HQ staff)
         )
         
         self.business = Business.objects.create(
@@ -42,16 +42,11 @@ class PhonesDashboardKPIsTestCase(TestCase):
             is_active=True,
         )
         
-        self.location = Location.objects.create(
-            business=self.business,
-            name='Main Branch',
-            is_active=True,
-        )
-        
-        # Assign user to business and location
-        self.user.business = self.business
-        self.user.location = self.location
-        self.user.save()
+        # The manager's pages are scoped to the business's default location
+        # (created with the business); the user manages the business.
+        self.location = (Location.objects.filter(business=self.business).order_by("-is_default", "pk").first()
+                         or Location.objects.create(business=self.business, name='Main Branch', is_active=True))
+        Membership.objects.create(user=self.user, business=self.business, role="MANAGER", status="ACTIVE")
         
         # Create test product
         self.product = Product.objects.create(
@@ -328,7 +323,7 @@ class PhonesDashboardKPIsTestCase(TestCase):
     def test_date_range_filtering_mtd(self):
         """Test that MTD (month-to-date) filtering works correctly."""
         now = timezone.now()
-        month_start = now.replace(day=1, hour=0, minute=0, second=0, microsecond=0)
+        month_start = timezone.localtime(now).replace(day=1, hour=0, minute=0, second=0, microsecond=0)
         
         # Create phone sold THIS MONTH
         phone_this_month = InventoryItem.objects.create(
@@ -340,7 +335,7 @@ class PhonesDashboardKPIsTestCase(TestCase):
             order_price=Decimal('500000.00'),
             selling_price=Decimal('700000.00'),
             payment_method='CASH',
-            sold_at=month_start + timedelta(days=5),
+            sold_at=now,  # always inside this month (month start + 5 days can still be in the future)
         )
         
         # Create phone sold LAST MONTH (should be excluded)
@@ -507,7 +502,7 @@ class PhonesDashboardRegressionTests(TestCase):
             username='testuser',
             email='test@test.com',
             password='testpass123',
-            is_staff=True,
+            # (store manager via membership, not HQ staff)
         )
         
         self.client = Client()

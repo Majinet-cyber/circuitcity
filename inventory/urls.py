@@ -1621,13 +1621,15 @@ urlpatterns += [
     ),
     path(
         "phone-products/<int:product_id>/edit/",
-        manager_required(_need_biz(getattr(_phone_prods, "phone_product_edit", _stub("phone_product_edit not found")))),
+        # Products are edited inline (prices) on the products page; there is no separate edit view
+        manager_required(_need_biz(lambda request, product_id: redirect("inventory:phone_products"))),
         name="phone_product_edit",
     ),
     path(
         "phone-products/<int:product_id>/delete/",
         manager_required(
-            _need_biz(getattr(_phone_prods, "phone_product_delete", _stub("phone_product_delete not found")))
+            # same as "remove": soft delete (is_active=False), history kept (was a 501 stub)
+            _need_biz(getattr(_phone_prods, "remove_phone_product", _stub("remove_phone_product not found")))
         ),
         name="phone_product_delete",
     ),
@@ -1640,10 +1642,10 @@ urlpatterns += [
     ),
     path(
         "phone-products/<int:product_id>/update-prices/",
-        manager_required(
-            _need_biz(
-                getattr(_phone_prods, "update_phone_product_prices", _stub("update_phone_product_prices not found"))
-            )
+        # JSON API called by the products page: the view checks the manager role itself
+        # and answers {"ok": false, "error": ...} with 403 (an HTML 403 would break the page's fetch)
+        _need_biz(
+            getattr(_phone_prods, "update_phone_product_prices", _stub("update_phone_product_prices not found"))
         ),
         name="phone_product_update_prices",
     ),
