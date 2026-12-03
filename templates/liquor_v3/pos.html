@@ -8,7 +8,7 @@
   {% include "liquor_v3/_nav.html" %}
   <div class="em-head">
     <div>
-      <h1>Sell</h1>
+      <h1>{% if credit_mode %}Sell on credit{% else %}Sell{% endif %}</h1>
       <p class="muted">{% if location %}{{ location.name }}{% endif %}</p>
     </div>
   </div>
@@ -18,12 +18,47 @@
 
   <div class="em-grid em-grid-2">
     <div>
-      <section class="em-card">
-        <div class="em-field">
-          <label class="em-label" for="q">Product</label>
-          <input class="em-input" id="q" type="search" placeholder="Search by name" autocomplete="off">
+      <style>
+        .pos-cats{display:flex;gap:8px;overflow-x:auto;padding:2px 2px 10px;margin:0 -2px;scrollbar-width:none}
+        .pos-cats::-webkit-scrollbar{display:none}
+        .pos-cat{flex:0 0 auto;border:0;border-radius:999px;padding:9px 14px;font-weight:650;font-size:.9rem;background:#f1f5f9;color:#334155;cursor:pointer;display:flex;align-items:center;gap:6px;transition:background .15s,color .15s,transform .1s}
+        .pos-cat:active{transform:scale(.97)}
+        .pos-cat[aria-pressed="true"]{background:#0f172a;color:#fff}
+        .pos-cat .n{font-size:.72rem;opacity:.7;font-variant-numeric:tabular-nums}
+        .pos-tools{display:flex;gap:8px;align-items:center;margin:2px 0 12px}
+        .pos-tools input[type=search]{flex:1;min-width:0}
+        .pos-oos{font-size:.8rem;color:#64748b;display:flex;align-items:center;gap:6px;white-space:nowrap}
+        .pos-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(168px,1fr));gap:10px}
+        .pos-tile{position:relative;background:#fff;border-radius:14px;overflow:hidden;box-shadow:0 1px 2px rgba(15,23,42,.06),0 4px 14px rgba(15,23,42,.05);display:flex;flex-direction:column;min-width:0;transition:transform .15s,box-shadow .15s}
+        .pos-tile:hover{transform:translateY(-2px);box-shadow:0 8px 22px rgba(15,23,42,.10)}
+        .pos-tile.oos{opacity:.55}
+        .pos-band{height:5px;background:var(--band,#94a3b8)}
+        .pos-body{padding:10px 12px 12px;display:flex;flex-direction:column;gap:6px;min-width:0;flex:1}
+        .pos-top{display:flex;gap:8px;align-items:flex-start}
+        .pos-emoji{font-size:1.35rem;line-height:1}
+        .pos-name{font-weight:700;font-size:.92rem;line-height:1.2;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;cursor:pointer}
+        .pos-stock{font-size:.76rem;color:#64748b}
+        .pos-badge{position:absolute;top:10px;right:8px;font-size:.66rem;font-weight:700;padding:2px 7px;border-radius:999px}
+        .pos-badge.low{background:#fef3c7;color:#92400e} .pos-badge.out{background:#fee2e2;color:#991b1b} .pos-badge.hot{background:#ede9fe;color:#5b21b6}
+        .pos-units{display:flex;flex-wrap:wrap;gap:6px;margin-top:auto}
+        .pos-unit{flex:1 1 auto;border:0;border-radius:10px;padding:7px 8px;background:#f8fafc;color:#0f172a;cursor:pointer;text-align:left;min-width:0;transition:background .12s}
+        .pos-unit:hover{background:#eef2ff}
+        .pos-unit:disabled{cursor:not-allowed;opacity:.5}
+        .pos-unit small{display:block;font-size:.68rem;color:#64748b;font-weight:600;text-transform:uppercase;letter-spacing:.04em}
+        .pos-unit b{font-size:.86rem;font-variant-numeric:tabular-nums}
+        .pos-unit.added{background:#dcfce7}
+        @media (max-width:420px){.pos-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+        .cart-step{display:inline-flex;align-items:center;gap:6px}
+        .cart-step button{width:26px;height:26px;border-radius:8px;border:0;background:#f1f5f9;font-weight:700;cursor:pointer}
+      </style>
+      <section class="em-card" aria-label="Products">
+        <div class="pos-cats" id="cats" role="tablist" aria-label="Categories"></div>
+        <div class="pos-tools">
+          <input class="em-input" id="q" type="search" placeholder="Search drinks" autocomplete="off" aria-label="Search drinks">
+          <label class="pos-oos"><input type="checkbox" id="show-oos"> Out of stock</label>
         </div>
-        <div class="em-picker" id="picker" role="listbox" aria-label="Products"></div>
+        <div class="pos-grid" id="picker"></div>
+        <p class="em-empty" id="no-match" hidden>Nothing matches. Clear the search or pick another category.</p>
         <p class="em-empty" id="no-products" hidden>No products ready to sell. <a href="{% url 'liquor:v3_products' %}">Set up products</a>.</p>
       </section>
 
@@ -119,18 +154,87 @@
   function inCart(pid, unit) { return cart.filter(function (l) { return l.product_id === pid && l.unit === unit; }).reduce(function (s, l) { return s + l.quantity; }, 0); }
   function unitInfo() { var r = lineBox.querySelector('input[name="l-unit"]:checked'); return r && current ? current.units.filter(function (u) { return u.unit === r.value; })[0] : null; }
 
-  function renderPicker() {
-    var term = q.value.trim().toLowerCase(); picker.innerHTML = '';
-    products.filter(function (p) { return !term || (p.name + ' ' + p.brand + ' ' + p.category).toLowerCase().indexOf(term) >= 0; }).slice(0, 60).forEach(function (p) {
-      var b = document.createElement('button'); b.type = 'button'; b.setAttribute('role', 'option');
-      b.setAttribute('aria-pressed', current && current.id === p.id ? 'true' : 'false');
-      b.innerHTML = '<span><b></b><br><small></small></span><small></small>';
-      b.querySelector('b').textContent = p.name;
-      b.querySelectorAll('small')[0].textContent = p.stock_text;
-      b.querySelectorAll('small')[1].textContent = p.units.map(function (u) { return u.label; }).join(' · ');
-      b.addEventListener('click', function () { choose(p); }); picker.appendChild(b);
+  var CATS = [
+    { key: 'top', label: 'Top sellers', emoji: '⭐' }, { key: 'all', label: 'All', emoji: '🍹' },
+    { key: 'beer', label: 'Beer', emoji: '🍺', band: '#d97706' }, { key: 'cider', label: 'Cider', emoji: '🍾', band: '#059669' },
+    { key: 'whisky', label: 'Whisky', emoji: '🥃', band: '#b45309' }, { key: 'spirits', label: 'Spirits', emoji: '🍸', band: '#7c3aed' },
+    { key: 'wine', label: 'Wine', emoji: '🍷', band: '#be185d' }, { key: 'other', label: 'Other', emoji: '🥤', band: '#475569' }
+  ];
+  var catOf = {}; CATS.forEach(function (c) { catOf[c.key] = c; });
+  var hasTop = products.some(function (p) { return p.sold_30d > 0; });
+  var activeCat = hasTop ? 'top' : 'all';
+  var showOos = document.getElementById('show-oos');
+  function visible(p) {
+    if (!showOos.checked && !p.in_stock) return false;
+    var term = q.value.trim().toLowerCase();
+    if (term) return (p.name + ' ' + p.brand + ' ' + p.category).toLowerCase().indexOf(term) >= 0;
+    if (activeCat === 'top') return p.sold_30d > 0;
+    return activeCat === 'all' || p.category === activeCat;
+  }
+  function renderCats() {
+    var box = document.getElementById('cats'); box.innerHTML = '';
+    CATS.forEach(function (c) {
+      var n = c.key === 'top' ? products.filter(function (p) { return p.sold_30d > 0 && p.in_stock; }).length
+            : c.key === 'all' ? products.filter(function (p) { return p.in_stock; }).length
+            : products.filter(function (p) { return p.category === c.key && p.in_stock; }).length;
+      if (c.key !== 'all' && n === 0 && !(c.key === activeCat)) return;   // hide empty categories
+      var b = document.createElement('button'); b.type = 'button'; b.className = 'pos-cat'; b.setAttribute('role', 'tab');
+      b.setAttribute('aria-pressed', c.key === activeCat ? 'true' : 'false');
+      b.innerHTML = '<span aria-hidden="true"></span><span></span><span class="n"></span>';
+      b.children[0].textContent = c.emoji; b.children[1].textContent = c.label; b.children[2].textContent = n;
+      b.addEventListener('click', function () { activeCat = c.key; q.value = ''; renderCats(); renderPicker(); });
+      box.appendChild(b);
     });
   }
+  function renderPicker() {
+    picker.innerHTML = '';
+    var list = products.filter(visible).sort(function (a, b) {
+      if (a.in_stock !== b.in_stock) return a.in_stock ? -1 : 1;           // in stock first
+      if (b.sold_30d !== a.sold_30d) return b.sold_30d - a.sold_30d;       // then best sellers
+      return a.name.localeCompare(b.name);
+    });
+    document.getElementById('no-match').hidden = !!list.length || !products.length;
+    list.slice(0, 120).forEach(function (p) {
+      var c = catOf[p.category] || catOf.other;
+      var t = document.createElement('article'); t.className = 'pos-tile' + (p.in_stock ? '' : ' oos');
+      t.style.setProperty('--band', c.band || '#94a3b8');
+      t.innerHTML = '<div class="pos-band"></div><div class="pos-body"><div class="pos-top"><span class="pos-emoji" aria-hidden="true"></span>' +
+        '<div style="min-width:0"><div class="pos-name" role="button" tabindex="0"></div><div class="pos-stock"></div></div></div><div class="pos-units"></div></div>';
+      t.querySelector('.pos-emoji').textContent = c.emoji;
+      t.querySelector('.pos-name').textContent = p.name;
+      t.querySelector('.pos-name').title = 'Choose quantity and price';
+      t.querySelector('.pos-name').addEventListener('click', function () { choose(p); });
+      t.querySelector('.pos-stock').textContent = p.stock_text;
+      if (!p.in_stock) addBadge(t, 'out', 'Out');
+      else if (p.low) addBadge(t, 'low', 'Low');
+      else if (p.sold_30d >= 5) addBadge(t, 'hot', 'Popular');
+      var units = t.querySelector('.pos-units');
+      p.units.filter(function (u) { return money(u.price) > 0; }).forEach(function (u) {   // unpriced units: set them in the product editor
+        var left = u.available - inCart(p.id, u.unit);
+        var b = document.createElement('button'); b.type = 'button'; b.className = 'pos-unit';
+        b.disabled = left <= 0 || !money(u.price);
+        b.innerHTML = '<small></small><b></b>';
+        b.querySelector('small').textContent = u.label;
+        b.querySelector('b').textContent = money(u.price) ? mk(money(u.price)) : 'Set price';
+        b.setAttribute('aria-label', 'Add 1 ' + u.label.toLowerCase() + ' of ' + p.name);
+        b.addEventListener('click', function () {
+          addLine(p, u, 1, money(u.price));
+          b.classList.add('added'); setTimeout(function () { b.classList.remove('added'); }, 350);
+        });
+        units.appendChild(b);
+      });
+      picker.appendChild(t);
+    });
+  }
+  function addBadge(t, cls, text) { var s = document.createElement('span'); s.className = 'pos-badge ' + cls; s.textContent = text; t.appendChild(s); }
+  function addLine(p, u, n, unitPrice) {
+    var left = u.available - inCart(p.id, u.unit); if (n > left) { show('pos-error', 'Only ' + left + ' ' + u.plural.toLowerCase() + ' of ' + p.name + ' available.'); return; }
+    var existing = cart.filter(function (l) { return l.product_id === p.id && l.unit === u.unit && l.unit_price === unitPrice; })[0];
+    if (existing) existing.quantity += n;
+    else cart.push({ product_id: p.id, unit: u.unit, quantity: n, unit_price: unitPrice, name: p.name, label: u.label, plural: u.plural, available: u.available });
+    show('pos-error'); renderCart(); renderPicker(); renderCats();
+  }
+  showOos.addEventListener('change', function () { renderCats(); renderPicker(); });
   function choose(p) {
     current = p; lineBox.hidden = false; renderPicker();
     document.getElementById('l-name').textContent = p.name;
@@ -165,9 +269,20 @@
       var li = document.createElement('li');
       li.innerHTML = '<span><b></b><br><small class="muted"></small></span><span style="display:flex;align-items:center;gap:8px"><b class="num"></b><button type="button" class="em-btn em-btn-ghost em-icon-btn" aria-label="Remove"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></span>';
       li.querySelector('b').textContent = l.name;
-      li.querySelector('small').textContent = l.quantity + ' ' + (l.quantity === 1 ? l.label : l.plural).toLowerCase() + ' x ' + mk(l.unit_price);
+      li.querySelector('small').textContent = (l.quantity === 1 ? l.label : l.plural) + ' x ' + mk(l.unit_price);
       li.querySelectorAll('b')[1].textContent = mk(l.quantity * l.unit_price);
-      li.querySelector('button').addEventListener('click', function () { cart.splice(i, 1); renderCart(); if (current) choose(current); });
+      var rm = li.querySelector('button');  // the remove (x) button, before steppers are added
+      var step = document.createElement('span'); step.className = 'cart-step';
+      step.innerHTML = '<button type="button" aria-label="One less">&minus;</button><b class="num"></b><button type="button" aria-label="One more">+</button>';
+      step.querySelector('b').textContent = l.quantity;
+      step.children[0].addEventListener('click', function () { l.quantity -= 1; if (l.quantity < 1) cart.splice(i, 1); renderCart(); renderPicker(); renderCats(); });
+      step.children[2].addEventListener('click', function () {
+        if (inCart(l.product_id, l.unit) >= l.available) { show('pos-error', 'No more ' + l.plural.toLowerCase() + ' of ' + l.name + ' in stock.'); return; }
+        l.quantity += 1; renderCart(); renderPicker();
+      });
+      li.querySelector('small').parentNode.appendChild(document.createElement('br'));
+      li.querySelector('small').parentNode.appendChild(step);
+      rm.addEventListener('click', function () { cart.splice(i, 1); renderCart(); renderPicker(); renderCats(); if (current) choose(current); });
       ul.appendChild(li);
     });
     document.getElementById('grand').textContent = mk(total);
@@ -176,11 +291,7 @@
 
   document.getElementById('add').addEventListener('click', function () {
     var u = unitInfo(), n = parseInt(qty.value, 10) || 0; if (!u || n < 1) return;
-    var p = money(price.value);
-    var existing = cart.filter(function (l) { return l.product_id === current.id && l.unit === u.unit && l.unit_price === p; })[0];
-    if (existing) existing.quantity += n;
-    else cart.push({ product_id: current.id, unit: u.unit, quantity: n, unit_price: p, name: current.name, label: u.label, plural: u.plural });
-    renderCart(); choose(current); show('pos-error'); show('pos-ok');
+    addLine(current, u, n, money(price.value)); choose(current); show('pos-ok');
   });
   document.getElementById('dec').addEventListener('click', function () { qty.value = Math.max(1, (parseInt(qty.value, 10) || 1) - 1); updateLine(); });
   document.getElementById('inc').addEventListener('click', function () { qty.value = (parseInt(qty.value, 10) || 0) + 1; updateLine(); });
@@ -225,7 +336,12 @@
       .catch(function () { show('pos-error', 'No connection. The sale was not confirmed; check the sales list before retrying.'); btn.disabled = false; btn.textContent = 'Complete sale'; });
   });
 
-  renderPicker(); renderCart();
+  renderCats(); renderPicker(); renderCart();
+  {% if credit_mode %}
+  // Opened from "Record credit sale": same cart, credit preselected, customer first.
+  (function () { var c = document.getElementById('credit'); c.checked = true; c.dispatchEvent(new Event('change', { bubbles: true }));
+    document.getElementById('credit-fields').hidden = false; })();
+  {% endif %}
 })();
 </script>
 {% endblock %}

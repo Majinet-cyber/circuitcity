@@ -112,9 +112,16 @@ IS_MANAGER. Every block renders something useful when there are no sales yet.
     <p class="gm-k"><svg class="gm-flame {% if not game.streak %}off{% endif %}" viewBox="0 0 16 16" fill="currentColor"><path d="M8 1c.5 2.4 3.5 3.6 3.5 7.2A3.5 3.5 0 0 1 4.5 8.6C4.5 6.9 5.6 6 6 5c.4 1.4 1.2 2 1.8 2.2C7.5 5 7.6 2.8 8 1Z"/></svg>Selling streak</p>
     <p class="gm-v">{{ game.streak }} day{{ game.streak|pluralize }}</p>
     <p class="gm-s">{% if game.streak %}in a row with sales — keep it going{% else %}Sell today to start a streak{% endif %}</p>
-    <p class="gm-k" style="margin-top:14px">Level · {{ game.level.name }}</p>
-    <div class="gm-bar" role="img" aria-label="{{ game.level.progress }}% to {{ game.level.next|default:'top level' }}"><i style="width:{{ game.level.progress }}%"></i></div>
-    <p class="gm-s">{% if game.level.next %}MK {{ game.level.to_next|intcomma }} to {{ game.level.next }}{% else %}Top level reached{% endif %}</p>
+    <p class="gm-k" style="margin-top:14px">Personal best · {{ game.month.label }}</p>
+    {% if game.best_day %}
+      <p class="gm-s" style="margin-top:0"><b style="font-size:1.05rem">MK {{ game.best_day.revenue|floatformat:0|intcomma }}</b> on {{ game.best_day.date|date:"D j M" }}</p>
+      {% with best=game.best_day.revenue today=game.today.revenue %}
+      <div class="gm-bar" role="img" aria-label="Today against your best day"><i style="width:{% if best %}{% widthratio today best 100 %}{% else %}0{% endif %}%"></i></div>
+      <p class="gm-s">{% if today >= best and today %}Today is your best day this month{% else %}Today against your best day{% endif %}</p>
+      {% endwith %}
+    {% else %}
+      <p class="gm-s" style="margin-top:0">Your first sale this month sets the mark to beat.</p>
+    {% endif %}
   </article>
 </div>
 
