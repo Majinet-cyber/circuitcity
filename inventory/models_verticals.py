@@ -461,9 +461,17 @@ class LiquorSale(models.Model):
         # Handle payment mix: if all amounts are 0, default to cash = total_price
         payment_mix_total = self.cash_amount + self.bank_amount + self.mobile_money_amount
         if payment_mix_total == 0 and self.total_price > 0:
-            # Default: entire amount is cash
-            self.cash_amount = self.total_price
-            self.payment_method = PaymentMethod.CASH
+            # No split given: the whole amount goes to the chosen method
+            # (this used to force CASH, turning bank / mobile-money sales into cash)
+            method = (self.payment_method or PaymentMethod.CASH).lower()
+            if method == PaymentMethod.BANK:
+                self.bank_amount = self.total_price
+            elif method in (PaymentMethod.MOBILE_MONEY, PaymentMethod.AIRTEL_MONEY, PaymentMethod.TNM_MPAMBA):
+                self.mobile_money_amount = self.total_price
+            else:
+                self.cash_amount = self.total_price
+                if method != PaymentMethod.CREDIT:
+                    self.payment_method = PaymentMethod.CASH
         elif payment_mix_total > 0:
             # Set payment_method based on which amount is largest (or "MIXED" if multiple)
             if self.cash_amount > 0 and self.bank_amount == 0 and self.mobile_money_amount == 0:
