@@ -31,8 +31,8 @@ class SignupWizardSessionStateTestCase(TestCase):
             "action": "next",
             "email": "persist@example.com",
             "full_name": "Persist Test",
-            "password1": "SecurePass123!",
-            "password2": "SecurePass123!",
+            "password1": "Lilongwe-Till-5562!",
+            "password2": "Lilongwe-Till-5562!",
         }
         response = self.client.post(f"{self.signup_url}?step=1", step1_data)
         self.assertEqual(response.status_code, 302)
@@ -54,8 +54,8 @@ class SignupWizardSessionStateTestCase(TestCase):
             "action": "next",
             "email": "backtest@example.com",
             "full_name": "Back Test User",
-            "password1": "SecurePass123!",
-            "password2": "SecurePass123!",
+            "password1": "Lilongwe-Till-5562!",
+            "password2": "Lilongwe-Till-5562!",
         }
         self.client.post(f"{self.signup_url}?step=1", step1_data)
 
@@ -78,8 +78,8 @@ class SignupWizardSessionStateTestCase(TestCase):
             "action": "next",
             "email": "step2test@example.com",
             "full_name": "Step2 Test",
-            "password1": "SecurePass123!",
-            "password2": "SecurePass123!",
+            "password1": "Lilongwe-Till-5562!",
+            "password2": "Lilongwe-Till-5562!",
         }
         self.client.post(f"{self.signup_url}?step=1", step1_data)
 
@@ -113,8 +113,8 @@ class SignupWizardSessionStateTestCase(TestCase):
             "action": "next",
             "email": "finaltest@example.com",
             "full_name": "Final Test",
-            "password1": "SecurePass123!",
-            "password2": "SecurePass123!",
+            "password1": "Lilongwe-Till-5562!",
+            "password2": "Lilongwe-Till-5562!",
         }
         self.client.post(f"{self.signup_url}?step=1", step1_data)
 
@@ -160,8 +160,8 @@ class SignupWizardSessionStateTestCase(TestCase):
             "action": "next",
             "email": "compat@example.com",
             "full_name": "Compat Test",
-            "password1": "SecurePass123!",
-            "password2": "SecurePass123!",
+            "password1": "Lilongwe-Till-5562!",
+            "password2": "Lilongwe-Till-5562!",
         }
         self.client.post(f"{self.signup_url}?step=1", step1_data)
 
@@ -189,8 +189,8 @@ class SignupWizardSessionStateTestCase(TestCase):
             "action": "next",
             "email": "postcompat@example.com",
             "full_name": "Post Compat",
-            "password1": "SecurePass123!",
-            "password2": "SecurePass123!",
+            "password1": "Lilongwe-Till-5562!",
+            "password2": "Lilongwe-Till-5562!",
         }
         self.client.post(f"{self.signup_url}?step=1", step1_data)
 
@@ -223,8 +223,8 @@ class SignupWizardSessionStateTestCase(TestCase):
             "action": "next",
             "email": "cleartest@example.com",
             "full_name": "Clear Test",
-            "password1": "SecurePass123!",
-            "password2": "SecurePass123!",
+            "password1": "Lilongwe-Till-5562!",
+            "password2": "Lilongwe-Till-5562!",
         }
         self.client.post(f"{self.signup_url}?step=1", step1_data)
 
@@ -257,8 +257,8 @@ class SignupWizardSessionStateTestCase(TestCase):
             "action": "next",
             "email": "valtest@example.com",
             "full_name": "Val Test",
-            "password1": "SecurePass123!",
-            "password2": "SecurePass123!",
+            "password1": "Lilongwe-Till-5562!",
+            "password2": "Lilongwe-Till-5562!",
         }
         self.client.post(f"{self.signup_url}?step=1", step1_data)
 
@@ -290,8 +290,8 @@ class SignupWizardSessionStateTestCase(TestCase):
             "action": "next",
             "email": "backstep3@example.com",
             "full_name": "Back Step3 Test",
-            "password1": "SecurePass123!",
-            "password2": "SecurePass123!",
+            "password1": "Lilongwe-Till-5562!",
+            "password2": "Lilongwe-Till-5562!",
         }
         self.client.post(f"{self.signup_url}?step=1", step1_data)
 
@@ -330,8 +330,8 @@ class SignupWizardSessionStateTestCase(TestCase):
             "action": "next",
             "email": "multistep@example.com",
             "full_name": "Multi Step Test",
-            "password1": "SecurePass123!",
-            "password2": "SecurePass123!",
+            "password1": "Lilongwe-Till-5562!",
+            "password2": "Lilongwe-Till-5562!",
         }
         self.client.post(f"{self.signup_url}?step=1", step1_data)
 

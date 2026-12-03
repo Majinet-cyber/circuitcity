@@ -32,8 +32,8 @@ class SignupLogoUploadDefensiveTestCase(TestCase):
             "step": "1",
             "action": "next",
             "email": "testmanager@example.com",
-            "password": "SecurePass123!@#",
-            "password_confirm": "SecurePass123!@#",
+            "password": "Lilongwe-Till-5562!",
+            "password_confirm": "Lilongwe-Till-5562!",
         }
         
         self.step2_data = {

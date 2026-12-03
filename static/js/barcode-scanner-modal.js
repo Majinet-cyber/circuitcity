@@ -3,7 +3,7 @@
  * 
  * Features:
  * - BarcodeDetector API with fallback to manual input
- * - Front camera only (user preference)
+ * - Rear camera preferred (the selfie camera cannot read product barcodes)
  * - Animated scan line overlay
  * - Multiple barcode formats support
  * - Debouncing and deduplication
@@ -175,7 +175,7 @@ class BarcodeScanner {
       // Request front camera (user preference)
       this.videoStream = await navigator.mediaDevices.getUserMedia({
         video: {
-          facingMode: 'user',
+          facingMode: { ideal: 'environment' },  // rear camera: product barcodes cannot be scanned with the selfie camera
           width: { ideal: 1280 },
           height: { ideal: 720 }
         },

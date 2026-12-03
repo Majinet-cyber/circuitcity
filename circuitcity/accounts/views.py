@@ -879,7 +879,7 @@ def forgot_password_request_view(request):
 
     from notifications.services import emit_event
 
-    form = ForgotPasswordRequestForm(request.POST or None)
+    form = ForgotPasswordRequestForm(request.POST if request.method == "POST" else None)
     if request.method == "POST" and form.is_valid():
         try:
             user = _get_user_by_identifier(form.cleaned_data["identifier"])
@@ -959,7 +959,7 @@ def forgot_password_verify_view(request):
     """
     Step 2: Verify code + set new password.
     """
-    form = VerifyCodeResetForm(request.POST or None)
+    form = VerifyCodeResetForm(request.POST if request.method == "POST" else None)
     if request.method == "POST" and form.is_valid():
         identifier = form.cleaned_data["identifier"]
         user = _get_user_by_identifier(identifier)
@@ -1622,7 +1622,7 @@ def signup_manager(request):
 
     # Step 1: Account
     if step == 1:
-        form = ManagerWizardStep1Form(request.POST or None, initial=wizard_data.get("step1", {}))
+        form = ManagerWizardStep1Form(request.POST if request.method == "POST" else None, initial=wizard_data.get("step1", {}))
         if request.method == "POST":
             action = request.POST.get("action", "next")
             if action == "next" and form.is_valid():
@@ -1646,7 +1646,7 @@ def signup_manager(request):
         if "step1" not in wizard_data:
             return redirect(f"{reverse('accounts:signup_manager')}?step=1")
 
-        form = ManagerWizardStep2Form(request.POST or None, initial=wizard_data.get("step2", {}))
+        form = ManagerWizardStep2Form(request.POST if request.method == "POST" else None, initial=wizard_data.get("step2", {}))
         if request.method == "POST":
             action = request.POST.get("action", "next")
             if action == "back":
@@ -1691,7 +1691,7 @@ def signup_manager(request):
             wizard_data["step3"] = {}
             _set_manager_wizard_data(request, wizard_data)
 
-        form = ManagerWizardStep4Form(request.POST or None)
+        form = ManagerWizardStep4Form(request.POST if request.method == "POST" else None)
         if request.method == "POST":
             action = request.POST.get("action", "create")
             if action == "back":
@@ -2194,7 +2194,7 @@ def signup_wizard(request, step=0):
 
     # Step 1: Your Account
     elif step == 1:
-        form = WizardStep1Form(request.POST or None, initial=wizard_data.get("step1", {}))
+        form = WizardStep1Form(request.POST if request.method == "POST" else None, initial=wizard_data.get("step1", {}))
         if request.method == "POST":
             if form.is_valid():
                 wizard_data["step1"] = form.cleaned_data
@@ -2217,7 +2217,7 @@ def signup_wizard(request, step=0):
         if "step1" not in wizard_data:
             return redirect("accounts:signup_wizard_step", step=1)
 
-        form = WizardStep2Form(request.POST or None, initial=wizard_data.get("step2", {}))
+        form = WizardStep2Form(request.POST if request.method == "POST" else None, initial=wizard_data.get("step2", {}))
         if request.method == "POST":
             if form.is_valid():
                 wizard_data["step2"] = form.cleaned_data
@@ -2240,7 +2240,7 @@ def signup_wizard(request, step=0):
         if "step1" not in wizard_data or "step2" not in wizard_data:
             return redirect("accounts:signup_wizard_step", step=1)
 
-        form = WizardStep3Form(request.POST or None, initial=wizard_data.get("step3", {}))
+        form = WizardStep3Form(request.POST if request.method == "POST" else None, initial=wizard_data.get("step3", {}))
         if request.method == "POST":
             if form.is_valid():
                 wizard_data["step3"] = form.cleaned_data
@@ -2263,7 +2263,9 @@ def signup_wizard(request, step=0):
         if "step1" not in wizard_data or "step2" not in wizard_data or "step3" not in wizard_data:
             return redirect("accounts:signup_wizard_step", step=1)
 
-        form = WizardStep4Form(request.POST or None, initial=wizard_data.get("step4", {}))
+        # (request.POST or None) treated an all-unticked submission as "not
+        # submitted", so a user choosing no goals could never finish signing up.
+        form = WizardStep4Form(request.POST if request.method == "POST" else None, initial=wizard_data.get("step4", {}))
         if request.method == "POST":
             if form.is_valid():
                 wizard_data["step4"] = form.cleaned_data

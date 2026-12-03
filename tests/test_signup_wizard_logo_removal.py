@@ -53,8 +53,8 @@ class SignupWizardLogoRemovalTestCase(TestCase):
             "action": "next",
             "email": "testmanager@example.com",
             "full_name": "Test Manager",
-            "password1": "SecurePass123!",
-            "password2": "SecurePass123!",
+            "password1": "Lilongwe-Till-5562!",
+            "password2": "Lilongwe-Till-5562!",
         }
         response = self.client.post(f"{self.signup_url}?step=1", step1_data)
         self.assertEqual(response.status_code, 302)
@@ -127,8 +127,8 @@ class SignupWizardLogoRemovalTestCase(TestCase):
             "action": "next",
             "email": "newmanager@example.com",
             "full_name": "New Manager",
-            "password1": "SecurePass123!",
-            "password2": "SecurePass123!",
+            "password1": "Lilongwe-Till-5562!",
+            "password2": "Lilongwe-Till-5562!",
         }
         self.client.post(f"{self.signup_url}?step=1", step1_data)
 
@@ -173,8 +173,8 @@ class SignupWizardLogoRemovalTestCase(TestCase):
             "action": "next",
             "email": "retry@example.com",
             "full_name": "Retry User",
-            "password1": "NewPass123!",
-            "password2": "NewPass123!",
+            "password1": "Blantyre-Shop-9047!",
+            "password2": "Blantyre-Shop-9047!",
         }
         self.client.post(f"{self.signup_url}?step=1", step1_data)
 
@@ -215,8 +215,8 @@ class SignupWizardLogoRemovalTestCase(TestCase):
             "action": "next",
             "email": "errortest@example.com",
             "full_name": "Error Test",
-            "password1": "SecurePass123!",
-            "password2": "SecurePass123!",
+            "password1": "Lilongwe-Till-5562!",
+            "password2": "Lilongwe-Till-5562!",
         }
         self.client.post(f"{self.signup_url}?step=1", step1_data)
 
@@ -242,8 +242,8 @@ class SignupWizardLogoRemovalTestCase(TestCase):
             "action": "next",
             "email": "navtest@example.com",
             "full_name": "Nav Test",
-            "password1": "SecurePass123!",
-            "password2": "SecurePass123!",
+            "password1": "Lilongwe-Till-5562!",
+            "password2": "Lilongwe-Till-5562!",
         }
         self.client.post(f"{self.signup_url}?step=1", step1_data)
 
@@ -295,8 +295,8 @@ class SignupWizardLogoRemovalTestCase(TestCase):
             "action": "next",
             "email": "newuser@example.com",
             "full_name": "New User",
-            "password1": "SecurePass123!",
-            "password2": "SecurePass123!",
+            "password1": "Lilongwe-Till-5562!",
+            "password2": "Lilongwe-Till-5562!",
         }
         self.client.post(f"{self.signup_url}?step=1", step1_data)
 
@@ -334,8 +334,8 @@ class SignupWizardLogoRemovalTestCase(TestCase):
             "action": "next",
             "email": "newuser@example.com",
             "full_name": "New User",
-            "password1": "SecurePass123!",
-            "password2": "SecurePass123!",
+            "password1": "Lilongwe-Till-5562!",
+            "password2": "Lilongwe-Till-5562!",
         }
         self.client.post(f"{self.signup_url}?step=1", step1_data)
 
@@ -367,8 +367,8 @@ class SignupWizardIntegrationTestCase(TestCase):
             "action": "next",
             "email": "phones@example.com",
             "full_name": "Phones Manager",
-            "password1": "SecurePass123!",
-            "password2": "SecurePass123!",
+            "password1": "Lilongwe-Till-5562!",
+            "password2": "Lilongwe-Till-5562!",
         }
         response = self.client.post(f"{signup_url}?step=1", step1_data)
         self.assertEqual(response.status_code, 302)
@@ -420,8 +420,8 @@ class SignupWizardIntegrationTestCase(TestCase):
                 "action": "next",
                 "email": "gym@example.com",
                 "full_name": "Gym Owner",
-                "password1": "SecurePass123!",
-                "password2": "SecurePass123!",
+                "password1": "Lilongwe-Till-5562!",
+                "password2": "Lilongwe-Till-5562!",
             },
         )
         self.client.post(
