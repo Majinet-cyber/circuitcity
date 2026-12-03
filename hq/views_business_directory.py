@@ -206,29 +206,21 @@ def business_directory(request: HttpRequest) -> HttpResponse:
     # Chart Data Generation
     # ===================================================================
 
-    # Active businesses trend (last 30 days)
-    thirty_days_ago = timezone.now() - timedelta(days=30)
-    active_trend = (
-        Business.objects.filter(status="ACTIVE", created_at__gte=thirty_days_ago)
-        .annotate(date=TruncDate("created_at"))
-        .values("date")
-        .annotate(count=Count("id"))
-        .order_by("date")
+    # Active businesses per day (last 30 days): businesses that actually
+    # recorded money in or out that day, from the shared Cash & Bank ledger.
+    from wallet.models import CashBankTransaction
+    from hq import metrics as _M
+    today = timezone.localdate()
+    start = today - timedelta(days=29)
+    per_day = dict(
+        CashBankTransaction.objects.filter(date__gte=start, date__lte=today)
+        .values("date").annotate(n=Count("business", distinct=True)).values_list("date", "n")
     )
+    trend_labels = [(start + timedelta(days=i)).strftime("%b %d") for i in range(30)]
+    trend_data = [per_day.get(start + timedelta(days=i), 0) for i in range(30)]
 
-    trend_labels = []
-    trend_data = []
-    for item in active_trend:
-        trend_labels.append(item["date"].strftime("%b %d"))
-        trend_data.append(item["count"])
-
-    # Businesses by vertical
-    vertical_counts = Business.objects.values("business_kind").annotate(count=Count("id")).order_by("-count")
-
-    businesses_by_vertical = {}
-    for item in vertical_counts:
-        vertical = item["business_kind"] or "General"
-        businesses_by_vertical[vertical.replace("_", " ").title()] = item["count"]
+    # Businesses by vertical: every supported vertical, real counts.
+    businesses_by_vertical = {r["label"]: r["total"] for r in _M.businesses_by_vertical() if r["total"]}
 
     # Days remaining distribution
     now = timezone.now()
@@ -302,7 +294,9 @@ def business_directory(request: HttpRequest) -> HttpResponse:
         "verticals": [(choice[0], choice[1]) for choice in Business._meta.get_field("business_kind").choices]
         if hasattr(Business._meta.get_field("business_kind"), "choices")
         else [],
-        "chart_data": json.dumps(chart_data),
+        # dict, not a JSON string: the template applies json_script (double encoding
+        # made every chart on this page parse to a string and show nothing).
+        "chart_data": chart_data,
         "support_health_score": support_health_score,
         "failed_payments_count": failed_invoices,
         "contracts_enabled": CONTRACTS_ENABLED,
