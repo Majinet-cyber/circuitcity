@@ -118,3 +118,14 @@ def test_manager_sets_month_target_agent_cannot(client):
     assert r.status_code == 302 and r.url == "/verticals/liquor/dashboard/"
     g = game_summary(business=b, vertical="liquor")
     assert g["target"]["source"] == "set" and g["target"]["amount"] == D("1500000")
+
+
+@pytest.mark.django_db
+def test_phones_leaderboard_falls_back_to_assigned_agent():
+    b, m, a, loc = _biz("phones")
+    product = Product.objects.create(brand="ITEL", model="A90", variant="3+128")
+    InventoryItem.objects.create(business=b, product=product, imei="352099001761600", current_location=loc,
+                                 order_price=D("100000"), selling_price=D("150000"), status="SOLD",
+                                 assigned_agent=a, sold_at=timezone.now())   # no sold_by (older record)
+    board = game_summary(business=b, vertical="phones")["leaderboard"]
+    assert [(r["name"], r["units"]) for r in board] == [("John Phiri", 1)]
