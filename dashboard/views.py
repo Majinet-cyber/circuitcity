@@ -369,6 +369,10 @@ def home(request):
     # ==============================================================================
     vertical_kind = get_vertical_kind(biz)
     vertical_dashboard_url = get_vertical_dashboard_url(vertical_kind)
+    if not vertical_dashboard_url and vertical_kind == "phones":
+        # One dashboard per business: /dashboard/ (business switch, logo, "Dashboard")
+        # opens the same phones dashboard as login and the sidebar.
+        vertical_dashboard_url = "inventory_verticals:phones_dashboard"
 
     if vertical_dashboard_url:
         # Redirect to vertical-specific dashboard (gym, pharmacy, clothing, liquor)
@@ -1573,19 +1577,11 @@ def v2_top_models_data_proxy(request):
             .filter(SOLD_Q(), sold_at__gte=start_date, sold_at__lt=end_date)
         )
 
-        # Group by product name
-        from django.db.models.functions import Coalesce
+        # Group by phone model. Label = "Brand Model" (product.name is often blank:
+        # an empty string, which Coalesce does not skip, so those showed as "Unknown").
         top_models = (
             sold_items
-            .annotate(
-                model_name=Coalesce(
-                    F('product__name'),
-                    F('product__model'),
-                    Value('Unknown'),
-                    output_field=CharField()
-                )
-            )
-            .values('model_name')
+            .values('product__brand', 'product__model', 'product__name')
             .annotate(
                 qty=Count('id'),
                 amount=Sum(F(_inv_price_field() or 'selling_price'), output_field=DecimalField(max_digits=14, decimal_places=2))
@@ -1597,7 +1593,8 @@ def v2_top_models_data_proxy(request):
         values = []
 
         for item in top_models:
-            labels.append(str(item['model_name'] or 'Unknown'))
+            label = " ".join(x for x in ((item['product__brand'] or '').strip(), (item['product__model'] or '').strip()) if x)
+            labels.append(label or (item['product__name'] or '').strip() or 'Unknown')
             values.append(int(item['qty'] or 0))
 
         return JsonResponse({"labels": labels, "values": values})

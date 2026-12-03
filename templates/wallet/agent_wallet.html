@@ -344,8 +344,8 @@ function toggleCustomRange() {
       const labels = rows.map(r => [r.agent__first_name||"", r.agent__last_name||""].join(" ").trim() || "Agent");
       const totals = rows.map(r => Number(r.total||0));
 
-      if(window.rankChart) window.rankChart.destroy();
-      window.rankChart = new Chart(el, {
+      { const _old = window.Chart && Chart.getChart('rankChart'); if (_old) _old.destroy(); }  /* window.rankChart is the <canvas id> itself, not a chart */
+      window.cc_rankChart = new Chart(el, {
         type: 'bar',
         data: { labels, datasets: [{ label: 'MWK', data: totals }] },
         options: {
