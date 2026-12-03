@@ -592,19 +592,6 @@ def get_vertical_sidebar_items(business_kind: str) -> list[dict]:
                 "is_header": False,
                 "group": "more",
             },
-            {
-                "section": "MORE",
-                "key": "billing_checkout",
-                "url": "billing:checkout",
-                "label": "Billing Checkout",
-                "icon": "bi-cart-check",
-                "active_prefix": "/billing/checkout",
-                "active_pattern": "/billing/checkout",
-                "require_manager": True,
-                "is_menu": False,
-                "is_header": False,
-                "group": "more",
-            },
         ]
         
         return _inject_data_correction_into_sidebar(items, "gym")
@@ -2859,7 +2846,7 @@ def get_vertical_sidebar_items(business_kind: str) -> list[dict]:
              "icon": "bi-heart-pulse", "active_prefix": "/dashboard/health", "active_pattern": "/dashboard/health",
              "require_manager": True, "is_menu": False, "is_header": False, "group": "more"},
         ]
-        return items
+        return _inject_billing_history_into_sidebar(items)
 
     elif business_kind == "mixed_retail":
         items = [
@@ -2903,7 +2890,7 @@ def get_vertical_sidebar_items(business_kind: str) -> list[dict]:
              "icon": "bi-gear", "active_prefix": "/accounts/settings", "active_pattern": "/accounts/settings",
              "require_manager": True, "is_menu": False, "is_header": False},
         ]
-        return items
+        return _inject_billing_history_into_sidebar(items)
 
     elif business_kind == "butchery":
         items = [
@@ -2956,7 +2943,7 @@ def get_vertical_sidebar_items(business_kind: str) -> list[dict]:
              "icon": "bi-gear", "active_prefix": "/accounts/settings", "active_pattern": "/accounts/settings",
              "require_manager": True, "is_menu": False, "is_header": False},
         ]
-        return items
+        return _inject_billing_history_into_sidebar(items)
 
     elif business_kind == "consultancy":
         items = [
@@ -2982,7 +2969,7 @@ def get_vertical_sidebar_items(business_kind: str) -> list[dict]:
              "icon": "bi-heart-pulse", "active_prefix": "/dashboard/health", "active_pattern": "/dashboard/health",
              "require_manager": True, "is_menu": False, "is_header": False, "group": "more"},
         ]
-        return items
+        return _inject_billing_history_into_sidebar(items)
 
     else:  # "phones" or default
         items = [
@@ -3345,6 +3332,32 @@ def _inject_marketplace_into_sidebar(items: list[dict], vertical: str) -> list[d
     return items
 
 
+def _inject_billing_history_into_sidebar(items: list[dict]) -> list[dict]:
+    """Managers find their invoices (view, download, email) under More, next to Choose Plan."""
+    if any(i.get("key") == "billing_history" for i in items):
+        return items
+    entry = {
+        "section": "MORE",
+        "key": "billing_history",
+        "url": "billing:invoices",
+        "label": "Billing & invoices",
+        "icon": "bi-receipt",
+        "active_prefix": "/billing/invoice",
+        "active_pattern": "/billing/invoice",
+        "require_manager": True,
+        "is_menu": False,
+        "is_header": False,
+        "group": "more",
+        "testid": "nav-billing-history",
+    }
+    plan_idx = next((n for n, i in enumerate(items) if i.get("key") == "billing"), None)
+    if plan_idx is None:
+        items.append(entry)
+    else:
+        items.insert(plan_idx + 1, entry)
+    return items
+
+
 def _inject_data_correction_into_sidebar(items: list[dict], vertical: str) -> list[dict]:
     """
     Helper function to inject Data Correction menu item into any vertical's sidebar.
@@ -3359,6 +3372,7 @@ def _inject_data_correction_into_sidebar(items: list[dict], vertical: str) -> li
         Updated list with Data Correction item injected (if vertical is registered)
     """
     items = _inject_marketplace_into_sidebar(items, vertical)
+    items = _inject_billing_history_into_sidebar(items)
     correction_item = _get_data_correction_menu_item(vertical)
     if correction_item:
         # Insert after the last MAIN section item, before MORE section

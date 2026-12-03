@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% load humanize %}
 {% load static %}
 
 {% block title %}Car Dealer Dashboard – {{ business.name }}{% endblock %}
@@ -233,12 +234,12 @@
     <div class="kpi-card accent-navy">
       <div class="kpi-icon"><i class="bi bi-currency-dollar"></i></div>
       <div class="kpi-label">Revenue (Month)</div>
-      <div class="kpi-val money">{{ business.currency }} {{ stats.revenue_this_month|floatformat:0 }}</div>
+      <div class="kpi-val money">{{ business.currency }} {{ stats.revenue_this_month|floatformat:0|intcomma }}</div>
     </div>
     <div class="kpi-card accent-purple">
       <div class="kpi-icon"><i class="bi bi-boxes"></i></div>
       <div class="kpi-label">Stock Value</div>
-      <div class="kpi-val money" style="color:var(--cd-purple)">{{ business.currency }} {{ stats.inventory_value|floatformat:0 }}</div>
+      <div class="kpi-val money" style="color:var(--cd-purple)">{{ business.currency }} {{ stats.inventory_value|floatformat:0|intcomma }}</div>
       <div class="kpi-sub">Current inventory</div>
     </div>
   </div>
@@ -250,7 +251,7 @@
         <div class="kpi-icon"><i class="bi bi-graph-up-arrow"></i></div>
         <div class="kpi-label">Profit (Month)</div>
         <div class="kpi-val money" style="color:{% if stats.profit_this_month >= 0 %}#0891b2{% else %}var(--cd-red){% endif %};">
-          {{ business.currency }} {{ stats.profit_this_month|floatformat:0 }}
+          {{ business.currency }} {{ stats.profit_this_month|floatformat:0|intcomma }}
         </div>
         <div class="kpi-sub">Revenue minus buying cost</div>
       </div>
@@ -259,7 +260,7 @@
       <div class="kpi-card accent-navy">
         <div class="kpi-icon"><i class="bi bi-wallet2"></i></div>
         <div class="kpi-label">Inventory Cost Basis</div>
-        <div class="kpi-val money" style="color:#334155;">{{ business.currency }} {{ stats.inventory_cost_basis|floatformat:0 }}</div>
+        <div class="kpi-val money" style="color:#334155;">{{ business.currency }} {{ stats.inventory_cost_basis|floatformat:0|intcomma }}</div>
         <div class="kpi-sub">Total buying cost in stock</div>
       </div>
     </div>
@@ -267,7 +268,7 @@
       <div class="kpi-card accent-blue">
         <div class="kpi-icon"><i class="bi bi-tag-fill"></i></div>
         <div class="kpi-label">Avg Asking Price</div>
-        <div class="kpi-val money">{{ business.currency }} {{ stats.avg_selling_price|floatformat:0 }}</div>
+        <div class="kpi-val money">{{ business.currency }} {{ stats.avg_selling_price|floatformat:0|intcomma }}</div>
         <div class="kpi-sub">In-stock vehicles</div>
       </div>
     </div>
@@ -275,7 +276,7 @@
       <div class="kpi-card accent-purple">
         <div class="kpi-icon"><i class="bi bi-receipt-cutoff"></i></div>
         <div class="kpi-label">Total Profit (All-time)</div>
-        <div class="kpi-val money" style="color:var(--cd-purple);">{{ business.currency }} {{ stats.total_profit|floatformat:0 }}</div>
+        <div class="kpi-val money" style="color:var(--cd-purple);">{{ business.currency }} {{ stats.total_profit|floatformat:0|intcomma }}</div>
         <div class="kpi-sub">All realized profit</div>
       </div>
     </div>
@@ -469,7 +470,7 @@
                     {{ v.display_name }}
                   </a>
                 </td>
-                <td class="fw-bold" style="color:var(--cd-blue)">{{ business.currency }} {{ v.sale_price|default:v.selling_price|floatformat:0 }}</td>
+                <td class="fw-bold" style="color:var(--cd-blue)">{{ business.currency }} {{ v.sale_price|default:v.selling_price|floatformat:0|intcomma }}</td>
                 <td class="text-muted">{{ v.sold_at|date:"d M" }}</td>
                 <td class="text-muted d-none d-md-table-cell">{{ v.buyer_name|default:"—" }}</td>
               </tr>
@@ -508,7 +509,7 @@
       <div class="veh-body">
         <div class="veh-name">{{ vehicle.display_name }}</div>
         {% if vehicle.selling_price %}
-          <div class="veh-price">{{ business.currency }} {{ vehicle.selling_price|floatformat:0 }}</div>
+          <div class="veh-price">{{ business.currency }} {{ vehicle.selling_price|floatformat:0|intcomma }}</div>
         {% endif %}
         <div class="veh-meta">
           {% if vehicle.mileage %}{{ vehicle.mileage|floatformat:0 }} km{% endif %}

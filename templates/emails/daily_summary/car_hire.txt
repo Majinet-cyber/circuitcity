@@ -1,3 +1,4 @@
+{% load humanize %}
 {{ business.name }} — Daily Fleet Summary
 {{ report_date|date:"l, N j, Y" }}
 ================================================================================
@@ -5,7 +6,7 @@
 FLEET OVERVIEW
 --------------
 Rentals Today       :  {{ rentals_today }}
-Revenue Today       :  {{ currency }} {{ revenue_today|floatformat:0 }}
+Revenue Today       :  {{ currency }} {{ revenue_today|floatformat:0|intcomma }}
 Fleet Utilisation   :  {{ utilisation_rate }}%
 Overdue Returns     :  {{ overdue_returns }}
 

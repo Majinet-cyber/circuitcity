@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% load humanize %}
 {% load static %}
 {% block title %}Economics & Savings – {{ business.name }}{% endblock %}
 {% block content %}
@@ -80,19 +81,19 @@
   <div class="row g-3 mb-4">
     <div class="col-6 col-md-3">
       <div style="background:#fff;border-radius:14px;padding:1.2rem;border:1.5px solid #e2e8f0;text-align:center;">
-        <div style="font-size:1.5rem;font-weight:800;color:#4f46e5;">{{ business.currency }} {{ totals.cumulative_savings|floatformat:0 }}</div>
+        <div style="font-size:1.5rem;font-weight:800;color:#4f46e5;">{{ business.currency }} {{ totals.cumulative_savings|floatformat:0|intcomma }}</div>
         <div style="font-size:.72rem;font-weight:700;color:#64748b;text-transform:uppercase;">Cumulative Savings</div>
       </div>
     </div>
     <div class="col-6 col-md-3">
       <div style="background:#fff;border-radius:14px;padding:1.2rem;border:1.5px solid #e2e8f0;text-align:center;">
-        <div style="font-size:1.5rem;font-weight:800;color:#0f172a;">{{ business.currency }} {{ totals.installation_cost|floatformat:0 }}</div>
+        <div style="font-size:1.5rem;font-weight:800;color:#0f172a;">{{ business.currency }} {{ totals.installation_cost|floatformat:0|intcomma }}</div>
         <div style="font-size:.72rem;font-weight:700;color:#64748b;text-transform:uppercase;">Total Investment</div>
       </div>
     </div>
     <div class="col-6 col-md-3">
       <div style="background:#fff;border-radius:14px;padding:1.2rem;border:1.5px solid #e2e8f0;text-align:center;">
-        <div style="font-size:1.5rem;font-weight:800;color:#15803d;">{{ business.currency }} {{ totals.monthly_savings|floatformat:0 }}</div>
+        <div style="font-size:1.5rem;font-weight:800;color:#15803d;">{{ business.currency }} {{ totals.monthly_savings|floatformat:0|intcomma }}</div>
         <div style="font-size:.72rem;font-weight:700;color:#64748b;text-transform:uppercase;">This Month's Savings</div>
       </div>
     </div>
@@ -119,9 +120,9 @@
         {% for row in sites_data %}
         <tr>
           <td><a href="{% url 'verticals:energy_site_detail' row.site.id %}" class="text-decoration-none fw-semibold">{{ row.site.name }}</a></td>
-          <td>{{ business.currency }} {{ row.installation_cost|floatformat:0 }}</td>
-          <td style="color:#15803d;font-weight:600;">{{ business.currency }} {{ row.cumulative_savings|floatformat:0 }}</td>
-          <td>{{ business.currency }} {{ row.monthly_savings|floatformat:0 }}</td>
+          <td>{{ business.currency }} {{ row.installation_cost|floatformat:0|intcomma }}</td>
+          <td style="color:#15803d;font-weight:600;">{{ business.currency }} {{ row.cumulative_savings|floatformat:0|intcomma }}</td>
+          <td>{{ business.currency }} {{ row.monthly_savings|floatformat:0|intcomma }}</td>
           <td>{% if row.roi_pct %}<span style="color:#4f46e5;font-weight:700;">{{ row.roi_pct }}%</span>{% else %}<span class="text-muted">–</span>{% endif %}</td>
           <td>{% if row.payback_months %}<strong>~{{ row.payback_months }} months</strong>{% else %}<span class="text-muted">–</span>{% endif %}</td>
         </tr>

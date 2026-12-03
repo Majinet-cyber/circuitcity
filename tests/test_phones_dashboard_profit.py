@@ -32,10 +32,9 @@ class TestPhonesDashboardProfit(TestCase):
         )
         
         # Create location
-        self.location = Location.objects.create(
-            business=self.business,
-            name="Main Store",
-        )
+        # The business's default location (created with it): the manager's pages are scoped to it
+        self.location = (Location.objects.filter(business=self.business).order_by("-is_default", "pk").first()
+                         or Location.objects.create(business=self.business, name="Main Store"))
         
         # Create manager user
         self.manager = User.objects.create_user(
@@ -69,11 +68,11 @@ class TestPhonesDashboardProfit(TestCase):
                 business=self.business,
                 product=self.product,
                 current_location=self.location,
-                serial_number=f"SN{i:03d}",
-                cost_price=Decimal("500.00"),
+                imei=f"351000000000{i:03d}",  # InventoryItem is keyed by IMEI
+                order_price=Decimal("500.00"),
                 selling_price=Decimal("750.00"),
                 status="SOLD",
-                sold_at=timezone.localdate(),
+                sold_at=timezone.now(),  # InventoryItem.sold_at is a DateTimeField
             )
             
             Sale.objects.create(
@@ -91,7 +90,7 @@ class TestPhonesDashboardProfit(TestCase):
             ledger=Ledger.COMPANY,
             type=TxnType.COST_ONCE_OFF,
             amount=Decimal("-100.00"),
-            description="Test cost",
+            note="Test cost",
             effective_date=timezone.localdate(),
         )
         
@@ -103,25 +102,18 @@ class TestPhonesDashboardProfit(TestCase):
         session['active_business_id'] = self.business.id
         session.save()
         
-        response = self.client.get(reverse('inventory:inventory_verticals:phones_dashboard'))
+        response = self.client.get(reverse('inventory_verticals:phones_dashboard'))
         
         # Should return 200
         self.assertEqual(response.status_code, 200)
         
-        # Check context has profit data
-        self.assertIn('revenue', response.context)
-        self.assertIn('costs', response.context)
-        self.assertIn('profit', response.context)
-        self.assertIn('profit_margin', response.context)
-        
-        # Revenue should be 3 * 750 = 2250
-        self.assertEqual(response.context['revenue'], Decimal("2250.00"))
-        
-        # Costs should be 100
-        self.assertEqual(response.context['costs'], Decimal("100.00"))
-        
-        # Profit should be 2250 - 100 = 2150
-        self.assertEqual(response.context['profit'], Decimal("2150.00"))
+        # Profit = revenue - cost of the phones sold - business costs
+        kpis = response.context['dashboard_kpis']
+        self.assertEqual(kpis['revenue'], Decimal("2250.00"))         # 3 x 750
+        self.assertEqual(kpis['cost_of_goods'], Decimal("1500.00"))   # 3 x 500
+        self.assertEqual(kpis['business_costs'], Decimal("100.00"))
+        self.assertEqual(kpis['total_costs'], Decimal("1600.00"))
+        self.assertEqual(kpis['profit'], Decimal("650.00"))
         
     def test_dashboard_shows_payment_mix(self):
         """Test dashboard shows payment mix breakdown."""
@@ -138,11 +130,12 @@ class TestPhonesDashboardProfit(TestCase):
                 business=self.business,
                 product=self.product,
                 current_location=self.location,
-                serial_number=f"PAY{i:03d}",
-                cost_price=Decimal("300.00"),
+                imei=f"352000000000{i:03d}",  # InventoryItem is keyed by IMEI
+                order_price=Decimal("300.00"),
                 selling_price=price,
+                payment_method=method,  # the dashboard's payment mix reads the phone record
                 status="SOLD",
-                sold_at=timezone.localdate(),
+                sold_at=timezone.now(),  # InventoryItem.sold_at is a DateTimeField
             )
             
             Sale.objects.create(
@@ -161,24 +154,16 @@ class TestPhonesDashboardProfit(TestCase):
         session['active_business_id'] = self.business.id
         session.save()
         
-        response = self.client.get(reverse('inventory:inventory_verticals:phones_dashboard'))
+        response = self.client.get(reverse('inventory_verticals:phones_dashboard'))
         
-        # Check context has payment_mix data
-        self.assertIn('payment_mix', response.context)
-        
-        payment_mix = response.context['payment_mix']
-        
-        # Cash: 500 + 600 = 1100
-        self.assertEqual(payment_mix['CASH'], Decimal("1100.00"))
-        
-        # Bank: 700
+        # Payment mix is part of dashboard_kpis: one row per method, summing to revenue
+        kpis = response.context['dashboard_kpis']
+        payment_mix = {row['method_code']: row['amount'] for row in kpis['payment_mix']}
+        self.assertEqual(payment_mix['CASH'], Decimal("1100.00"))  # 500 + 600
         self.assertEqual(payment_mix['BANK'], Decimal("700.00"))
-        
-        # Mobile Money: 800
         self.assertEqual(payment_mix['MOBILE_MONEY'], Decimal("800.00"))
-        
-        # Total: 2600
-        self.assertEqual(payment_mix['total'], Decimal("2600.00"))
+        self.assertEqual(sum(payment_mix.values()), Decimal("2600.00"))
+        self.assertEqual(kpis['revenue'], Decimal("2600.00"))
         
     def test_dashboard_works_with_no_sales(self):
         """Test dashboard still works when there are no sales."""
@@ -188,14 +173,13 @@ class TestPhonesDashboardProfit(TestCase):
         session['active_business_id'] = self.business.id
         session.save()
         
-        response = self.client.get(reverse('inventory:inventory_verticals:phones_dashboard'))
+        response = self.client.get(reverse('inventory_verticals:phones_dashboard'))
         
         # Should still return 200
         self.assertEqual(response.status_code, 200)
         
         # Profit should be 0 or negative (just costs)
-        if 'profit' in response.context:
-            self.assertLessEqual(response.context['profit'], Decimal("0.00"))
+        self.assertLessEqual(response.context['dashboard_kpis']['profit'], Decimal("0.00"))
         
     def test_profit_calculation_accuracy(self):
         """Test that profit calculation is accurate."""
@@ -205,11 +189,11 @@ class TestPhonesDashboardProfit(TestCase):
                 business=self.business,
                 product=self.product,
                 current_location=self.location,
-                serial_number=f"PROFIT{i:03d}",
-                cost_price=Decimal("400.00"),
+                imei=f"353000000000{i:03d}",  # InventoryItem is keyed by IMEI
+                order_price=Decimal("400.00"),
                 selling_price=Decimal("600.00"),
                 status="SOLD",
-                sold_at=timezone.localdate(),
+                sold_at=timezone.now(),  # InventoryItem.sold_at is a DateTimeField
             )
             
             Sale.objects.create(
@@ -227,7 +211,7 @@ class TestPhonesDashboardProfit(TestCase):
             ledger=Ledger.COMPANY,
             type=TxnType.COST_RECURRING,
             amount=Decimal("-200.00"),
-            description="Monthly rent",
+            note="Monthly rent",
             effective_from=timezone.localdate().replace(day=1),
             is_recurring=True,
         )
@@ -238,7 +222,7 @@ class TestPhonesDashboardProfit(TestCase):
             ledger=Ledger.COMPANY,
             type=TxnType.COST_ONCE_OFF,
             amount=Decimal("-150.00"),
-            description="Equipment purchase",
+            note="Equipment purchase",
             effective_date=timezone.localdate(),
             is_recurring=False,
         )
@@ -249,22 +233,14 @@ class TestPhonesDashboardProfit(TestCase):
         session['active_business_id'] = self.business.id
         session.save()
         
-        response = self.client.get(reverse('inventory:inventory_verticals:phones_dashboard'))
+        response = self.client.get(reverse('inventory_verticals:phones_dashboard'))
         
         # Revenue: 5 * 600 = 3000
-        self.assertEqual(response.context['revenue'], Decimal("3000.00"))
-        
-        # Costs: 200 + 150 = 350
-        self.assertEqual(response.context['costs'], Decimal("350.00"))
-        
-        # Profit: 3000 - 350 = 2650
-        self.assertEqual(response.context['profit'], Decimal("2650.00"))
-        
-        # Profit margin: (2650 / 3000) * 100 = 88.33%
-        expected_margin = Decimal("88.33")
-        self.assertAlmostEqual(
-            float(response.context['profit_margin']),
-            float(expected_margin),
-            places=1
-        )
+        kpis = response.context['dashboard_kpis']
+        self.assertEqual(kpis['revenue'], Decimal("3000.00"))         # 5 x 600
+        self.assertEqual(kpis['cost_of_goods'], Decimal("2000.00"))   # 5 x 400
+        self.assertEqual(kpis['business_costs'], Decimal("350.00"))   # 200 + 150
+        self.assertEqual(kpis['profit'], Decimal("650.00"))           # 3000 - 2000 - 350
+        # Profit margin: 650 / 3000 = 21.67%
+        self.assertAlmostEqual(float(kpis['profit_margin']), 21.67, places=1)
 

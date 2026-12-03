@@ -1,3 +1,4 @@
+{% load humanize %}
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -57,7 +58,7 @@
           <div class="kpi-label">Active Members</div>
         </div>
         <div class="kpi-card revenue">
-          <div class="kpi-value">{{ currency }} {{ membership_revenue_today|floatformat:0 }}</div>
+          <div class="kpi-value">{{ currency }} {{ membership_revenue_today|floatformat:0|intcomma }}</div>
           <div class="kpi-label">Membership Revenue Today</div>
         </div>
         <div class="kpi-card">

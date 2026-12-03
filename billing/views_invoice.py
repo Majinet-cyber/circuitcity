@@ -29,6 +29,14 @@ def invoice_list(request: HttpRequest) -> HttpResponse:
     """
     business = request.business
 
+    # Any paid invoice whose email did not go out is sent now ("without fail").
+    try:
+        from . import invoice_mail
+
+        invoice_mail.send_pending(business=business, limit=5)
+    except Exception:
+        logger.exception("pending invoice emails for business %s", getattr(business, "pk", None))
+
     invoices = Invoice.objects.filter(business=business).order_by("-created_at")
 
     context = {
@@ -236,14 +244,14 @@ def invoice_send(request: HttpRequest, pk) -> HttpResponse:
         invoice.meta["email_send_requested_by"] = str(request.user.id)
         invoice.save(update_fields=["meta", "updated_at"])
         
-        # Queue the task
-        tasks.send_invoice_paid_email.delay(str(invoice.id))
-        
-        recipient = invoice.manager_email or getattr(business, "email", "manager")
-        messages.success(
-            request, 
-            f"Invoice {invoice.number} is being sent to {recipient}."
-        )
+        # Send now (no Celery worker in production); force = a deliberate re-send
+        from . import invoice_mail
+
+        result = invoice_mail.send_now(invoice.id, force=True)
+        if result.get("status") == "sent":
+            messages.success(request, f"Invoice {invoice.number} was emailed to {result.get('recipient', 'you')}.")
+        else:
+            messages.error(request, f"Invoice {invoice.number} could not be emailed right now ({result.get('message', 'try again')}). We'll retry automatically.")
     except Exception as e:
         logger.error(f"Failed to queue invoice email for {invoice.number}: {e}", exc_info=True)
         messages.error(

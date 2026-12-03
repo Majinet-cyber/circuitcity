@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% load humanize %}
 {% load static %}
 
 {% block title %}Sell Vehicle – {{ vehicle.display_name }}{% endblock %}
@@ -25,7 +26,7 @@
       <div>
         <div class="fw-bold" style="font-size:1.05rem;color:#0f172a;">{{ vehicle.display_name }}</div>
         {% if vehicle.selling_price %}
-          <div class="fw-bold" style="font-size:1.2rem;color:#16a34a;">{{ business.currency }} {{ vehicle.selling_price|floatformat:0 }}</div>
+          <div class="fw-bold" style="font-size:1.2rem;color:#16a34a;">{{ business.currency }} {{ vehicle.selling_price|floatformat:0|intcomma }}</div>
         {% endif %}
       </div>
     </div>

@@ -772,14 +772,14 @@
     <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:.75rem;margin-bottom:1rem;">
       <div style="text-align:center;">
         <div style="font-size:1.2rem;font-weight:800;color:#059669;">
-          {% if commerce.revenue_this_month %}{{ business.currency|default:"MWK" }} {{ commerce.revenue_this_month|floatformat:0 }}{% else %}—{% endif %}
+          {% if commerce.revenue_this_month %}{{ business.currency|default:"MWK" }} {{ commerce.revenue_this_month|floatformat:0|intcomma }}{% else %}—{% endif %}
         </div>
         <div style="font-size:.62rem;font-weight:700;color:#64748b;text-transform:uppercase;letter-spacing:.04em;">Revenue (Month)</div>
         <div style="font-size:.7rem;color:#94a3b8;margin-top:.1rem;">{{ commerce.sales_this_month }} sale{{ commerce.sales_this_month|pluralize }}</div>
       </div>
       <div style="text-align:center;">
         <div style="font-size:1.2rem;font-weight:800;color:#4f46e5;">
-          {% if commerce.profit_this_month %}{{ business.currency|default:"MWK" }} {{ commerce.profit_this_month|floatformat:0 }}{% else %}—{% endif %}
+          {% if commerce.profit_this_month %}{{ business.currency|default:"MWK" }} {{ commerce.profit_this_month|floatformat:0|intcomma }}{% else %}—{% endif %}
         </div>
         <div style="font-size:.62rem;font-weight:700;color:#64748b;text-transform:uppercase;letter-spacing:.04em;">Gross Profit</div>
       </div>
@@ -792,7 +792,7 @@
       </div>
       <div style="text-align:center;">
         <div style="font-size:1.1rem;font-weight:800;color:#0891b2;">
-          {% if commerce.inventory_value %}{{ business.currency|default:"MWK" }} {{ commerce.inventory_value|floatformat:0 }}{% else %}—{% endif %}
+          {% if commerce.inventory_value %}{{ business.currency|default:"MWK" }} {{ commerce.inventory_value|floatformat:0|intcomma }}{% else %}—{% endif %}
         </div>
         <div style="font-size:.62rem;font-weight:700;color:#64748b;text-transform:uppercase;letter-spacing:.04em;">Inventory Value</div>
       </div>
@@ -950,7 +950,7 @@
           </div>
         </div>
         <div style="text-align:right;flex-shrink:0;">
-          <div class="fw-bold" style="font-size:.86rem;color:#059669;">{{ business.currency|default:"MWK" }} {{ sale.total_amount|floatformat:0 }}</div>
+          <div class="fw-bold" style="font-size:.86rem;color:#059669;">{{ business.currency|default:"MWK" }} {{ sale.total_amount|floatformat:0|intcomma }}</div>
           <div class="text-muted" style="font-size:.68rem;">{{ sale.sold_at|timesince }} ago</div>
         </div>
       </div>

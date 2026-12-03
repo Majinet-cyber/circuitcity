@@ -13,6 +13,7 @@ was not clickable due to modal initialization issues.
 """
 import pytest
 from playwright.sync_api import Page, expect
+from django.utils import timezone as dj_timezone
 
 
 # Skip if Playwright not installed
@@ -360,8 +361,8 @@ class TestCorrectionsDeleteModalIntegration(TestCorrectionsDeleteModal):
             member=self.member,
             membership_amount=Decimal("50000.00"),
             trainer_fee=Decimal("5000.00"),
-            start_date=date.today(),
-            end_date=date.today() + timedelta(days=30),
+            start_date=dj_timezone.localdate(),
+            end_date=dj_timezone.localdate() + timedelta(days=30),
         )
         
         # Setup page and base_url

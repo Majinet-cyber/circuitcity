@@ -335,10 +335,12 @@ def apply_payment_to_invoice(
 
     # Queue email notification (non-blocking)
     try:
-        from . import tasks
+        from . import invoice_mail
 
-        tasks.send_invoice_paid_email.delay(invoice.id)
-        logger.info(f"Queued invoice paid email for invoice {invoice.number}")
+        # Sent in-process after commit: production has no Celery worker, so
+        # .delay() never delivered. Unsent ones are retried (invoice_mail.send_pending).
+        invoice_mail.dispatch(invoice)
+        logger.info(f"Invoice paid email scheduled for invoice {invoice.number}")
     except Exception as e:
         logger.error(f"Failed to queue invoice email for {invoice.number}: {e}", exc_info=True)
         # Don't fail the payment if email queueing fails

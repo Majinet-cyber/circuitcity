@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% load humanize %}
 {% load static %}
 {% block title %}{{ site.name }} – Energy Site{% endblock %}
 {% block content %}
@@ -36,7 +37,7 @@
     <div class="col-12 col-md-8">
       <div class="row g-2">
         <div class="col-6 col-md-3"><div class="kpi-sm text-center"><div class="val">{{ assets.count }}</div><div class="lbl">Assets</div></div></div>
-        <div class="col-6 col-md-3"><div class="kpi-sm text-center"><div class="val" style="color:#15803d;">{{ business.currency }} {{ total_savings|floatformat:0 }}</div><div class="lbl">Lifetime Savings</div></div></div>
+        <div class="col-6 col-md-3"><div class="kpi-sm text-center"><div class="val" style="color:#15803d;">{{ business.currency }} {{ total_savings|floatformat:0|intcomma }}</div><div class="lbl">Lifetime Savings</div></div></div>
         {% if roi_pct is not None %}<div class="col-6 col-md-3"><div class="kpi-sm text-center"><div class="val" style="color:#4f46e5;">{{ roi_pct }}%</div><div class="lbl">ROI</div></div></div>{% endif %}
         {% if payback_months %}<div class="col-6 col-md-3"><div class="kpi-sm text-center"><div class="val">{{ payback_months }}mo</div><div class="lbl">Payback Est.</div></div></div>{% endif %}
       </div>

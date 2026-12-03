@@ -1,3 +1,4 @@
+{% load humanize %}
 {{ business.name }} — Daily Gym Summary
 {{ report_date|date:"l, N j, Y" }}
 ================================================================================
@@ -6,7 +7,7 @@ MEMBERSHIP OVERVIEW
 -------------------
 New Members Today        :  {{ new_members_today }}
 Active Members           :  {{ active_members }}
-Membership Revenue Today :  {{ currency }} {{ membership_revenue_today|floatformat:0 }}
+Membership Revenue Today :  {{ currency }} {{ membership_revenue_today|floatformat:0|intcomma }}
 Check-ins Today          :  {{ checkins_today }}
 
 HIGHLIGHTS

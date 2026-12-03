@@ -1027,8 +1027,8 @@
               </div>
               {% if IS_MANAGER %}
               <div class="d-flex gap-2">
+                {# One action: "Checkout" led to the same plan page #}
                 <a class="btn btn-sm btn-primary" href="{{ url_billing_sub|default:'/billing/subscribe/' }}"><i class="bi bi-lightning-charge"></i> Choose plan</a>
-                <a class="btn btn-sm btn-outline-primary" href="{{ url_billing_checkout|default:'/billing/checkout/' }}"><i class="bi bi-credit-card"></i> Checkout</a>
               </div>
               {% endif %}
             </div>

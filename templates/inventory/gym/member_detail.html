@@ -362,7 +362,7 @@
                     <div class="info-label">Membership Fee</div>
                     <div class="info-value">
                         {% if member.membership_fee %}
-                            {{ business.currency }} {{ member.membership_fee|floatformat:0 }}
+                            {{ business.currency }} {{ member.membership_fee|floatformat:0|intcomma }}
                         {% else %}
                             <span class="text-muted">Not set</span>
                         {% endif %}

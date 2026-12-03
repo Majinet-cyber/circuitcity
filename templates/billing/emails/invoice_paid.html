@@ -1,3 +1,4 @@
+{% load humanize %}
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -157,7 +158,7 @@
                 {% endif %}
                 <tr>
                     <td><strong>Amount Paid:</strong></td>
-                    <td><strong>{{ invoice.currency }} {{ invoice.total|floatformat:2 }}</strong></td>
+                    <td><strong>{{ invoice.currency }} {{ invoice.total|floatformat:2|intcomma }}</strong></td>
                 </tr>
             </table>
         </div>

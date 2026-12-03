@@ -74,7 +74,7 @@ def process_subscription_renewals():
 
 
 @shared_task(bind=True, max_retries=5, default_retry_delay=60)
-def send_invoice_paid_email(self, invoice_id):
+def send_invoice_paid_email(self, invoice_id, force=False):
     """
     Celery task to send invoice paid confirmation email.
 
@@ -110,7 +110,7 @@ def send_invoice_paid_email(self, invoice_id):
 
     # Idempotency check: only send email once per invoice
     # Use dedicated email_sent_at field (more reliable than meta)
-    if invoice.email_sent_at:
+    if invoice.email_sent_at and not force:
         logger.info(f"Email already sent for invoice {invoice.number} at {invoice.email_sent_at} (idempotent), skipping")
         return {"status": "already_sent", "sent_at": invoice.email_sent_at.isoformat()}
 
