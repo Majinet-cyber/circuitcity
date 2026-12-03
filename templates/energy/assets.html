@@ -79,7 +79,7 @@
     <a href="{% url 'verticals:energy_asset_create' %}" class="btn btn-primary rounded-pill px-4 me-2">
       <i class="bi bi-plus-lg me-1"></i>Register First Asset
     </a>
-    <div style="margin-top:1.5rem;display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:.5rem;">
+    <div style="margin-top:1.5rem;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(130px, 100%),1fr));gap:.5rem;">
       {% url 'verticals:energy_asset_create' as create_url %}
       <a href="{{ create_url }}?prefill_type=solar_panel" style="background:#fef3c7;border:1.5px solid #fde68a;border-radius:12px;padding:.75rem;text-decoration:none;font-size:.8rem;color:#92400e;font-weight:600;">☀️<br>Solar Panels</a>
       <a href="{{ create_url }}?prefill_type=battery" style="background:#eef2ff;border:1.5px solid #c7d2fe;border-radius:12px;padding:.75rem;text-decoration:none;font-size:.8rem;color:#3730a3;font-weight:600;">🔋<br>Battery Banks</a>

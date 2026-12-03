@@ -82,7 +82,7 @@
   }
   .settings-grid {
     display: grid;
-    grid-template-columns: minmax(0, 1.25fr) minmax(300px, .75fr);
+    grid-template-columns: minmax(0, 1.25fr) minmax(min(300px, 100%), .75fr);
     gap: 1rem;
     align-items: start;
   }
@@ -200,7 +200,7 @@
   .quick-grid,
   .sound-grid {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+    grid-template-columns: repeat(auto-fit, minmax(min(210px, 100%), 1fr));
     gap: .8rem;
   }
   .quick-tile,

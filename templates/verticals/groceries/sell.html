@@ -6,7 +6,7 @@
 {% block extra_css %}
 <style>
 .sell-page { max-width: 900px; margin: 0 auto; padding: 20px 12px; }
-.product-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 12px; margin-bottom: 24px; }
+.product-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(160px, 100%), 1fr)); gap: 12px; margin-bottom: 24px; }
 .product-card {
   border: 2px solid #e2e8f0; border-radius: 16px; padding: 16px 12px; text-align: center;
   cursor: pointer; transition: all 0.18s ease; background: #fff; user-select: none;

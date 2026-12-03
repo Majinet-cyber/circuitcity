@@ -17,7 +17,7 @@
   .gv2-step.done{background:#10b981;color:#fff}
   
   /* Category tiles */
-  .gv2-tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:12px}
+  .gv2-tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(140px, 100%),1fr));gap:12px}
   .gv2-tile{background:#fff;border:2px solid #e2e8f0;border-radius:16px;padding:20px;text-align:center;text-decoration:none;color:#0f172a;transition:all 0.3s;cursor:pointer;box-shadow:0 2px 8px rgba(15,23,42,0.06)}
   .gv2-tile:hover{border-color:#3b82f6;transform:translateY(-4px);box-shadow:0 8px 24px rgba(59,130,246,0.15)}
   .gv2-tile .icon{font-size:42px;margin-bottom:8px;display:block}
@@ -50,7 +50,7 @@
   .gv2-btn-secondary:hover{background:#e2e8f0;color:#0f172a}
   
   @media (max-width:640px){
-    .gv2-tiles{grid-template-columns:repeat(2,1fr)}
+    .gv2-tiles{grid-template-columns:repeat(2, minmax(0, 1fr))}
     .gv2-actions{flex-direction:column}
     .gv2-btn{width:100%}
   }

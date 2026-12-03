@@ -20,7 +20,7 @@
   .form-step label{display:block;font-size:1rem;font-weight:700;color:#0f172a;margin-bottom:8px}
   .form-step .form-control,.form-step .form-select{width:100%;padding:12px 16px;border:2px solid #e2e8f0;border-radius:12px;font-size:1rem;transition:border-color .2s}
   .form-step .form-control:focus,.form-step .form-select:focus{outline:none;border-color:#10b981}
-  .category-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:12px;margin-top:8px}
+  .category-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(120px, 100%),1fr));gap:12px;margin-top:8px}
   .category-card{display:flex;flex-direction:column;align-items:center;gap:8px;padding:16px;border:2px solid #e2e8f0;border-radius:16px;cursor:pointer;transition:all .2s;background:#fff}
   .category-card:hover{border-color:#10b981;transform:translateY(-2px);box-shadow:0 8px 20px rgba(16,185,129,.15)}
   .category-card.selected{border-color:#10b981;background:#f0fdf4}
@@ -147,7 +147,7 @@
       <!-- STEP 3: Color -->
       <div class="form-step">
         <label for="id_color">Colour (optional)</label>
-        <div class="color-grid" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(100px,1fr));gap:10px;margin-top:8px">
+        <div class="color-grid" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100px, 100%),1fr));gap:10px;margin-top:8px">
           <button type="button" class="color-btn" data-color="Black">Black</button>
           <button type="button" class="color-btn" data-color="Navy">Navy</button>
           <button type="button" class="color-btn" data-color="Grey">Grey</button>

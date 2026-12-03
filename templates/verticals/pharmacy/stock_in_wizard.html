@@ -30,7 +30,7 @@
   .wizard-section-title{font-size:1.4rem;font-weight:800;color:#0f172a;margin:0 0 20px;display:flex;align-items:center;gap:10px}
   .wizard-section-title .icon{font-size:1.6rem}
   
-  .card-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:16px;margin-bottom:24px}
+  .card-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(140px, 100%),1fr));gap:16px;margin-bottom:24px}
   .option-card{background:#fff;border:3px solid #e2e8f0;border-radius:16px;padding:20px 16px;cursor:pointer;transition:all .2s;text-align:center;display:flex;flex-direction:column;align-items:center;gap:8px;position:relative;min-height:120px}
   .option-card:hover{border-color:#cbd5e1;transform:translateY(-3px);box-shadow:0 8px 24px rgba(15,23,42,.12)}
   .option-card.selected{border-color:#10b981;background:linear-gradient(135deg,#f0fdf4,#dcfce7);box-shadow:0 6px 20px rgba(16,185,129,.2)}
@@ -60,7 +60,7 @@
   .form-group input:focus,.form-group select:focus,.form-group textarea:focus{outline:none;border-color:#10b981}
   .form-group small{display:block;margin-top:6px;color:#64748b;font-size:.85rem}
   
-  .form-row{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:16px}
+  .form-row{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(200px, 100%),1fr));gap:16px}
   
   /* Action Buttons */
   .wizard-actions{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-top:32px;padding-top:24px;border-top:2px solid #f1f5f9}
@@ -93,7 +93,7 @@
   
   /* Mobile Responsive */
   @media (max-width:768px){
-    .card-grid{grid-template-columns:repeat(2,1fr);gap:12px}
+    .card-grid{grid-template-columns:repeat(2, minmax(0, 1fr));gap:12px}
     .wizard-panel{padding:24px 20px}
     .wizard-actions{flex-direction:column}
     .wizard-actions .btn-wizard{width:100%}

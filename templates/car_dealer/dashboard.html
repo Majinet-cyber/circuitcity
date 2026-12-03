@@ -64,8 +64,8 @@
   .cd-hero-btn-ghost:hover { background:rgba(255,255,255,.2); color:#fff; }
 
   /* ── KPI GRID ── */
-  .kpi-grid { display:grid; grid-template-columns:repeat(3,1fr); gap:.9rem; margin-bottom:1.75rem; }
-  @media (max-width:768px) { .kpi-grid { grid-template-columns:repeat(2,1fr); } }
+  .kpi-grid { display:grid; grid-template-columns:repeat(3, minmax(0, 1fr)); gap:.9rem; margin-bottom:1.75rem; }
+  @media (max-width:768px) { .kpi-grid { grid-template-columns:repeat(2, minmax(0, 1fr)); } }
 
   .kpi-card {
     background:#fff; border-radius:var(--cd-radius-sm); border:1.5px solid var(--cd-border);
@@ -111,7 +111,7 @@
   .sales-table tr:last-child td { border:none; }
 
   /* ── VEHICLE CARDS ── */
-  .veh-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(150px,1fr)); gap:.75rem; }
+  .veh-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(min(150px, 100%),1fr)); gap:.75rem; }
   .veh-card {
     background:#fff; border-radius:var(--cd-radius-sm); border:1.5px solid var(--cd-border);
     overflow:hidden; text-decoration:none; color:inherit; display:block; transition:all .15s;

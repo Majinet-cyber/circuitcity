@@ -289,7 +289,7 @@
         <div class="section-title mb-3">Joined Agents</div>
         {% if active_members %}
           <!-- Card Grid -->
-          <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:16px;margin-bottom:24px;">
+          <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(min(280px, 100%),1fr));gap:16px;margin-bottom:24px;">
             {% for m in active_members %}
             <div class="glass-ghost p-3" style="cursor:pointer;transition:all 0.2s;border:2px solid transparent;" 
                  onclick="window.location.href='{% url 'tenants:agent_detail' m.user.id %}';"

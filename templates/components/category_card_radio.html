@@ -41,7 +41,7 @@ required: Whether the field is required
 <style>
 .cc-category-cards {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(120px, 100%), 1fr));
   gap: 12px;
   margin-bottom: 16px;
 }
@@ -114,7 +114,7 @@ required: Whether the field is required
 /* Mobile: 2 columns */
 @media (max-width: 480px) {
   .cc-category-cards {
-    grid-template-columns: repeat(2, 1fr);
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
   
   .cc-category-card {

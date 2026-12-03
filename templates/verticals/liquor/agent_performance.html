@@ -26,7 +26,7 @@
   .lp-agent-rank.top3{background:linear-gradient(135deg,#fbbf24,#f59e0b);color:#fff}
   .lp-agent-name{flex:1;margin-left:16px;font-size:20px;font-weight:800;color:#0f172a}
   
-  .lp-agent-stats{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:12px}
+  .lp-agent-stats{display:grid;grid-template-columns:repeat(4, minmax(0, 1fr));gap:12px;margin-bottom:12px}
   .lp-stat{background:#f8fafc;padding:12px;border-radius:12px;text-align:center}
   .lp-stat .label{font-size:10px;text-transform:uppercase;color:#64748b;margin-bottom:4px}
   .lp-stat .value{font-size:18px;font-weight:800;color:#0f172a}
@@ -37,7 +37,7 @@
   .lp-progress-bar{height:100%;background:linear-gradient(90deg,#10b981,#059669);transition:width 0.5s ease}
   
   @media (max-width:640px){
-    .lp-agent-stats{grid-template-columns:repeat(2,1fr)}
+    .lp-agent-stats{grid-template-columns:repeat(2, minmax(0, 1fr))}
   }
 </style>
 {% endblock %}

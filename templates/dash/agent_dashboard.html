@@ -125,7 +125,7 @@
 
   /* Tiles / stats */
   .grid{ display:grid; gap:.75rem; }
-  .grid-auto{ grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); }
+  .grid-auto{ grid-template-columns: repeat(auto-fit, minmax(min(240px, 100%), 1fr)); }
   .stat{
     padding:1rem; background: linear-gradient(180deg, var(--cc-panel), var(--cc-panel-2));
     border:1px solid var(--cc-border); border-radius:16px;

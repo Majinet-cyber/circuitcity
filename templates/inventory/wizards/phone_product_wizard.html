@@ -67,7 +67,7 @@
   
   .brand-grid, .model-grid, .specs-grid {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+    grid-template-columns: repeat(auto-fill, minmax(min(140px, 100%), 1fr));
     gap: 12px;
     margin-top: 16px;
   }
@@ -193,7 +193,7 @@
   
   @media (max-width: 768px) {
     .brand-grid, .model-grid, .specs-grid {
-      grid-template-columns: repeat(auto-fill, minmax(100px, 1fr));
+      grid-template-columns: repeat(auto-fill, minmax(min(100px, 100%), 1fr));
     }
     
     .wizard-step {
@@ -311,7 +311,7 @@
         <span class="step-number">5</span>
         Tracking Method
       </h2>
-      <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 16px;">
+      <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(min(180px, 100%), 1fr)); gap: 16px;">
         <div class="wizard-card tracking-card" data-value="imei">
           <div class="card-icon">🔢</div>
           <div class="card-label">IMEI Only</div>

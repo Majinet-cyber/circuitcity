@@ -35,7 +35,7 @@
   .step-panel.active { display:block; }
 
   /* ── Family / subtype cards ── */
-  .family-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(130px,1fr)); gap:.75rem; margin-bottom:1rem; }
+  .family-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(min(130px, 100%),1fr)); gap:.75rem; margin-bottom:1rem; }
   .family-card {
     display:flex; flex-direction:column; align-items:center; justify-content:center;
     text-align:center; gap:.4rem; background:#fff; border-radius:14px;
@@ -48,7 +48,7 @@
   .family-card-label { font-size:.78rem; font-weight:700; color:#0f172a; line-height:1.3; }
   .family-card-sub { font-size:.65rem; color:#64748b; }
 
-  .subtype-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(180px,1fr)); gap:.65rem; margin-bottom:1rem; }
+  .subtype-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(min(180px, 100%),1fr)); gap:.65rem; margin-bottom:1rem; }
   .subtype-card {
     padding:.8rem 1rem; border-radius:12px; border:1.5px solid #e2e8f0;
     background:#fff; cursor:pointer; transition:all .15s; font-size:.84rem; font-weight:600; color:#0f172a;
@@ -272,7 +272,7 @@
         {# Live margin preview #}
         <div id="marginPreview" style="background:#f0fdf4;border:1.5px solid #6ee7b7;border-radius:12px;padding:1rem;margin-top:.85rem;display:none;">
           <div style="font-size:.72rem;font-weight:700;color:#065f46;text-transform:uppercase;letter-spacing:.06em;margin-bottom:.5rem;">📊 Stock Summary Preview</div>
-          <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:.5rem;font-size:.83rem;text-align:center;">
+          <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(min(110px, 100%),1fr));gap:.5rem;font-size:.83rem;text-align:center;">
             <div><div style="font-weight:800;color:#059669;" id="prevTotal">—</div><div style="font-size:.68rem;color:#64748b;">Total Cost</div></div>
             <div><div style="font-weight:800;color:#4f46e5;" id="prevRevenue">—</div><div style="font-size:.68rem;color:#64748b;">Potential Revenue</div></div>
             <div><div style="font-weight:800;" id="prevMargin">—</div><div style="font-size:.68rem;color:#64748b;">Est. Margin</div></div>

@@ -80,7 +80,7 @@
 .upload-zone:hover { border-color:var(--hire-primary);background:#ecfdf5; }
 
 /* Stats */
-.stats-row { display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:.75rem;margin-bottom:1.5rem; }
+.stats-row { display:grid;grid-template-columns:repeat(auto-fit,minmax(min(160px, 100%),1fr));gap:.75rem;margin-bottom:1.5rem; }
 .stat-card {
     background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);
     padding:1rem 1.25rem;
@@ -100,7 +100,7 @@
 .section-title i { color:var(--hire-primary); }
 .section-body { padding:1rem 1.25rem; }
 
-.info-grid { display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:.75rem; }
+.info-grid { display:grid;grid-template-columns:repeat(auto-fit,minmax(min(160px, 100%),1fr));gap:.75rem; }
 .info-item-label { font-size:.72rem;color:var(--muted);margin-bottom:.1rem; }
 .info-item-value { font-size:.9rem;font-weight:600;color:var(--ink); }
 
@@ -394,7 +394,7 @@
         <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
       </div>
       <div class="modal-body">
-        <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:.6rem;">
+        <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(min(120px, 100%),1fr));gap:.6rem;">
           {% for img in gallery_images %}
           <div class="photo-card {% if img.is_cover %}is-cover{% endif %}">
             {% with img_url=img.image|safe_media_url %}

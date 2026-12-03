@@ -395,8 +395,8 @@ a:hover{text-decoration:underline}
 .will-animate.in,.kpi.in{transform:translateY(0);opacity:1}
 /* KPI grid */
 .kpi-grid{display:grid;gap:8px;grid-template-columns:1fr 1fr}
-@media (min-width:576px){.kpi-grid{grid-template-columns:repeat(3,1fr)}}
-@media (min-width:992px){.kpi-grid{grid-template-columns:repeat(4,1fr)}
+@media (min-width:576px){.kpi-grid{grid-template-columns:repeat(3, minmax(0, 1fr))}}
+@media (min-width:992px){.kpi-grid{grid-template-columns:repeat(4, minmax(0, 1fr))}
 
 /* ----------------------------------------------------------
    Wallet chips + table niceties

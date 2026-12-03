@@ -48,8 +48,8 @@
 .wiz-card-title { font-size:1.1rem; font-weight:800; color:var(--w-text); margin:0 0 18px 0; }
 
 /* ── brand / model grid ── */
-.choice-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(160px,1fr)); gap:12px; }
-@media (max-width:480px) { .choice-grid { grid-template-columns:repeat(2,1fr); } }
+.choice-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(min(160px, 100%),1fr)); gap:12px; }
+@media (max-width:480px) { .choice-grid { grid-template-columns:repeat(2, minmax(0, 1fr)); } }
 .choice-btn {
   background:var(--w-card); border:2px solid var(--w-border); border-radius:14px;
   padding:18px 12px; text-align:center; cursor:pointer; transition:all .2s;
@@ -100,7 +100,7 @@
 .margin-tip { font-size:.78rem; color:var(--w-muted); margin-top:4px; }
 
 /* ── payment cards ── */
-.pay-grid { display:grid; grid-template-columns:repeat(3,1fr); gap:12px; }
+.pay-grid { display:grid; grid-template-columns:repeat(3, minmax(0, 1fr)); gap:12px; }
 @media (max-width:420px) { .pay-grid { grid-template-columns:1fr; } }
 .pay-card {
   background:var(--w-card); border:2.5px solid var(--w-border); border-radius:16px;

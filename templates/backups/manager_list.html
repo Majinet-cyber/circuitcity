@@ -66,7 +66,7 @@
   .timeline { display: grid; gap: 12px; }
   .snapshot-card {
     display: grid;
-    grid-template-columns: minmax(180px,1fr) auto;
+    grid-template-columns: minmax(min(180px, 100%),1fr) auto;
     gap: 14px;
     padding: 16px;
     border-radius: 18px;
@@ -80,7 +80,7 @@
   .trust-copy span { background:rgba(255,255,255,.75); border:1px solid #dcfce7; border-radius:999px; padding:7px 11px; font-size:.82rem; font-weight:800; color:#047857; }
   .coverage-panel {
     display: grid;
-    grid-template-columns: minmax(220px,.8fr) minmax(0,2fr);
+    grid-template-columns: minmax(min(220px, 100%),.8fr) minmax(0,2fr);
     gap: 14px;
     margin-top: 18px;
   }

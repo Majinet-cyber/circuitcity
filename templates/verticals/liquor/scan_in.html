@@ -14,7 +14,7 @@
 /* ===== Category Cards (Beer, Cider, etc.) ===== */
 .category-grid {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+    grid-template-columns: repeat(auto-fit, minmax(min(180px, 100%), 1fr));
     gap: 1rem;
     margin: 2rem 0;
 }
@@ -52,7 +52,7 @@
 /* ===== Product Selection ===== */
 .product-list {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+    grid-template-columns: repeat(auto-fill, minmax(min(200px, 100%), 1fr));
     gap: 1rem;
     margin: 1.5rem 0;
 }
@@ -297,7 +297,7 @@
 
 @media (max-width: 768px) {
     .category-grid {
-        grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+        grid-template-columns: repeat(auto-fit, minmax(min(140px, 100%), 1fr));
     }
     
     .product-list {

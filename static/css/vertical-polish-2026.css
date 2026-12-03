@@ -17,7 +17,7 @@ body[data-vertical="liquor"] {
 
 body[data-vertical="liquor"] .dashboard-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(280px, 100%), 1fr));
   gap: 20px;
   margin-bottom: 24px;
 }
@@ -81,7 +81,7 @@ body[data-vertical="welding"] {
 body[data-vertical="welding"] .dashboard-grid,
 body[data-vertical="welding"] .quote-cards {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr));
   gap: 20px;
   margin-bottom: 24px;
 }
@@ -170,7 +170,7 @@ body[data-vertical="farm"] {
 
 body[data-vertical="farm"] .dashboard-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(280px, 100%), 1fr));
   gap: 20px;
   margin-bottom: 24px;
 }

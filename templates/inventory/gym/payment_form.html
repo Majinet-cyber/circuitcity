@@ -132,7 +132,7 @@
                     <details class="mb-3" data-testid="gym-split">
                         <summary>Split payment / part on credit</summary>
                         <input type="hidden" name="split" id="gym-split-flag" value="">
-                        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px;margin-top:8px;">
+                        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(140px, 100%),1fr));gap:8px;margin-top:8px;">
                             <label>Cash<input class="form-control" name="pay_cash" inputmode="decimal"></label>
                             <label>Bank<input class="form-control" name="pay_bank" inputmode="decimal"></label>
                             <label>Airtel Money<input class="form-control" name="pay_airtel" inputmode="decimal"></label>
@@ -228,7 +228,7 @@
             <style>
             .payment-method-cards {
                 display: grid;
-                grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+                grid-template-columns: repeat(auto-fit, minmax(min(140px, 100%), 1fr));
                 gap: 12px;
                 margin-top: 8px;
             }

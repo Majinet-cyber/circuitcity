@@ -17,7 +17,7 @@
 .mm-nav-btn.active { background: #0f172a; color: #fff; border-color: #0f172a; }
 
 /* KPI row */
-.comm-kpis { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin-bottom: 24px; }
+.comm-kpis { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; margin-bottom: 24px; }
 .ck-card {
   background: #fff; border: 1px solid #e2e8f0; border-radius: 14px; padding: 16px 18px;
 }
@@ -45,7 +45,7 @@
 .rule-item { background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 10px; padding: 12px 14px; margin-bottom: 8px; }
 .rule-item.inactive { opacity: 0.5; }
 
-@media (max-width: 800px) { .comm-grid { grid-template-columns: 1fr; } .comm-kpis { grid-template-columns: repeat(2, 1fr); } .provider-split { grid-template-columns: 1fr; } }
+@media (max-width: 800px) { .comm-grid { grid-template-columns: 1fr; } .comm-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); } .provider-split { grid-template-columns: 1fr; } }
 </style>
 {% endblock %}
 
@@ -72,22 +72,22 @@
 
   <!-- Commission KPIs -->
   <div class="comm-kpis">
-    <div class="ck-card" style="border-top:4px solid #f59e0b;">
+    <div class="ck-card">
       <div class="ck-label">Today</div>
       <div class="ck-value">MK {{ today_commission|floatformat:0|intcomma }}</div>
       <div class="ck-sub">{{ today }}</div>
     </div>
-    <div class="ck-card" style="border-top:4px solid #3b82f6;">
+    <div class="ck-card">
       <div class="ck-label">This Week</div>
       <div class="ck-value">MK {{ week_commission|floatformat:0|intcomma }}</div>
       <div class="ck-sub">Mon–{{ today|date:"D" }}</div>
     </div>
-    <div class="ck-card" style="border-top:4px solid #10b981;">
+    <div class="ck-card">
       <div class="ck-label">This Month</div>
       <div class="ck-value">MK {{ month_commission|floatformat:0|intcomma }}</div>
       <div class="ck-sub">{{ today|date:"F Y" }}</div>
     </div>
-    <div class="ck-card" style="border-top:4px solid #6366f1;">
+    <div class="ck-card">
       <div class="ck-label">All Time</div>
       <div class="ck-value">MK {{ all_time_commission|floatformat:0|intcomma }}</div>
       <div class="ck-sub">Lifetime total</div>

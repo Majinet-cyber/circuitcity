@@ -387,7 +387,7 @@
     }
 
     .specs-grid {
-      grid-template-columns: repeat(3, 1fr);
+      grid-template-columns: repeat(3, minmax(0, 1fr));
       gap: 6px;
     }
 
@@ -445,7 +445,7 @@
           <div class="form-group">
             <label>Model Name <span style="color: #ef4444;">*</span></label>
             {% if item.flagship_models %}
-            <div class="model-selection-grid" style="display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 8px; margin-bottom: 12px;">
+            <div class="model-selection-grid" style="display: grid; grid-template-columns: repeat(auto-fill, minmax(min(140px, 100%), 1fr)); gap: 8px; margin-bottom: 12px;">
               {% for model in item.flagship_models %}
               <button type="button" class="model-card" data-model="{{ model }}" style="background: linear-gradient(135deg, rgba(255, 255, 255, 0.95), rgba(248, 250, 252, 0.95)); border: 2px solid #e2e8f0; border-radius: 10px; padding: 10px 8px; font-weight: 700; font-size: 0.85rem; color: #0f172a; cursor: pointer; transition: all 0.2s; text-align: center;">
                 {{ model }}
