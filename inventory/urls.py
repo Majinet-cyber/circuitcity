@@ -551,8 +551,13 @@ _orders_list_api = _resolve_orders_list_api()
 _po_invoice = _get_any(("po_invoice",), views, msg="invoice view missing")
 
 # -------- APIs (prefer direct -> v2 -> legacy) ----------
-_scan_in_api = _get_any(("scan_in", "api_scan_in"), _api_v2, _api_legacy, msg="scan_in API not implemented")
-_scan_sold_api = _get_any(("scan_sold", "api_scan_sold"), _api_v2, _api_legacy, msg="api_scan_sold API not implemented")
+# Business-scoped, validated scan APIs. (The generic handlers previously
+# selected here did get_or_create(imei=...) across ALL businesses -- a scan
+# could re-home another business's device -- and "sold" without a Sale.)
+from inventory import views_scan as _views_scan  # noqa: E402
+
+_scan_in_api = login_required(_need_biz(_views_scan.api_scan_in))
+_scan_sold_api = login_required(_need_biz(_views_scan.api_scan_sold))
 
 _api_stock_status_direct = getattr(views, "api_stock_status", None)
 _api_stock_status_view = (

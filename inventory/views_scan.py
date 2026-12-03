@@ -418,7 +418,9 @@ def api_scan_in(request: HttpRequest) -> JsonResponse:
     body = _json_body(request)
 
     raw_imei = (body.get("imei") or body.get("code") or body.get("barcode") or "").strip()
-    imei15 = _normalize_imei(raw_imei)
+    # Strict: exactly 15 digits once spaces/dashes are removed. (A longer
+    # number used to be cut to its last 15 digits -- a wrong IMEI on record.)
+    imei15 = re.sub(r"[\s-]", "", raw_imei)
     if not _IMEI_RX.match(imei15):
         return JsonResponse({"ok": False, "error": "Invalid IMEI; must be 15 digits"}, status=400)
 
@@ -458,8 +460,10 @@ def api_scan_in(request: HttpRequest) -> JsonResponse:
                 catalog_product = PhoneProductCatalog.objects.get(id=phone_catalog_id, business=biz)
                 if catalog_product.default_cost_price:
                     order_price_value = catalog_product.default_cost_price
-                # If there's a linked Product, use it; otherwise leave product_id as None
-                # (phones may not have a Product FK, only catalog reference)
+                # A device must belong to a Product (non-null FK; leaving it
+                # empty was a 500 on PostgreSQL): map the catalogue model to the
+                # shared phone catalogue entry, creating it if new.
+                product_id = _product_for_catalog(catalog_product).pk
             except Exception:
                 pass  # PhoneProductCatalog not found or import failed; continue
 
@@ -470,6 +474,16 @@ def api_scan_in(request: HttpRequest) -> JsonResponse:
                 product_id = int(pid_raw)
     except Exception:
         pass  # Invalid IDs; continue with None
+
+    if not product_id:
+        # Quick scan-in without a model: file it under a shared "model not set"
+        # entry (a device must have a product); it can be corrected later.
+        from inventory.models import Product as _Product
+
+        product_id = _Product.objects.get_or_create(
+            brand="", model="Model not set", variant="", defaults={"name": "Model not set"})[0].pk
+    if Product is not None and not Product.objects.filter(pk=product_id).exists():
+        return JsonResponse({"ok": False, "error": "Unknown phone model."}, status=400)
 
     # Parse order_price from body (overrides catalog default)
     try:
@@ -695,3 +709,64 @@ def api_phone_models(request: HttpRequest) -> JsonResponse:
         return JsonResponse({"models": models})
     except Exception as e:
         return JsonResponse({"error": f"Failed to fetch models: {e}"}, status=500)
+
+
+
+def _product_for_catalog(cat):
+    """Shared Product (brand / model / variant) for a business catalogue entry."""
+    from inventory.models import Product as _Product
+
+    if cat.variant_label:
+        variant = cat.variant_label
+    elif cat.ram_gb or cat.rom_gb:
+        variant = f"{cat.ram_gb}+{cat.rom_gb}"
+    else:
+        variant = ""
+    product, _ = _Product.objects.get_or_create(
+        brand=(cat.brand or "")[:50], model=(cat.model_name or "")[:80], variant=variant[:80],
+        defaults={"name": f"{cat.brand} {cat.model_name} {variant}".strip()[:120]},
+    )
+    return product
+
+
+
+def api_scan_sold(request: HttpRequest) -> JsonResponse:
+    """Sell one scanned device of the ACTIVE business at a price.
+
+    Replaces a generic handler that flipped status flags (no Sale, no price,
+    no payment) and searched across businesses. Records a real sale through
+    inventory.services.sales.mark_item_sold (stock, Sale, Cash & Bank).
+    Body: {"imei"|"code", "price", "payment_method"?, "location_id"?}
+    """
+    from django.core.exceptions import ValidationError as _VE
+    from decimal import Decimal, InvalidOperation
+
+    from inventory.services.sales import mark_item_sold
+
+    if request.method != "POST":
+        return JsonResponse({"ok": False, "error": "POST required"}, status=405)
+    try:
+        body = json.loads(request.body or b"{}")
+    except ValueError:
+        body = request.POST
+    biz = _get_active_business(request)
+    if not biz:
+        return JsonResponse({"ok": False, "error": "No active business selected"}, status=400)
+    imei15 = _normalize_imei((body.get("imei") or body.get("code") or "").strip())
+    if not _IMEI_RX.match(imei15):
+        return JsonResponse({"ok": False, "error": "Invalid IMEI; must be 15 digits"}, status=400)
+    item = InventoryItem.objects.filter(business=biz, imei=imei15).first()
+    if item is None:
+        return JsonResponse({"ok": False, "error": "This IMEI is not in your stock."}, status=404)
+    try:
+        price = Decimal(str(body.get("price") or item.selling_price or "0").replace(",", ""))
+    except (InvalidOperation, ValueError):
+        return JsonResponse({"ok": False, "error": "Enter a valid price."}, status=400)
+    if price <= 0:
+        return JsonResponse({"ok": False, "error": "Enter the selling price."}, status=400)
+    try:
+        result = mark_item_sold(code=imei15, price=price, location_id=body.get("location_id") or item.current_location_id,
+                                user=request.user, payment_method=body.get("payment_method") or "CASH")
+    except _VE as exc:
+        return JsonResponse({"ok": False, "error": "; ".join(exc.messages)}, status=400)
+    return JsonResponse({"ok": True, **{k: v for k, v in result.items() if isinstance(v, (str, int, float, bool))}})

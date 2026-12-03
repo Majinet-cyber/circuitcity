@@ -252,7 +252,7 @@
     <li><a class="navlink submenu-item" href="{% url 'verticals:farm_assets' %}" data-cy="nav-farm-assets"><i class="bi bi-tools"></i> Assets</a></li>
     <li><a class="navlink submenu-item" href="{% url 'verticals:farm_locations' %}" data-cy="nav-farm-locations"><i class="bi bi-geo-alt"></i> Locations</a></li>
     <li><a class="navlink submenu-item" href="{% url 'verticals:farm_reports' %}" data-cy="nav-farm-reports"><i class="bi bi-graph-up-arrow"></i> Reports</a></li>
-    {% if url_farm_marketplace %}<li><a class="navlink submenu-item" href="{{ url_farm_marketplace }}" data-cy="nav-farm-marketplace"><i class="bi bi-shop-window"></i> Marketplace</a></li>{% endif %}
+    {% if url_farm_marketplace and request.user.is_staff or url_farm_marketplace and request.user|is_manager %}<li><a class="navlink submenu-item" href="{{ url_farm_marketplace }}" data-cy="nav-farm-marketplace"><i class="bi bi-shop-window"></i> Marketplace</a></li>{% endif %}
     <li><a class="navlink submenu-item" href="{% url 'billing:plans' %}"><i class="bi bi-credit-card-2-front"></i> Billing</a></li>
     <li><a class="navlink submenu-item" href="{% url 'settings_root' %}"><i class="bi bi-gear"></i> Settings</a></li>
   </ul>
@@ -329,7 +329,7 @@
   </ul>
   <div class="menu-group">SALES</div>
   <ul class="navlist">
-    {% if url_car_dealer_marketplace %}
+    {% if url_car_dealer_marketplace and request.user.is_staff or url_car_dealer_marketplace and request.user|is_manager %}
     <li><a class="navlink" href="{{ url_car_dealer_marketplace }}" data-cy="nav-car-dealer-marketplace"><i class="bi bi-shop-window"></i> Marketplace</a></li>
     {% endif %}
     <li><a class="navlink" href="{{ url_car_dealer_list|default:'/car-dealer/vehicles/' }}?status=sold" data-cy="nav-car-dealer-sold"><i class="bi bi-cash-coin"></i> Sales History</a></li>

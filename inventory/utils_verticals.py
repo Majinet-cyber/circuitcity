@@ -496,7 +496,7 @@ def get_vertical_sidebar_items(business_kind: str) -> list[dict]:
                 "icon": "bi-cpu",
                 "active_prefix": "/simulator/business/",
                 "active_pattern": "/simulator/business/",
-                "require_manager": False,
+                "require_manager": True,  # view refuses agents (403)
                 "is_menu": False,
                 "is_header": False,
                 "group": "more",
@@ -695,7 +695,7 @@ def get_vertical_sidebar_items(business_kind: str) -> list[dict]:
                 "icon": "bi-plus-square",
                 "active_prefix": "/inventory/wizard/clothing",
                 "active_pattern": "/inventory/wizard/clothing",
-                "require_manager": False,
+                "require_manager": True,  # view refuses agents (403)
                 "is_menu": False,
                 "is_header": False,
                 "group": "more",
@@ -748,7 +748,7 @@ def get_vertical_sidebar_items(business_kind: str) -> list[dict]:
                 "icon": "bi-cpu",
                 "active_prefix": "/simulator/business/",
                 "active_pattern": "/simulator/business/",
-                "require_manager": False,
+                "require_manager": True,  # view refuses agents (403)
                 "is_menu": False,
                 "is_header": False,
                 "group": "more",
@@ -872,7 +872,7 @@ def get_vertical_sidebar_items(business_kind: str) -> list[dict]:
                 "icon": "bi-upc-scan",
                 "active_prefix": "/liquor/scan-in",
                 "active_pattern": "/liquor/scan-in",
-                "require_manager": False,
+                "require_manager": True,  # view refuses agents (403)
                 "is_menu": False,
                 "is_header": False,
             },
@@ -1057,7 +1057,7 @@ def get_vertical_sidebar_items(business_kind: str) -> list[dict]:
                 "icon": "bi-cpu",
                 "active_prefix": "/simulator/business/",
                 "active_pattern": "/simulator/business/",
-                "require_manager": False,
+                "require_manager": True,  # view refuses agents (403)
                 "is_menu": False,
                 "is_header": False,
                 "group": "more",
@@ -1284,7 +1284,7 @@ def get_vertical_sidebar_items(business_kind: str) -> list[dict]:
                 "icon": "bi-cpu",
                 "active_prefix": "/simulator/business/",
                 "active_pattern": "/simulator/business/",
-                "require_manager": False,
+                "require_manager": True,  # view refuses agents (403)
                 "is_menu": False,
                 "is_header": False,
                 "group": "more",
@@ -1865,7 +1865,7 @@ def get_vertical_sidebar_items(business_kind: str) -> list[dict]:
                 "icon": "bi-cpu",
                 "active_prefix": "/simulator/business/",
                 "active_pattern": "/simulator/business/",
-                "require_manager": False,
+                "require_manager": True,  # view refuses agents (403)
                 "is_menu": False,
                 "is_header": False,
                 "group": "more",
@@ -2544,7 +2544,7 @@ def get_vertical_sidebar_items(business_kind: str) -> list[dict]:
                 "icon": "bi-shop",
                 "active_prefix": "/inventory/marketplace",
                 "active_pattern": "/inventory/marketplace",
-                "require_manager": False,
+                "require_manager": True,  # view refuses agents (403)
                 "is_menu": False,
                 "is_header": False,
                 "testid": "nav-car-dealer-marketplace",
@@ -3173,7 +3173,7 @@ def get_vertical_sidebar_items(business_kind: str) -> list[dict]:
                 "icon": "bi-cpu",
                 "active_prefix": "/simulator/business/",
                 "active_pattern": "/simulator/business/",
-                "require_manager": False,
+                "require_manager": True,  # view refuses agents (403)
                 "is_menu": False,
                 "is_header": False,
                 "group": "more",

@@ -35,7 +35,6 @@ class GymBarcodeTestCase(TestCase):
             name="Test Gym",
             business_kind=BusinessKind.GYM,
             currency="MWK",
-            country="MW"
         )
         
         # Create location
@@ -148,7 +147,6 @@ class GymScanLookupTestCase(TestCase):
             name="Test Gym",
             business_kind=BusinessKind.GYM,
             currency="MWK",
-            country="MW"
         )
         
         # Create location
@@ -300,7 +298,6 @@ class GymScanLookupTestCase(TestCase):
             name="Other Gym",
             business_kind=BusinessKind.GYM,
             currency="MWK",
-            country="MW"
         )
         
         # Create member in other business
@@ -345,7 +342,6 @@ class GymWizardTestCase(TestCase):
             name="Test Gym",
             business_kind=BusinessKind.GYM,
             currency="MWK",
-            country="MW"
         )
         
         # Create location
@@ -493,7 +489,6 @@ class GymBarcodeIntegrationTestCase(TestCase):
             name="Test Gym",
             business_kind=BusinessKind.GYM,
             currency="MWK",
-            country="MW"
         )
         
         # Create location
@@ -552,7 +547,9 @@ class GymBarcodeIntegrationTestCase(TestCase):
         self.assertTrue(data["ok"])
         self.assertEqual(data["member"]["name"], "E2E Test Member")
         self.assertEqual(data["member"]["phone"], "0998888888")
-        self.assertEqual(data["member"]["days_left"], 25)
+        # days_left is inclusive (ends today = 1 day left), so ending 25 days
+        # from today leaves 26 days, as GymMember.days_left documents.
+        self.assertEqual(data["member"]["days_left"], 26)
         self.assertTrue(data["member"]["is_active"])
         self.assertEqual(data["member"]["status_color"], "success")
 

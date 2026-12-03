@@ -283,46 +283,49 @@ def _wizard_step_confirm(request, business, gym_settings):
             # Re-raise if not the duplicate case we can handle
             raise
 
-            # Activate membership if paid
-            if mark_as_paid:
-                member.set_paid(
-                    payment_date=timezone.localdate(),
-                    membership_fee=member.membership_fee,
-                    trainer_fee=member.trainer_fee if member.has_trainer else None,
-                    paid_by=request.user,
-                )
-                messages.success(
-                    request,
-                    f"Member '{member.name}' added and activated! Membership valid until {member.membership_end.strftime('%d %b %Y')}.",
-                )
-            else:
-                member.status = GymMemberStatus.PENDING_PAYMENT
-                member.save(update_fields=["status"])
-                messages.success(request, f"Member '{member.name}' added successfully. Remember to collect payment.")
+        # (This block used to sit after `raise` inside the except, so it never ran:
+        # 'mark as paid' did not record a payment or activate the member.)
 
-            # Log creation
-            GymMemberLog.objects.create(
-                member=member,
-                action=GymMemberAction.CREATED,
-                changes={
-                    "name": member.name,
-                    "phone": member.phone,
-                    "trainer": member.trainer.name if member.trainer else None,
-                    "marked_as_paid": mark_as_paid,
-                },
-                performed_by=request.user,
+        # Activate membership if paid
+        if mark_as_paid:
+            member.set_paid(
+                payment_date=timezone.localdate(),
+                membership_fee=member.membership_fee,
+                trainer_fee=member.trainer_fee if member.has_trainer else None,
+                paid_by=request.user,
             )
+            messages.success(
+                request,
+                f"Member '{member.name}' added and activated! Membership valid until {member.membership_end.strftime('%d %b %Y')}.",
+            )
+        else:
+            member.status = GymMemberStatus.PENDING_PAYMENT
+            member.save(update_fields=["status"])
+            messages.success(request, f"Member '{member.name}' added successfully. Remember to collect payment.")
 
-            # Store member ID in wizard data for success screen
-            wizard_data["member_id"] = member.id
-            wizard_data["marked_as_paid"] = mark_as_paid
-            _set_wizard_data(request, wizard_data)
+        # Log creation
+        GymMemberLog.objects.create(
+            member=member,
+            action=GymMemberAction.CREATED,
+            changes={
+                "name": member.name,
+                "phone": member.phone,
+                "trainer": member.trainer.name if member.trainer else None,
+                "marked_as_paid": mark_as_paid,
+            },
+            performed_by=request.user,
+        )
 
-            # Send QR code PDF email if member has email (after transaction commit)
-            if member.email:
-                from inventory.services.gym_qr_email import send_member_qr_email
+        # Store member ID in wizard data for success screen
+        wizard_data["member_id"] = member.id
+        wizard_data["marked_as_paid"] = mark_as_paid
+        _set_wizard_data(request, wizard_data)
 
-                transaction.on_commit(lambda: send_member_qr_email(member, request))
+        # Send QR code PDF email if member has email (after transaction commit)
+        if member.email:
+            from inventory.services.gym_qr_email import send_member_qr_email
+
+            transaction.on_commit(lambda: send_member_qr_email(member, request))
 
         return redirect(f"{request.path}?step=4")
 
