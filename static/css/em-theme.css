@@ -212,3 +212,30 @@ body #subscription-actions {
   body:has([data-cy="mobile-nav-menu"]) #sidebarOpen { display: none !important; }
   body:has([data-cy="mobile-nav-menu"]) .cc-header .topbar { padding-left: 12px !important; }
 }
+
+/* ------------------------------------------------ app shell (phones)
+   Instagram-style use of the screen: thin outer margins, cards almost full
+   width, no padding stacked up by nested wrappers. */
+@media (max-width: 640px) {
+  body main, body .cc-page, body main.cc-page, body .container, body .container-fluid {
+    padding-left: 8px !important; padding-right: 8px !important;
+  }
+  body .cc-page .cc-page, body .em, body .em .em, body .container .container,
+  body .container-fluid .container, body .content-wrapper, body .page-content {
+    padding-left: 0 !important; padding-right: 0 !important; margin-left: 0 !important; margin-right: 0 !important;
+  }
+  body .card, body .em-card, body .panel, body .cc-card, body .liquor-glass-card, body .glass-card,
+  body section.metric-card, body .chart-card, body .recent-block {
+    border-radius: 14px !important; margin-left: 0 !important; margin-right: 0 !important;
+  }
+  body .card > .card, body .em-card .em-card, body .panel .panel { box-shadow: none !important; border: 0 !important; padding: 0 !important; }
+  body h1, body .em-head h1 { font-size: 1.35rem !important; line-height: 1.2; }
+  body h2 { font-size: 1.1rem !important; }
+}
+
+/* consistent controls and tasteful motion everywhere */
+body .btn, body .em-btn, body button.pos-unit, body .pos-cat { border-radius: 12px; }
+body .btn:active, body .em-btn:active, body a.metric-card:active, body a.kpi-cmd:active, body .pos-tile:active { transform: scale(.98); }
+@keyframes em-pop { 0% { transform: scale(.96); opacity: .6 } 60% { transform: scale(1.02); opacity: 1 } 100% { transform: scale(1) } }
+body .em-alert-ok, body .alert-success, body .messages .success { animation: em-pop .35s ease-out; }
+@media (prefers-reduced-motion: reduce) { body *, body *::before, body *::after { animation: none !important; transition: none !important; } }
