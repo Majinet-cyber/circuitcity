@@ -89,6 +89,7 @@ urlpatterns = [
     # Payments (Manager approval)
     path("payments/pending/", views_liquor.pending_payments, name="pending_payments"),
     path("payment/<int:payment_id>/approve/", views_liquor.approve_payment, name="approve_payment"),
+    path("payment/<int:payment_id>/reverse/", views_liquor.reverse_credit_payment, name="reverse_credit_payment"),
     path("payment/<int:payment_id>/reject/", views_liquor.reject_payment, name="reject_payment"),
     # Stock edit requests
     path("product/<int:product_id>/request-edit/", views_liquor.request_stock_edit, name="request_stock_edit"),

@@ -165,8 +165,8 @@
                                     <th>Amount</th>
                                     <th>Transaction ID</th>
                                     <th>Status</th>
-                                    <th>Paid By</th>
-                                    <th>Reviewed By</th>
+                                    <th>Recorded by</th>
+                                    <th>Reversed by</th>
                                     <th>Date</th>
                                     <th>Proof</th>
                                 </tr>
@@ -188,7 +188,7 @@
                                         {% if payment.status == "pending" %}
                                             <span class="badge bg-warning-subtle text-warning">Pending</span>
                                         {% elif payment.status == "approved" %}
-                                            <span class="badge bg-success-subtle text-success">Approved</span>
+                                            <span class="badge bg-success-subtle text-success">Received</span>
                                         {% elif payment.status == "rejected" %}
                                             <span class="badge bg-danger-subtle text-danger">Rejected</span>
                                         {% else %}
@@ -199,8 +199,15 @@
                                         {{ payment.paid_by.get_full_name|default:payment.paid_by.username }}
                                     </td>
                                     <td>
-                                        {% if payment.reviewed_by %}
+                                        {% if payment.status == "reversed" and payment.reviewed_by %}
                                             {{ payment.reviewed_by.get_full_name|default:payment.reviewed_by.username }}
+                                            {% if payment.review_reason %}<div class="small text-muted">{{ payment.review_reason }}</div>{% endif %}
+                                        {% elif payment.status == "approved" %}
+                                            <form method="post" action="{% url 'liquor:reverse_credit_payment' payment_id=payment.id %}" class="d-flex gap-1"
+                                                  onsubmit="var r=prompt('Why reverse this payment of MWK {{ payment.amount|floatformat:0|intcomma }}?','Entered in error'); if(r===null) return false; this.reason.value=r; return true;">
+                                                {% csrf_token %}<input type="hidden" name="reason" value="">
+                                                <button type="submit" class="btn btn-sm btn-outline-danger"><i class="bi bi-arrow-counterclockwise"></i> Reverse</button>
+                                            </form>
                                         {% else %}
                                             <span class="text-muted">-</span>
                                         {% endif %}
