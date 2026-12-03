@@ -207,16 +207,31 @@ class LiquorAdapter(AnalyticsAdapter):
             for item in top_agents
         ]
 
-        # Stock overview (simplified - would need actual stock tracking)
-        stock_qs = self.get_stock_queryset(business, location)
-        stock_count = stock_qs.count()
+        # Stock overview from the liquor stock ledger (was hard-coded to zero)
+        stock_overview = {"stock_value": 0.0, "stock_retail_value": 0.0, "low_stock_count": 0, "low_stock": []}
+        try:
+            from inventory.business_kinds import BusinessKind
+            from inventory.models import LiquorStockBalance, MerchProduct
+            from inventory.services import liquor_stock as _liquor_stock
 
-        stock_overview = {
-            "stock_value": 0.0,
-            "stock_retail_value": 0.0,
-            "low_stock_count": 0,
-            "low_stock": [],
-        }
+            value = _liquor_stock.stock_valuation(business, location)["value"]
+            retail = Decimal("0.00")
+            balances = LiquorStockBalance.objects.filter(business=business).select_related("product")
+            if location is not None:
+                balances = balances.filter(location=location)
+            for bal in balances:
+                retail += Decimal(bal.units or 0) * Decimal(getattr(bal.product, "selling_price", 0) or 0)
+            low = (MerchProduct.objects.filter(business=business, kind=BusinessKind.LIQUOR, is_active=True,
+                                               quantity_in_stock__gt=0, quantity_in_stock__lte=5)
+                   .order_by("quantity_in_stock", "name").values("name", "quantity_in_stock")[:20])
+            stock_overview = {
+                "stock_value": float(value),
+                "stock_retail_value": float(retail),
+                "low_stock_count": len(low),
+                "low_stock": [{"name": r["name"], "quantity": r["quantity_in_stock"]} for r in low],
+            }
+        except Exception:
+            __import__("logging").getLogger(__name__).exception("liquor stock overview failed")
 
         return {
             "sales_trend": sales_trend,

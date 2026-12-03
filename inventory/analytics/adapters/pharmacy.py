@@ -227,23 +227,32 @@ class PharmacyAdapter(AnalyticsAdapter):
 
         # Stock overview
         stock_qs = self.get_stock_queryset(business, location)
-        stock_value = stock_qs.aggregate(total=Coalesce(Sum("unit_cost") * F("quantity_remaining"), Decimal("0.00")))[
-            "total"
-        ] or Decimal("0.00")
+        # PharmacyBatch stores cost_price / selling_price per base unit and the
+        # remaining base units in quantity (the old field names here 500'd).
+        money = DecimalField(max_digits=16, decimal_places=4)
+        in_stock = stock_qs.filter(quantity__gt=0)
+        values = in_stock.aggregate(
+            cost=Coalesce(Sum(ExpressionWrapper(F("cost_price") * F("quantity"), output_field=money)),
+                          Decimal("0"), output_field=money),
+            retail=Coalesce(Sum(ExpressionWrapper(F("selling_price") * F("quantity"), output_field=money)),
+                            Decimal("0"), output_field=money),
+        )
+        stock_value = values["cost"] or Decimal("0.00")
+        stock_retail_value = values["retail"] or Decimal("0.00")
 
-        # Low stock (quantity_remaining < threshold)
-        low_stock = stock_qs.filter(quantity_remaining__lt=10).values(
-            "merch_product__name", "quantity_remaining", "expiry_date"
+        # Low stock (fewer than 10 base units left in a batch)
+        low_stock = stock_qs.filter(quantity__gt=0, quantity__lt=10).values(
+            "merch_product__name", "quantity", "expiry_date"
         )[:20]
 
         stock_overview = {
             "stock_value": float(stock_value),
-            "stock_retail_value": 0.0,  # Would need to calculate from selling prices
+            "stock_retail_value": float(stock_retail_value),
             "low_stock_count": len(low_stock),
             "low_stock": [
                 {
                     "name": item["merch_product__name"] or "Unknown",
-                    "quantity": item["quantity_remaining"],
+                    "quantity": item["quantity"],
                     "expiry_date": str(item["expiry_date"]) if item["expiry_date"] else None,
                 }
                 for item in low_stock
