@@ -730,11 +730,12 @@ def credit_statement_print(request, credit_id):
 @login_required
 @require_business
 @require_business_kind(BusinessKind.LIQUOR)
-@manager_required
 @require_POST
 def clear_credit(request, credit_id):
     """
-    Manager clears/settles a credit (confirms customer has paid).
+    Anyone on the team clears/settles a credit (customer paid the balance).
+    No approval step: the person who recorded it is stored (paid_by/reviewed_by)
+    and a mistake can be reversed.
     This converts the credit into revenue immediately.
     """
     business = get_active_business(request)
@@ -771,7 +772,8 @@ def clear_credit(request, credit_id):
         messages.error(request, "; ".join(e.messages))
         return redirect("liquor:credits_list")
 
-    messages.success(request, f"Credit for {credit.customer_name} settled: MK {balance:,.2f} received.")
+    messages.success(request, f"Credit for {credit.customer_name} settled: MK {balance:,.2f} received "
+                              f"(recorded by {_display_name(request.user)}).")
     return redirect("liquor:credits_list")
 
 
@@ -833,18 +835,36 @@ def submit_credit_payment(request, credit_id):
         if form.is_valid():
             data = form.cleaned_data
 
-            payment = LiquorCreditPayment.objects.create(
-                credit=credit,
-                amount=data["amount"],
-                transaction_id=data.get("transaction_id", ""),
-                proof_file=data.get("proof_file"),
-                method=data.get("method") or "cash",
-                paid_by=request.user,
-                status=LiquorCreditPaymentStatus.PENDING,
-            )
-
-            messages.success(request, "Payment submitted for approval.")
-            return redirect("liquor:credit_detail", credit_id=credit.id)
+            try:
+                with transaction.atomic():
+                    payment = LiquorCreditPayment.objects.create(
+                        credit=credit,
+                        amount=data["amount"],
+                        transaction_id=data.get("transaction_id", ""),
+                        proof_file=data.get("proof_file"),
+                        method=data.get("method") or "cash",
+                        paid_by=request.user,
+                        status=LiquorCreditPaymentStatus.PENDING,
+                    )
+                    # No approval queue: recorded = received. The recorder's name is kept
+                    # and the payment can be reversed if it was a mistake.
+                    payment.approve(request.user)
+                    LiquorWalletEntry.objects.create(
+                        business=business, amount=payment.amount,
+                        description=f"Credit payment from {credit.customer_name} (credit #{credit.pk})"[:255],
+                        entry_type="income", related_payment=payment, created_by=request.user,
+                    )
+            except ValidationError as e:
+                form.add_error("amount", "; ".join(e.messages))
+            else:
+                credit.refresh_from_db()
+                left = credit.balance
+                messages.success(
+                    request,
+                    f"MK {payment.amount:,.2f} received from {credit.customer_name}, recorded by {_display_name(request.user)}. "
+                    + (f"Still owing MK {left:,.2f}." if left > 0 else "Fully paid."),
+                )
+                return redirect("liquor:credit_detail", credit_id=credit.id)
     else:
         form = CreditPaymentForm(initial={"amount": credit.balance})
 
@@ -935,6 +955,41 @@ def reject_payment(request, payment_id):
 
     messages.warning(request, f"Payment rejected. Reason: {reason}")
     return redirect("liquor:pending_payments")
+
+
+def _display_name(user):
+    return (user.get_full_name() or user.username or user.email or "staff").strip()
+
+
+@login_required
+@require_business
+@require_business_kind(BusinessKind.LIQUOR)
+@require_POST
+def reverse_credit_payment(request, payment_id):
+    """Undo a recorded credit payment entered in error: the customer owes the
+    amount again and a matching cash-out is booked. Allowed for managers and
+    for the person who recorded the payment; the reverser's name is stored."""
+    business = get_active_business(request)
+    payment = get_object_or_404(LiquorCreditPayment, pk=payment_id, credit__business=business)
+    from core.decorators import _is_manager as core_is_manager
+    is_manager = core_is_manager(request.user, request)
+    if not (is_manager or payment.paid_by_id == request.user.id):
+        messages.error(request, "Only a manager or the person who recorded this payment can reverse it.")
+        return redirect("liquor:credit_detail", credit_id=payment.credit_id)
+    reason = (request.POST.get("reason") or "Entered in error").strip()[:300]
+    try:
+        with transaction.atomic():
+            payment.reverse(request.user, reason)
+            LiquorWalletEntry.objects.create(
+                business=business, amount=payment.amount,
+                description=f"Reversed credit payment #{payment.pk} ({payment.credit.customer_name}): {reason}"[:255],
+                entry_type="expense", related_payment=payment, created_by=request.user,
+            )
+    except ValidationError as e:
+        messages.error(request, "; ".join(e.messages))
+    else:
+        messages.success(request, f"Payment of MK {payment.amount:,.2f} reversed by {_display_name(request.user)}.")
+    return redirect("liquor:credit_detail", credit_id=payment.credit_id)
 
 
 # ==============================================================================

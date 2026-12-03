@@ -229,7 +229,7 @@ class TestCreditPaymentSubmission:
             assert payment.transaction_id == 'TXN12345'
             assert payment.proof_file is not None
             assert payment.paid_by == bartender
-            assert payment.status == LiquorCreditPaymentStatus.PENDING
+            assert payment.status == LiquorCreditPaymentStatus.APPROVED  # recorded = received; no approval queue
         
     def test_submit_payment_requires_proof_or_txn_id(self, client, liquor_business, bartender):
         """Payment submission requires either proof file or transaction ID."""
@@ -259,11 +259,11 @@ class TestCreditPaymentSubmission:
         assert response.status_code == 200  # Returns form with errors
         assert LiquorCreditPayment.objects.filter(credit=credit).count() == 0
 
-        # A cash repayment needs no reference and is submitted for approval.
+        # A cash repayment needs no reference and is recorded straight away (no approval queue).
         response = client.post(url, {'amount': '5000.00', 'method': 'cash'})
         assert response.status_code == 302
         payment = LiquorCreditPayment.objects.get(credit=credit)
-        assert payment.method == 'cash' and payment.status == 'pending'
+        assert payment.method == 'cash' and payment.status == 'approved'
 
 
 @pytest.mark.django_db

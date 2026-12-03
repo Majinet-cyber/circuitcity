@@ -312,3 +312,61 @@ def test_record_credit_opens_the_till_in_credit_mode_and_cart_makes_one_credit(b
     assert credit.amount == D("12000.00")                  # 3 x 2,000 + 2 x 3,000
     assert LiquorSale.objects.filter(linked_credit=credit).count() == 2
     assert cash_in(business) == D("0")                      # nothing received yet
+
+
+def _agent_client(business, username):
+    from django.contrib.auth import get_user_model
+    from django.test import Client
+    from tenants.models import Membership
+    agent = get_user_model().objects.create_user(username=username, email=f"{username}@example.com",
+                                                 password="Agent-Check-2026!", first_name="Chikondi")
+    Membership.objects.create(user=agent, business=business, role="AGENT", status="ACTIVE")
+    c = Client()
+    c.force_login(agent)
+    s = c.session; s["active_business_id"] = business.pk; s.save()
+    return agent, c
+
+
+def test_agent_records_part_payments_clears_and_reverses_without_approval(bar):
+    """No approval queue: whoever records a repayment is named on it, the balance
+    drops at once, part-payments work, and a mistake can be reversed."""
+    from django.urls import reverse
+    user, business, _, beer = bar
+    credit = LiquorCredit.objects.get(pk=sell_split(business, user, beer)["credit_id"])  # owes 150,000
+    before_in = cash_in(business)
+    agent, c = _agent_client(business, "bar-agent")
+
+    r = c.post(reverse("liquor:submit_credit_payment", args=[credit.pk]), {"amount": "50000", "method": "cash"})
+    assert r.status_code == 302
+    pay = LiquorCreditPayment.objects.get(credit=credit)
+    assert pay.status == LiquorCreditPaymentStatus.APPROVED and pay.paid_by == agent
+    credit.refresh_from_db()
+    assert credit.balance == D("100000.00") and credit.status == LiquorCreditStatus.PARTIAL
+    assert cash_in(business) - before_in == D("50000.00")
+
+    # over-payment is refused, nothing recorded
+    c.post(reverse("liquor:submit_credit_payment", args=[credit.pk]), {"amount": "999999", "method": "cash"})
+    assert LiquorCreditPayment.objects.filter(credit=credit).count() == 1
+
+    # the agent reverses their own mistaken entry: debt back, cash out booked
+    r = c.post(reverse("liquor:reverse_credit_payment", args=[pay.pk]), {"reason": "typed wrong amount"})
+    assert r.status_code == 302
+    pay.refresh_from_db(); credit.refresh_from_db()
+    assert pay.status == LiquorCreditPaymentStatus.REVERSED and pay.reviewed_by == agent
+    assert credit.balance == D("150000.00")
+    assert cash_out(business) == D("50000.00")
+
+    # another agent cannot reverse someone else's payment
+    c.post(reverse("liquor:submit_credit_payment", args=[credit.pk]), {"amount": "20000", "method": "cash"})
+    second = LiquorCreditPayment.objects.filter(credit=credit, status=LiquorCreditPaymentStatus.APPROVED).get()
+    _, other = _agent_client(business, "bar-agent-2")
+    other.post(reverse("liquor:reverse_credit_payment", args=[second.pk]), {"reason": "x"})
+    second.refresh_from_db()
+    assert second.status == LiquorCreditPaymentStatus.APPROVED
+
+    # the agent clears the remaining balance in one tap
+    r = c.post(reverse("liquor:clear_credit", args=[credit.pk]), {"method": "airtel_money"})
+    assert r.status_code == 302
+    credit.refresh_from_db()
+    assert credit.balance == D("0.00") and credit.status == LiquorCreditStatus.SETTLED
+    assert cash_in(business, "airtel_money") - D("100000.00") == D("130000.00")  # 100k from the sale + 130k cleared
