@@ -234,7 +234,7 @@
           <a href="{% url 'car_dealer:seed_data' %}" class="fw-bold ms-1">Seed reference catalog →</a>
         </div>
         {% endif %}
-        <div class="make-grid" id="makeGrid">
+        <div class="make-grid make-cards" id="makeGrid">
           {% for make in makes %}
           <div class="make-tile" data-make-id="{{ make.pk }}" data-make-name="{{ make.name }}"
                data-popular="{{ make.is_popular|yesno:'true,false' }}">
