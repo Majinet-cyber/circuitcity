@@ -55,24 +55,12 @@ class TestFastSellRendering(TestCase):
         session['active_business_id'] = business.id
         session.save()
         
-        # Hit the Fast Sell URL
-        try:
-            url = reverse('inventory:phones_fast_sell')
-        except Exception:
-            # Fallback if URL name doesn't exist
-            url = '/inventory/phones/fast-sell/'
-        
-        response = self.client.get(url)
-        
-        # Assert HTTP 200 (not 500 from recursion)
-        assert response.status_code == 200, (
-            f"Fast Sell page returned {response.status_code}. "
-            f"Check for template recursion in _fast_sell_universal.html"
-        )
-        
-        # Assert it contains expected content
-        content = response.content.decode('utf-8')
-        assert "Fast Sell" in content or "fast-sell" in content.lower()
+        # Phones Fast Sell was replaced by the one-screen Sell page (the old
+        # route is gone, see test_fast_sell_integration); it must render.
+        assert self.client.get('/inventory/phones/fast-sell/').status_code == 404
+        response = self.client.get(reverse('inventory:phone_pos'))
+        assert response.status_code == 200
+        assert b'data-testid="phone-pos"' in response.content
     
     def test_clothing_fast_sell_renders_200(self):
         """Test that clothing Fast Sell page returns HTTP 200."""

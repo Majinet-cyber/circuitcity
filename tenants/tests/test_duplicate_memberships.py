@@ -61,9 +61,10 @@ class DuplicateMembershipTest(TestCase):
         
         # Try to simulate duplicates by using raw SQL to bypass constraint
         # (in production, duplicates might exist from before constraint was added)
-        from django.db import connection
+        from django.db import connection, transaction
         try:
-            with connection.cursor() as cursor:
+            # Savepoint: on Postgres a refused insert would abort the whole test transaction
+            with transaction.atomic(), connection.cursor() as cursor:
                 # Create second ACTIVE membership via raw SQL to bypass constraint
                 cursor.execute(
                     """
@@ -171,9 +172,10 @@ class DuplicateMembershipTest(TestCase):
         )
         
         # Use raw SQL to create duplicate
-        from django.db import connection
+        from django.db import connection, transaction
         try:
-            with connection.cursor() as cursor:
+            # Savepoint: on Postgres a refused insert would abort the whole test transaction
+            with transaction.atomic(), connection.cursor() as cursor:
                 cursor.execute(
                     """
                     INSERT INTO tenants_membership (user_id, business_id, role, status, created_at, location_id)
@@ -207,9 +209,10 @@ class DuplicateMembershipTest(TestCase):
         )
         
         # Use raw SQL to create duplicate
-        from django.db import connection
+        from django.db import connection, transaction
         try:
-            with connection.cursor() as cursor:
+            # Savepoint: on Postgres a refused insert would abort the whole test transaction
+            with transaction.atomic(), connection.cursor() as cursor:
                 cursor.execute(
                     """
                     INSERT INTO tenants_membership 

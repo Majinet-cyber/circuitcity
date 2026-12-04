@@ -139,6 +139,12 @@ class ClothingFastSellTests(TestCase):
         self.assertIn(b"Fast Sell", response.content)
 
 
+MANAGER_ONLY_KEYS = {
+    "reports", "simulator", "products", "admin_wallet", "costs", "agents", "locations",
+    "backups", "billing", "billing_history", "orders", "dealer_credit",
+}
+
+
 class SidebarMoreGatingTests(TestCase):
     """Test that sidebar 'More' section gates manager-only items correctly."""
     
@@ -150,12 +156,14 @@ class SidebarMoreGatingTests(TestCase):
         more_items = [item for item in items if item.get("section") == "MORE"]
         self.assertGreater(len(more_items), 0, "More section should have items")
         
-        # All MORE items should require manager
+        # Money, staff and settings pages are manager-only; agents keep their
+        # own tools (wallet, time logs, sales history, accessories) in MORE.
         for item in more_items:
-            self.assertTrue(
-                item.get("require_manager"),
-                f"Item {item.get('key')} in MORE section should require_manager=True"
-            )
+            if item.get("key") in MANAGER_ONLY_KEYS:
+                self.assertTrue(
+                    item.get("require_manager"),
+                    f"Item {item.get('key')} in MORE section should require_manager=True"
+                )
             self.assertEqual(
                 item.get("group"),
                 "more",
@@ -214,10 +222,11 @@ class SidebarMoreGatingTests(TestCase):
                 # 1. Require manager
                 # 2. Have group="more"
                 for item in more_items:
-                    self.assertTrue(
-                        item.get("require_manager"),
-                        f"[{vertical}] Item {item.get('key')} should require manager"
-                    )
+                    if item.get("key") in MANAGER_ONLY_KEYS:
+                        self.assertTrue(
+                            item.get("require_manager"),
+                            f"[{vertical}] Item {item.get('key')} should require manager"
+                        )
                     self.assertEqual(
                         item.get("group"),
                         "more",

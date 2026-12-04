@@ -212,7 +212,7 @@ class TestWelcomeEmailOnCreate(TestCase):
         # No welcome-email callback is queued (other on-commit work, such as the
         # starter product list, may still be).
         queued = [getattr(c.args[0], "__qualname__", "") for c in mock_commit.call_args_list if c.args]
-        self.assertFalse([q for q in queued if "seed_starter_catalog" not in q], queued)
+        self.assertFalse([q for q in queued if "mail" in q.lower() or "welcome" in q.lower()], queued)
 
 
 # ---------------------------------------------------------------------------

@@ -245,9 +245,9 @@ class TestStockInPermissions(TestCase):
     def test_anonymous_cannot_stock_in_get(self):
         """Anonymous GET is redirected to login."""
         client = Client()
-        response = client.get(reverse(STOCK_IN_URL))
-        self.assertIn(response.status_code, [302, 301])
-        self.assertIn("/login", response["Location"].lower() if "Location" in response else "")
+        response = client.get(reverse(STOCK_IN_URL), follow=True)
+        self.assertTrue(response.redirect_chain)
+        self.assertIn("/login", response.redirect_chain[-1][0].lower())
 
     def test_anonymous_cannot_stock_in_post(self):
         """Anonymous POST is redirected to login."""
