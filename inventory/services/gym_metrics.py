@@ -129,6 +129,15 @@ def get_gym_dashboard_metrics(business, start_date, end_date):
         (PaymentMethod.BANK, "Bank Transfer", "bank"),
     ]
     
+    # Any other method actually used (Airtel, Mpamba, credit...) is listed too,
+    # so the mix always adds up to revenue.
+    listed = {m[0] for m in all_methods}
+    labels = dict(PaymentMethod.choices)
+    for code in payment_mix_data:
+        if code not in listed:
+            all_methods.append((code, labels.get(code, str(code).replace("_", " ").title()),
+                                str(code).replace("_", "-")))
+
     payment_mix = []
     for method_code, method_display, method_slug in all_methods:
         data = payment_mix_data.get(method_code, {"count": 0, "amount": Decimal("0.00")})

@@ -1874,9 +1874,16 @@ class GymPayment(models.Model):
         return self.membership_amount + self.trainer_fee
 
     def save(self, *args, **kwargs):
-        # CRITICAL FIX: Always calculate total amount from membership_amount + trainer_fee
-        # This ensures the amount field is never NULL and always reflects the total
-        self.amount = self.membership_amount + self.trainer_fee
+        # amount is always membership_amount + trainer_fee. On creation a caller
+        # may give only the amount actually paid; then the membership part is
+        # derived from it instead of the field default (MWK 55,000) silently
+        # replacing what was paid.
+        trainer_fee = self.trainer_fee or Decimal("0")
+        if self._state.adding and self.amount is not None:
+            paid = Decimal(self.amount)
+            if paid != (self.membership_amount or 0) + trainer_fee and paid - trainer_fee > 0:
+                self.membership_amount = paid - trainer_fee
+        self.amount = (self.membership_amount or Decimal("0")) + trainer_fee
 
         # End date should be set by the caller based on prorated calculation
         # Only set default if not provided (for backward compatibility)

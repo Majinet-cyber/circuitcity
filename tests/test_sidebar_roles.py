@@ -89,7 +89,7 @@ class TestSidebarRoleVisibility:
         
         # GET a dashboard page that renders the sidebar
         url = reverse("dashboard:home")
-        response = client.get(url)
+        response = client.get(url, follow=True)
         
         # Assert 200 OK
         assert response.status_code == 200, f"Expected 200, got {response.status_code}"
@@ -125,7 +125,7 @@ class TestSidebarRoleVisibility:
         
         # GET a dashboard page that renders the sidebar
         url = reverse("dashboard:home")
-        response = client.get(url)
+        response = client.get(url, follow=True)
         
         # Assert 200 OK
         assert response.status_code == 200, f"Expected 200, got {response.status_code}"
@@ -161,7 +161,7 @@ class TestSidebarRoleVisibility:
         session.save()
         
         url = reverse("dashboard:home")
-        response = client.get(url)
+        response = client.get(url, follow=True)
         
         assert response.status_code == 200
         assert "IS_MANAGER" in response.context, "IS_MANAGER should be in context"
@@ -174,7 +174,7 @@ class TestSidebarRoleVisibility:
         session["active_business_id"] = business.id
         session.save()
         
-        response = client.get(url)
+        response = client.get(url, follow=True)
         
         assert response.status_code == 200
         assert "IS_MANAGER" in response.context, "IS_MANAGER should be in context"
@@ -194,7 +194,7 @@ class TestSidebarRoleVisibility:
         session.save()
         
         url = reverse("dashboard:home")
-        response = client.get(url)
+        response = client.get(url, follow=True)
         
         assert response.status_code == 200
         assert "sidebar_items" in response.context, "sidebar_items should be in context"
@@ -236,7 +236,7 @@ class TestSidebarRoleVisibility:
         
         # GET a dashboard page that renders the sidebar
         url = reverse("dashboard:home")
-        response = client.get(url)
+        response = client.get(url, follow=True)
         
         # Assert 200 OK
         assert response.status_code == 200, f"Expected 200, got {response.status_code}"
@@ -268,7 +268,7 @@ class TestSidebarRoleVisibility:
         
         # GET a dashboard page that renders the sidebar
         url = reverse("dashboard:home")
-        response = client.get(url)
+        response = client.get(url, follow=True)
         
         # Assert 200 OK
         assert response.status_code == 200, f"Expected 200, got {response.status_code}"

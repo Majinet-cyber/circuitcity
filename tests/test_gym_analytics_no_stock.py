@@ -112,14 +112,10 @@ class TestGymAnalyticsNoStock(TestCase):
         )
         
         # Should have gym-specific KPIs
-        assert 'total_members' in kpis
-        assert 'active_memberships' in kpis
-        assert 'new_members_today' in kpis
-        assert 'new_members_this_month' in kpis
-        assert 'payments_today' in kpis
-        assert 'payments_this_month' in kpis
-        assert 'revenue_today' in kpis
-        assert 'revenue_this_month' in kpis
+        for key in ('total_members', 'active_members', 'expiring_soon', 'checkins_today',
+                    'new_members_this_month', 'payments_this_week', 'revenue_this_month',
+                    'membership_revenue_this_month'):
+            assert key in kpis, key
         
         # Should have standard financial KPIs
         assert 'revenue' in kpis

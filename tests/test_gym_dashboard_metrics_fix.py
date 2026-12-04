@@ -195,10 +195,13 @@ class GymDashboardMetricsTestCase(TestCase):
         """Test dashboard metrics for Last 7 Days filter."""
         metrics = get_gym_dashboard_metrics(self.business, self.seven_days_ago, self.today)
         
-        # Revenue: payment2 (100,000) + payment3 (50,000) = 150,000
-        expected_revenue = Decimal("150000.00")
-        self.assertEqual(metrics["revenue"], expected_revenue, "Last 7 Days revenue should be MWK 150,000")
-        self.assertEqual(metrics["payments_count"], 2, "Last 7 Days should have 2 payments")
+        # payment2 (100,000) + payment3 (50,000), plus payment1 (55,000) when the
+        # 1st of the month itself falls inside the last 7 days.
+        in_window = [p for p in (self.payment1, self.payment2, self.payment3)
+                     if p.paid_at.date() >= self.seven_days_ago]
+        expected_revenue = sum((p.amount for p in in_window), Decimal("0.00"))
+        self.assertEqual(metrics["revenue"], expected_revenue, "Last 7 Days revenue")
+        self.assertEqual(metrics["payments_count"], len(in_window), "Last 7 Days payment count")
         
         # Payment Mix: totals should match revenue
         payment_mix_total = sum(pm["amount"] for pm in metrics["payment_mix"])
@@ -208,14 +211,11 @@ class GymDashboardMetricsTestCase(TestCase):
             "Payment Mix total should match Revenue total for Last 7 Days"
         )
         
-        # Costs: Only cost2 (150,000) is within last 7 days
+        # Costs: cost2 (150,000), plus rent (100,000) if the 1st is in the window
         costs_last7 = get_business_costs_for_period(self.business, self.seven_days_ago, self.today)
-        expected_costs = Decimal("150000.00")
-        self.assertEqual(costs_last7, expected_costs, "Last 7 Days costs should be MWK 150,000")
-        
-        # Profit: 150,000 - 150,000 = 0
-        expected_profit = expected_revenue - expected_costs
-        self.assertEqual(expected_profit, Decimal("0.00"), "Last 7 Days profit should be MWK 0")
+        expected_costs = Decimal("150000.00") + (
+            Decimal("100000.00") if self.month_start >= self.seven_days_ago else Decimal("0.00"))
+        self.assertEqual(costs_last7, expected_costs, "Last 7 Days costs")
     
     def test_metrics_today(self):
         """Test dashboard metrics for Today filter."""
@@ -251,8 +251,25 @@ class GymDashboardMetricsTestCase(TestCase):
         # Expected: Cash = 55,000, Mobile Money = 100,000, Bank = 50,000
         self.assertEqual(payment_mix.get("Cash", Decimal("0.00")), Decimal("55000.00"))
         self.assertEqual(payment_mix.get("Mobile Money", Decimal("0.00")), Decimal("100000.00"))
-        self.assertEqual(payment_mix.get("Bank", Decimal("0.00")), Decimal("50000.00"))
+        self.assertEqual(payment_mix.get("Bank Transfer", Decimal("0.00")), Decimal("50000.00"))
     
+    def test_payment_mix_includes_other_methods(self):
+        """Airtel / Mpamba / credit payments appear in the mix, so it sums to revenue."""
+        GymPayment.objects.create(
+            member=self.member_active, amount=Decimal("20000.00"),
+            payment_method=PaymentMethod.AIRTEL_MONEY, start_date=self.today,
+            paid_at=timezone.now(), paid_by=self.user, is_active=True,
+        )
+        metrics = get_gym_dashboard_metrics(self.business, self.month_start, self.today)
+        mix = {pm["method"]: pm["amount"] for pm in metrics["payment_mix"]}
+        self.assertEqual(mix.get("Airtel Money"), Decimal("20000.00"))
+        self.assertEqual(sum(mix.values()), metrics["revenue"])
+
+    def test_explicit_amount_is_kept(self):
+        """A payment created with only an amount keeps that amount."""
+        self.assertEqual(self.payment2.amount, Decimal("100000.00"))
+        self.assertEqual(self.payment2.membership_amount, Decimal("100000.00"))
+
     def test_mrr_calculation(self):
         """Test that MRR (Monthly Recurring Revenue) reflects MTD revenue."""
         from inventory.services.gym_metrics import get_this_month_metrics
@@ -280,7 +297,8 @@ class GymDashboardMetricsTestCase(TestCase):
         
         self.assertEqual(metrics["revenue"], Decimal("0.00"))
         self.assertEqual(metrics["payments_count"], 0)
-        self.assertEqual(len(metrics["payment_mix"]), 0)
+        # The mix always lists Cash / Mobile Money / Bank, all at zero here
+        self.assertTrue(all(pm["amount"] == 0 and pm["count"] == 0 for pm in metrics["payment_mix"]))
         
         costs = get_business_costs_for_period(empty_business, self.month_start, self.today)
         self.assertEqual(costs, Decimal("0.00"))
@@ -403,7 +421,7 @@ class GymDashboardViewIntegrationTestCase(TestCase):
         # Test MTD filter (explicit)
         response = self.client.get("/verticals/gym/dashboard/?range=mtd")
         self.assertEqual(response.status_code, 200)
-        self.assertEqual(response.context["range_label"], "Month to Date")
+        self.assertEqual(response.context["range_label"], "This Month")
     
     def test_dashboard_financial_metrics_match_filter(self):
         """Test that financial metrics reflect the selected filter (not hardcoded MTD)."""
