@@ -58,10 +58,13 @@ class SenderEmailBackend(BaseEmailBackend):
         if not self._fallback_path or self._fallback_path.endswith("SenderEmailBackend"):
             return False
         try:
-            conn = get_connection(self._fallback_path, fail_silently=True)
+            conn = get_connection(self._fallback_path, fail_silently=False)
             return bool(conn.send_messages([message]))
-        except Exception:  # pragma: no cover - defensive
-            logger.exception("fallback email backend failed")
+        except Exception as exc:
+            # Say why (e.g. "SendGrid API response 401"): a silent fallback hid
+            # that both providers were refusing mail.
+            logger.error("fallback email backend %s failed: %s", self._fallback_path.rsplit(".", 2)[-2],
+                         str(exc)[:200])
             return False
 
     def _send_one(self, message) -> bool:

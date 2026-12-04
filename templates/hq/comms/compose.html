@@ -25,6 +25,11 @@
     <div class="checks">{% for v, label in subscription_statuses %}<label><input type="checkbox" name="subscription_statuses" value="{{ v }}" {% if v in audience.subscription_statuses %}checked{% endif %}>{{ label }}</label>{% endfor %}</div>
     <label for="f-act">Activity</label>
     <select id="f-act" name="activity">{% for v, label in activity_options %}<option value="{{ v }}" {% if audience.activity == v %}selected{% endif %}>{{ label }}</option>{% endfor %}</select>
+    <label for="f-state">Business status</label>
+    <select id="f-state" name="business_state">{% for v, label in business_state_options %}<option value="{{ v }}" {% if audience.business_state|default:"active" == v %}selected{% endif %}>{{ label }}</option>{% endfor %}</select>
+    <label for="f-emails">Only these people (optional)</label>
+    <textarea id="f-emails" name="emails" rows="2" placeholder="name@example.com, other@example.com">{{ audience.emails|join:", " }}</textarea>
+    <div class="hint">For an individual email, enter their address. Leave empty to use the filters above.</div>
     <div class="hint">Only people who said yes to Emajinet news are ever included.</div>
 
     <label class="checks" style="margin-top:16px"><label><input type="checkbox" name="save_template" value="1">Also save as a reusable template</label></label>

@@ -57,6 +57,8 @@ def audience_options() -> dict:
             ("trial", "On trial"), ("active", "Paying"), ("grace", "Grace period"),
             ("expired", "Expired"), ("canceled", "Cancelled"),
         ],
+        "business_state": [("active", "Active businesses"), ("inactive", "Inactive (suspended) businesses"),
+                           ("all", "Active and inactive")],
         "activity": [("", "Everyone"), ("active", f"Signed in within {ACTIVE_DAYS} days"),
                      ("inactive", f"Not signed in for {ACTIVE_DAYS} days")],
         "_sub_model": Subscription,
@@ -70,11 +72,26 @@ def eligible_recipients(audience: dict | None = None) -> list[Recipient]:
     audience = audience or {}
     qs = (Membership.objects
           .filter(status="ACTIVE", role__in=["MANAGER", "BAR_MANAGER"],
-                  user__is_active=True, business__status="ACTIVE",
+                  user__is_active=True,
                   user__email_notification_preference__marketing_emails=True,
                   user__email_notification_preference__marketing_unsubscribed_at__isnull=True)
           .exclude(user__email="")
           .select_related("user", "business"))
+    # Businesses: active by default; "inactive" = suspended/closed workspaces
+    # (their people still opted in, e.g. for a "come back" note); "all" = both.
+    state = audience.get("business_state") or "active"
+    if state == "active":
+        qs = qs.filter(business__status="ACTIVE")
+    elif state == "inactive":
+        qs = qs.exclude(business__status="ACTIVE")
+    # Specific people (an individual email): still only those who opted in.
+    people = [e.strip().lower() for e in (audience.get("emails") or []) if e and "@" in e]
+    if people:
+        from django.db.models import Q
+        q = Q()
+        for e in people[:200]:
+            q |= Q(user__email__iexact=e)
+        qs = qs.filter(q)
     verticals = [v for v in (audience.get("verticals") or []) if v]
     if verticals:
         qs = qs.filter(business__business_kind__in=verticals)

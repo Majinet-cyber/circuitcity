@@ -37,6 +37,24 @@ DNS (SPF, DKIM, DMARC) is not touched by any of this.
 SMS stays off (`SENDER_SMS_ENABLED = False` in settings) until Sender confirms
 Malawi coverage and the Emajinet Sender ID is approved.
 
+## Audience
+
+HQ → Communications → New email: business type, subscription, sign-in activity,
+business status (active / inactive / both) and, for an individual email, a list of
+addresses. Everyone included must have said yes to Emajinet news. Previews show the
+email at computer and phone width.
+
+In bulk sends Sender only merges first names, so business name and type read
+"your business"; test sends show the real values.
+
+## If emails stop arriving
+
+Render → Logs, search `[SALE_EMAIL] FAILED` and `fallback email backend`.
+On 4 Dec 2026 both providers refused mail: Sender.net `403 account suspended`
+then `401 Invalid or expired token`, and SendGrid `401 Unauthorized`.
+Code cannot fix that: reactivate Sender (support) and create a new API token,
+or put a valid `SENDGRID_API_KEY`. With `SENDER_ENABLED` off, SendGrid alone is used.
+
 ## Safety built in
 
 - Token read from env only; never logged. Logs hold endpoint, status, masked address, no subject or body.

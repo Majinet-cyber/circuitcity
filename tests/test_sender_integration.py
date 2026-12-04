@@ -309,3 +309,28 @@ def test_settings_page_keeps_disabled_alerts_off_and_saves_news_opt_in(client, p
     client.post("/accounts/settings/", {"save_notifications": "1", "daily_summary_email": "on", "marketing_emails": "on"})
     p.refresh_from_db()
     assert p.instant_sale_email is False and p.marketing_emails and p.marketing_consent_at
+
+
+@pytest.mark.django_db
+def test_audience_business_state_and_individual_email():
+    from django.contrib.auth import get_user_model
+    from notifications import comms
+    from notifications.models import NotificationPreference
+    from tenants.models import Business, Membership
+
+    U = get_user_model()
+
+    def person(email, slug, status="ACTIVE"):
+        u = U.objects.create_user(username=email, email=email, password="x-Test-123")
+        b = Business.objects.create(name=slug, slug=slug)
+        Business.objects.filter(pk=b.pk).update(status=status)
+        Membership.objects.create(user=u, business=b, role="MANAGER", status="ACTIVE")
+        NotificationPreference.objects.update_or_create(user=u, defaults={"marketing_emails": True})
+        return u
+
+    person("a@x.co", "aa"); person("b@x.co", "bb"); person("s@x.co", "ss", status="SUSPENDED")
+    got = lambda aud: sorted(r.email for r in comms.eligible_recipients(aud))
+    assert got({}) == ["a@x.co", "b@x.co"]
+    assert got({"business_state": "inactive"}) == ["s@x.co"]
+    assert got({"business_state": "all"}) == ["a@x.co", "b@x.co", "s@x.co"]
+    assert got({"emails": ["B@x.co"]}) == ["b@x.co"]

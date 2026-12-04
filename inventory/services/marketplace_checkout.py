@@ -22,7 +22,14 @@ from inventory.services.marketplace_leads import DEFAULT_COMMISSION_PERCENTAGE, 
 
 
 def can_checkout_listing(listing: MarketplaceListing) -> bool:
-    return bool(listing and listing.status == ListingStatus.LIVE and listing.price and listing.price > 0)
+    return bool(
+        listing
+        and listing.status == ListingStatus.LIVE
+        and getattr(listing, "is_visible_publicly", True)
+        and getattr(getattr(listing, "business", None), "status", "ACTIVE") == "ACTIVE"
+        and listing.price
+        and listing.price > 0
+    )
 
 
 def clean_quantity(value) -> int:

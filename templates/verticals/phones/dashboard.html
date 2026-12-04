@@ -11,6 +11,25 @@
 {% endblock %}
 
 {% block content %}
+{# Phones hero card (Scan IN, Sell, Stock List, Rollback Sale, More): first thing on the page #}
+<div class="vertical-page phones-hero-top" style="padding-bottom:0">
+  <header class="vertical-hero">
+    <div>
+      <p style="margin:0;opacity:.9;text-transform:uppercase;letter-spacing:.08em;font-size:.85rem">{{ business.name }} · {{ location_label|default:"All Locations" }}</p>
+      <h1 data-testid="dashboard-heading">{{ hero_title }}</h1>
+      <p>{{ hero_blurb }}</p>
+    </div>
+    <div class="hero-actions">
+      <a class="primary" href="{% url 'inventory:scan_in' %}"><i class="bi bi-box-arrow-in-down"></i> Scan IN</a>
+      <a class="primary" href="{% url 'inventory:scan_sell_landing' %}"><i class="bi bi-phone"></i> Sell</a>
+      <a class="ghost" href="{% url 'inventory:stock_list' %}"><i class="bi bi-list-ul"></i> Stock List</a>
+      {% if IS_MANAGER %}
+      <a class="ghost" href="{% url 'sales:rollback_home' %}" style="border-color:rgba(251,191,36,.9);color:#fbbf24"><i class="bi bi-arrow-counterclockwise"></i> Rollback Sale</a>
+      {% endif %}
+      {% include "partials/vertical_more_dropdown.html" %}
+    </div>
+  </header>
+</div>
 {% load identity_tags %}{% identity_card %}
 
 {# Compact home: today, the vertical's action panel, target + streak, key rows #}
@@ -113,22 +132,7 @@
 </style>
 
 <div class="vertical-page">
-  <header class="vertical-hero">
-    <div>
-      <p style="margin:0;opacity:.9;text-transform:uppercase;letter-spacing:.08em;font-size:.85rem">{{ business.name }} · {{ location_label|default:"All Locations" }}</p>
-      <h1 data-testid="dashboard-heading">{{ hero_title }}</h1>
-      <p>{{ hero_blurb }}</p>
-    </div>
-    <div class="hero-actions">
-      <a class="primary" href="{% url 'inventory:scan_in' %}"><i class="bi bi-box-arrow-in-down"></i> Scan IN</a>
-      <a class="primary" href="{% url 'inventory:scan_sell_landing' %}"><i class="bi bi-phone"></i> Sell</a>
-      <a class="ghost" href="{% url 'inventory:stock_list' %}"><i class="bi bi-list-ul"></i> Stock List</a>
-      {% if IS_MANAGER %}
-      <a class="ghost" href="{% url 'sales:rollback_home' %}" style="border-color:rgba(251,191,36,.9);color:#fbbf24"><i class="bi bi-arrow-counterclockwise"></i> Rollback Sale</a>
-      {% endif %}
-      {% include "partials/vertical_more_dropdown.html" %}
-    </div>
-  </header>
+  {# hero card moved to the top of the page #}
 
   <!-- DATE RANGE FILTER BAR (ALL OPTIONS RESTORED) -->
   <section class="recent-block" style="padding:16px 22px;position:relative;overflow:visible">
