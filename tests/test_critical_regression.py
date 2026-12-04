@@ -40,7 +40,7 @@ class TestClothingWizardRegression:
         
         # Act: GET clothing wizard
         url = reverse('inventory:clothing_wizard')
-        response = client.get(url)
+        response = client.get(url, follow=True)  # old address -> 2-step wizard
         
         # Assert: No 500 error
         assert response.status_code == 200, f"Expected 200, got {response.status_code}"
@@ -60,7 +60,7 @@ class TestClothingWizardRegression:
         
         # Act
         url = reverse('inventory:clothing_wizard')
-        response = client.get(url)
+        response = client.get(url, follow=True)
         
         # Assert: Should still return 200 (location is optional)
         assert response.status_code == 200
@@ -77,7 +77,7 @@ class TestClothingWizardRegression:
         
         # Act
         url = reverse('inventory:clothing_wizard')
-        response = client.get(url)
+        response = client.get(url, follow=True)
         
         # Assert: Should still return 200 (clears stale session)
         assert response.status_code == 200
@@ -204,6 +204,7 @@ class TestInvoicePDFRegression:
         
         if response.status_code == 200:
             assert response['Content-Type'] == 'application/pdf'
+        response.close()  # release the PDF file handle
     
     def test_invoice_pdf_with_minimal_data_does_not_crash(self, client, manager_user, business):
         """Invoice PDF must work even with minimal required fields."""
@@ -228,7 +229,10 @@ class TestInvoicePDFRegression:
         # Act
         url = reverse('billing:invoice_download', kwargs={'pk': invoice.pk})
         response = client.get(url)
-        
+        if getattr(response, "streaming", False):
+            b"".join(response.streaming_content)
+        response.close()  # release the PDF file handle
+
         # Assert: No 500
         assert response.status_code != 500, "PDF generator crashed on minimal invoice"
 

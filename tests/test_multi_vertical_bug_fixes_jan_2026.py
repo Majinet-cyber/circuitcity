@@ -83,10 +83,11 @@ class TestClothingLocationAutoSelect:
     def test_auto_select_single_location_on_wizard_submit(self, client, clothing_business, clothing_manager, clothing_location):
         """Wizard should auto-select location when business has exactly 1 location"""
         client.force_login(clothing_manager)
-        
-        # Clear session (no active location set)
+
+        # Signed in, shop chosen, but no active location in the session
         session = client.session
-        session.clear()
+        session.pop('active_location_id', None)
+        session['active_business_id'] = clothing_business.id
         session.save()
         
         # Submit wizard (should auto-select the single location)
@@ -164,16 +165,16 @@ class TestClothingBarcodeSaveNoHang:
         session['active_location_id'] = clothing_location.id
         session.save()
         
-        # Submit with invalid data (missing size)
+        # Submit with invalid data: "has a barcode" but none scanned
         url = reverse('inventory:clothing_wizard_submit')
         data = {
             "category": "shirt",
-            "size": "",  # Missing size (should trigger validation error)
+            "size": "M",
             "color": "Green",
             "selling_price": "7000.00",
             "cost_price": "5000.00",
             "quantity": 1,
-            "has_barcode": "no"
+            "has_barcode": "yes",
         }
         
         response = client.post(url, data=data, content_type='application/json')

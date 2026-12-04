@@ -83,7 +83,8 @@ class ClothingBarcodeFlowTestCase(TestCase):
             content_type='application/json'
         )
         
-        self.assertEqual(response.status_code, 400)
+        # 200 with an error message so the wizard can show it (not a bare 400)
+        self.assertEqual(response.status_code, 200)
         result = response.json()
         self.assertFalse(result['success'])
         self.assertIn('barcode', result['error'].lower())
@@ -97,7 +98,7 @@ class ClothingBarcodeFlowTestCase(TestCase):
             'size': '42',
             'selling_price': '50000',
             'cost_price': '30000',
-            'initial_stock': '5',
+            'initial_stock': '1',  # one barcode per unit
             'has_barcode': 'yes',
             'barcode': '1234567890123',
         }

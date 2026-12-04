@@ -31,6 +31,12 @@ def django_db_keepdb():
     return False
 
 
+# --- Uploaded / generated files go to a temp folder, never the real media/ -----
+@pytest.fixture(autouse=True)
+def _isolated_media_root(settings, tmp_path):
+    settings.MEDIA_ROOT = str(tmp_path / "media")
+
+
 # --- Give every test DB access by default ------------------------------------
 @pytest.fixture(autouse=True)
 def _enable_db_for_all_tests(db):
