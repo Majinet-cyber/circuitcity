@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% load static txn_tags %}
+{% load static txn_tags humanize %}
 {% block title %}Sell · {{ business.name }}{% endblock %}
 {% block header_title %}Liquor{% endblock %}
 {% block extra_head %}<link rel="stylesheet" href="{% static 'css/em-ui.css' %}">{% endblock %}
@@ -13,6 +13,20 @@
     </div>
   </div>
 
+  {% if last_sale %}
+  <section class="em-card pos-done" role="status" data-testid="sale-done">
+    <div class="pos-done-tick" aria-hidden="true"><svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></div>
+    <div class="pos-done-body">
+      <p class="pos-done-k">Sale recorded</p>
+      <p class="pos-done-amt num">MK {{ last_sale.total|floatformat:0|intcomma }}</p>
+      <p class="muted">{{ last_sale.items }} item{{ last_sale.items|pluralize }} · {{ last_sale.method }}{% if last_sale.credit != "0" %} · MK {{ last_sale.credit|floatformat:0|intcomma }} on credit{% endif %}</p>
+    </div>
+    <div class="pos-done-actions">
+      <a class="em-btn" href="{% url 'liquor:sales_list' %}">View sales</a>
+      <button class="em-btn em-btn-primary" type="button" onclick="this.closest('.pos-done').remove()">New sale</button>
+    </div>
+  </section>
+  {% endif %}
   <div class="em-alert em-alert-error" id="pos-error" role="alert" hidden></div>
   {% for m in messages %}<div class="em-alert {% if m.tags == 'error' %}em-alert-error{% else %}em-alert-ok{% endif %}" role="status" id="pos-ok">{{ m }}</div>{% endfor %}
 
@@ -61,9 +75,25 @@
         .pos-toast.show{opacity:1;transform:translate(-50%,0)}
         @keyframes pos-pulse{0%{transform:scale(1)}40%{transform:scale(1.12)}100%{transform:scale(1)}}
         #grand.pulse{display:inline-block;animation:pos-pulse .35s ease-out}
+        .pos-done{display:flex;flex-wrap:wrap;align-items:center;gap:14px;border:1px solid #bbf7d0;background:#f0fdf4;animation:pos-in .25s ease-out}
+        .pos-done-tick{width:48px;height:48px;border-radius:50%;background:#16a34a;color:#fff;display:flex;align-items:center;justify-content:center;flex:0 0 auto}
+        .pos-done-body{flex:1 1 160px;min-width:0}.pos-done-body p{margin:0}
+        .pos-done-k{font-weight:700;color:#166534}.pos-done-amt{font-size:1.8rem;font-weight:800;color:#0f172a;line-height:1.1}
+        .pos-done-actions{display:flex;gap:8px;flex:1 1 100%}.pos-done-actions .em-btn{flex:1}
+        @keyframes pos-in{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:none}}
+        .pos-tiles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:4px 0 12px}
+        .pos-ctile{border:1px solid #eef2f7;background:#fff;border-radius:14px;padding:12px 6px;text-align:center;cursor:pointer;min-width:0;transition:transform .12s,box-shadow .15s}
+        .pos-ctile:active{transform:scale(.97)}.pos-ctile:hover{box-shadow:0 6px 18px rgba(15,23,42,.08)}
+        .pos-ctile .e{font-size:1.9rem;line-height:1.1;display:block}.pos-ctile b{display:block;font-size:.92rem;margin-top:4px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+        .pos-ctile small{display:block;color:#64748b;font-size:.72rem;line-height:1.3}
+        .pos-back{border:0;background:none;color:#db2777;font-weight:650;padding:0;margin:0 0 8px;cursor:pointer}
+        #checkout .em-seg{display:grid !important;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;overflow:visible !important}
+        #checkout .em-seg label{min-width:0}#checkout .em-seg span{display:block;text-align:center;white-space:normal}
         .cart-step button{width:26px;height:26px;border-radius:8px;border:0;background:#f1f5f9;font-weight:700;cursor:pointer}
       </style>
       <section class="em-card" aria-label="Products">
+        <div class="pos-tiles" id="tiles" aria-label="Categories"></div>
+        <button type="button" class="pos-back" id="back" hidden>&larr; All categories</button>
         <div class="pos-cats" id="cats" role="tablist" aria-label="Categories"></div>
         <div class="pos-tools">
           <input class="em-input" id="q" type="search" placeholder="Search drinks" autocomplete="off" aria-label="Search drinks">
@@ -170,20 +200,56 @@
     { key: 'top', label: 'Top sellers', emoji: '⭐' }, { key: 'all', label: 'All', emoji: '🍹' },
     { key: 'beer', label: 'Beer', emoji: '🍺', band: '#d97706' }, { key: 'cider', label: 'Cider', emoji: '🍾', band: '#059669' },
     { key: 'whisky', label: 'Whisky', emoji: '🥃', band: '#b45309' }, { key: 'spirits', label: 'Spirits', emoji: '🍸', band: '#7c3aed' },
-    { key: 'wine', label: 'Wine', emoji: '🍷', band: '#be185d' }, { key: 'other', label: 'Other', emoji: '🥤', band: '#475569' }
+    { key: 'wine', label: 'Wine', emoji: '🍷', band: '#be185d' },
+    { key: 'water', label: 'Water', emoji: '💧', band: '#0284c7' }, { key: 'soft_drinks', label: 'Soft drinks', emoji: '🥤', band: '#dc2626' },
+    { key: 'energy', label: 'Energy', emoji: '⚡', band: '#2563eb' }, { key: 'mixers', label: 'Mixers', emoji: '🍋', band: '#65a30d' },
+    { key: 'juice', label: 'Juice', emoji: '🧃', band: '#ea580c' }, { key: 'snacks', label: 'Snacks', emoji: '🥜', band: '#a16207' },
+    { key: 'other', label: 'Other', emoji: '🛒', band: '#475569' }
   ];
   var catOf = {}; CATS.forEach(function (c) { catOf[c.key] = c; });
   var hasTop = products.some(function (p) { return p.sold_30d > 0; });
-  var activeCat = hasTop ? 'top' : 'all';
+  var activeCat = null;   // null = category tiles (the start of every sale)
   var showOos = document.getElementById('show-oos');
   function visible(p) {
     if (!showOos.checked && !p.in_stock) return false;
     var term = q.value.trim().toLowerCase();
     if (term) return (p.name + ' ' + p.brand + ' ' + p.category).toLowerCase().indexOf(term) >= 0;
+    if (activeCat === null) return false;
     if (activeCat === 'top') return p.sold_30d > 0;
     return activeCat === 'all' || p.category === activeCat;
   }
+  function catStats(key) {
+    var inCat = products.filter(function (p) { return p.in_stock && (key === 'top' ? p.sold_30d > 0 : key === 'all' || p.category === key); });
+    var btl = inCat.reduce(function (s, p) { var u = p.units.filter(function (x) { return x.unit === 'bottle'; })[0]; return s + (u ? Math.max(u.available, 0) : 0); }, 0);
+    return { n: inCat.length, btl: btl };
+  }
+  function renderTiles() {
+    var tiles = document.getElementById('tiles'), browsing = activeCat === null && !q.value.trim();
+    tiles.hidden = !browsing; document.getElementById('cats').hidden = browsing;
+    document.getElementById('back').hidden = browsing; picker.hidden = browsing;
+    if (!browsing) return;
+    tiles.innerHTML = '';
+    CATS.forEach(function (c) {
+      if (c.key === 'all') return;
+      var st = catStats(c.key); if (!st.n) return;
+      var t = document.createElement('button'); t.type = 'button'; t.className = 'pos-ctile';
+      t.innerHTML = '<span class="e" aria-hidden="true"></span><b></b><small></small><small></small>';
+      t.children[0].textContent = c.emoji; t.children[1].textContent = c.label;
+      t.children[2].textContent = st.n + ' product' + (st.n === 1 ? '' : 's');
+      t.children[3].textContent = st.btl ? st.btl.toLocaleString() + (c.key === 'snacks' ? ' in stock' : ' bottles') : '';
+      t.addEventListener('click', function () { activeCat = c.key; renderCats(); renderPicker(); window.scrollTo({ top: 0, behavior: 'smooth' }); });
+      tiles.appendChild(t);
+    });
+    var all = document.createElement('button'); all.type = 'button'; all.className = 'pos-ctile';
+    all.innerHTML = '<span class="e" aria-hidden="true">🍹</span><b>All</b><small></small>';
+    all.children[2].textContent = catStats('all').n + ' in stock';
+    all.addEventListener('click', function () { activeCat = 'all'; renderCats(); renderPicker(); });
+    tiles.appendChild(all);
+  }
+  document.getElementById('back').addEventListener('click', function () { activeCat = null; q.value = ''; renderCats(); renderPicker(); });
+  q.addEventListener('input', function () { renderTiles(); });
   function renderCats() {
+    renderTiles();
     var box = document.getElementById('cats'); box.innerHTML = '';
     CATS.forEach(function (c) {
       var inCat = products.filter(function (p) {
@@ -211,7 +277,7 @@
       if (b.sold_30d !== a.sold_30d) return b.sold_30d - a.sold_30d;       // then best sellers
       return a.name.localeCompare(b.name);
     });
-    document.getElementById('no-match').hidden = !!list.length || !products.length;
+    document.getElementById('no-match').hidden = !!list.length || !products.length || (activeCat === null && !q.value.trim());
     list.slice(0, 120).forEach(function (p) {
       var c = catOf[p.category] || catOf.other;
       var t = document.createElement('article'); t.className = 'pos-tile' + (p.in_stock ? '' : ' oos');

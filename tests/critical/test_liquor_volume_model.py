@@ -94,7 +94,7 @@ def assert_ledger_reconciles(p):
 @pytest.mark.parametrize(
     "factory,allowed_sale,allowed_in",
     [
-        (beer, {"bottle"}, {"crate"}),
+        (beer, {"bottle"}, {"crate", "bottle"}),  # beer may be received by the crate or as loose bottles (2026-12 brief)
         (cider, {"bottle", "six_pack"}, {"six_pack", "bottle"}),
         (spirit, {"shot", "bottle"}, {"bottle"}),
         (lambda b: spirit(b, category="whisky"), {"shot", "bottle"}, {"bottle"}),
@@ -132,7 +132,7 @@ def test_prohibited_sale_units_rejected_by_backend(ctx, factory, bad_unit):
     assert LiquorSale.objects.filter(business=business).count() == 0
 
 
-@pytest.mark.parametrize("factory,bad_unit", [(beer, "bottle"), (spirit, "shot"), (spirit, "crate"),
+@pytest.mark.parametrize("factory,bad_unit", [(beer, "shot"), (beer, "six_pack"), (spirit, "shot"), (spirit, "crate"),
                                               (wine, "glass"), (cider, "crate")])
 def test_prohibited_stock_in_units_rejected(ctx, factory, bad_unit):
     user, business, _ = ctx
@@ -512,3 +512,10 @@ def test_stock_overview_with_active_location_counts_ledger(db):
     data = get_stock_overview_data(business, location)
     rows = {r["category"]: r["current"] for r in data["categories"]}
     assert rows["beer"] == 24
+
+
+def test_beer_received_as_loose_bottles(ctx):
+    user, business, _ = ctx
+    p = beer(business, crate=20)
+    receive(business, user, p, "bottle", 7, "2500")
+    assert sum(balance(p)) >= 0 and S.sellable_units_total(p) == 7

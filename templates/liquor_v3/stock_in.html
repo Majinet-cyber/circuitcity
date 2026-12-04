@@ -100,8 +100,8 @@
 
   function renderPicker() {
     var q = search.value.trim().toLowerCase(); picker.innerHTML = '';
-    var ORDER = ['beer', 'cider', 'whisky', 'spirits', 'wine', 'other'], lastCat = null;
-    var NAMES = {beer: 'Beer', cider: 'Cider', whisky: 'Whisky', spirits: 'Spirits', wine: 'Wine', other: 'Other drinks'};
+    var ORDER = ['beer', 'cider', 'whisky', 'spirits', 'wine', 'water', 'soft_drinks', 'energy', 'mixers', 'juice', 'snacks', 'other'], lastCat = null;
+    var NAMES = {beer: 'Beer', cider: 'Cider', whisky: 'Whisky', spirits: 'Spirits', wine: 'Wine', water: 'Water', soft_drinks: 'Soft drinks', energy: 'Energy drinks', mixers: 'Mixers', juice: 'Juice', snacks: 'Snacks', other: 'Other'};
     data.filter(function (p) { return !q || p.name.toLowerCase().indexOf(q) >= 0 || p.category.indexOf(q) >= 0; })
       .sort(function (a, b) { return (ORDER.indexOf(a.category) - ORDER.indexOf(b.category)) || a.name.localeCompare(b.name); })
       .forEach(function (p) {

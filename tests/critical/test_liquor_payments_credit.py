@@ -443,3 +443,45 @@ def test_merchant_sets_prices_in_bulk_and_at_stock_in(bar):
                                                "cost_per_unit": "50420.17", "price_per_bottle": "4000"})
     assert r.status_code == 302
     beer.refresh_from_db(); assert beer.price_per_bottle == D("4000")
+
+
+def test_soft_drink_created_received_by_case_and_sold(bar):
+    """Non-alcoholic products: own category, merchant prices, case of 24, sold singly."""
+    from django.test import Client
+    from django.urls import reverse
+    user, business, _, _ = bar
+    c = Client(); c.force_login(user)
+    s = c.session; s["active_business_id"] = business.pk; s.save()
+    r = c.post(reverse("liquor:v3_product_new"), {"category": "soft_drinks", "name": "Coca-Cola 300ml",
+               "bottles_per_crate": "24", "cost_per_pack": "9600", "price_per_bottle": "700", "container_volume_ml": "300"})
+    assert r.status_code == 302, r.content.decode()[:500]
+    coke = MerchProduct.objects.get(business=business, name="Coca-Cola 300ml")
+    from inventory import liquor_rules as R
+    assert R.display_category(coke) == "soft_drinks" and coke.cost_per_bottle == D("400.00")
+    assert R.stock_in_units(coke) == ("crate", "bottle") and R.sale_units(coke) == ("bottle",)
+    r = c.post(reverse("liquor:v3_stock_in"), {"product_id": coke.pk, "unit": "crate", "quantity": "1", "cost_per_unit": "9600"})
+    assert r.status_code == 302 and bottles(coke) == 24
+    res = create_liquor_sale_cart(business=business, user=user, client_txn_id="coke-1", payments={"cash": "1400"},
+                                  lines=[{"product_id": coke.pk, "unit": "bottle", "quantity": 2}])
+    assert res["total"] == D("1400.00") and bottles(coke) == 22
+    pos = c.get(reverse("liquor:v3_pos")).content.decode()
+    assert "soft_drinks" in pos
+
+
+def test_sale_shows_one_confirmation_then_category_tiles(bar):
+    import json
+    from django.test import Client
+    from django.urls import reverse
+    user, business, _, beer = bar
+    c = Client(); c.force_login(user)
+    s = c.session; s["active_business_id"] = business.pk; s.save()
+    page = c.get(reverse("liquor:v3_pos")).content.decode()
+    assert 'id="tiles"' in page and 'data-testid="sale-done"' not in page
+    r = c.post(reverse("liquor:v3_pos"), {"lines": json.dumps([{"product_id": beer.pk, "unit": "bottle", "quantity": 2,
+                                                                 "unit_price": "3000"}]),
+                                          "payment_method": "cash", "client_txn_id": "done-1"},
+               HTTP_ACCEPT="application/json")
+    assert r.status_code == 200 and r.json()["ok"]
+    done = c.get(reverse("liquor:v3_pos")).content.decode()
+    assert 'data-testid="sale-done"' in done and "MK 6,000" in done and "2 items" in done
+    assert 'data-testid="sale-done"' not in c.get(reverse("liquor:v3_pos")).content.decode()  # shown once

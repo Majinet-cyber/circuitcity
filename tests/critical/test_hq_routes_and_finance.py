@@ -135,3 +135,14 @@ def test_business_directory_chart_data_is_real(client):
     assert data["businesses_by_vertical"] == {"Cosmetics & Pharmacy": 1}
     assert 35 not in data["active_businesses_trend"]["data"]
     assert "35, 36, 37" not in r.content.decode()
+
+
+def test_public_business_counter_is_the_real_count(client):
+    from django.core.cache import cache
+    cache.delete("public_site_counts")
+    owner = get_user_model().objects.create_user(username="pc-own", email="pc-own@example.com", password="x-Check-2026!")
+    for i in range(6):
+        Business.objects.create(name=f"Real {i}", business_kind="liquor", created_by=owner)
+    r = client.get("/accounts/login/")
+    assert r.context["PUBLIC_METRICS"]["active_businesses"] == Business.objects.filter(status="ACTIVE").count() == 6
+    cache.delete("public_site_counts")

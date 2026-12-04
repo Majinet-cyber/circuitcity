@@ -28,6 +28,8 @@
             <label><input type="radio" name="category" value="spirits" {% if data.category == 'spirits' %}checked{% endif %}><span>Spirits</span></label>
             <label><input type="radio" name="category" value="whisky" {% if data.category == 'whisky' %}checked{% endif %}><span>Whisky</span></label>
             <label><input type="radio" name="category" value="wine" {% if data.category == 'wine' %}checked{% endif %}><span>Wine</span></label>
+            {% for key, label in drink_groups %}<label><input type="radio" name="category" value="{{ key }}" {% if data.category == key %}checked{% endif %}><span>{{ label }}</span></label>{% endfor %}
+            <label><input type="radio" name="category" value="other" {% if data.category == 'other' %}checked{% endif %}><span>Other</span></label>
           </div>
           {% if errors.category %}<span class="em-error">{{ errors.category }}</span>{% endif %}
         </div>
@@ -53,11 +55,11 @@
         </div>
       </section>
 
-      <section class="em-card" data-show="beer cider spirits whisky wine">
+      <section class="em-card" data-show="beer cider spirits whisky wine water soft_drinks energy mixers juice snacks other">
         <h2>Size</h2>
         <div class="em-row">
           <div class="em-field">
-            <label class="em-label" for="f-vol"><span data-text="beer cider">Bottle volume</span><span data-text="spirits whisky">Bottle volume</span><span data-text="wine" data-pkg="bottle">Bottle volume</span><span data-text="wine" data-pkg="cask">Cask volume</span></label>
+            <label class="em-label" for="f-vol"><span data-text="beer cider">Bottle volume</span><span data-text="water soft_drinks energy mixers juice snacks other">Size (optional)</span><span data-text="spirits whisky">Bottle volume</span><span data-text="wine" data-pkg="bottle">Bottle volume</span><span data-text="wine" data-pkg="cask">Cask volume</span></label>
             <div class="em-input-affix"><input class="em-input num" id="f-vol" name="container_volume_ml" inputmode="numeric" value="{{ data.container_volume_ml }}" {% if errors.container_volume_ml %}aria-invalid="true"{% endif %}><span>ml</span></div>
             {% if errors.container_volume_ml %}<span class="em-error">{{ errors.container_volume_ml }}</span>{% endif %}
           </div>
@@ -66,8 +68,8 @@
             <div class="em-input-affix"><input class="em-input num" id="f-serving" name="serving_size_ml" inputmode="numeric" value="{{ data.serving_size_ml }}" {% if errors.serving_size_ml %}aria-invalid="true"{% endif %}><span>ml</span></div>
             {% if errors.serving_size_ml %}<span class="em-error">{{ errors.serving_size_ml }}</span>{% endif %}
           </div>
-          <div class="em-field" data-show="beer">
-            <label class="em-label" for="f-crate">Bottles per crate</label>
+          <div class="em-field" data-show="beer water soft_drinks energy mixers juice snacks other">
+            <label class="em-label" for="f-crate"><span data-text="beer">Bottles per crate</span><span data-text="water soft_drinks energy mixers juice snacks other">Items per case (optional)</span></label>
             <input class="em-input num" id="f-crate" name="bottles_per_crate" inputmode="numeric" value="{{ data.bottles_per_crate }}" {% if errors.bottles_per_crate %}aria-invalid="true"{% endif %}>
             {% if errors.bottles_per_crate %}<span class="em-error">{{ errors.bottles_per_crate }}</span>{% endif %}
           </div>
@@ -76,11 +78,11 @@
         <p class="em-help" data-show="cider">A six-pack is always 6 bottles.</p>
       </section>
 
-      <section class="em-card" data-show="beer cider spirits whisky wine">
+      <section class="em-card" data-show="beer cider spirits whisky wine water soft_drinks energy mixers juice snacks other">
         <h2>Cost and prices</h2>
         <div class="em-row">
-          <div class="em-field" data-show="beer cider">
-            <label class="em-label" for="f-packcost"><span data-text="beer">Cost per crate</span><span data-text="cider">Cost per six-pack</span></label>
+          <div class="em-field" data-show="beer cider water soft_drinks energy mixers juice snacks other">
+            <label class="em-label" for="f-packcost"><span data-text="beer">Cost per crate</span><span data-text="water soft_drinks energy mixers juice snacks other">Cost per case</span><span data-text="cider">Cost per six-pack</span></label>
             <div class="em-input-affix"><span>MK</span><input class="em-input num" id="f-packcost" name="cost_per_pack" inputmode="decimal" value="{{ data.cost_per_pack }}"></div>
           </div>
           <div class="em-field" data-show="cider spirits whisky wine">
@@ -95,7 +97,7 @@
             {% if errors.price_per_serving %}<span class="em-error">{{ errors.price_per_serving }}</span>{% endif %}
           </div>
           <div class="em-field">
-            <label class="em-label" for="f-pbottle"><span data-text="beer cider">Price per bottle</span><span data-text="spirits whisky">Price per full bottle</span><span data-text="wine" data-pkg="bottle">Price per full bottle</span><span data-text="wine" data-pkg="cask">Price per full cask</span></label>
+            <label class="em-label" for="f-pbottle"><span data-text="beer cider">Price per bottle</span><span data-text="water soft_drinks energy mixers juice snacks other">Selling price per item</span><span data-text="spirits whisky">Price per full bottle</span><span data-text="wine" data-pkg="bottle">Price per full bottle</span><span data-text="wine" data-pkg="cask">Price per full cask</span></label>
             <div class="em-input-affix"><span>MK</span><input class="em-input num" id="f-pbottle" name="price_per_bottle" inputmode="decimal" value="{{ data.price_per_bottle }}" {% if errors.price_per_bottle %}aria-invalid="true"{% endif %}></div>
             {% if errors.price_per_bottle %}<span class="em-error">{{ errors.price_per_bottle }}</span>{% endif %}
           </div>
@@ -158,7 +160,7 @@
     var out = [];
     var vol = num('container_volume_ml'), srv = num('serving_size_ml');
     var note = document.getElementById('servings-note');
-    if (cat === 'beer') {
+    if (cat === 'beer' || ['water','soft_drinks','energy','mixers','juice','snacks','other'].indexOf(cat) >= 0) {
       var crate = num('bottles_per_crate'), cc = num('cost_per_pack'), pb = num('price_per_bottle');
       if (crate && cc) { var cb = cc / crate; out.push(['Cost per bottle', mk(cb)]); if (pb) out.push(['Profit per bottle', mk(pb - cb) + ' (' + Math.round((pb - cb) / pb * 100) + '%)']); out.push(['Revenue per crate', mk(pb * crate)]); }
     } else if (cat === 'cider') {

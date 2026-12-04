@@ -60,6 +60,23 @@ OTHER = "other"
 
 CATEGORY_ALIASES = {"whiskey": WHISKY, "spirit": SPIRITS, "wines": WINE, "beers": BEER, "ciders": CIDER}
 CATEGORIES = (BEER, CIDER, SPIRITS, WHISKY, WINE, OTHER)
+
+# Non-alcoholic drinks and bar snacks. For unit rules they are counted "other"
+# products (sold by the bottle/can/item, received singly or by the case); the
+# group is kept in MerchProduct.category_group for display and filtering.
+DRINK_GROUPS = {
+    "water": "Water", "soft_drinks": "Soft drinks", "energy": "Energy drinks",
+    "mixers": "Mixers", "juice": "Juice", "snacks": "Snacks",
+}
+
+
+def display_category(product) -> str:
+    """Category shown to cashiers: a drink group for 'other' products, else the rule category."""
+    cat = normalize_category(getattr(product, "category", ""))
+    group = (getattr(product, "category_group", "") or "").strip().lower()
+    if cat == OTHER and group in DRINK_GROUPS:
+        return group
+    return cat
 POURED_CATEGORIES = (SPIRITS, WHISKY, WINE)
 
 PACKAGING_BOTTLE = "bottle"
@@ -125,7 +142,9 @@ def sale_units(product) -> Tuple[str, ...]:
 def stock_in_units(product) -> Tuple[str, ...]:
     cat = normalize_category(product.category)
     if cat == BEER:
-        return (CRATE,)
+        return (CRATE, BOTTLE)
+    if cat == OTHER and int(getattr(product, "bottles_per_crate", 0) or 0) > 0:
+        return (CRATE, BOTTLE)  # case of N units, or single units
     if cat == CIDER:
         return (SIX_PACK, BOTTLE)
     if cat == WINE:

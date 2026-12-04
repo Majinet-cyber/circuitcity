@@ -1170,15 +1170,14 @@ SUPPORT_WHATSAPP_NUMBER = os.environ.get("SUPPORT_WHATSAPP_NUMBER", "+265 883 59
 # SINGLE SOURCE OF TRUTH for all public-facing metrics.
 # These values must be used EVERYWHERE on the public site to prevent inconsistency.
 # Update when milestones are reached. Use env vars for production overrides.
+# Counts themselves come from the database (cc.context_processors); nothing here is a typed-in number.
 PUBLIC_SITE_METRICS = {
-    "active_businesses": env_int("PUBLIC_ACTIVE_BUSINESSES", 34),  # Real count
-    "registered_agents": env_int("PUBLIC_REGISTERED_AGENTS", 0),   # Real count
     "show_counters": env_bool("PUBLIC_SHOW_COUNTERS", True),       # Show numeric counters?
     "min_threshold": 5,  # Minimum count to display counters (hides if below)
 }
 
 # Legacy alias for backwards compatibility
-MARKETING_ACTIVE_BUSINESSES = PUBLIC_SITE_METRICS["active_businesses"]
+MARKETING_ACTIVE_BUSINESSES = 0  # legacy name; real value is provided per request by cc.context_processors
 
 # --------------------------- global UI ---------------------------
 UI = {
