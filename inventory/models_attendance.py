@@ -20,6 +20,12 @@ User = get_user_model()
 CHECKIN_TYPES = (
     ("ARRIVAL", "Arrival"),
     ("DEPARTURE", "Departure"),
+    ("BREAK", "Break started"),
+    ("BREAK_END", "Break ended"),
+    ("AWAY", "Left premises"),
+    ("RETURN", "Returned to premises"),
+    ("OFFSITE", "Off-site work started"),
+    ("ONSITE", "Off-site work ended"),
 )
 
 

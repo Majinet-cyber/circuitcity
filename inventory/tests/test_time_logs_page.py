@@ -408,7 +408,7 @@ def test_time_logs_csv_exports_attendance_fields(client):
 
 
 @pytest.mark.django_db
-def test_auto_checkout_outside_geofence_creates_departure_once(client):
+def test_leaving_geofence_records_away_not_checkout(client):
     staff = User.objects.create_user(username="auto_outside_staff", password="testpass123")
     business = Business.objects.create(name="Auto Outside Biz", slug="auto-outside-biz", business_kind=BusinessKind.PHONES)
     Membership.objects.create(business=business, user=staff, role="AGENT", status="ACTIVE")
@@ -426,13 +426,19 @@ def test_auto_checkout_outside_geofence_creates_departure_once(client):
     response = _post_attendance(client, "GPS_CHECK", latitude=-13.9700, longitude=33.7800, accuracy_m=10)
     second = _post_attendance(client, "GPS_CHECK", latitude=-13.9700, longitude=33.7800, accuracy_m=10)
 
+    # Leaving the zone is recorded once as time away; nobody is clocked out by GPS.
     assert response.status_code == 200
-    assert response.json()["auto_checked_out"] is True
+    assert response.json()["auto_checked_out"] is False
     assert second.status_code == 200
-    assert second.json()["auto_checked_out"] is False
-    departures = TimeLog.objects.filter(business=business, user=staff, kind="DEPARTURE")
-    assert departures.count() == 1
-    assert departures.get().note == "Auto checkout: outside geofence"
+    assert not TimeLog.objects.filter(business=business, user=staff, kind="DEPARTURE").exists()
+    away = TimeLog.objects.filter(business=business, user=staff, kind="AWAY")
+    assert away.count() == 1
+    assert "(GPS)" in away.get().note
+    assert response.json()["status"]["state"] == "away"
+    # Coming back inside the zone records the return
+    back = _post_attendance(client, "GPS_CHECK", latitude=-13.960000, longitude=33.770000, accuracy_m=10)
+    assert back.json()["status"]["state"] == "on_duty"
+    assert TimeLog.objects.filter(business=business, user=staff, kind="RETURN").count() == 1
 
 
 @pytest.mark.django_db
