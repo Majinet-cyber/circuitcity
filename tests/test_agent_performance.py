@@ -151,12 +151,14 @@ def agent_user(db):
 
 
 @pytest.fixture
-def business(db):
-    """Create a test business"""
-    from tenants.models import Business
+def business(db, manager_user, agent_user):
+    """A test business where manager_user manages and agent_user sells."""
+    from tenants.models import Business, Membership
     business = Business.objects.create(
         name="Test Business",
         slug="test-business",
     )
+    Membership.objects.create(user=manager_user, business=business, role="MANAGER", status="ACTIVE")
+    Membership.objects.create(user=agent_user, business=business, role="AGENT", status="ACTIVE")
     return business
 
