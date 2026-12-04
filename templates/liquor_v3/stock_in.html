@@ -4,6 +4,8 @@
 {% block header_title %}Liquor{% endblock %}
 {% block extra_head %}<link rel="stylesheet" href="{% static 'css/em-ui.css' %}">
 <style>
+  .si-ctile-empty{opacity:.75;border-style:dashed !important;text-decoration:none;color:inherit}
+  .si-ctile-empty small{color:#2563eb;font-weight:700}
   .si-tiles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:4px 0 12px}
   .si-ctile{border:1px solid #eef2f7;background:#fff;border-radius:14px;padding:12px 6px;text-align:center;cursor:pointer;min-width:0;transition:transform .12s,box-shadow .15s}
   .si-ctile:active{transform:scale(.97)}.si-ctile:hover{box-shadow:0 6px 18px rgba(15,23,42,.08)}
@@ -202,6 +204,7 @@
   function unitOf(p, u) { return p.units.filter(function (x) { return x.unit === u; })[0] || p.units[0]; }
   function bottlesOf(l) { var p = byId(l.product_id); if (!p) return 0; return (parseInt(l.quantity, 10) || 0) * (p.servings ? 1 : unitOf(p, l.unit).bottles); }
 
+  var NEW_PRODUCT_URL = "{% url 'liquor:v3_product_new' %}";
   var CATS = [
     { key: 'whisky', label: 'Whisky', emoji: '🥃', band: '#b45309' }, { key: 'spirits', label: 'Spirits', emoji: '🍸', band: '#7c3aed' },
     { key: 'beer', label: 'Beer', emoji: '🍺', band: '#d97706' }, { key: 'cider', label: 'Cider', emoji: '🍾', band: '#059669' },
@@ -253,7 +256,17 @@
     if (!browsing) return;
     tiles.innerHTML = '';
     CATS.forEach(function (c) {
-      var inCat = data.filter(function (p) { return p.category === c.key; }); if (!inCat.length) return;
+      var inCat = data.filter(function (p) { return p.category === c.key; });
+      if (!inCat.length) {
+        // Every category is always offered (soft drinks, water, snacks...): an
+        // empty one opens the new-product form with the category chosen.
+        if (c.key === 'other') return;
+        var a = document.createElement('a'); a.className = 'si-ctile si-ctile-empty'; a.href = NEW_PRODUCT_URL + '?category=' + encodeURIComponent(c.key);
+        a.innerHTML = '<span class="e" aria-hidden="true"></span><b></b><small>+ Add first</small>';
+        a.children[0].textContent = c.emoji; a.children[1].textContent = c.label;
+        tiles.appendChild(a);
+        return;
+      }
       var added = inCat.filter(function (p) { return qtyIn(p.id) > 0; }).length;
       var t = document.createElement('button'); t.type = 'button'; t.className = 'si-ctile';
       t.innerHTML = '<span class="e" aria-hidden="true"></span><b></b><small></small>';

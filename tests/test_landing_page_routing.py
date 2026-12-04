@@ -14,6 +14,16 @@ from django.urls import reverse
 User = get_user_model()
 
 
+def _with_business(user):
+    """A signed-in user only reaches the dashboard once they have a business;
+    without one the app (correctly) sends them to set one up."""
+    from tenants.models import Business, Membership
+
+    biz = Business.objects.create(name=f"Shop {user.pk}", slug=f"shop-{user.pk}", business_kind="PHONES", status="ACTIVE")
+    Membership.objects.create(user=user, business=biz, role="MANAGER", status="ACTIVE")
+    return biz
+
+
 class LandingPageRoutingTests(TestCase):
     """Test landing page routing based on authentication."""
 
@@ -25,6 +35,7 @@ class LandingPageRoutingTests(TestCase):
             email='test@example.com',
             password='testpass123'
         )
+        _with_business(self.user)
 
     def test_anonymous_sees_marketing_home(self):
         """Test that anonymous users see the marketing homepage."""
@@ -50,16 +61,16 @@ class LandingPageRoutingTests(TestCase):
         """Test that authenticated users redirect to dashboard."""
         self.client.login(username='testuser', password='testpass123')
         
-        response = self.client.get('/', follow=False)
-        
-        # Should redirect
-        self.assertEqual(response.status_code, 302)
-        
-        # Redirect URL should contain dashboard or inventory
-        redirect_url = response.url.lower()
+        response = self.client.get('/', follow=True)
+
+        # Should redirect (via the business chooser, which picks the only business)
+        self.assertTrue(response.redirect_chain)
+
+        # Where we end up should be a dashboard
+        redirect_url = response.request['PATH_INFO'].lower()
         self.assertTrue(
             'dashboard' in redirect_url or 'inventory' in redirect_url,
-            f"Authenticated user should redirect to dashboard, got: {response.url}"
+            f"Authenticated user should end on a dashboard, got: {redirect_url} via {response.redirect_chain}"
         )
         
         # Should NOT redirect to analytics
@@ -98,6 +109,7 @@ class LoginRedirectTests(TestCase):
             email='test@example.com',
             password='testpass123'
         )
+        _with_business(self.user)
 
     def test_login_redirects_to_dashboard(self):
         """Test that login redirects to dashboard by default."""
@@ -177,6 +189,7 @@ class RootRedirectIntegrationTests(TestCase):
             email='test@example.com',
             password='testpass123'
         )
+        _with_business(self.user)
 
     def test_anonymous_to_authenticated_flow(self):
         """Test flow from anonymous -> login -> dashboard."""

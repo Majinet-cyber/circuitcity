@@ -411,8 +411,11 @@ class MarketplaceTrustBandTests(TestCase):
         )
 
     def test_trust_band_has_verified_sellers(self):
+        # There is no seller KYC, so the band must not claim "Verified / KYC-checked";
+        # it states what is true: every listing belongs to a real business on Emajinet.
         content = self._get_marketplace_content()
-        self.assertIn("Verified", content, "Trust band must mention Verified.")
+        self.assertIn("Real Local Businesses", content)
+        self.assertNotIn("KYC-checked", content)
 
     def test_trust_band_has_africa_first(self):
         content = self._get_marketplace_content()
