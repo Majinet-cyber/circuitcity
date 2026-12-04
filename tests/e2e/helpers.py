@@ -24,7 +24,8 @@ class PlaywrightHelper:
         page.goto(f"{base_url}/login/")
         
         # Fill login form
-        page.fill('input[name="username"]', username)
+        # The sign-in form's field is "identifier" (username or email); older builds used "username".
+        page.fill('input[name="identifier"], input[name="username"]', username)
         page.fill('input[name="password"]', password)
         
         # Click login button

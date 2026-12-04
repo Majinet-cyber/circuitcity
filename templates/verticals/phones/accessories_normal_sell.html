@@ -302,13 +302,13 @@ async function completeSale() {
   formData.append('quantity', quantity);
   formData.append('selling_price', sellingPrice);
   formData.append('payment_method', paymentMethod);
+  // One id per sale attempt: a retry after a timeout cannot sell twice.
+  window.__accTxn = window.__accTxn || ((window.crypto && crypto.randomUUID) ? crypto.randomUUID() : String(Date.now()) + Math.random().toString(16).slice(2));
+  formData.append('client_txn_id', window.__accTxn);
   
   try {
     const response = await fetch('{% url "verticals:phones_accessories_sell_api" %}', {
       method: 'POST',
-      headers: {
-        'X-CSRFToken': '{{ csrf_token }}'
-      },
       body: formData
     });
     
@@ -324,18 +324,19 @@ async function completeSale() {
     
     if (data.success) {
       const successMsg = data.message || 'Sale completed successfully!';
-      showMessage(successMsg, 'success');
-      showToast('Success!', successMsg, 'success');
-      
-      // Update stock in memory
+      window.__accTxn = null;                       // next sale gets a new id
+      showMessage('✓ ' + successMsg, 'success');
+      showToast('Sold', successMsg, 'success');
       if (data.product && data.product.stock_remaining !== undefined) {
         selectedProduct.stock_qty = data.product.stock_remaining;
+        var st = document.getElementById('productStock'); if (st) st.textContent = data.product.stock_remaining + ' units';
       }
-      
-      // Redirect to dashboard after 2 seconds
-      setTimeout(() => {
-        window.location.href = '{% url "verticals:phones_accessories_dashboard" %}';
-      }, 2000);
+      // Ready for the next sale straight away (no page jump that can fail).
+      btn.disabled = false;
+      btnIcon.className = 'bi bi-check-circle';
+      btnText.textContent = 'Complete Sale';
+      document.getElementById('quantity').value = 1;
+      if (typeof updateTotal === 'function') updateTotal();
     } else {
       const errorMsg = data.error || 'Failed to complete sale';
       console.error('Sale failed:', errorMsg);

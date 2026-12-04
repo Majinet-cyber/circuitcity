@@ -289,3 +289,32 @@ class AccessoriesNormalSellTest(TestCase):
         ).count()
         self.assertEqual(sale_logs_count, 3)
 
+
+
+class AccessorySaleMoneyAndRetryTest(AccessoriesNormalSellTest):
+    """Production: the sale succeeded but the page stayed on 'Processing...'. The sale
+    must also reach Cash & Bank, and a retry with the same attempt id must not sell twice."""
+
+    def test_sale_posts_to_cash_and_bank_and_retry_is_not_a_second_sale(self):
+        from wallet.models import CashBankTransaction
+        url = reverse('verticals:phones_accessories_sell_api')
+        start = self.stock.qty_on_hand
+        payload = {'product_id': self.product.id, 'quantity': 2, 'selling_price': '120.00',
+                   'payment_method': 'MOBILE_MONEY', 'client_txn_id': 'acc-attempt-1'}
+        first = self.client.post(url, payload).json()
+        again = self.client.post(url, payload).json()
+        self.assertTrue(first['success'])
+        self.assertTrue(again['success'] and again.get('duplicate'))
+        self.stock.refresh_from_db()
+        self.assertEqual(self.stock.qty_on_hand, start - 2)
+        self.assertEqual(AccessoryStockLog.objects.filter(business=self.business, action='SALE').count(), 1)
+        cb = CashBankTransaction.objects.filter(business=self.business, direction='cash_in')
+        self.assertEqual(cb.count(), 1)
+        self.assertEqual(cb.first().amount, Decimal('240.00'))
+        self.assertEqual(cb.first().payment_method, 'airtel_money')
+
+    def test_page_resets_the_button_after_a_sale(self):
+        html = self.client.get(reverse('verticals:phones_accessories_sell')).content.decode()
+        self.assertIn("client_txn_id", html)
+        self.assertNotIn("window.location.href = '/verticals/phones/accessories/'", html)
+        self.assertNotIn("'X-CSRFToken': '", html)

@@ -142,45 +142,47 @@
       grid-template-columns:1fr;
     }
   }
+  /* Stacked fields: label above, input with its own border, help text below.
+     (The old floating label sat on top of the input border and the help text
+     shared the input's flex row, hiding labels and squeezing the price input.) */
   .field{
-    position:relative;
-    background:var(--cc-panel-2);
-    border:1px solid var(--cc-border);
-    border-radius:12px;
-    display:flex;
-    align-items:center;
-    box-shadow:0 2px 8px rgba(2,6,23,.04);
+    display:block;
     margin-bottom:16px;
     min-width:0;
   }
   .field > label{
-    position:absolute;
-    top:-8px;
-    left:12px;
-    background:var(--cc-panel);
-    padding:0 6px;
-    font-size:12px;
+    display:block;
+    position:static;
+    margin:0 0 6px;
+    padding:0;
+    background:none;
+    font-size:13px;
     font-weight:700;
-    color:var(--cc-muted);
+    color:var(--cc-text);
   }
   .field > input,.field > select{
-    flex:1;
-    background:transparent;
+    display:block;
+    width:100%;
+    box-sizing:border-box;
+    background:var(--cc-panel-2);
     color:var(--cc-text);
-    border:0;
-    padding:14px 14px;
+    border:1px solid var(--cc-border);
+    border-radius:12px;
+    padding:12px 14px;
     outline:none;
     font-size:16px;
-    width:100%;
     min-height:48px;
+    box-shadow:0 2px 8px rgba(2,6,23,.04);
   }
+  .field > small{display:block;margin-top:6px;color:var(--cc-muted);font-size:.8rem}
   input:focus,select:focus{
     outline:none;
   }
-  .field:focus-within{
+  .field > input:focus,.field > select:focus{
     border-color:var(--cc-accent);
-    box-shadow:0 0 0 3px rgba(31,111,235,.18);
+    box-shadow:0 0 0 3px rgba(16,185,129,.18);
   }
+
 
   /* ===== Buttons ===== */
   .btn{
@@ -349,6 +351,12 @@
     font-weight:600;
     margin:8px 0 0;
   }
+  .add-model-card{cursor:default}
+  .add-model-card .model-card-name{cursor:pointer;color:var(--cc-accent)}
+  .add-model-form{display:grid;gap:8px;margin-top:10px}
+  .add-model-form input{width:100%;box-sizing:border-box;border:1px solid var(--cc-border);border-radius:10px;padding:10px 12px;font-size:16px;background:#fff}
+  .add-model-form .am-row{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  .add-model-form .am-err{color:#b91c1c}
   #model-cards-container:empty::before{
     content:'Loading models...';
     display:block;
@@ -424,21 +432,11 @@
     </a>
   </div>
   {% endif %}
-  <!-- Gamification Bar -->
+  <!-- Today's real activity (no invented target) -->
   <div class="gamification-bar">
     <div class="stats-row">
-      <div>
-        <strong style="font-size:18px;">🎯 Today's Target: {{ daily_target }} phones</strong>
-      </div>
-      <div>
-        <span style="color:var(--cc-muted);">Scanned today:</span>
-        <strong style="color:#10b981;font-size:18px;">{{ scanned_today }}</strong>
-      </div>
-    </div>
-    <div class="progress-container">
-      <div class="progress-bar" style="width:{{ progress_pct }}%">
-        {% if progress_pct > 0 %}{{ progress_pct }}%{% endif %}
-      </div>
+      <div><strong style="font-size:16px;">Scanned in today</strong></div>
+      <div><strong style="color:#10b981;font-size:18px;">{{ scanned_today }}</strong> phone{{ scanned_today|pluralize }}</div>
     </div>
   </div>
 
@@ -533,6 +531,19 @@
           <small style="color:var(--cc-muted);font-size:0.85rem;">Required when Has Barcode = Yes</small>
         </div>
 
+        <div class="row">
+          <div class="field">
+            <label for="order-price-input">Purchase cost (MK)</label>
+            <input type="text" name="order_price" id="order-price-input" inputmode="decimal" autocomplete="off" placeholder="What you paid">
+            <small>Remembered for this model next time.</small>
+          </div>
+          <div class="field">
+            <label for="sell-price-input">Selling price (MK)</label>
+            <input type="text" name="selling_price" id="sell-price-input" inputmode="decimal" autocomplete="off" placeholder="Your usual price">
+            <small id="margin-hint"></small>
+          </div>
+        </div>
+
         <button type="submit" class="btn btn-primary" id="submit-button" data-cy="scan-phone-btn" style="width:100%;" disabled>
           ✅ Scan In Phone
         </button>
@@ -609,6 +620,38 @@
     }
   });
 
+  // Add any model the shop sells: name, RAM and storage are the merchant's own.
+  function addModelCard(container, brandKey) {
+    var wrap = document.createElement('div'); wrap.className = 'model-card add-model-card'; wrap.style.gridColumn = '1/-1';
+    wrap.innerHTML = '<div class="model-card-name">+ Add a model</div><div class="add-model-form" hidden>' +
+      '<input class="am-name" placeholder="Model name, e.g. Spark 40" autocomplete="off">' +
+      '<div class="am-row"><input class="am-ram" inputmode="numeric" placeholder="RAM GB"><input class="am-rom" inputmode="numeric" placeholder="Storage GB"></div>' +
+      '<button type="button" class="btn btn-primary am-save">Add model</button><small class="am-err"></small></div>';
+    var form = wrap.querySelector('.add-model-form');
+    wrap.querySelector('.model-card-name').addEventListener('click', function () { form.hidden = !form.hidden; if (!form.hidden) wrap.querySelector('.am-name').focus(); });
+    form.addEventListener('click', function (e) { e.stopPropagation(); });
+    wrap.querySelector('.am-save').addEventListener('click', async function () {
+      var err = wrap.querySelector('.am-err'); err.textContent = '';
+      var fd = new FormData(); fd.append('brand', brandKey); fd.append('model_name', wrap.querySelector('.am-name').value);
+      fd.append('ram_gb', wrap.querySelector('.am-ram').value); fd.append('rom_gb', wrap.querySelector('.am-rom').value);
+      try {
+        var r = await fetch('{% url "inventory:api_phone_model_add" %}', { method: 'POST', body: fd });
+        var d = await r.json();
+        if (!d.ok) { err.textContent = d.error || 'Could not add the model.'; return; }
+        await fetchModels(brandKey);
+        var c = document.querySelector('.model-card[data-model-id="' + d.model.id + '"]'); if (c) selectModel(d.model.id, c);
+      } catch (e) { err.textContent = e.message || 'Could not add the model.'; }
+    });
+    container.appendChild(wrap);
+  }
+  window.updateMarginHint = function () {
+    var oc = parseFloat((document.getElementById('order-price-input') || {}).value || ''), sp = parseFloat((document.getElementById('sell-price-input') || {}).value || '');
+    var h = document.getElementById('margin-hint'); if (!h) return;
+    if (oc > 0 && sp > 0) { var m = sp - oc; h.textContent = (m < 0 ? 'Loss of MK ' : 'Profit MK ') + Math.abs(m).toLocaleString() + ' per phone'; h.style.color = m < 0 ? '#b45309' : '#15803d'; }
+    else { h.textContent = ''; }
+  };
+  ['order-price-input', 'sell-price-input'].forEach(function (id) { var el = document.getElementById(id); if (el) el.addEventListener('input', window.updateMarginHint); });
+
   async function fetchModels(brandKey) {
     const container = document.getElementById('model-cards-container');
     container.innerHTML = ''; // Shows "Loading models..." via CSS
@@ -642,6 +685,8 @@
           }
           
           card.innerHTML = cardHTML;
+          card.dataset.cost = model.default_cost_price || '';
+          card.dataset.sell = model.default_selling_price || '';
           
           // Add click handler
           card.addEventListener('click', function() {
@@ -651,8 +696,9 @@
           container.appendChild(card);
         });
       } else {
-        container.innerHTML = '<div style="grid-column:1/-1;text-align:center;padding:32px;color:var(--cc-muted);">No models found for this brand</div>';
+        container.innerHTML = '<div style="grid-column:1/-1;text-align:center;padding:12px;color:var(--cc-muted);">No models yet for this brand. Add yours below.</div>';
       }
+      addModelCard(container, brandKey);
     } catch (error) {
       console.error('Failed to fetch models:', error);
       container.innerHTML = '<div style="grid-column:1/-1;text-align:center;padding:32px;color:#ef4444;">Error loading models</div>';
@@ -670,6 +716,11 @@
     
     // Update hidden input
     document.getElementById('catalog-product-id-input').value = modelId;
+    // Suggest this model's last cost and selling price (always editable)
+    var oc = document.getElementById('order-price-input'), sp = document.getElementById('sell-price-input');
+    if (oc) oc.value = cardElement.dataset.cost ? Math.round(parseFloat(cardElement.dataset.cost)) : '';
+    if (sp) sp.value = cardElement.dataset.sell ? Math.round(parseFloat(cardElement.dataset.sell)) : '';
+    if (window.updateMarginHint) window.updateMarginHint();
     
     // Fetch available IMEIs for this model
     fetchAvailableImeis(modelId);
@@ -699,6 +750,9 @@
     if (len === 15) {
       imeiCounter.classList.add('valid');
       imeiCounter.textContent = '✅ 15 / 15 digits';
+      // IMEI check digit (Luhn). A mismatch is usually a typo: warn, do not block.
+      (function (d) { var sum = 0; for (var i = 0; i < 15; i++) { var n = +d[i]; if (i % 2 === 1) { n *= 2; if (n > 9) n -= 9; } sum += n; }
+        if (sum % 10 !== 0) { imeiCounter.textContent = '⚠️ 15 digits, but the check digit does not match. Re-check the IMEI.'; imeiCounter.style.color = '#b45309'; return true; } return false; })(value) || null;
       submitButton.disabled = false;
     } else if (len > 0) {
       imeiCounter.classList.add('invalid');
