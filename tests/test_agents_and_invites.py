@@ -821,7 +821,7 @@ class AgentDefaultLocationTestCase(TestCase):
             password="testpass123",
             email="agent_test2@test.com"
         )
-        loc = Location.objects.filter(business=self.business).order_by("id").first() or             Location.objects.create(business=self.business, name="Main")
+        loc = Location.objects.filter(business=self.business).order_by("id").first() or Location.objects.create(business=self.business, name="Main")
         membership = Membership(user=agent, business=self.business, role="AGENT", status="ACTIVE", location=None)
         membership.full_clean()
         self.assertIsNotNone(membership.location_id)

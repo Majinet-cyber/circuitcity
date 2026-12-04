@@ -1704,7 +1704,8 @@ def stock_list(request: HttpRequest, *args, **kwargs) -> HttpResponse:
     suspicious_count = 0
     if user_is_manager:
         try:
-            from decimal import Decimal
+            # Decimal is imported at module level (a local import here made it
+            # unbound earlier in this function, breaking ?format=json).
 
             from django.conf import settings
 
