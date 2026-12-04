@@ -338,6 +338,7 @@ def phone_scan_in(request: HttpRequest) -> HttpResponse:
             "business": business,
             "location": location,
             "active_tab": "scan_in",  # For base.html bottom nav highlighting
+            "draft": request.session.pop("phone_scan_in_draft", None) or {},
         }
         # Category selector when accessed from unified scan-in (Phones/Laptops/Desktops)
         if getattr(request, "_show_electronics_category_selector", False):
@@ -346,22 +347,41 @@ def phone_scan_in(request: HttpRequest) -> HttpResponse:
         return render(request, "inventory/phones_scan_in.html", context)
 
     # --- POST: Process scan-in ---
+    # One phone (`imei`, optional `imei2`) or a batch of the same model
+    # (`imeis`: one phone per line, "IMEI1" or "IMEI1 IMEI2"). Every line is
+    # checked before anything is saved; a batch is recorded all-or-nothing.
+    from django.db import IntegrityError
+    from django.db.models import Q
+    from inventory import imei as imei_lib
+
     brand_key = request.POST.get("brand", "").strip()
     catalog_id = request.POST.get("catalog_product_id", "").strip()
     imei = request.POST.get("imei", "").strip()
+    imei2_raw = request.POST.get("imei2", "").strip()
+    batch_text = request.POST.get("imeis", "").strip()
+
+    def _keep_draft():
+        # Never lose what the merchant typed or scanned.
+        request.session["phone_scan_in_draft"] = {
+            "brand": brand_key, "catalog_product_id": catalog_id, "imeis": batch_text or imei,
+            "imei2": imei2_raw, "order_price": request.POST.get("order_price", ""),
+            "selling_price": request.POST.get("selling_price", ""),
+        }
 
     # NEW: Barcode workflow
     has_barcode = request.POST.get("has_barcode", "no").strip()
     barcode_value = request.POST.get("barcode", "").strip()
 
     # Basic validation
-    if not (brand_key and catalog_id and imei):
+    if not (brand_key and catalog_id and (imei or batch_text)):
+        _keep_draft()
         messages.error(request, "Please select a brand, model, and enter IMEI.")
         return redirect("inventory:phone_scan_in")
 
     # NEW: Barcode validation (conditional)
     if has_barcode == "yes":
         if not barcode_value:
+            _keep_draft()
             messages.error(request, "Barcode is required when 'Has Barcode' is Yes.")
             return redirect("inventory:phone_scan_in")
 
@@ -369,25 +389,21 @@ def phone_scan_in(request: HttpRequest) -> HttpResponse:
 
         is_valid, error_msg = validate_barcode(barcode_value)
         if not is_valid:
+            _keep_draft()
             messages.error(request, f"Invalid barcode: {error_msg}")
             return redirect("inventory:phone_scan_in")
 
         barcode_value = normalize_barcode(barcode_value)
 
-        # Check for duplicate barcode in this business (prevent two different products sharing same barcode)
-        existing_products = find_by_barcode(barcode_value, business=business)
-        if existing_products.exists():
-            # Check if it's a different product (not the one we're about to create)
-            # For phones, we check by brand+model+variant
-            for existing_prod in existing_products:
-                # If barcode already used by a different product, reject
-                # (We'll allow same product to have same barcode, but not different products)
-                messages.error(
-                    request,
-                    f"Barcode {barcode_value} is already used by another product in your business. "
-                    "Each barcode must be unique.",
-                )
-                return redirect("inventory:phone_scan_in")
+        # Two different products may not share one barcode in a business.
+        if find_by_barcode(barcode_value, business=business).exists():
+            _keep_draft()
+            messages.error(
+                request,
+                f"Barcode {barcode_value} is already used by another product in your business. "
+                "Each barcode must be unique.",
+            )
+            return redirect("inventory:phone_scan_in")
 
     # Security: Ensure the catalog product belongs to THIS business (prevent cross-business attacks)
     try:
@@ -400,13 +416,28 @@ def phone_scan_in(request: HttpRequest) -> HttpResponse:
         messages.error(request, "Invalid phone model selected or product not found in your business.")
         return redirect("inventory:phone_scan_in")
 
-    # Normalize IMEI: digits only, last 15 chars
-    imei_clean = "".join(ch for ch in imei if ch.isdigit())
-    if len(imei_clean) >= 15:
-        imei_clean = imei_clean[-15:]
-
-    if len(imei_clean) != 15:
-        messages.error(request, f"IMEI must be exactly 15 digits. Got {len(imei_clean)} digits.")
+    # ---- Parse devices -------------------------------------------------
+    if batch_text:
+        # Batch: strict. A failed check digit is refused unless the merchant
+        # confirmed the numbers are printed that way on the devices.
+        lines = imei_lib.parse_batch(batch_text, allow_bad_checksum=request.POST.get("allow_bad_checksum") == "1")
+    else:
+        # Single phone. Accepts a scanned label carrying both IMEIs; otherwise
+        # keeps the long-standing rule (digits only, last 15). The page warns
+        # about a failed check digit before submitting.
+        line = imei_lib.parse_device_line(f"{imei} {imei2_raw}", allow_bad_checksum=True)
+        if not line.imei1:
+            digits = "".join(ch for ch in imei if ch.isdigit())
+            digits = digits[-15:] if len(digits) >= 15 else digits
+            if len(digits) != 15:
+                _keep_draft()
+                messages.error(request, f"IMEI must be exactly 15 digits. Got {len(digits)} digits.")
+                return redirect("inventory:phone_scan_in")
+            line = imei_lib.DeviceLine(raw=imei, imei1=digits)
+        lines = [line]
+    if not lines:
+        _keep_draft()
+        messages.error(request, "Scan or type at least one IMEI.")
         return redirect("inventory:phone_scan_in")
 
     # Purchase cost and selling price are the merchant's own numbers. The last
@@ -426,6 +457,7 @@ def phone_scan_in(request: HttpRequest) -> HttpResponse:
     cost_in = _money(request.POST.get("order_price"))
     sell_in = _money(request.POST.get("selling_price"))
     if cost_in == "bad" or sell_in == "bad":
+        _keep_draft()
         messages.error(request, "Enter prices as numbers, e.g. 450000.")
         return redirect("inventory:phone_scan_in")
     order_price = cost_in if cost_in is not None else (catalog_product.default_cost_price or Decimal("0.00"))
@@ -437,17 +469,40 @@ def phone_scan_in(request: HttpRequest) -> HttpResponse:
         catalog_product.default_selling_price = sell_in
         remember.append("default_selling_price")
 
-    # Same device again: an IMEI may only be IN STOCK once. A device this shop
-    # sold before (returned or bought back) is restocked on its own record, so its
-    # sales history stays intact. IMEIs are unique across all of Emajinet.
+    # ---- Duplicates against existing devices -----------------------------
+    # An IMEI may only be IN STOCK once. A device this shop sold before
+    # (returned or bought back) is restocked on its own record, so its sales
+    # history stays intact. IMEIs (slot 1 or 2) are unique across Emajinet.
     _all = getattr(InventoryItem, "all_objects", InventoryItem.objects)  # unscoped: IMEIs are unique platform-wide
-    existing = _all.filter(imei=imei_clean).first()
-    if existing and existing.business_id != business.id:
-        messages.error(request, f"IMEI {imei_clean} is registered to another business on Emajinet. "
-                                "Check the number, or contact support if this device was transferred to you.")
-        return redirect("inventory:phone_scan_in")
-    if existing and existing.status == "IN_STOCK" and existing.is_active:
-        messages.error(request, f"IMEI {imei_clean} is already in your stock. We never stock the same device twice.")
+    numbers = imei_lib.all_numbers(lines)
+    known = list(_all.filter(Q(imei__in=numbers) | Q(imei2__in=numbers)))
+    restock: dict = {}
+    for idx, ln in enumerate(lines):
+        if ln.errors:
+            continue
+        mine = {it.pk: it for it in known if {it.imei, it.imei2} & {ln.imei1, ln.imei2} - {None, ""}}
+        if not mine:
+            continue
+        if len(mine) > 1:
+            ln.errors.append(f"{ln.imei1}: these IMEIs belong to two different devices already recorded.")
+            continue
+        existing = next(iter(mine.values()))
+        if existing.business_id != business.id:
+            ln.errors.append(f"IMEI {ln.imei1} is registered to another business on Emajinet. "
+                             "Check the number, or contact support if this device was transferred to you.")
+        elif existing.status == "IN_STOCK" and existing.is_active:
+            ln.errors.append(f"IMEI {ln.imei1} is already in your stock. We never stock the same device twice.")
+        else:
+            restock[idx] = existing
+
+    bad = [ln for ln in lines if ln.errors]
+    if bad:
+        _keep_draft()
+        msgs = [e for ln in bad for e in ln.errors]
+        head = msgs[0] if len(lines) == 1 else (
+            f"Nothing was saved. {len(bad)} of {len(lines)} phones need attention: " + " ".join(msgs[:6])
+            + (f" (+{len(msgs) - 6} more)" if len(msgs) > 6 else ""))
+        messages.error(request, head)
         return redirect("inventory:phone_scan_in")
 
     # Get or create a Product entry for this catalog item (required by InventoryItem)
@@ -467,54 +522,73 @@ def phone_scan_in(request: HttpRequest) -> HttpResponse:
         },
     )
 
-    # NEW: Store barcode on product if provided
-    if has_barcode == "yes" and barcode_value:
-        from inventory.utils_barcodes import set_barcode
-
-        set_barcode(product, barcode_value)
-        product.save()
-
-    # Create inventory item (or restock a returned/bought-back device)
+    # Create inventory items (or restock returned/bought-back devices), all or nothing
+    agent = request.user if not request.user.is_staff else None
     try:
-        if remember:
-            catalog_product.save(update_fields=remember)
-        if existing:
-            existing.product = product
-            existing.order_price = order_price
-            existing.status = "IN_STOCK"
-            existing.current_location = location
-            existing.is_active = True
-            existing.received_at = timezone.localdate()
-            existing.sold_at = None
-            existing.assigned_agent = request.user if not request.user.is_staff else None
-            existing.save()
-            item = existing
-        else:
-            item = InventoryItem.objects.create(
-                business=business,
-                imei=imei_clean,
-                product=product,
-                order_price=order_price,
-                status="IN_STOCK",
-                current_location=location,
-                is_active=True,
-                received_at=timezone.localdate(),
-                sold_at=None,
-                assigned_agent=request.user if not request.user.is_staff else None,
-            )
+        with transaction.atomic():
+            if has_barcode == "yes" and barcode_value:
+                from inventory.utils_barcodes import set_barcode
 
-        # Success message with gamification
+                set_barcode(product, barcode_value)
+                product.save()
+            if remember:
+                catalog_product.save(update_fields=remember)
+            for idx, ln in enumerate(lines):
+                existing = restock.get(idx)
+                if existing:
+                    existing.product = product
+                    existing.order_price = order_price
+                    existing.status = "IN_STOCK"
+                    existing.current_location = location
+                    existing.is_active = True
+                    existing.received_at = timezone.localdate()
+                    existing.sold_at = None
+                    existing.assigned_agent = agent
+                    if ln.imei2 and not existing.imei2:
+                        existing.imei2 = ln.imei2
+                    existing.save()
+                else:
+                    InventoryItem.objects.create(
+                        business=business,
+                        imei=ln.imei1,
+                        imei2=ln.imei2 or None,
+                        product=product,
+                        order_price=order_price,
+                        status="IN_STOCK",
+                        current_location=location,
+                        is_active=True,
+                        received_at=timezone.localdate(),
+                        sold_at=None,
+                        assigned_agent=agent,
+                    )
+    except IntegrityError:
+        # Lost a race with another save of the same IMEI.
+        _keep_draft()
+        messages.error(request, "One of these IMEIs was just recorded by someone else. Nothing was saved; please check and try again.")
+        return redirect("inventory:phone_scan_in")
+    except Exception:
+        logger.exception("phone scan-in failed for business %s", business.pk)
+        _keep_draft()
+        messages.error(request, "We could not save these phones. Nothing was recorded. Please try again.")
+        return redirect("inventory:phone_scan_in")
+
+    total_today = scanned_today + len(lines)
+    if len(lines) == 1:
+        ln = lines[0]
+        extra = f" and {ln.imei2}" if ln.imei2 else ""
         messages.success(
             request,
-            f"✅ {catalog_product.display_name} (IMEI: {imei_clean}) added to stock! "
-            f"Scanned {scanned_today + 1} today. Keep going!",
+            f"{catalog_product.display_name} (IMEI: {ln.imei1}{extra}) added to stock. {total_today} received today.",
         )
-
-        return redirect("inventory:phone_scan_in")
-
-    except Exception as e:
-        messages.error(request, f"Failed to add phone to inventory: {str(e)}")
-        return redirect("inventory:phone_scan_in")
+    else:
+        messages.success(
+            request,
+            f"{len(lines)} × {catalog_product.display_name} added to stock. {total_today} received today.",
+        )
+    warned = [w for ln in lines for w in ln.warnings]
+    if warned and batch_text:
+        messages.warning(request, "Recorded with numbers that fail the IMEI check digit: " + " ".join(warned[:3]))
+    return redirect("inventory:phone_scan_in")
 
 
 # =============================================================================
@@ -632,9 +706,12 @@ def phone_scan_sell(request: HttpRequest) -> HttpResponse:
 
     # Find in-stock item (AGENTS CAN SELL ANY UNSOLD PHONE IN BUSINESS)
     # No longer filter by assigned_agent - allow agents to sell any business stock
+    # A dual-SIM phone can be scanned by either of its IMEIs.
+    from django.db.models import Q as _Q
+
     item_qs = InventoryItem.objects.filter(
+        _Q(imei=imei_clean) | _Q(imei2=imei_clean),
         business=business,
-        imei=imei_clean,
         status="IN_STOCK",
         is_active=True,
     )
@@ -646,9 +723,16 @@ def phone_scan_sell(request: HttpRequest) -> HttpResponse:
     item = item_qs.select_for_update().first()
 
     if not item:
-        messages.error(
-            request, f"IMEI {imei_clean} not found in stock. " "Please scan in the phone first or check the IMEI."
-        )
+        already = InventoryItem.objects.filter(
+            _Q(imei=imei_clean) | _Q(imei2=imei_clean), business=business, status="SOLD"
+        ).exists()
+        if already:
+            messages.error(request, f"IMEI {imei_clean} is already sold. A device can only be sold once; "
+                                    "if it came back, receive it again first.")
+        else:
+            messages.error(
+                request, f"IMEI {imei_clean} not found in stock. " "Please scan in the phone first or check the IMEI."
+            )
         return redirect("inventory:phone_scan_sell")
 
     # Parse selling price
@@ -712,8 +796,9 @@ def phone_scan_sell(request: HttpRequest) -> HttpResponse:
         # FIXED: Redirect to phones dashboard (not scan-sell page)
         return redirect("inventory_verticals:phones_dashboard")
 
-    except Exception as e:
-        messages.error(request, f"Failed to record sale: {str(e)}")
+    except Exception:
+        logger.exception("phone scan-sell failed for business %s", business.pk)
+        messages.error(request, "The sale was not recorded and the phone is still in stock. Please try again.")
         return redirect("inventory:phone_scan_sell")
 
 

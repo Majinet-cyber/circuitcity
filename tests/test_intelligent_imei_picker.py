@@ -11,6 +11,8 @@ Ensures:
 - Cross-business attacks are prevented
 - Main /inventory/scan-in/ URL uses the gamified phone scan view
 """
+import re
+
 import pytest
 from datetime import date
 from decimal import Decimal
@@ -159,7 +161,6 @@ def phone_catalog(db, phones_business):
         brand="TECNO",
         model_name="Spark 10C",
         variant_label="(4+128)",
-        display_name="Tecno Spark 10C (4+128)",
         default_cost_price=Decimal("100.00"),
         default_selling_price=Decimal("150.00"),
         is_active=True,
@@ -390,8 +391,9 @@ def test_scan_in_counts_are_role_based(
     
     assert response.status_code == 200
     content = response.content.decode()
-    # Agent should see gamification elements
-    assert "Today's Target" in content or "daily_target" in content
+    # Real progress only (no invented target): the agent's own scans today
+    assert "Scanned in today" in content
+    assert re.search(r">\s*1\s*</strong> phone<", content)
     
     # Test as MANAGER - should see all scans (3)
     client.force_login(manager_user)
@@ -401,8 +403,9 @@ def test_scan_in_counts_are_role_based(
     
     assert response.status_code == 200
     content = response.content.decode()
-    # Manager should see gamification elements
-    assert "Today's Target" in content or "daily_target" in content
+    # Manager sees every scan in the business today
+    assert "Scanned in today" in content
+    assert re.search(r">\s*3\s*</strong> phones<", content)
 
 
 # =============================================================================
@@ -425,7 +428,6 @@ def test_scan_in_uses_current_business_and_not_other(
         brand="SAMSUNG",
         model_name="Galaxy A14",
         variant_label="(4+128)",
-        display_name="Samsung Galaxy A14 (4+128)",
         default_cost_price=Decimal("150.00"),
         default_selling_price=Decimal("200.00"),
         is_active=True,
@@ -480,8 +482,8 @@ def test_inventory_scan_in_url_uses_phone_scan_view(client, phones_business, man
     content_phones = response_phones.content.decode()
     
     # Check for gamification bar
-    assert "Today's Target" in content_main or "daily_target" in content_main
-    assert "Today's Target" in content_phones or "daily_target" in content_phones
+    assert "Scanned in today" in content_main
+    assert "Scanned in today" in content_phones
     
     # Check for brand cards
     assert "brand-card" in content_main or "ITEL" in content_main

@@ -141,7 +141,9 @@ class SecurityHeadersMiddleware(MiddlewareMixin):
                 "ambient-light-sensor=()",
                 "autoplay=()",
                 "battery=()",
-                "camera=()",  # Disable camera unless explicitly needed
+                # Our own pages scan barcodes and IMEIs with the camera; no
+                # third-party frame may use it. camera=() blocked every scanner.
+                "camera=(self)",
                 "display-capture=()",
                 "geolocation=(self)",  # Allow geolocation for location tracking feature
                 "gyroscope=()",
@@ -152,7 +154,7 @@ class SecurityHeadersMiddleware(MiddlewareMixin):
                 "picture-in-picture=()",
                 "speaker=()",
                 "usb=()",
-                "vibrate=()",
+                "vibrate=(self)",  # scan feedback
                 "vr=()",
             ]
             response["Permissions-Policy"] = ", ".join(permissions_directives)
