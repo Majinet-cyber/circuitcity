@@ -5,6 +5,7 @@
 {% block title %}Car Dealer Dashboard – {{ business.name }}{% endblock %}
 
 {% block content %}
+{% load identity_tags %}{% identity_card %}
 <style>
   :root {
     --cd-blue:       #1d4ed8;

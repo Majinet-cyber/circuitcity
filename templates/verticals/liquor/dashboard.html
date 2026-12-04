@@ -8,13 +8,13 @@
 {% endblock %}
 
 {% block content %}
+{% load identity_tags %}{% identity_card %}
 {% url 'inventory:liquor_product_new_v2' as liquor_add_url %}
 
 {# Compact home: today, the vertical's action panel, target + streak, key rows #}
 {% include "partials/home_compact.html" %}
 
 {% comment %}Daily wisdom quotes{% endcomment %}
-{% include "partials/dashboard_quotes.html" %}
 
 {% comment %}Yesterday summary (shows once per day){% endcomment %}
 {% include "partials/dashboard_yesterday_summary.html" %}

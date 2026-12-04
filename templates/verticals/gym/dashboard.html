@@ -11,6 +11,7 @@
 {% endblock %}
 
 {% block content %}
+{% load identity_tags %}{% identity_card %}
 {% url 'gym:members_list' as members_url %}
 {% url 'gym:add_payment' as add_payment_url %}
 {% url 'inventory:time_logs' as checkin_url %}

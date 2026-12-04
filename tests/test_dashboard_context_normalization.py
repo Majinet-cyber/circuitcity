@@ -152,14 +152,22 @@ class TestVerticalDashboardsHTTP200:
         
         self.client = Client()
         self.client.force_login(self.user)
+
+    def _use(self, biz):
+        """Select the business the way the app does (session), not by subdomain:
+        a user with several businesses and none selected goes to the picker."""
+        s = self.client.session
+        s["active_business_id"] = biz.id
+        s.save()
     
     def test_phones_dashboard_200(self):
         """Test phones dashboard returns 200."""
         # Simulate selecting the phones business
         biz = self.businesses[BusinessKind.PHONES.value]
+        self._use(biz)
         response = self.client.get(
             reverse('verticals:phones_dashboard'),
-            HTTP_HOST=f"{biz.id}.testserver"  # Simulate subdomain
+            follow=True,  # canonical dashboard URLs redirect once
         )
         
         # Should return 200 even with no data
@@ -168,9 +176,10 @@ class TestVerticalDashboardsHTTP200:
     def test_clothing_dashboard_200(self):
         """Test clothing dashboard returns 200 (this was the failing one)."""
         biz = self.businesses[BusinessKind.CLOTHING.value]
+        self._use(biz)
         response = self.client.get(
             reverse('verticals:clothing_dashboard'),
-            HTTP_HOST=f"{biz.id}.testserver"
+            follow=True,  # canonical dashboard URLs redirect once
         )
         
         # Should return 200 even with no data
@@ -179,9 +188,10 @@ class TestVerticalDashboardsHTTP200:
     def test_pharmacy_dashboard_200(self):
         """Test pharmacy dashboard returns 200."""
         biz = self.businesses[BusinessKind.PHARMACY.value]
+        self._use(biz)
         response = self.client.get(
             reverse('pharmacy:dashboard'),
-            HTTP_HOST=f"{biz.id}.testserver"
+            follow=True,  # canonical dashboard URLs redirect once
         )
         
         # Should return 200 even with no data
@@ -190,9 +200,10 @@ class TestVerticalDashboardsHTTP200:
     def test_liquor_dashboard_200(self):
         """Test liquor dashboard returns 200."""
         biz = self.businesses[BusinessKind.LIQUOR.value]
+        self._use(biz)
         response = self.client.get(
             reverse('verticals:liquor_dashboard'),
-            HTTP_HOST=f"{biz.id}.testserver"
+            follow=True,  # canonical dashboard URLs redirect once
         )
         
         # Should return 200 even with no data
@@ -201,9 +212,10 @@ class TestVerticalDashboardsHTTP200:
     def test_gym_dashboard_200(self):
         """Test gym dashboard returns 200."""
         biz = self.businesses[BusinessKind.GYM.value]
+        self._use(biz)
         response = self.client.get(
             reverse('verticals:gym_dashboard'),
-            HTTP_HOST=f"{biz.id}.testserver"
+            follow=True,  # canonical dashboard URLs redirect once
         )
         
         # Should return 200 even with no data
@@ -225,9 +237,10 @@ class TestVerticalDashboardsHTTP200:
         
         for url_name, kind in dashboard_urls:
             biz = self.businesses[kind]
+            self._use(biz)
             response = self.client.get(
                 reverse(url_name),
-                HTTP_HOST=f"{biz.id}.testserver"
+                follow=True,  # canonical dashboard URLs redirect once
             )
             
             assert response.status_code == 200

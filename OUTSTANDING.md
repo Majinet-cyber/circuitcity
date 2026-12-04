@@ -28,6 +28,19 @@ Update this file with each shipped batch: what is done, what is left, commit, te
   case of N or single). Beer can be received as loose bottles.
 - Public "active businesses" counter is the real DB count (was hard-coded 34).
 
+## Done (2026-12-04 batch 3)
+- Price editable during the sale: tap the price on any cart line (or a unit with no price) -> bottom
+  sheet with quantity, price, line total, below-cost warning, "Save as my price" (managers). Recorded
+  price is what is charged/received; defaults change only when saved; history untouched. Credit/split too.
+- Sell screen lists products that cannot be sold yet (no bottle/serving size) with links to fix them.
+  Prod finding (read-only): Amarula and 11 other spirits/whisky/wine rows have no bottle/shot size and
+  round-number prices that look seeded (e.g. whisky "20 bottles per crate"). Merchant must confirm.
+- Prices screen: search, collapsible categories, Save at top and bottom (never covers inputs), only
+  changed fields posted.
+- Identity card (greeting + name + role + business + vertical + quote of the hour) on every vertical
+  dashboard; liquor/phones order: identity, quote, banner+actions, money, target.
+- tests/test_dashboard_context_normalization.py selected businesses by subdomain (not supported); now by session.
+
 ## Next (priority order)
 1. Product rows with thumbnails and -/qty/+ steppers (reference); recently sold; favourites.
 2. Product imagery: licensed/self-made thumbnails stored locally; merchant photo upload; category fallback.

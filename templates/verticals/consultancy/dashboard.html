@@ -2,6 +2,7 @@
 {% load humanize %}
 {% block title %}Dashboard · Consultancy · {{ business.name }}{% endblock %}
 {% block content %}
+{% load identity_tags %}{% identity_card %}
 <div style="max-width:1100px;margin:0 auto;padding:20px 14px;">
   <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:20px;flex-wrap:wrap;gap:10px;">
     <div>

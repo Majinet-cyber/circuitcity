@@ -164,6 +164,7 @@
 {% endblock %}
 
 {% block content %}
+{% load identity_tags %}{% identity_card %}
 <div class="mm-wrap" data-testid="mm-dashboard">
 
   {% if is_demo %}
