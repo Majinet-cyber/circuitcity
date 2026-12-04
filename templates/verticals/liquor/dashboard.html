@@ -477,33 +477,33 @@
   {% endif %}
   <section class="metrics-grid">
     <article class="metric-card">
-      <h3>💰 Revenue ({{ period_days }} days)</h3>
+      <h3>Revenue ({{ period_days }} days)</h3>
       <p style="color:#16a34a">MK {{ revenue|floatformat:0|intcomma|default:"0" }}</p>
       <small>Total sales revenue</small>
     </article>
     <article class="metric-card">
-      <h3>📦 Stock Value</h3>
+      <h3>Stock value</h3>
       <p>MK {{ total_stock_value|floatformat:2|intcomma|default:"0" }}</p>
-      <small>Current inventory cost</small>
+      <small>What your stock cost you</small>
     </article>
     <article class="metric-card">
-      <h3>⚙️ Admin Costs ({{ period_days }} days)</h3>
+      <h3>Expenses ({{ period_days }} days)</h3>
       <p>MK {{ admin_costs|floatformat:0|intcomma|default:"0" }}</p>
-      <small>Operational expenses</small>
+      <small>Rent, wages and other running costs</small>
     </article>
     <article class="metric-card">
-      <h3>💸 COGS ({{ period_days }} days)</h3>
+      <h3>Cost of drinks sold ({{ period_days }} days)</h3>
       <p style="color:#dc2626">MK {{ inventory_costs|floatformat:0|intcomma|default:"0" }}</p>
-      <small>Cost of stock sold · Stock purchased: MK {{ inventory_purchases_30d_mwk|floatformat:2|intcomma }}</small>
+      <small>Stock bought in this period: MK {{ inventory_purchases_30d_mwk|floatformat:2|intcomma }}</small>
       <!-- LIQUOR_DASH_COGS_V3 -->
     </article>
     <article class="metric-card" style="grid-column:span 1">
-      <h3>{% if net_profit >= 0 %}✅ Net Profit{% else %}⚠️ Net Loss{% endif %} ({{ period_days }} days)</h3>
+      <h3>{% if net_profit >= 0 %}Net profit{% else %}Net loss{% endif %} ({{ period_days }} days)</h3>
       <p style="{% if net_profit < 0 %}color:#dc2626{% else %}color:#16a34a{% endif %}">MK {{ net_profit|floatformat:0|intcomma|default:"0" }}</p>
-      <small>Revenue minus all costs</small>
+      <small>Revenue minus the cost of drinks sold and expenses</small>
       {% if net_profit < 0 %}
         <div style="margin-top:12px;padding:12px;background:#fef2f2;border-left:3px solid #dc2626;border-radius:8px">
-          <small style="color:#991b1b;font-weight:600;font-size:.85rem">⚠️ Loss period - review costs and pricing</small>
+          <small style="color:#991b1b;font-weight:600;font-size:.85rem">This period is a loss. Review your costs and prices.</small>
         </div>
       {% endif %}
     </article>
@@ -512,18 +512,20 @@
   <!-- Stock KPIs -->
   <section class="metrics-grid">
     <article class="metric-card">
-      <h3>Bottles in Stock</h3>
+      <h3>Bottles in stock</h3>
       <p>{{ total_bottles_in_stock|default:"0" }}</p>
     </article>
     <article class="metric-card">
-      <h3>Bottle SKUs</h3>
+      <h3>Products</h3>
       <p>{{ total_bottle_skus|default:"0" }}</p>
     </article>
+    {% if days_of_cover %}
     <article class="metric-card">
-      <h3>Days of Cover</h3>
-      <p>{{ days_of_cover|default:"N/A" }}</p>
-      <small style="color:#64748b">Estimated days until restock</small>
+      <h3>Days until restock</h3>
+      <p>{{ days_of_cover }}</p>
+      <small style="color:#64748b">At your recent selling pace</small>
     </article>
+    {% endif %}
   </section>
 
   <!-- Target vs Sales Panel (Goal 5): unit target, shown only when one is set; the revenue

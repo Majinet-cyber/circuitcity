@@ -70,7 +70,7 @@ class TestNotificationsDefaultClosed(TestCase):
         # These strings should only appear INSIDE the hidden modal, not in visible page flow
         # We check that they're not in the main app content by ensuring the modal wrapper exists
         inbox_text = "Notifications Inbox"
-        fallback_text = "Read-only fallback"
+        fallback_text = "Your latest notifications"
         
         # Count occurrences - should be exactly once (in the hidden modal)
         assert content.count(inbox_text) <= 2  # Once in modal title, maybe once in dropdown

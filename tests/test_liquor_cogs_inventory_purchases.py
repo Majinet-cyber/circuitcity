@@ -254,7 +254,7 @@ class TestLiquorCOGSInventoryPurchases:
         content = response.content.decode('utf-8')
         
         # Verify COGS card has updated subtitle
-        assert 'Stock purchased' in content
+        assert 'Stock bought in this period' in content
         assert 'LIQUOR_DASH_COGS_V3' in content  # Proof marker
 
     def test_multiple_products_inventory_purchases(self, client, business, manager):

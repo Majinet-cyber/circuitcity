@@ -523,7 +523,7 @@ def dashboard(request):
     ctx.update(
         {
             "hero_title": "Liquor & Bar",
-            "hero_blurb": "Monitor bottle counts, shot packs, and wallet balances in one place.",
+            "hero_blurb": "Sell by the bottle, shot or glass, receive stock, and see what you made today.",
             # Barman Attribution Alerts
             "pending_attributions_count": pending_attributions_count,
             "reconciled_today_count": reconciled_today_count,
