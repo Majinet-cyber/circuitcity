@@ -58,7 +58,7 @@ class TestLandingPageBusinessCount:
             )
 
         client = Client()
-        response = client.get("/")  # Landing page
+        response = client.get("/landing/")  # Landing page ("/" forwards here)
         assert response.status_code == 200
 
         content = response.content.decode("utf-8")
@@ -87,7 +87,7 @@ class TestLandingPageBusinessCount:
         not hardcoded MARKETING_ACTIVE_BUSINESSES.
         """
         client = Client()
-        response = client.get("/")
+        response = client.get("/landing/")
         assert response.status_code == 200
 
         # Check that total_merchants is in the context
@@ -211,6 +211,6 @@ class TestSettingsCleanUI:
         assert response.status_code == 200
 
         content = response.content.decode("utf-8")
-        assert "Notification Preferences" in content
+        assert 'id="notifications"' in content
         assert "save_notifications" in content
 

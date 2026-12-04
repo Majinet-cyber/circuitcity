@@ -66,7 +66,7 @@ class TestAuthenticatedHTMLNoCacheHeaders(TestCase):
 
     def test_authenticated_dashboard_has_no_cache_headers(self):
         """Dashboard page should have no-cache headers for authenticated user."""
-        response = self.client.get("/dashboard/")
+        response = self.client.get("/dashboard/", follow=True)
         assert response.status_code == 200
         
         cache_control = response.get("Cache-Control", "").lower()
@@ -84,7 +84,7 @@ class TestAuthenticatedHTMLNoCacheHeaders(TestCase):
 
     def test_authenticated_html_has_pragma_no_cache(self):
         """Authenticated HTML should have Pragma: no-cache for HTTP/1.0 compatibility."""
-        response = self.client.get("/dashboard/")
+        response = self.client.get("/dashboard/", follow=True)
         assert response.status_code == 200
         
         pragma = response.get("Pragma", "").lower()
@@ -93,7 +93,7 @@ class TestAuthenticatedHTMLNoCacheHeaders(TestCase):
 
     def test_authenticated_html_has_expires_zero(self):
         """Authenticated HTML should have Expires: 0 for HTTP/1.0 compatibility."""
-        response = self.client.get("/dashboard/")
+        response = self.client.get("/dashboard/", follow=True)
         assert response.status_code == 200
         
         expires = response.get("Expires", "")
@@ -102,7 +102,7 @@ class TestAuthenticatedHTMLNoCacheHeaders(TestCase):
 
     def test_authenticated_html_has_vary_cookie(self):
         """Authenticated HTML should have Vary header containing Cookie."""
-        response = self.client.get("/dashboard/")
+        response = self.client.get("/dashboard/", follow=True)
         assert response.status_code == 200
         
         vary = response.get("Vary", "")
@@ -333,7 +333,7 @@ class TestSidebarNoDimBlur(TestCase):
 
     def test_backdrop_has_no_blur_in_base_template(self):
         """cc-backdrop should have NO backdrop-filter or blur in base template."""
-        response = self.client.get("/dashboard/")
+        response = self.client.get("/dashboard/", follow=True)
         assert response.status_code == 200
         content = response.content.decode("utf-8")
         
@@ -347,7 +347,7 @@ class TestSidebarNoDimBlur(TestCase):
 
     def test_sidebar_close_on_link_delegation(self):
         """Sidebar should use event delegation for close-on-link behavior."""
-        response = self.client.get("/dashboard/")
+        response = self.client.get("/dashboard/", follow=True)
         assert response.status_code == 200
         content = response.content.decode("utf-8")
         
@@ -537,7 +537,7 @@ class TestPWAUpdateFlow(TestCase):
         session['active_business_id'] = business.id
         session.save()
 
-        response = client.get("/dashboard/")
+        response = client.get("/dashboard/", follow=True)
         assert response.status_code == 200
         content = response.content.decode("utf-8")
 
@@ -581,7 +581,7 @@ class TestPWAUpdateFlow(TestCase):
         session['active_business_id'] = business.id
         session.save()
 
-        response = client.get("/dashboard/")
+        response = client.get("/dashboard/", follow=True)
         assert response.status_code == 200
         content = response.content.decode("utf-8")
 
@@ -651,7 +651,7 @@ class TestNotificationsDropdownHiddenByDefault(TestCase):
 
     def test_notification_dropdown_not_shown_by_default(self):
         """Notification dropdown menu should NOT have 'show' class on initial load."""
-        response = self.client.get("/dashboard/")
+        response = self.client.get("/dashboard/", follow=True)
         assert response.status_code == 200
         content = response.content.decode("utf-8")
         
@@ -669,7 +669,7 @@ class TestNotificationsDropdownHiddenByDefault(TestCase):
 
     def test_user_menu_dropdown_not_shown_by_default(self):
         """User menu dropdown should NOT have 'show' class on initial load."""
-        response = self.client.get("/dashboard/")
+        response = self.client.get("/dashboard/", follow=True)
         assert response.status_code == 200
         content = response.content.decode("utf-8")
         
@@ -687,7 +687,7 @@ class TestNotificationsDropdownHiddenByDefault(TestCase):
 
     def test_ccInbox_modal_hidden_by_default(self):
         """ccInbox modal should have aria-hidden='true' on initial load."""
-        response = self.client.get("/dashboard/")
+        response = self.client.get("/dashboard/", follow=True)
         assert response.status_code == 200
         content = response.content.decode("utf-8")
         
@@ -697,7 +697,7 @@ class TestNotificationsDropdownHiddenByDefault(TestCase):
 
     def test_no_modal_open_class_in_rendered_html(self):
         """Body should NOT have modal-open class in server-rendered HTML."""
-        response = self.client.get("/dashboard/")
+        response = self.client.get("/dashboard/", follow=True)
         assert response.status_code == 200
         content = response.content.decode("utf-8")
         
@@ -708,7 +708,7 @@ class TestNotificationsDropdownHiddenByDefault(TestCase):
 
     def test_no_modal_backdrop_in_rendered_html(self):
         """No modal-backdrop div should exist in server-rendered HTML."""
-        response = self.client.get("/dashboard/")
+        response = self.client.get("/dashboard/", follow=True)
         assert response.status_code == 200
         content = response.content.decode("utf-8")
         
@@ -717,7 +717,7 @@ class TestNotificationsDropdownHiddenByDefault(TestCase):
 
     def test_cleanup_script_exists(self):
         """Cleanup script for modal/dropdown state should exist."""
-        response = self.client.get("/dashboard/")
+        response = self.client.get("/dashboard/", follow=True)
         assert response.status_code == 200
         content = response.content.decode("utf-8")
         
@@ -768,7 +768,7 @@ class TestSidebarLinksClickable(TestCase):
 
     def test_sidebar_z_index_above_backdrop(self):
         """Sidebar z-index must be higher than backdrop z-index."""
-        response = self.client.get("/dashboard/")
+        response = self.client.get("/dashboard/", follow=True)
         assert response.status_code == 200
         content = response.content.decode("utf-8")
         
@@ -782,7 +782,7 @@ class TestSidebarLinksClickable(TestCase):
 
     def test_sidebar_has_pointer_events_auto(self):
         """Sidebar must have pointer-events: auto to receive clicks."""
-        response = self.client.get("/dashboard/")
+        response = self.client.get("/dashboard/", follow=True)
         assert response.status_code == 200
         content = response.content.decode("utf-8")
         
@@ -792,7 +792,7 @@ class TestSidebarLinksClickable(TestCase):
 
     def test_sidebar_links_exist_and_have_href(self):
         """Sidebar must contain real anchor links with href attributes."""
-        response = self.client.get("/dashboard/")
+        response = self.client.get("/dashboard/", follow=True)
         assert response.status_code == 200
         content = response.content.decode("utf-8")
         

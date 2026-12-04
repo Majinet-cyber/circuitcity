@@ -296,3 +296,16 @@ def test_compose_page_renders(client, admin_user):
     client.force_login(admin_user)
     page = client.get("/hq/comms/new/").content.decode()
     assert "{{ first_name }}" in page
+
+
+def test_settings_page_keeps_disabled_alerts_off_and_saves_news_opt_in(client, people):
+    from notifications.models import NotificationPreference
+    u = people["no"]
+    client.force_login(u)
+    p = NotificationPreference.objects.get(user=u)
+    p.instant_sale_email = False; p.save()
+    page = client.get("/accounts/settings/").content.decode()
+    assert not __import__("re").search(r'name="instant_sale_email"[^>]*checked', page)
+    client.post("/accounts/settings/", {"save_notifications": "1", "daily_summary_email": "on", "marketing_emails": "on"})
+    p.refresh_from_db()
+    assert p.instant_sale_email is False and p.marketing_emails and p.marketing_consent_at

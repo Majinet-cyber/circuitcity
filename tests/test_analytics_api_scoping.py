@@ -119,6 +119,9 @@ class HQAnalyticsPermissionsTestCase(TestCase):
             password='testpass123',
             is_staff=True
         )
+        # HQ access is superuser or the platform_admin group; is_staff alone is not enough.
+        from django.contrib.auth.models import Group
+        self.hq_staff.groups.add(Group.objects.get_or_create(name='platform_admin')[0])
     
     def test_hq_analytics_requires_staff(self):
         """Test HQ analytics requires staff permission."""

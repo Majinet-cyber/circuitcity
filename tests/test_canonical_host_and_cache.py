@@ -17,6 +17,19 @@ from django.http import HttpResponse, HttpResponseRedirect
 User = get_user_model()
 
 
+# The middleware is switched off in settings (Render canonicalises hosts at the
+# proxy; running both caused redirect loops). These tests put it back in the
+# stack, right after SecurityMiddleware, to keep its behaviour covered.
+def _with_canonical_middleware():
+    from django.conf import settings as _s
+    mw = list(_s.MIDDLEWARE)
+    name = "cc.middleware_canonical_host.CanonicalHostMiddleware"
+    if name not in mw:
+        i = mw.index("django.middleware.security.SecurityMiddleware") + 1 if "django.middleware.security.SecurityMiddleware" in mw else 0
+        mw.insert(i, name)
+    return mw
+
+
 # =============================================================================
 # Part 1: Canonical Host Middleware Tests
 # =============================================================================
@@ -29,7 +42,7 @@ class TestCanonicalHostMiddleware:
         return Client()
 
     @pytest.mark.django_db
-    @override_settings(CANONICAL_HOST="emajinet.africa")
+    @override_settings(CANONICAL_HOST="emajinet.africa", MIDDLEWARE=_with_canonical_middleware())
     def test_www_redirects_to_apex(self, client):
         """Request with www.emajinet.africa should redirect to emajinet.africa."""
         response = client.get(
@@ -45,7 +58,7 @@ class TestCanonicalHostMiddleware:
         assert "www." not in response["Location"]
 
     @pytest.mark.django_db
-    @override_settings(CANONICAL_HOST="emajinet.africa")
+    @override_settings(CANONICAL_HOST="emajinet.africa", MIDDLEWARE=_with_canonical_middleware())
     def test_apex_does_not_redirect(self, client):
         """Request with emajinet.africa should NOT redirect."""
         response = client.get(
@@ -60,7 +73,7 @@ class TestCanonicalHostMiddleware:
             assert "www." not in response["Location"]
 
     @pytest.mark.django_db
-    @override_settings(CANONICAL_HOST="emajinet.africa")
+    @override_settings(CANONICAL_HOST="emajinet.africa", MIDDLEWARE=_with_canonical_middleware())
     def test_www_redirect_preserves_path(self, client):
         """www redirect should preserve the full path and query string."""
         response = client.get(
@@ -79,7 +92,7 @@ class TestCanonicalHostMiddleware:
         assert "www." not in location
 
     @pytest.mark.django_db
-    @override_settings(CANONICAL_HOST="emajinet.africa")
+    @override_settings(CANONICAL_HOST="emajinet.africa", MIDDLEWARE=_with_canonical_middleware())
     def test_onrender_hosts_not_redirected(self, client):
         """Staging hosts (.onrender.com) should NOT be redirected."""
         response = client.get(
@@ -251,8 +264,8 @@ class TestNotificationDropdownDefaultState:
             
             # Check for Cypress test attributes
             if "ccNotifBtn" in content:
-                assert 'data-testid="notif-toggle"' in content, "Missing data-testid on notification toggle"
-                assert 'data-testid="notif-menu"' in content, "Missing data-testid on notification menu"
+                assert 'data-testid="nav-notifications"' in content, "Missing data-testid on notification toggle"
+                assert 'data-testid="notifications-panel"' in content, "Missing data-testid on notification menu"
 
 
 # =============================================================================
@@ -267,7 +280,7 @@ class TestRedirectLoopPrevention:
         return Client()
 
     @pytest.mark.django_db
-    @override_settings(CANONICAL_HOST="emajinet.africa")
+    @override_settings(CANONICAL_HOST="emajinet.africa", MIDDLEWARE=_with_canonical_middleware())
     def test_dashboard_no_infinite_redirect(self, client):
         """Dashboard access should not cause infinite redirects."""
         response = client.get(
@@ -286,7 +299,7 @@ class TestRedirectLoopPrevention:
             assert "www.emajinet.africa" not in location
 
     @pytest.mark.django_db
-    @override_settings(CANONICAL_HOST="emajinet.africa")
+    @override_settings(CANONICAL_HOST="emajinet.africa", MIDDLEWARE=_with_canonical_middleware())
     def test_single_hop_www_redirect(self, client):
         """www should redirect to apex in single hop (no chain)."""
         response = client.get(

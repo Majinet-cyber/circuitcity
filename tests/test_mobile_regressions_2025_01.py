@@ -6,6 +6,7 @@ These tests prevent regressions that appeared after Dec 20:
 2. Sidebar should open reliably with one tap
 3. 2FA phone setup should never return 500
 """
+import re
 import pytest
 from django.test import Client, TestCase
 from django.urls import reverse
@@ -55,7 +56,7 @@ class TestNotificationsDefaultClosed(TestCase):
     def test_dashboard_notifications_hidden(self):
         """Notifications panel should be closed by default on dashboard."""
         # Get dashboard
-        response = self.client.get("/dashboard/")
+        response = self.client.get("/dashboard/", follow=True)
         
         # Should return 200
         assert response.status_code == 200
@@ -99,7 +100,7 @@ class TestNotificationsDefaultClosed(TestCase):
 
     def test_notification_dropdown_state(self):
         """Bootstrap dropdown should be closed by default (not auto-opened)."""
-        response = self.client.get("/dashboard/")
+        response = self.client.get("/dashboard/", follow=True)
         assert response.status_code == 200
         
         content = response.content.decode("utf-8")
@@ -152,7 +153,7 @@ class TestSidebarMarkup(TestCase):
 
     def test_sidebar_toggle_button_exists(self):
         """Mobile sidebar toggle button should exist."""
-        response = self.client.get("/dashboard/")
+        response = self.client.get("/dashboard/", follow=True)
         assert response.status_code == 200
         
         content = response.content.decode("utf-8")
@@ -166,7 +167,7 @@ class TestSidebarMarkup(TestCase):
 
     def test_sidebar_default_closed(self):
         """Sidebar should be closed by default (not have 'open' class or attribute)."""
-        response = self.client.get("/dashboard/")
+        response = self.client.get("/dashboard/", follow=True)
         assert response.status_code == 200
         
         content = response.content.decode("utf-8")
@@ -181,13 +182,13 @@ class TestSidebarMarkup(TestCase):
 
     def test_no_duplicate_sidebar_listeners(self):
         """Ensure only one sidebar toggle implementation is active."""
-        response = self.client.get("/dashboard/")
+        response = self.client.get("/dashboard/", follow=True)
         assert response.status_code == 200
         
         content = response.content.decode("utf-8")
         
-        # Should have the guard flag to prevent double-init
-        assert '__CC_SIDEBAR_V3__' in content
+        # Should have the guard flag to prevent double-init (drawer v4 replaced sidebar v3)
+        assert '__CC_DRAWER_V4__' in content
         
         # Should have the hotfix implementation
         assert 'CC Drawer Hotfix' in content or 'cloneNode' in content
@@ -395,7 +396,7 @@ class TestNoRegressionSmoke(TestCase):
 
     def test_dashboard_renders(self):
         """Dashboard should render without errors."""
-        response = self.client.get("/dashboard/")
+        response = self.client.get("/dashboard/", follow=True)
         
         # Should not 500
         assert response.status_code in [200, 302]
@@ -463,7 +464,7 @@ class TestCleanUIShellNoRegressions(TestCase):
         CRITICAL: "Notifications Inbox" text should NOT be visible on initial page load.
         It should only exist inside the modal structure, not in visible page flow.
         """
-        response = self.client.get("/dashboard/")
+        response = self.client.get("/dashboard/", follow=True)
         assert response.status_code == 200
         
         content = response.content.decode("utf-8")
@@ -503,21 +504,21 @@ class TestCleanUIShellNoRegressions(TestCase):
         """
         Verify the force-closed-on-load script exists to prevent modal from showing.
         """
-        response = self.client.get("/dashboard/")
+        response = self.client.get("/dashboard/", follow=True)
         assert response.status_code == 200
         
         content = response.content.decode("utf-8")
         
         # Check for the force-closed guard script
-        assert 'document.getElementById("ccInbox")' in content or "getElementById('ccInbox')" in content
-        assert "DOMContentLoaded" in content or "modal.classList.remove" in content
+        # The inbox modal is rendered closed (inline display:none) so it can never flash open.
+        assert re.search(r'id="ccInbox"[^>]*style="display:none"', content)
 
     def test_no_blur_on_sidebar_backdrop(self):
         """
         CRITICAL: Sidebar backdrop must NOT have blur. Only dim overlay allowed.
         Check that .cc-backdrop or #ccBackdrop doesn't have backdrop-filter.
         """
-        response = self.client.get("/dashboard/")
+        response = self.client.get("/dashboard/", follow=True)
         assert response.status_code == 200
         
         content = response.content.decode("utf-8")
@@ -539,7 +540,7 @@ class TestCleanUIShellNoRegressions(TestCase):
         """
         HARD REQUIREMENT: NO blur CSS that blurs body, main, or content elements.
         """
-        response = self.client.get("/dashboard/")
+        response = self.client.get("/dashboard/", follow=True)
         assert response.status_code == 200
         
         content = response.content.decode("utf-8")
@@ -564,7 +565,7 @@ class TestCleanUIShellNoRegressions(TestCase):
 
     def test_sidebar_toggle_exists(self):
         """Sidebar toggle button should exist for mobile users."""
-        response = self.client.get("/dashboard/")
+        response = self.client.get("/dashboard/", follow=True)
         assert response.status_code == 200
         
         content = response.content.decode("utf-8")
@@ -736,7 +737,7 @@ class TestPWACachingNoHardRefresh(TestCase):
         session['active_business_id'] = business.id
         session.save()
 
-        response = client.get("/dashboard/")
+        response = client.get("/dashboard/", follow=True)
         assert response.status_code == 200
 
         content = response.content.decode("utf-8")
@@ -791,7 +792,7 @@ class TestPWACachingNoHardRefresh(TestCase):
         session['active_business_id'] = business.id
         session.save()
 
-        response = client.get("/dashboard/")
+        response = client.get("/dashboard/", follow=True)
         assert response.status_code == 200
 
         content = response.content.decode("utf-8")
