@@ -143,6 +143,23 @@ if views_marketplace_leads is not None:
     ])
 
 # =========================
+# Communications centre (Sender.net)
+# =========================
+from . import views_comms  # noqa: E402
+
+urlpatterns.extend([
+    path("comms/", views_comms.comms_home, name="comms_home"),
+    path("comms/new/", views_comms.comms_compose, name="comms_new"),
+    path("comms/<int:pk>/", views_comms.comms_detail, name="comms_detail"),
+    path("comms/<int:pk>/edit/", views_comms.comms_compose, name="comms_edit"),
+    path("comms/<int:pk>/preview/", views_comms.comms_preview, name="comms_preview"),
+    path("comms/<int:pk>/test/", views_comms.comms_test, name="comms_test"),
+    path("comms/<int:pk>/send/", views_comms.comms_send, name="comms_send"),
+    path("comms/<int:pk>/refresh/", views_comms.comms_refresh, name="comms_refresh"),
+    path("comms/<int:pk>/discard/", views_comms.comms_cancel, name="comms_cancel"),
+])
+
+# =========================
 # Bug Monitor routes
 # =========================
 if views_bugmonitor is not None:

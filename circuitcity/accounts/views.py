@@ -1701,6 +1701,7 @@ def signup_manager(request):
                 import uuid
                 
                 request_id = str(uuid.uuid4())[:8]
+                wizard_data.setdefault("step3", {})["marketing_emails"] = request.POST.get("marketing_emails") == "1"
                 try:
                     return _complete_manager_wizard_signup(request, wizard_data, request_id)
                 except Exception as e:
@@ -2072,6 +2073,18 @@ def _complete_manager_wizard_signup(request, wizard_data, request_id=None):
                 log.info("Deleted agent profile for manager | RequestID: %s | Count: %s", request_id, deleted_count)
         except Exception as e:
             log.warning("Failed to cleanup agent profiles | RequestID: %s | Error: %s", request_id, e)
+
+        # 5b. HQ news emails are opt-in: only switched on if ticked at signup.
+        if (wizard_data.get("step3") or {}).get("marketing_emails"):
+            try:
+                from notifications.models import NotificationPreference
+                pref = NotificationPreference.get_or_create_default(user)
+                pref.marketing_emails = True
+                pref.marketing_consent_at = timezone.now()
+                pref.marketing_unsubscribed_at = None
+                pref.save(update_fields=["marketing_emails", "marketing_consent_at", "marketing_unsubscribed_at", "updated_at"])
+            except Exception as e:
+                log.warning("Could not save email consent | RequestID: %s | Error: %s", request_id, e)
 
         # 6. Auto-login + select business
         login(request, user)

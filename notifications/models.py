@@ -207,6 +207,15 @@ class NotificationPreference(models.Model):
         default=True,
         help_text="Receive weekly sales summary emails every Friday (for managers)"
     )
+
+    # Marketing / announcement emails from Emajinet HQ: OPT-IN (default off).
+    # Service emails above are not marketing and are unaffected.
+    marketing_emails = models.BooleanField(
+        default=False,
+        help_text="Receive product news and announcements from Emajinet",
+    )
+    marketing_consent_at = models.DateTimeField(null=True, blank=True)
+    marketing_unsubscribed_at = models.DateTimeField(null=True, blank=True)
     
     # Timestamps
     created_at = models.DateTimeField(auto_now_add=True)
@@ -579,3 +588,73 @@ class DailySummarySettings(models.Model):
         """Get or create settings for a business (idempotent)."""
         obj, _ = cls.objects.get_or_create(business=business)
         return obj
+
+
+
+class CommsTemplate(models.Model):
+    """Reusable HQ email (subject + body). Body is plain text with
+    {{ first_name }}, {{ business_name }}, {{ vertical }} placeholders; it is
+    escaped and wrapped in the branded layout when rendered."""
+
+    name = models.CharField(max_length=120, unique=True)
+    subject = models.CharField(max_length=200)
+    preheader = models.CharField(max_length=200, blank=True, default="")
+    body = models.TextField()
+    created_by = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, blank=True,
+                                   on_delete=models.SET_NULL, related_name="+")
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ["name"]
+
+    def __str__(self):
+        return self.name
+
+
+class CommsCampaign(models.Model):
+    """One HQ send. Draft -> test sent -> approved (typed confirmation) -> sent.
+
+    `audience` holds the filters; the recipient list is recomputed (and the
+    count re-checked) at approval and at send, so consent changes in between
+    are honoured."""
+
+    class Status(models.TextChoices):
+        DRAFT = "draft", "Draft"
+        SENDING = "sending", "Sending"
+        SENT = "sent", "Sent"
+        FAILED = "failed", "Failed"
+        CANCELLED = "cancelled", "Cancelled"
+
+    title = models.CharField(max_length=200)
+    subject = models.CharField(max_length=200)
+    preheader = models.CharField(max_length=200, blank=True, default="")
+    body = models.TextField()
+    template = models.ForeignKey(CommsTemplate, null=True, blank=True, on_delete=models.SET_NULL,
+                                 related_name="campaigns")
+    audience = models.JSONField(default=dict, blank=True)
+    status = models.CharField(max_length=12, choices=Status.choices, default=Status.DRAFT, db_index=True)
+
+    recipient_count = models.PositiveIntegerField(default=0)
+    test_sent_to = models.CharField(max_length=254, blank=True, default="")
+    test_sent_at = models.DateTimeField(null=True, blank=True)
+    approved_by = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, blank=True,
+                                    on_delete=models.SET_NULL, related_name="+")
+    approved_at = models.DateTimeField(null=True, blank=True)
+    sent_at = models.DateTimeField(null=True, blank=True)
+
+    sender_group_id = models.CharField(max_length=64, blank=True, default="")
+    sender_campaign_id = models.CharField(max_length=64, blank=True, default="")
+    stats = models.JSONField(default=dict, blank=True)
+    last_error = models.CharField(max_length=300, blank=True, default="")
+
+    created_by = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, blank=True,
+                                   on_delete=models.SET_NULL, related_name="+")
+    created_at = models.DateTimeField(auto_now_add=True, db_index=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ["-created_at"]
+
+    def __str__(self):
+        return self.title
