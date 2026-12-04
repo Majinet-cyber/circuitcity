@@ -156,7 +156,8 @@ def build_settings_hub(request) -> dict:
     monthly = []
     if is_manager:
         from wallet.services_costs import monthly_costs_qs, recurring_stop
-        today = date.today()
+        from django.utils import timezone as _tz
+        today = _tz.localdate()
         monthly = _safe(lambda: [c for c in monthly_costs_qs(business)
                                  if not recurring_stop(c) or recurring_stop(c) >= today], []) or []
     hub["snapshot"] = [

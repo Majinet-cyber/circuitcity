@@ -2168,9 +2168,9 @@ def energy_stock_in(request: HttpRequest) -> HttpResponse:
 
         from datetime import date as _date
         try:
-            received_date = _date.fromisoformat(received_date_str) if received_date_str else _date.today()
+            received_date = _date.fromisoformat(received_date_str) if received_date_str else timezone.localdate()
         except ValueError:
-            received_date = _date.today()
+            received_date = timezone.localdate()
 
         if errors:
             for e in errors:

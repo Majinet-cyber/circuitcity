@@ -259,7 +259,7 @@ def dashboard(request):
     _electronics_cog_addition = Decimal("0.00")
     today_sales_count = sold_items.filter(
         Q(sold_at__gte=today_start, sold_at__lt=today_end) |
-        Q(sold_at__isnull=True, received_at=now.date())
+        Q(sold_at__isnull=True, received_at=timezone.localdate(now))
     ).count()
     category_breakdown = {
         "phones": {"stock": stock_on_hand, "sales_today": today_sales_count, "sales_in_range": units_sold},

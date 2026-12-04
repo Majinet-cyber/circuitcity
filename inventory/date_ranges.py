@@ -40,7 +40,7 @@ def parse_date_range(
         (datetime(2024, 1, 1, 0, 0, 0), datetime(2024, 1, 31, 23, 59, 59))
     """
     now = timezone.now()
-    today = now.date()
+    today = timezone.localdate(now)
 
     # Handle presets first
     if preset == "today":

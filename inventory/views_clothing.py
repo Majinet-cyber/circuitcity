@@ -280,7 +280,7 @@ def clothing_dashboard(request):
 
     # Sales metrics
     all_sales = ClothingSale.objects.filter(business=business)
-    today_sales = all_sales.filter(sold_at__date=now.date())
+    today_sales = all_sales.filter(sold_at__date=timezone.localdate(now))
     last_7_days_sales = all_sales.filter(sold_at__gte=now - timedelta(days=7))
     last_30_days_sales = all_sales.filter(sold_at__gte=now - timedelta(days=30))
 
@@ -319,7 +319,7 @@ def clothing_dashboard(request):
     # Sales by day (last 7 days) for chart
     sales_by_day = []
     for i in range(6, -1, -1):
-        day = now.date() - timedelta(days=i)
+        day = timezone.localdate(now) - timedelta(days=i)
         day_sales = all_sales.filter(sold_at__date=day)
         day_revenue = day_sales.aggregate(Sum("total_price"))["total_price__sum"] or Decimal("0.00")
         day_cost = day_sales.aggregate(Sum("total_cost"))["total_cost__sum"] or Decimal("0.00")

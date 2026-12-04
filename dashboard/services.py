@@ -1,5 +1,5 @@
 ﻿import datetime as dt
-from django.utils.timezone import now
+from django.utils.timezone import localdate, now
 from inventory.models import StockLedger, Sku, Sale
 
 
@@ -32,7 +32,7 @@ def cfo_alerts(business_id):
 
 
 def gamified_messages(business_id):
-    today = now().date()
+    today = localdate()
     best_day = (
         Sale.objects.filter(business_id=business_id)
         .values("ts__date")

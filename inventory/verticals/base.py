@@ -174,7 +174,7 @@ def _compute_date_range(period: str = "mtd", date_str: Optional[str] = None) -> 
         Tuple of (start_date, end_date) where end_date is exclusive (for range queries)
     """
     now = timezone.now()
-    today = now.date()
+    today = timezone.localdate(now)
 
     if period == "today":
         start_date = today
