@@ -457,6 +457,8 @@ def dashboard(request):
         {"method": "Bank", "method_code": "BANK", "amount": bank_amount, "percentage": bank_pct},
         {"method": "Mobile Money", "method_code": "MOBILE_MONEY", "amount": mobile_amount, "percentage": mobile_pct},
     ]
+    if payment_mix_total <= 0:
+        payment_mix_data = []  # nothing sold: the card shows its "No payment data" message, not three MK 0 bars
 
     # ==========================================================================
     # STOCK POTENTIAL PROFIT (NEVER NEGATIVE)

@@ -159,14 +159,16 @@ class ManagerPhoneDashboardRoleTest(TestCase):
         This simulates the exact bug condition - a manager user who also has
         location-level memberships should NEVER be treated as an agent.
         """
-        # Create a SECOND membership for manager at location level
-        # (This simulates the downgrade condition)
-        location_membership = Membership.objects.create(
-            user=self.manager,
-            business=self.business,
-            role="AGENT",  # Location membership might say AGENT
-            status="ACTIVE"
-        )
+        # A second active (AGENT) membership in the same business was the downgrade
+        # condition; the uniq_active_membership_user_business constraint now refuses it.
+        from django.core.exceptions import ValidationError
+        with self.assertRaises(ValidationError):
+            Membership.objects.create(
+                user=self.manager,
+                business=self.business,
+                role="AGENT",
+                status="ACTIVE"
+            )
         
         # Login as manager
         self.client.force_login(self.manager)
@@ -196,8 +198,6 @@ class ManagerPhoneDashboardRoleTest(TestCase):
             "IS_AGENT should be False for manager (never downgrade)"
         )
         
-        # Cleanup
-        location_membership.delete()
     
     def test_manager_sees_business_wide_data(self):
         """
@@ -323,13 +323,15 @@ class TestManagerRolePrecedence:
             status="ACTIVE"
         )
         
-        # Also create an agent membership (simulating downgrade condition)
-        Membership.objects.create(
-            user=user,
-            business=business,
-            role="AGENT",
-            status="ACTIVE"
-        )
+        # A second active agent membership (the old downgrade condition) is refused
+        from django.core.exceptions import ValidationError
+        with pytest.raises(ValidationError):
+            Membership.objects.create(
+                user=user,
+                business=business,
+                role="AGENT",
+                status="ACTIVE"
+            )
         
         # Test role resolution
         role = get_role(user, business)

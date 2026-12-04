@@ -230,18 +230,16 @@ def _pl_data(business, start_date: date, end_date: date) -> Dict[str, Any]:
         return data
     try:
         from django.db.models import Sum, Count, Avg, F
-        from inventory.models import InventoryItem, Sale
+        from sales.models import Sale  # phone sales ledger (inventory.models has no Sale)
         from django.db.models.functions import TruncMonth
 
-        sales_qs = Sale.objects.filter(
-            item__business=business,
-            sold_at__date__gte=start_date,
-            sold_at__date__lte=end_date,
-        )
+        # Sale.sold_at is a DateField; cost of a phone is what was paid for it.
+        live = Sale.objects.filter(item__business=business, is_rolled_back=False)
+        sales_qs = live.filter(sold_at__gte=start_date, sold_at__lte=end_date)
 
         agg = sales_qs.aggregate(
             total_revenue=Sum("price"),
-            total_cogs=Sum("cost"),
+            total_cogs=Sum("item__order_price"),
             total_count=Count("id"),
         )
         revenue = agg["total_revenue"] or Decimal("0")
@@ -258,25 +256,29 @@ def _pl_data(business, start_date: date, end_date: date) -> Dict[str, Any]:
         try:
             top = (
                 sales_qs
-                .values("item__product__name", "item__product__model_number")
+                .values("item__product__name", "item__product__brand", "item__product__model")
                 .annotate(total=Sum("price"), units=Count("id"))
                 .order_by("-total")[:10]
             )
-            data["top_products"] = list(top)
+            rows = list(top)
+            for r in rows:
+                if not r.get("item__product__name"):
+                    r["item__product__name"] = " ".join(
+                        x for x in (r.get("item__product__brand"), r.get("item__product__model")) if x) or "Phone"
+            data["top_products"] = rows
         except Exception:
             pass
 
         # Monthly trend (last 6 months)
         try:
             trend = (
-                Sale.objects.filter(
-                    item__business=business,
-                    sold_at__date__gte=start_date - timedelta(days=180),
-                    sold_at__date__lte=end_date,
+                live.filter(
+                    sold_at__gte=start_date - timedelta(days=180),
+                    sold_at__lte=end_date,
                 )
                 .annotate(month=TruncMonth("sold_at"))
                 .values("month")
-                .annotate(revenue=Sum("price"), cogs=Sum("cost"), count=Count("id"))
+                .annotate(revenue=Sum("price"), cogs=Sum("item__order_price"), count=Count("id"))
                 .order_by("month")
             )
             data["monthly_trend"] = [
