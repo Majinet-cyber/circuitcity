@@ -42,6 +42,12 @@ def parse_date_range(
         end_date = start_date
         range_label = "Yesterday"
         active_range = "yesterday"
+    elif range_preset in ("last_7", "last_90"):
+        n = 7 if range_preset == "last_7" else 90
+        start_date = today - timedelta(days=n - 1)
+        end_date = today
+        range_label = f"Last {n} Days"
+        active_range = range_preset
     elif range_preset == "this_month":
         start_date = today.replace(day=1)
         end_date = today

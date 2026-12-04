@@ -187,6 +187,26 @@ def analytics_dashboard(request: HttpRequest) -> HttpResponse:
             logger = logging.getLogger(__name__)
             logger.warning(f"Failed to fetch charts: {e}")
 
+        story = None
+        try:
+            from inventory.analytics.story import build_story
+
+            story = build_story(adapter, business, date_params["start_date"], date_params["end_date"],
+                                analytics_data["kpis"], analytics_data["charts"], vertical, location=location,
+                                payment_method=payment_method or None, search_query=search_query or None)
+        except Exception:
+            import logging
+
+            logging.getLogger(__name__).exception("Analytics story failed")
+        try:
+            from circuitcity.accounts.services.settings_hub import THEMES, DEFAULT_THEME
+
+            theme = THEMES.get(vertical, DEFAULT_THEME)
+        except Exception:
+            theme = ("#2563eb", "linear-gradient(135deg,#3b82f6,#1d4ed8)", "bi-graph-up", "")
+        ctx.update({"story": story, "accent": theme[0], "gradient": theme[1], "v_icon": theme[2],
+                    "filter_qs": request.GET.urlencode()})
+
         ctx.update(
             {
                 "analytics_ok": True,
