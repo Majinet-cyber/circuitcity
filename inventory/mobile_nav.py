@@ -251,6 +251,7 @@ def _vertical_nav_items(request: HttpRequest) -> List[Dict[str, Any]]:
                 "url": _safe_reverse("liquor:v3_stock_in", "/liquor/stock-in/"),  # the receiving workflow itself
                 "active_prefix": "/liquor/stock-in",
                 "is_menu": False,
+                "require_manager": True,  # receiving stock is a manager task
             },
             {
                 "key": "sell",

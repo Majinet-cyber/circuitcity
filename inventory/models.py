@@ -2259,6 +2259,7 @@ from .models_mixed_retail import *  # noqa: F401, F403, E402
 from .models_mobilemoney import *  # noqa: F401, F403, E402
 from .models_pharmacy import *  # noqa: F401, F403, E402
 from .models_phone_products import *  # noqa: F401, F403, E402
+from .models_phone_credit import *  # noqa: F401, F403, E402
 from .models_stock_barcodes import *  # noqa: F401, F403, E402
 from .models_timeclock import *  # noqa: F401, F403, E402
 from .models_verticals import *  # noqa: F401, F403, E402
