@@ -59,9 +59,12 @@ class AnalyticsDashboardTestCase(TestCase):
         self.assertIn(response.status_code, [302, 403])  # Redirect to login or 403
     
     def test_analytics_dashboard_requires_business(self):
-        """Test analytics dashboard requires active business."""
-        self.client.force_login(self.user)
-        # No active business in session
+        """Test analytics dashboard requires a business.
+
+        A member with one business has it selected automatically, so this uses a
+        signed-in user with no business at all."""
+        loner = User.objects.create_user(username='no_business_user', password='x')
+        self.client.force_login(loner)
         response = self.client.get('/app/analytics/')
         self.assertIn(response.status_code, [302, 400])  # Redirect or error
 

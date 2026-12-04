@@ -228,23 +228,15 @@ def dashboard(request):
     # Count distinct product SKUs
     total_bottle_skus = liquor_products.count()
 
-    # Total bottles in stock
-    # Stock is tracked in LiquorShiftStock snapshots with bottles_count field
-    # Get the most recent closing (or opening) snapshot for each product
-    latest_snapshots = LiquorShiftStock.objects.filter(product=OuterRef("pk"), shift__business=business).order_by(
-        "-recorded_at"
-    )
+    # Total bottles in stock: sealed bottles/casks on hand, from the stock
+    # ledger that every receipt, sale and adjustment updates (the same source
+    # as the stock value). Shift snapshots were stale and showed 0.
+    from inventory.models import LiquorStockBalance
 
-    # Get products with their latest stock count
-    products_with_stock = liquor_products.filter(track_inventory=True).annotate(
-        latest_bottles=Subquery(latest_snapshots.values("bottles_count")[:1])
+    total_bottles_in_stock = int(
+        LiquorStockBalance.objects.filter(business=business, product__in=liquor_products.filter(track_inventory=True))
+        .aggregate(u=Sum("units"))["u"] or 0
     )
-
-    # Sum up all the bottle counts (using 0 for products with no snapshots)
-    total_bottles_in_stock = 0
-    for product in products_with_stock:
-        if product.latest_bottles is not None:
-            total_bottles_in_stock += product.latest_bottles
 
     # Days of cover estimate (current stock / average daily bottle sales)
     # LiquorSale model has a 'quantity' field for bottles sold
@@ -523,7 +515,7 @@ def dashboard(request):
     ctx.update(
         {
             "hero_title": "Liquor & Bar",
-            "hero_blurb": "Monitor bottle counts, shot packs, and wallet balances in one place.",
+            "hero_blurb": "Sell by the bottle, shot or glass, receive stock, and see what you made today.",
             # Barman Attribution Alerts
             "pending_attributions_count": pending_attributions_count,
             "reconciled_today_count": reconciled_today_count,

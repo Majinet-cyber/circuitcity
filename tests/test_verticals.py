@@ -106,66 +106,65 @@ def phones_business(manager_user):
     return biz
 
 
+def _wizard_signup(client, *, email, full_name, business_name, kind, password):
+    """Walk the 3-step manager signup wizard the way a browser does."""
+    url = reverse("accounts:signup_manager")
+    client.post(url, {"step": 1, "action": "next", "email": email, "full_name": full_name,
+                      "password1": password, "password2": password})
+    client.post(url, {"step": 2, "action": "next", "business_name": business_name,
+                      "business_kind": kind, "subdomain": ""})
+    return client.post(url, {"step": 3, "action": "create", "agree": "on"}, follow=True)
+
+
 class TestManagerSignup:
-    """Test manager signup with business_kind"""
+    """Test manager signup with business_kind (3-step wizard)"""
 
     def test_signup_form_has_business_kind_field(self, client):
-        """Signup form should render business_kind field"""
+        """The store step of the wizard asks for the business type"""
         url = reverse("accounts:signup_manager")
-        resp = client.get(url)
+        client.post(url, {"step": 1, "action": "next", "email": "kind@test.local", "full_name": "K M",
+                          "password1": "x9Kf!m2Pz#7Qw@vL", "password2": "x9Kf!m2Pz#7Qw@vL"})
+        resp = client.get(f"{url}?step=2")
         assert resp.status_code == 200
-        # Check that business_kind field exists in rendered HTML
-        content = resp.content.decode("utf-8")
-        assert 'name="business_kind"' in content
+        assert 'name="business_kind"' in resp.content.decode("utf-8")
 
     def test_signup_creates_business_with_kind(self, client, manager_group):
         """Manager signup should save business_kind on the created Business"""
-        url = reverse("accounts:signup_manager")
         email = f"new-{uuid.uuid4().hex[:8]}@test.local"
-        
-        data = {
-            "full_name": "Test Manager",
-            "email": email,
-            "business_name": f"Test Store {uuid.uuid4().hex[:6]}",
-            "business_kind": BusinessKind.CLOTHING,
-            "subdomain": "",
-            "password1": "x9Kf!m2Pz#7Qw@vL",
-            "password2": "x9Kf!m2Pz#7Qw@vL",
-        }
-        
-        resp = client.post(url, data, follow=True)
-        
-        # Should create user
+        _wizard_signup(client, email=email, full_name="Test Manager",
+                       business_name=f"Test Store {uuid.uuid4().hex[:6]}",
+                       kind=BusinessKind.CLOTHING, password="x9Kf!m2Pz#7Qw@vL")
         user = User.objects.filter(email__iexact=email).first()
         assert user is not None
-        
-        # Should create business with business_kind
         biz = Business.objects.filter(created_by=user).first()
         assert biz is not None
         assert biz.business_kind == BusinessKind.CLOTHING
 
     def test_signup_with_liquor_kind(self, client, manager_group):
         """Test signup with liquor business type"""
-        url = reverse("accounts:signup_manager")
         email = f"liquor-{uuid.uuid4().hex[:8]}@test.local"
-        
-        data = {
-            "full_name": "Bar Owner",
-            "email": email,
-            "business_name": f"Bar {uuid.uuid4().hex[:6]}",
-            "business_kind": BusinessKind.LIQUOR,
-            "subdomain": "",
-            "password1": "y7Hj!p4Tm#8Nx@sQ",
-            "password2": "y7Hj!p4Tm#8Nx@sQ",
-        }
-        
-        resp = client.post(url, data, follow=True)
+        _wizard_signup(client, email=email, full_name="Bar Owner",
+                       business_name=f"Bar {uuid.uuid4().hex[:6]}",
+                       kind=BusinessKind.LIQUOR, password="y7Hj!p4Tm#8Nx@sQ")
         user = User.objects.filter(email__iexact=email).first()
         assert user is not None
-        
         biz = Business.objects.filter(created_by=user).first()
         assert biz is not None
         assert biz.business_kind == BusinessKind.LIQUOR
+
+    def test_news_emails_are_opt_in_at_signup(self, client, manager_group):
+        """Ticking the news box at signup records consent; leaving it leaves it off"""
+        from notifications.models import NotificationPreference
+        url = reverse("accounts:signup_manager")
+        email = f"optin-{uuid.uuid4().hex[:8]}@test.local"
+        client.post(url, {"step": 1, "action": "next", "email": email, "full_name": "Opt In",
+                          "password1": "x9Kf!m2Pz#7Qw@vL", "password2": "x9Kf!m2Pz#7Qw@vL"})
+        client.post(url, {"step": 2, "action": "next", "business_name": f"Shop {uuid.uuid4().hex[:6]}",
+                          "business_kind": BusinessKind.CLOTHING, "subdomain": ""})
+        client.post(url, {"step": 3, "action": "create", "agree": "on", "marketing_emails": "1"})
+        user = User.objects.get(email__iexact=email)
+        pref = NotificationPreference.objects.get(user=user)
+        assert pref.marketing_emails and pref.marketing_consent_at
 
 
 class TestVerticalDispatcher:

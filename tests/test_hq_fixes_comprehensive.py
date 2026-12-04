@@ -55,9 +55,12 @@ class TestHQStockTrendsNever500(TestCase):
         loc = Location.objects.create(business=biz, name='Main Store')
         
         # Create some inventory items
+        from inventory.models import Product
+        product = Product.objects.create(code='TREND-1', brand='Tecno', model='Spark 20')
         for i in range(5):
             InventoryItem.objects.create(
                 business=biz,
+                product=product,
                 current_location=loc,
                 sku=f'SKU{i}',
                 received_at=timezone.now(),
@@ -176,12 +179,18 @@ class TestHQTopAgentsRealData(TestCase):
     def test_top_agents_shows_sales_data(self):
         """Dashboard top agents section shows real sales."""
         # Create sales attributed to agent
+        from inventory.models import Product
+        loc = Location.objects.create(business=self.biz, name='Main Store')
+        product = Product.objects.create(code='AGENT-1', brand='Tecno', model='Spark 20')
         for i in range(3):
+            item = InventoryItem.objects.create(business=self.biz, product=product,
+                                                current_location=loc, status='SOLD')
             Sale.objects.create(
-                business=self.biz,
+                item=item,
                 agent=self.agent,
+                location=loc,
                 price=Decimal('1000.00'),
-                sold_at=timezone.now()
+                sold_at=timezone.localdate(),
             )
         
         response = self.client.get(reverse('hq:dashboard'))
@@ -207,10 +216,10 @@ class TestHQWalletRebuild(TestCase):
         self.client.force_login(self.hq_user)
         
         # Create plan and businesses
-        self.plan = SubscriptionPlan.objects.create(
+        # 'pro' is seeded by a migration; reuse it.
+        self.plan, _ = SubscriptionPlan.objects.get_or_create(
             code='pro',
-            name='Pro',
-            amount=Decimal('35000.00')
+            defaults={'name': 'Pro', 'amount': Decimal('35000.00')},
         )
         self.biz = Business.objects.create(name='Test Shop', slug='testshop', status='ACTIVE')
         Subscription.objects.create(
@@ -226,7 +235,7 @@ class TestHQWalletRebuild(TestCase):
         
         self.assertContains(response, 'Test Shop')
         self.assertContains(response, 'Pro')
-        self.assertContains(response, '35000')
+        self.assertContains(response, f"{self.plan.amount:,.0f}")
     
     def test_wallet_filters_work(self):
         """Wallet filters by plan, status, search."""
@@ -346,7 +355,7 @@ class TestHQEmptyStates(TestCase):
         """All HQ pages return 200 with empty database."""
         urls = [
             'hq:dashboard',
-            'hq:businesses',
+            'hq:business_directory',
             'hq:subscriptions',
             'hq:invoices',
             'hq:agents',

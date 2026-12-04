@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import datetime
 import json
+import logging
 from collections import deque
 from datetime import datetime as dt
 from datetime import timedelta
@@ -2360,22 +2361,24 @@ def invoice_create(request):
         except Exception:
             pass
 
-        # Generate invoice number
-        last_inv = Invoice.objects.order_by("-id").first()
-        next_num = (last_inv.id + 1) if last_inv else 1
-        number = f"INV-{next_num:06d}"
+        # Number comes from the model's atomic INV-YYYY-NNNNNN sequence
+        # (ids are UUIDs, so "last id + 1" never worked).
+        from django.conf import settings as dj_settings
 
-        # Create invoice
         invoice = Invoice.objects.create(
             business=biz,
-            number=number,
-            total=amount,
-            status="OPEN",
+            status=Invoice.Status.ISSUED,
             notes=description or f"Invoice for {plan_name}",
-            currency=getattr(settings, "REPORTS_DEFAULT_CURRENCY", "MWK"),
+            currency=getattr(dj_settings, "REPORTS_DEFAULT_CURRENCY", "MWK"),
             issue_date=issue_date,
-            created_by=request.user if hasattr(Invoice, "created_by") else None,
+            **({"created_by": request.user} if any(f.name == "created_by" for f in Invoice._meta.get_fields()) else {}),
         )
+        # The total is the sum of line items, so the amount becomes one line.
+        from billing.models import InvoiceItem
+        InvoiceItem.objects.create(invoice=invoice, description=(description or f"Invoice for {plan_name}")[:255],
+                                   qty=Decimal("1"), unit_price=amount)
+        invoice.save()
+        number = invoice.number
 
         # Log action
         log_hq_action(
@@ -2391,7 +2394,7 @@ def invoice_create(request):
             {
                 "ok": True,
                 "invoice": {
-                    "id": invoice.id,
+                    "id": str(invoice.id),
                     "number": number,
                     "amount": str(amount),
                     "business": biz.name,
@@ -2400,10 +2403,11 @@ def invoice_create(request):
             }
         )
 
-    except (ValueError, TypeError) as e:
-        return JsonResponse({"ok": False, "error": f"Invalid data: {str(e)}"}, status=400)
-    except Exception as e:
-        return JsonResponse({"ok": False, "error": str(e)}, status=500)
+    except (ValueError, TypeError, ArithmeticError):
+        return JsonResponse({"ok": False, "error": "Check the business, amount and date."}, status=400)
+    except Exception:
+        logging.getLogger(__name__).exception("HQ invoice_create failed")
+        return JsonResponse({"ok": False, "error": "The invoice could not be created. Please try again."}, status=500)
 
 
 # --- Extend trial by +/- days OR set specific date

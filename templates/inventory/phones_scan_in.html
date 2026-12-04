@@ -217,6 +217,13 @@
   }
 
   /* ===== IMEI Picker Panel ===== */
+  .batch-box{border:1px solid #e5e5e5;border-radius:10px;padding:12px 14px;margin:4px 0 16px;background:#fafafa}
+  .batch-toggle{display:flex;gap:8px;align-items:flex-start;font-weight:600;cursor:pointer;line-height:1.35}
+  .batch-toggle input{margin-top:3px}
+  #batch-input{white-space:pre;overflow-x:auto;width:100%;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:15px;padding:10px;border:1px solid #d4d4d8;border-radius:8px;box-sizing:border-box}
+  .batch-summary{font-size:13px;color:#525252;font-weight:600}
+  .batch-issues{margin:8px 0 0;padding-left:18px;color:#b91c1c;font-size:13px}
+  .batch-issues li.warn{color:#b45309}
   .imei-picker{
     background:var(--cc-panel-2);
     border:1px solid var(--cc-border);
@@ -508,6 +515,28 @@
           </button>
           <div class="imei-counter" id="imei-counter" style="font-size:11px;color:#64748b;font-weight:600;margin:0;">0 / 15 digits</div>
         </div>
+        <div class="field" id="imei2-field" style="min-width:0;">
+          <label for="imei2-input">IMEI 2 <span style="font-weight:400;color:var(--cc-muted);">(dual-SIM phones, optional)</span></label>
+          <input type="text" name="imei2" id="imei2-input" maxlength="15" inputmode="numeric" autocomplete="off" placeholder="Second IMEI on the box">
+          <small style="color:var(--cc-muted);">Same phone, second SIM slot. It is not counted as another phone.</small>
+        </div>
+
+        <!-- Several phones of the same model: pick the model once, scan each phone -->
+        <div class="batch-box" id="batch-box">
+          <label class="batch-toggle"><input type="checkbox" id="batch-toggle"> Receiving several phones of this model</label>
+          <div id="batch-area" hidden>
+            <label for="batch-input" style="display:block;font-weight:600;margin:10px 0 4px;">IMEIs, one phone per line</label>
+            <textarea name="imeis" id="batch-input" rows="6" wrap="off" inputmode="numeric" autocomplete="off" spellcheck="false"
+              placeholder="Scan or type one phone per line. For dual-SIM phones put both IMEIs on the same line."></textarea>
+            <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:8px;">
+              <button type="button" class="btn-scan-below" id="batch-scan"><i class="bi bi-upc-scan"></i> Scan phones</button>
+              <span id="batch-summary" class="batch-summary" aria-live="polite"></span>
+            </div>
+            <ul id="batch-issues" class="batch-issues"></ul>
+            <label class="batch-toggle" id="bad-ck-wrap" hidden><input type="checkbox" name="allow_bad_checksum" value="1" id="bad-ck">
+              These numbers are printed this way on the phones. Record them anyway.</label>
+          </div>
+        </div>
 
         <!-- Barcode Workflow -->
         <div class="field" style="margin-top:20px;">
@@ -545,7 +574,7 @@
         </div>
 
         <button type="submit" class="btn btn-primary" id="submit-button" data-cy="scan-phone-btn" style="width:100%;" disabled>
-          ✅ Scan In Phone
+          Add phone to stock
         </button>
       </form>
 
@@ -672,12 +701,13 @@
           const modelName = displayParts[0].trim();
           const variantInfo = displayParts[1] ? displayParts[1].replace(')', '').trim() : '';
           
+          const esc = (t) => String(t).replace(/[&<>"']/g, (c) => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
           let cardHTML = `
-            <div class="model-card-name">${modelName}</div>
+            <div class="model-card-name">${esc(modelName)}</div>
           `;
           
           if (variantInfo) {
-            cardHTML += `<div class="model-card-variant">${variantInfo}</div>`;
+            cardHTML += `<div class="model-card-variant">${esc(variantInfo)}</div>`;
           }
           
           if (model.default_cost_price) {
@@ -803,6 +833,109 @@
   }
 </script>
 
+{{ draft|json_script:"scan-in-draft" }}
+<script src="{% static 'js/em-scan.js' %}?v={{ BUILD_ID|default:STATIC_VERSION|default:'1' }}"></script>
+<script>
+(function () {
+  var toggle = document.getElementById('batch-toggle'); if (!toggle) return;
+  var area = document.getElementById('batch-area'), box = document.getElementById('batch-input');
+  var single = document.getElementById('imei-input'), imei2 = document.getElementById('imei2-field');
+  var submit = document.querySelector('#scan-form button[type="submit"]');
+  var summary = document.getElementById('batch-summary'), issues = document.getElementById('batch-issues');
+  var badWrap = document.getElementById('bad-ck-wrap'), badCk = document.getElementById('bad-ck');
+
+  function luhn(d) { var s = 0; for (var i = 0; i < 15; i++) { var n = +d[i]; if (i % 2) { n *= 2; if (n > 9) n -= 9; } s += n; } return s % 10 === 0; }
+  // Same rules as the server (inventory/imei.py): 15-digit runs; 30 digits = two IMEIs.
+  function parseLine(raw) {
+    var runs = raw.match(/\d+/g) || [], out = [];
+    runs.forEach(function (r) {
+      if (r.length === 15) out.push(r);
+      else if (r.length > 15 && r.length % 15 === 0) {
+        var ch = r.match(/\d{15}/g); if (ch.every(luhn)) out = out.concat(ch);
+      }
+    });
+    return {raw: raw, imeis: out.filter(function (v, i) { return out.indexOf(v) === i; }), digits: runs.join('')};
+  }
+  function check() {
+    var lines = box.value.split(/\n/).filter(function (l) { return l.trim(); });
+    var seen = {}, errs = [], warns = [], phones = 0;
+    lines.forEach(function (l, i) {
+      var p = parseLine(l), n = i + 1;
+      if (!p.imeis.length) { errs.push('Line ' + n + ': ' + (p.digits ? p.digits.length + ' digits, an IMEI has 15.' : 'no IMEI found.')); return; }
+      if (p.imeis.length > 2) { errs.push('Line ' + n + ': more than two IMEIs. Put each phone on its own line.'); return; }
+      var dup = false;
+      p.imeis.forEach(function (v) { if (seen[v]) { errs.push('Line ' + n + ': ' + v + ' is already on line ' + seen[v] + '.'); dup = true; } else seen[v] = n; if (!luhn(v)) warns.push('Line ' + n + ': ' + v + ' fails the IMEI check digit.'); });
+      if (!dup) phones++;
+    });
+    summary.textContent = lines.length ? phones + (phones === 1 ? ' phone' : ' phones') + ' ready' : '';
+    issues.innerHTML = '';
+    errs.concat(warns).forEach(function (t, i) { var li = document.createElement('li'); li.textContent = t; if (i >= errs.length) li.className = 'warn'; issues.appendChild(li); });
+    badWrap.hidden = !warns.length; if (!warns.length) badCk.checked = false;
+    var ok = phones > 0 && !errs.length && (!warns.length || badCk.checked) && document.getElementById('catalog-product-id-input').value;
+    submit.disabled = !ok;
+    submit.textContent = phones > 1 ? 'Add ' + phones + ' phones to stock' : 'Add phone to stock';
+    return ok;
+  }
+  function setMode(on) {
+    area.hidden = !on; toggle.checked = on;
+    single.disabled = on; single.required = !on; imei2.hidden = on;
+    single.closest('.field').hidden = on;
+    var trig = document.querySelector('[data-imei-scan-trigger="imei-input"]'); if (trig) trig.parentElement.hidden = on;
+    if (on) { if (single.value && !box.value) box.value = single.value; check(); box.focus(); }
+    else { submit.disabled = single.value.replace(/\D/g, '').length !== 15; submit.textContent = 'Add phone to stock'; }
+  }
+  toggle.addEventListener('change', function () { setMode(toggle.checked); });
+  box.addEventListener('input', check); badCk.addEventListener('change', check);
+  document.getElementById('scan-form').addEventListener('submit', function (e) {
+    if (toggle.checked && !check()) { e.preventDefault(); return; }
+    submit.disabled = true; submit.textContent = 'Saving…';
+  });
+
+  // Continuous scanning: each phone becomes one line; both IMEIs of a label stay on one line.
+  document.getElementById('batch-scan').addEventListener('click', function () {
+    if (!window.EmScan) return;
+    EmScan.open({
+      mode: 'imei', continuous: true, title: 'Scan phones',
+      hint: 'Point at the IMEI barcode on each box. Both IMEIs of one phone count as one phone.',
+      onResult: function (r) {
+        var nums = r.imeis && r.imeis.length ? r.imeis : [r.value];
+        var existing = box.value;
+        var dup = nums.filter(function (n) { return existing.indexOf(n) >= 0; });
+        if (dup.length === nums.length) return {duplicate: true, message: nums[0] + ' is already on the list'};
+        nums = nums.filter(function (n) { return dup.indexOf(n) < 0; });
+        // A second IMEI scanned right after the first, from the same box, joins its line.
+        var lines = box.value.replace(/\s+$/, '').split('\n');
+        var last = lines[lines.length - 1] || '';
+        if (r.pairWithPrevious && nums.length === 1 && parseLine(last).imeis.length === 1) lines[lines.length - 1] = last + ' ' + nums[0];
+        else lines.push(nums.join(' '));
+        box.value = lines.filter(function (l) { return l.trim(); }).join('\n') + '\n';
+        check();
+        return {message: nums.length === 2 ? 'Dual-SIM phone added' : 'Phone added'};
+      }
+    });
+  });
+
+  // Restore what was entered before an error (nothing is ever lost).
+  var draft = {}; try { draft = JSON.parse(document.getElementById('scan-in-draft').textContent) || {}; } catch (e) {}
+  if (draft.imeis) {
+    var many = draft.imeis.split(/\n/).filter(function (l) { return l.trim(); }).length > 1;
+    if (many) { box.value = draft.imeis; setMode(true); } else { single.value = draft.imeis.replace(/\D/g, '').slice(-15); single.dispatchEvent(new Event('input')); }
+    if (draft.imei2) document.getElementById('imei2-input').value = draft.imei2;
+    if (draft.order_price) document.getElementById('order-price-input').value = draft.order_price;
+    if (draft.selling_price) document.getElementById('sell-price-input').value = draft.selling_price;
+    if (draft.brand && typeof selectBrand === 'function') {
+      var card = document.querySelector('.brand-card[data-brand="' + draft.brand + '"]');
+      if (card) card.click();
+      var want = String(draft.catalog_product_id || ''), tries = 0;
+      (function pick() {
+        var m = want && document.querySelector('.model-card[data-model-id="' + want + '"]');
+        if (m) { m.click(); if (draft.order_price) document.getElementById('order-price-input').value = draft.order_price; if (draft.selling_price) document.getElementById('sell-price-input').value = draft.selling_price; if (toggle.checked) check(); }
+        else if (tries++ < 30) setTimeout(pick, 150);
+      })();
+    }
+  }
+})();
+</script>
 <link rel="stylesheet" href="{% static 'css/imei-scanner-modal.css' %}?v={{ BUILD_ID|default:STATIC_VERSION|default:'1' }}">
 <script src="{% static 'js/phones-imei-scanner.js' %}?v={{ BUILD_ID|default:STATIC_VERSION|default:'1' %}"></script>
 {% endblock %}

@@ -1,0 +1,39 @@
+{% extends "hq/base_hq.html" %}
+{% block title %}Communications · Control Center{% endblock %}
+{% block content %}
+{% include "hq/comms/_style.html" %}
+<div class="cm">
+  <div class="row" style="justify-content:space-between">
+    <div><h1>Communications</h1><p class="sub">Email businesses that agreed to hear from Emajinet. Sent through Sender.net.</p></div>
+    <a class="btn btn-dark" href="{% url 'hq:comms_new' %}">New email</a>
+  </div>
+  <div class="card row">
+    <span class="pill {% if sender_on %}ok{% else %}warn{% endif %}">Sender.net {% if sender_on %}connected{% else %}not switched on{% endif %}</span>
+    <span class="pill {% if bulk_on %}ok{% else %}warn{% endif %}">Bulk sending {% if bulk_on %}allowed{% else %}off{% endif %}</span>
+    <span class="pill">{{ eligible_total }} people opted in</span>
+  </div>
+  {% if templates %}
+  <div class="card"><strong>Saved templates</strong>
+    <div class="row" style="margin-top:10px">{% for t in templates %}<a class="btn" href="{% url 'hq:comms_new' %}?template={{ t.pk }}">{{ t.name }}</a>{% endfor %}</div>
+  </div>
+  {% endif %}
+  <div class="card" style="overflow-x:auto">
+    <table>
+      <thead><tr><th>Email</th><th>Status</th><th>People</th><th>Opens</th><th>Clicks</th><th>Bounces</th><th>Sent</th></tr></thead>
+      <tbody>
+      {% for c in campaigns %}
+        <tr>
+          <td><a href="{% url 'hq:comms_detail' c.pk %}" style="color:#171717;font-weight:600">{{ c.title }}</a><div class="hint">{{ c.subject }}</div></td>
+          <td><span class="pill {% if c.status == 'sent' %}ok{% elif c.status == 'failed' %}warn{% endif %}">{{ c.get_status_display }}</span></td>
+          <td>{{ c.recipient_count|default:"–" }}</td>
+          <td>{{ c.stats.opens|default:"–" }}</td><td>{{ c.stats.clicks|default:"–" }}</td><td>{{ c.stats.bounces_count|default:"–" }}</td>
+          <td>{{ c.sent_at|date:"d M Y H:i"|default:"–" }}</td>
+        </tr>
+      {% empty %}
+        <tr><td colspan="7" style="color:#626262">No emails yet.</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

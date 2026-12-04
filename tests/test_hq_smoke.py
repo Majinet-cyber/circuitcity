@@ -74,7 +74,7 @@ class HQSmokeTest(TestCase):
         Test that /hq/businesses/ returns 200 immediately without redirect loop.
         This was the main bug: infinite 302 redirects.
         """
-        url = reverse('hq:businesses')
+        url = reverse('hq:business_directory')
         
         # Make request and check for redirect loop
         response = self.client.get(url, follow=False)  # Don't follow redirects
@@ -194,7 +194,7 @@ class HQSmokeTest(TestCase):
         Specific test for the /hq/businesses/ redirect loop bug.
         This test will fail if the loop returns.
         """
-        url = reverse('hq:businesses')
+        url = reverse('hq:business_directory')
         
         # Simulate multiple requests to detect loops
         redirect_count = 0
@@ -346,7 +346,7 @@ class HQSmokeTest(TestCase):
         session.save()
         
         # Access analytics
-        response = self.client.get('/inventory/analytics/')
+        response = self.client.get('/app/analytics/', follow=True)
         self.assertEqual(response.status_code, 200)
         
         content = response.content.decode('utf-8')

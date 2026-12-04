@@ -1015,7 +1015,8 @@ class InventoryItemQuerySet(models.QuerySet):
         if len(imei) != 15:
             return None
         biz_id = business.id if isinstance(business, Business) else business
-        return self.in_stock().filter(business_id=biz_id, imei=imei).with_related().first()
+        return (self.in_stock().filter(Q(imei=imei) | Q(imei2=imei), business_id=biz_id)
+                .with_related().first())
 
     # ---------- filters for analytics ----------
     def by_agent(self, user_or_id):
@@ -1107,6 +1108,16 @@ class InventoryItem(CompatKwargsMixin, models.Model):
         blank=True,
         validators=[RegexValidator(r"^\d{15}$", "IMEI must be exactly 15 digits.")],
         help_text="15-digit IMEI. GLOBALLY UNIQUE across all tenants when provided.",
+    )
+    # Second SIM slot of a dual-SIM phone. The same physical device, never a
+    # second stock unit; checked against `imei` of every other device.
+    imei2 = models.CharField(
+        max_length=15,
+        null=True,
+        blank=True,
+        db_index=True,
+        validators=[RegexValidator(r"^\d{15}$", "IMEI must be exactly 15 digits.")],
+        help_text="IMEI 2 (dual-SIM phones). Optional.",
     )
     product = models.ForeignKey("Product", on_delete=models.PROTECT)
 
@@ -1293,6 +1304,11 @@ class InventoryItem(CompatKwargsMixin, models.Model):
                 fields=["imei"],
                 condition=Q(imei__isnull=False) & ~Q(imei=""),
                 name="uniq_imei_globally",
+            ),
+            models.UniqueConstraint(
+                fields=["imei2"],
+                condition=Q(imei2__isnull=False) & ~Q(imei2=""),
+                name="uniq_imei2_globally",
             ),
             models.CheckConstraint(condition=Q(order_price__gte=0), name="inv_order_price_nonneg"),
             models.CheckConstraint(

@@ -952,6 +952,31 @@ else:
     EMAIL_BACKEND = "django.core.mail.backends.console.EmailBackend"
     ANYMAIL = {}
 
+# ------------------------------------------------------------------------------
+# Sender.net (transactional + HQ campaigns). OFF unless SENDER_ENABLED=1 and a
+# token is set, so turning it on is a deliberate switch. When on, the backend
+# chosen above becomes the fallback for any message Sender cannot take.
+# SMS stays off until Malawi coverage and the Sender ID are confirmed.
+# ------------------------------------------------------------------------------
+SENDER_API_TOKEN = os.getenv("SENDER_API_TOKEN", "").strip()
+SENDER_API_URL = os.getenv("SENDER_API_URL", "https://api.sender.net/v2").strip()
+SENDER_FROM_EMAIL = os.getenv("SENDER_FROM_EMAIL", "no-reply@emajinet.africa").strip()
+SENDER_FROM_NAME = os.getenv("SENDER_FROM_NAME", "Emajinet").strip()
+SENDER_REPLY_TO = os.getenv("SENDER_REPLY_TO", "support@emajinet.africa").strip()
+SENDER_ENABLED = os.getenv("SENDER_ENABLED", "").strip().lower() in ("1", "true", "yes", "on")
+SENDER_BULK_ENABLED = os.getenv("SENDER_BULK_ENABLED", "").strip().lower() in ("1", "true", "yes", "on")
+SENDER_TEST_EMAILS = [e.strip() for e in os.getenv("SENDER_TEST_EMAILS", "").split(",") if e.strip()]
+SENDER_MAX_CAMPAIGN_RECIPIENTS = int(os.getenv("SENDER_MAX_CAMPAIGN_RECIPIENTS", "2000") or 2000)
+SENDER_TIMEOUT_SECONDS = float(os.getenv("SENDER_TIMEOUT_SECONDS", "10") or 10)
+SENDER_MAX_RETRIES = int(os.getenv("SENDER_MAX_RETRIES", "2") or 2)
+SENDER_SMS_ENABLED = False
+HAS_SENDER = SENDER_ENABLED and bool(SENDER_API_TOKEN)
+EMAIL_FALLBACK_BACKEND = EMAIL_BACKEND
+if EMAIL_FALLBACK_BACKEND.endswith("console.EmailBackend") and IS_RENDER and not DEBUG:
+    EMAIL_FALLBACK_BACKEND = ""  # never "deliver" real mail to a log in production
+if HAS_SENDER and not CI:
+    EMAIL_BACKEND = "cc.email_backends.SenderEmailBackend"
+
 # Print startup configuration
 print(
     f"[cc.settings] EMAIL_BACKEND={EMAIL_BACKEND} "
@@ -970,10 +995,10 @@ if IS_RENDER and not DEBUG and not CI:
             "CRITICAL: USE_CONSOLE_EMAIL=True is not allowed in production (Render + DEBUG=False). "
             "Set USE_CONSOLE_EMAIL=0 and SENDGRID_API_KEY in production environment."
         )
-    if not SENDGRID_API_KEY:
+    if not SENDGRID_API_KEY and not HAS_SENDER:
         raise ImproperlyConfigured(
-            "CRITICAL: SENDGRID_API_KEY is required in production (Render + DEBUG=False). "
-            "Set SENDGRID_API_KEY in your Render environment variables."
+            "CRITICAL: an email provider is required in production (Render + DEBUG=False). "
+            "Set SENDGRID_API_KEY, or SENDER_ENABLED=1 with SENDER_API_TOKEN."
         )
 
 # ==============================================================================
@@ -983,7 +1008,7 @@ if IS_RENDER and not DEBUG and not CI:
 if not USE_CONSOLE_EMAIL and HAS_SENDGRID_KEY:
     # SendGrid backend is configured, no validation needed
     pass
-elif not USE_CONSOLE_EMAIL and not HAS_SENDGRID_KEY:
+elif not USE_CONSOLE_EMAIL and not HAS_SENDGRID_KEY and not HAS_SENDER:
     # Trying to use SendGrid but no key - warn or fail
     # Skip validation in CI (uses locmem backend)
     if CI:

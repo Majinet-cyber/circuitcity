@@ -237,7 +237,9 @@ class StripeWebhookTests(TestCase):
     @patch('billing.views_providers.stripe_service.construct_webhook_event')
     def test_stripe_webhook_invalid_signature(self, mock_construct):
         """Test Stripe webhook with invalid signature returns 403."""
-        from stripe.error import SignatureVerificationError
+        # Stripe is optional (not in requirements: card payments are not live).
+        stripe_error = pytest.importorskip("stripe.error")
+        SignatureVerificationError = stripe_error.SignatureVerificationError
         mock_construct.side_effect = SignatureVerificationError("Invalid signature", "sig_header")
         
         request = self.factory.post(
@@ -504,7 +506,8 @@ class PesapalIPNTests(TestCase):
         
         # Verify subscription marked failed
         sub.refresh_from_db()
-        assert sub.status == BusinessSubscription.Status.FAILED or sub.status == BusinessSubscription.Status.CANCELLED
+        # A failed/cancelled payment attempt must not take away the customer's access.
+        assert sub.status == BusinessSubscription.Status.TRIAL
     
     @patch('billing.views_providers.pesapal_service.get_transaction_status')
     def test_pesapal_ipn_unknown_subscription(self, mock_get_status):
@@ -552,7 +555,8 @@ class PesapalIPNTests(TestCase):
         assert response.status_code == 200
         
         sub.refresh_from_db()
-        assert sub.status == BusinessSubscription.Status.CANCELLED or sub.status == BusinessSubscription.Status.FAILED
+        # A failed/cancelled payment attempt must not take away the customer's access.
+        assert sub.status == BusinessSubscription.Status.TRIAL
 
 
 # ==============================================================================

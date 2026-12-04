@@ -126,7 +126,7 @@ class HQOnboardingPDFTests(TestCase):
         content = response.content.decode('utf-8')
         
         # Should have the download link
-        self.assertIn('hq_onboarding_pdf', content, 
+        self.assertIn(reverse('staticpages:hq_onboarding_pdf'), content, 
                      "Onboarding page should link to PDF download")
         self.assertIn('Download PDF', content, 
                      "Download PDF text should be present")

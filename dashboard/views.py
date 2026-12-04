@@ -1343,7 +1343,7 @@ def profit_data(request):
     if group_by == "model":
         start = anchor
         end = _first_of_next_month(anchor)
-        qs = (base.filter(sold_at__date__gte=start, sold_at__date__lt=end)
+        qs = (base.filter(sold_at__gte=start, sold_at__lt=end)
                   .values("item__product__brand", "item__product__model")
                   .annotate(v=Sum(profit_expr))
                   .order_by("-v"))[:20]
@@ -1357,7 +1357,7 @@ def profit_data(request):
     else:
         end = _first_of_next_month(anchor)
         start = (anchor.replace(day=1) - timedelta(days=365))
-        qs = (base.filter(sold_at__date__gte=start, sold_at__date__lt=end)
+        qs = (base.filter(sold_at__gte=start, sold_at__lt=end)
                   .annotate(m=TruncMonth("sold_at"))
                   .values("m")
                   .annotate(v=Sum(profit_expr))
@@ -1398,7 +1398,7 @@ def agent_trend_data(request):
         base = base.filter(agent=request.user)
 
     start = (timezone.localdate().replace(day=1) - timedelta(days=31 * (months - 1)))
-    base = base.filter(sold_at__date__gte=start)
+    base = base.filter(sold_at__gte=start)
 
     if metric == "profit":
         value = ExpressionWrapper(

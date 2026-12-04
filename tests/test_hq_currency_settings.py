@@ -138,8 +138,8 @@ class HQCurrencySettingsTest(TestCase):
         )
         
         # Try to create second rate with same base/quote (should fail due to unique_together)
-        from django.db import IntegrityError
-        with self.assertRaises(IntegrityError):
+        from django.db import IntegrityError, transaction
+        with self.assertRaises(IntegrityError), transaction.atomic():
             ExchangeRate.objects.create(
                 base="MWK",
                 quote="USD",

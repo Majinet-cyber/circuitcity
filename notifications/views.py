@@ -243,3 +243,45 @@ def daily_summary_recipient_remove(request: HttpRequest, pk: int) -> HttpRespons
     recipient.save(update_fields=["is_active"])
     messages.success(request, f"{recipient.email} removed from daily summary recipients.")
     return redirect("notifications:daily_summary_settings")
+
+
+# ---------------------------------------------------------------------------
+# HQ email consent (opt-in) and unsubscribe
+# ---------------------------------------------------------------------------
+def marketing_unsubscribe(request: HttpRequest, token: str) -> HttpResponse:
+    """Link in every HQ email. GET asks, POST unsubscribes (mail scanners
+    that prefetch links must not unsubscribe people)."""
+    from django.utils import timezone
+    from notifications.comms import user_from_unsubscribe_token
+    from notifications.models import NotificationPreference
+
+    user = user_from_unsubscribe_token(token)
+    done = False
+    if user is not None and request.method == "POST":
+        pref = NotificationPreference.get_or_create_default(user)
+        pref.marketing_emails = False
+        pref.marketing_unsubscribed_at = timezone.now()
+        pref.save(update_fields=["marketing_emails", "marketing_unsubscribed_at", "updated_at"])
+        done = True
+    return render(request, "notifications/marketing_unsubscribe.html",
+                  {"valid": user is not None, "done": done})
+
+
+@login_required
+def marketing_preferences(request: HttpRequest) -> HttpResponse:
+    from django.utils import timezone
+    from notifications.models import NotificationPreference
+
+    pref = NotificationPreference.get_or_create_default(request.user)
+    if request.method == "POST":
+        on = request.POST.get("marketing_emails") == "1"
+        pref.marketing_emails = on
+        if on:
+            pref.marketing_consent_at = timezone.now()
+            pref.marketing_unsubscribed_at = None
+        else:
+            pref.marketing_unsubscribed_at = timezone.now()
+        pref.save(update_fields=["marketing_emails", "marketing_consent_at", "marketing_unsubscribed_at", "updated_at"])
+        messages.success(request, "You will get Emajinet news by email." if on else "You will no longer get Emajinet news by email.")
+        return redirect("notifications:marketing_preferences")
+    return render(request, "notifications/marketing_preferences.html", {"pref": pref})

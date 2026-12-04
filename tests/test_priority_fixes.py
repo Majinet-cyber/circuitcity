@@ -141,8 +141,8 @@ class MobileStockListTest(TestCase):
     def test_stock_list_has_swipe_hint(self):
         """Test stock list has swipe hint for mobile"""
         response = self.client.get(reverse('inventory:stock_list'))
-        self.assertContains(response, 'cc-swipe-hint')
-        self.assertContains(response, 'Swipe')
+        # part of the table slider (.cc-table-slider__hint, was .cc-swipe-hint)
+        self.assertContains(response, 'cc-table-slider__hint')
 
 
 class GymAnalyticsTest(TestCase):

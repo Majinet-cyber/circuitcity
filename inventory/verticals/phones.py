@@ -457,6 +457,8 @@ def dashboard(request):
         {"method": "Bank", "method_code": "BANK", "amount": bank_amount, "percentage": bank_pct},
         {"method": "Mobile Money", "method_code": "MOBILE_MONEY", "amount": mobile_amount, "percentage": mobile_pct},
     ]
+    if payment_mix_total <= 0:
+        payment_mix_data = []  # nothing sold: the card shows its "No payment data" message, not three MK 0 bars
 
     # ==========================================================================
     # STOCK POTENTIAL PROFIT (NEVER NEGATIVE)
@@ -842,7 +844,7 @@ def dashboard(request):
     ctx.update(
         {
             "hero_title": "Phones & Electronics",
-            "hero_blurb": "Track your phone sales, stock, and agents with premium KPIs and custom date filtering.",
+            "hero_blurb": "Sell, receive and track every phone by IMEI, with your sales, stock and agents in one place.",
             # NEW: Premium dashboard KPIs with date filtering
             "dashboard_kpis": dashboard_kpis,
             # Accessories KPIs (optional, separate system)

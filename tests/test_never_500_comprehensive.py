@@ -64,7 +64,9 @@ class TestPhonesScanInNever500(TestCase):
         if response.status_code == 200:
             # Check that template renders with empty state message
             content = response.content.decode()
-            assert 'No phone models yet' in content or 'has_catalog' in content
+            # The platform-wide phone catalogue is seeded by a migration, so a business
+            # with no products of its own still gets the model picker; otherwise the empty state.
+            assert 'No phone models yet' in content or 'name="catalog_product_id"' in content
     
     def test_scan_with_unknown_barcode_returns_200(self):
         """Scanning an unknown barcode/IMEI must show friendly message, not 500."""

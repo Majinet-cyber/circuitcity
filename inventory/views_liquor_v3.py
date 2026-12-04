@@ -371,7 +371,59 @@ def stock_in(request: HttpRequest):
     errors: dict = {}
     selected = request.GET.get("product") or request.POST.get("product_id") or ""
 
-    if request.method == "POST":
+    if request.method == "POST" and request.POST.get("lines"):
+        # A whole delivery (several products) recorded at once, all or nothing.
+        supplier = request.POST.get("supplier", "").strip()[:80]
+        notes = request.POST.get("notes", "").strip()
+        note = " · ".join(x for x in (f"Supplier: {supplier}" if supplier else "", notes) if x)
+        try:
+            raw = json.loads(request.POST["lines"])
+            if not isinstance(raw, list) or not raw:
+                raise ValueError
+            lines = []
+            for i, ln in enumerate(raw, start=1):
+                e: dict = {}
+                qty = _int(str(ln.get("quantity", "")), "q", e, required=True)
+                cost = _dec(str(ln.get("cost_per_unit", "")), "c", e, required=True)
+                sell = _dec(str(ln.get("price_per_bottle") or ""), "s", e)
+                if e or not cost:
+                    raise ValidationError(f"Line {i}: enter a quantity and the cost.")
+                lines.append({"product_id": int(ln["product_id"]), "unit": str(ln.get("unit", "")),
+                              "quantity": qty, "cost": cost, "sell": sell})
+        except ValidationError as ve:
+            errors["form"] = " ".join(ve.messages)
+        except (ValueError, KeyError, TypeError, AttributeError):
+            errors["form"] = "The delivery could not be read. Please try again."
+        if not errors:
+            try:
+                import uuid
+
+                ref = uuid.uuid4().hex
+                with transaction.atomic():
+                    total = Decimal("0")
+                    for ln in lines:
+                        product = MerchProduct.objects.filter(pk=ln["product_id"], business=business,
+                                                              kind=BusinessKind.LIQUOR).first()
+                        if product is None:
+                            raise ValidationError("A product in this delivery no longer exists.")
+                        if ln["sell"] and ln["sell"] != (product.price_per_bottle or Decimal("0")):
+                            product.price_per_bottle = ln["sell"]
+                            product.selling_price = ln["sell"]
+                            product.save(update_fields=["price_per_bottle", "selling_price"])
+                        liquor_stock.receive_stock(
+                            business=business, product_id=product.pk, unit=ln["unit"], quantity=ln["quantity"],
+                            cost_per_unit=ln["cost"], user=request.user, location=location,
+                            date_received=request.POST.get("date_received") or None, notes=note,
+                            delivery_ref=ref,
+                        )
+                        total += ln["cost"] * ln["quantity"]
+                n = len(lines)
+                messages.success(request, f"Delivery recorded: {n} product{'s' if n != 1 else ''}, MK {total:,.0f}.")
+                return redirect("liquor:v3_stock_in")
+            except ValidationError as e:
+                errors["form"] = " ".join(e.messages)
+
+    elif request.method == "POST":
         product = get_object_or_404(MerchProduct, pk=request.POST.get("product_id"), business=business,
                                     kind=BusinessKind.LIQUOR)
         qty = _int(request.POST.get("quantity"), "quantity", errors, required=True)
@@ -421,9 +473,36 @@ def stock_in(request: HttpRequest):
         request,
         "liquor_v3/stock_in.html",
         {"business": business, "catalog_json": catalog, "has_products": bool(catalog),
+         "last_delivery": _last_delivery(business),
          "selected": selected, "errors": errors, "post": request.POST if request.method == "POST" else {},
          "location": location, "active_tab": "stock"},
     )
+
+
+def _last_delivery(business):
+    """The most recent delivery to offer as a repeat: every receipt recorded with
+    it (same delivery reference), or the single latest receipt. Quantities and
+    costs are suggestions; the merchant edits them before recording."""
+    from inventory.models import LiquorStockMovement
+
+    receipts = LiquorStockMovement.objects.filter(business=business, movement_type=LiquorStockMovement.RECEIPT)
+    latest = receipts.order_by("-created_at", "-pk").first()
+    if latest is None:
+        return None
+    batch = (receipts.filter(delivery_ref=latest.delivery_ref) if latest.delivery_ref
+             else receipts.filter(pk=latest.pk)).select_related("product").order_by("pk")
+    lines = []
+    for m in batch:
+        if not m.product or not m.product.is_active or m.product.is_archived or not m.quantity:
+            continue
+        lines.append({"product_id": m.product_id, "unit": m.unit, "quantity": m.quantity,
+                      "cost_per_unit": str((m.value / m.quantity).quantize(Decimal("0.01")))})
+    if not lines:
+        return None
+    supplier = ""
+    if latest.notes.startswith("Supplier: "):
+        supplier = latest.notes[len("Supplier: "):].split(" · ")[0]
+    return {"date": latest.created_at.date().isoformat(), "supplier": supplier, "lines": lines}
 
 
 # ------------------------------------------------------------------ POS
