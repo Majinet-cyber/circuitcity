@@ -239,11 +239,12 @@ class TestVerticalDashboards:
     def test_clothing_dashboard_loads(self, client, manager_user, clothing_business):
         """Clothing dashboard should load with correct context"""
         client.force_login(manager_user)
-        client.session["active_business_id"] = clothing_business.id
-        client.session.save()
+        s = client.session
+        s["active_business_id"] = clothing_business.id
+        s.save()
         
         url = reverse("inventory_verticals:clothing_dashboard")
-        resp = client.get(url)
+        resp = client.get(url, follow=True)  # old URLs redirect to /verticals/<kind>/dashboard/
         
         assert resp.status_code == 200
         assert b"Clothing" in resp.content or b"Fashion" in resp.content
@@ -251,11 +252,12 @@ class TestVerticalDashboards:
     def test_liquor_dashboard_loads(self, client, manager_user, liquor_business):
         """Liquor dashboard should load with correct context"""
         client.force_login(manager_user)
-        client.session["active_business_id"] = liquor_business.id
-        client.session.save()
+        s = client.session
+        s["active_business_id"] = liquor_business.id
+        s.save()
         
         url = reverse("inventory_verticals:liquor_dashboard")
-        resp = client.get(url)
+        resp = client.get(url, follow=True)  # old URLs redirect to /verticals/<kind>/dashboard/
         
         assert resp.status_code == 200
         assert b"Liquor" in resp.content or b"Bar" in resp.content
@@ -263,11 +265,12 @@ class TestVerticalDashboards:
     def test_pharmacy_dashboard_loads(self, client, manager_user, pharmacy_business):
         """Pharmacy dashboard should load with correct context"""
         client.force_login(manager_user)
-        client.session["active_business_id"] = pharmacy_business.id
-        client.session.save()
+        s = client.session
+        s["active_business_id"] = pharmacy_business.id
+        s.save()
         
         url = reverse("inventory_verticals:pharmacy_dashboard")
-        resp = client.get(url)
+        resp = client.get(url, follow=True)  # old URLs redirect to /verticals/<kind>/dashboard/
         
         assert resp.status_code == 200
         assert b"Pharmacy" in resp.content
@@ -275,11 +278,12 @@ class TestVerticalDashboards:
     def test_gym_dashboard_loads(self, client, manager_user, gym_business):
         """Gym dashboard should load with correct context"""
         client.force_login(manager_user)
-        client.session["active_business_id"] = gym_business.id
-        client.session.save()
+        s = client.session
+        s["active_business_id"] = gym_business.id
+        s.save()
         
         url = reverse("inventory_verticals:gym_dashboard")
-        resp = client.get(url)
+        resp = client.get(url, follow=True)  # old URLs redirect to /verticals/<kind>/dashboard/
         
         assert resp.status_code == 200
         assert b"Gym" in resp.content or b"Fitness" in resp.content
@@ -297,11 +301,12 @@ class TestVerticalDashboards:
         Membership.objects.create(user=manager_user, business=biz, role="MANAGER", status="ACTIVE")
         
         client.force_login(manager_user)
-        client.session["active_business_id"] = biz.id
-        client.session.save()
+        s = client.session
+        s["active_business_id"] = biz.id
+        s.save()
         
         url = reverse("inventory_verticals:no_business")
-        resp = client.get(url)
+        resp = client.get(url, follow=True)  # old URLs redirect to /verticals/<kind>/dashboard/
         
         assert resp.status_code == 200
 

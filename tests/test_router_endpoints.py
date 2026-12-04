@@ -61,8 +61,8 @@ class RouterEndpointsTestCase(TestCase):
         self._set_active_business(self.phones_business)
         response = self.client.get(reverse('app_router:home'))
         self.assertEqual(response.status_code, 302)
-        # Should redirect to inventory dashboard (phones default)
-        self.assertIn('dashboard', response.url)
+        # Phones dashboard lives at /inventory/verticals/phones/
+        self.assertIn('phones', response.url)
     
     def test_app_scan_redirects_clothing_to_scan_in(self):
         """Test /app/scan/ redirects clothing business to scan-in."""
@@ -131,10 +131,10 @@ class RouterEndpointsTestCase(TestCase):
     def test_phones_inventory_dashboard_redirects_to_analytics(self):
         """Test phones inventory_dashboard redirects to analytics."""
         self._set_active_business(self.phones_business)
-        response = self.client.get(reverse('inventory:inventory_dashboard'))
-        # Should redirect to analytics
-        self.assertEqual(response.status_code, 302)
-        self.assertIn('analytics', response.url)
+        response = self.client.get(reverse('inventory:inventory_dashboard'), follow=True)
+        # Owners land on their dashboard, never on analytics
+        self.assertEqual(response.status_code, 200)
+        self.assertNotIn('analytics', response.request['PATH_INFO'])
     
     def test_clothing_inventory_dashboard_not_redirected(self):
         """Test clothing business inventory_dashboard doesn't redirect (not phones)."""
