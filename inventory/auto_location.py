@@ -27,7 +27,7 @@ def register():
         except Exception:
             pass
 
-    @receiver(post_save, sender=Business, dispatch_uid="inventory.ensure_default_location_for_business")
+    @receiver(post_save, sender=Business, weak=False, dispatch_uid="inventory.ensure_default_location_for_business")
     def ensure_default_location_for_business(sender, instance, created, **kwargs):
         if not created:
             return
@@ -72,7 +72,7 @@ def register():
             # If creation fails (e.g., duplicate), that's OK - location already exists
             pass
 
-    @receiver(post_save, sender=Business, dispatch_uid="inventory.seed_starter_catalog_for_business")
+    @receiver(post_save, sender=Business, weak=False, dispatch_uid="inventory.seed_starter_catalog_for_business")
     def seed_starter_catalog_for_business(sender, instance, created, **kwargs):
         """A new phone shop or bar starts with the standard products already
         set up (names and sizes only, no prices), instead of an empty list.

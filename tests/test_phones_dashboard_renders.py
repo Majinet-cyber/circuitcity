@@ -92,7 +92,7 @@ class TestPhonesDashboardRenders(TestCase):
         )
         
         # MUST contain expected content
-        self.assertContains(response, "Phones & Electronics")
+        self.assertContains(response, "Phones &amp; Electronics")
         
         # MUST NOT contain error messages
         self.assertNotContains(response, "VariableDoesNotExist", status_code=200)
@@ -115,7 +115,7 @@ class TestPhonesDashboardRenders(TestCase):
         
         # MUST render successfully even with no data
         self.assertEqual(response.status_code, 200)
-        self.assertContains(response, "Phones & Electronics")
+        self.assertContains(response, "Phones &amp; Electronics")
     
     def test_phones_dashboard_renders_with_date_filters(self):
         """
@@ -210,7 +210,9 @@ class TestPhonesDashboardRenders(TestCase):
         context = response.context
         
         # YESTERDAY_SUMMARY must be in context (can be None)
-        self.assertIn('YESTERDAY_SUMMARY', context, 
+        # Dashboard keys are lower_snake_case now (core/dashboard_context.py); the
+        # legacy upper-case name is accepted too.
+        self.assertTrue('yesterday_summary' in context or 'YESTERDAY_SUMMARY' in context,
                      "YESTERDAY_SUMMARY missing from context - will cause template crash!")
         
         # Dashboard KPIs must exist

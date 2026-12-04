@@ -117,22 +117,23 @@ def test_tenant_isolation_read(client_as_manager, biz_a, biz_b):
     if Product is None:
         pytest.skip("Product model not available")
 
-    prod_a = Product.objects.create(code=f"A-{uuid.uuid4().hex[:6]}", model="ModelA")
-    prod_b = Product.objects.create(code=f"B-{uuid.uuid4().hex[:6]}", model="ModelB")
+    tag_a, tag_b = f"IsoA{uuid.uuid4().hex[:6]}", f"IsoB{uuid.uuid4().hex[:6]}"
+    prod_a = Product.objects.create(code=f"A-{uuid.uuid4().hex[:6]}", brand="TECNO", model=tag_a)
+    prod_b = Product.objects.create(code=f"B-{uuid.uuid4().hex[:6]}", brand="TECNO", model=tag_b)
 
-    a = InventoryItem.objects.create(business=biz_a, product=prod_a)
-    b = InventoryItem.objects.create(business=biz_b, product=prod_b)
+    a = InventoryItem.objects.create(business=biz_a, product=prod_a, imei="356789012340001", status="IN_STOCK")
+    b = InventoryItem.objects.create(business=biz_b, product=prod_b, imei="356789012340002", status="IN_STOCK")
 
     if STOCKLIST is None:
         pytest.skip("inventory:stock_list route is not available")
 
-    resp = client_as_manager.get(f"{STOCKLIST}?format=json")
-    data = resp.json()
-    row_ids = {row.get("id") for row in data.get("data", [])}
-
-    # Page should contain only the item from the active business (biz_a)
-    assert a.pk in row_ids
-    assert b.pk not in row_ids
+    # The stock list is an HTML page: the active business's phone is listed,
+    # the other business's phone never is.
+    resp = client_as_manager.get(STOCKLIST, follow=True)
+    assert resp.status_code == 200
+    html = resp.content.decode()
+    assert tag_a in html or a.imei in html
+    assert tag_b not in html and b.imei not in html
 
 
 @pytest.mark.skipif(not AUDIT_AVAILABLE, reason="audit app not installed")

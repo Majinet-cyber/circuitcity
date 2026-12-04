@@ -254,6 +254,7 @@ class InventoryConfig(AppConfig):
         post_migrate.connect(
             _after_migrate,
             dispatch_uid="inventory.post_migrate_fallback_once",
+            weak=False,
         )
         self.__class__._post_migrate_wired = True
         logger.debug("Inventory post_migrate fallback connected.")
