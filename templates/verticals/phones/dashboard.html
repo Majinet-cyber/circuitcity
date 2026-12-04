@@ -25,12 +25,13 @@
       <a class="ghost" href="{% url 'inventory:stock_list' %}"><i class="bi bi-list-ul"></i> Stock List</a>
       {% if IS_MANAGER %}
       <a class="ghost" href="{% url 'sales:rollback_home' %}" style="border-color:rgba(251,191,36,.9);color:#fbbf24"><i class="bi bi-arrow-counterclockwise"></i> Rollback Sale</a>
+      <a class="ghost" href="{% url 'inventory:phone_credit' %}" data-testid="phones-dealer-credit"><i class="bi bi-people"></i> Dealer Credit</a>
       {% endif %}
       {% include "partials/vertical_more_dropdown.html" %}
     </div>
   </header>
 </div>
-{% load identity_tags %}{% identity_card %}
+{# One hero card only: the Scan IN / Sell / Rollback card above (the identity card and its second quote were removed). #}
 
 {# Compact home: today, the vertical's action panel, target + streak, key rows #}
 {% include "partials/home_compact.html" %}

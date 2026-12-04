@@ -3111,6 +3111,20 @@ def get_vertical_sidebar_items(business_kind: str) -> list[dict]:
                 "group": "more",
                 "testid": "sidebar-sales-history",
             },
+            {
+                "section": "MORE",
+                "key": "dealer_credit",
+                "url": "inventory:phone_credit",
+                "label": "Dealer Credit",
+                "icon": "bi-people",
+                "active_prefix": "/inventory/phones/credit/",
+                "active_pattern": "/inventory/phones/credit/",
+                "require_manager": True,
+                "is_menu": False,
+                "is_header": False,
+                "group": "more",
+                "testid": "nav-phones-dealer-credit",
+            },
             # MORE section - Collapsible tools (Wallet & Time Logs accessible to all, manager tools below)
             {
                 "section": "MORE",

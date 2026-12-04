@@ -6,6 +6,7 @@ from __future__ import annotations
 
 from decimal import Decimal, InvalidOperation
 from django.contrib import messages
+from django.utils import timezone
 from django.contrib.auth.decorators import login_required
 from django.http import HttpRequest, JsonResponse
 from django.shortcuts import redirect, render, get_object_or_404
@@ -247,30 +248,52 @@ def admin_costs_update(request: HttpRequest, pk: int):
             type__in=[TxnType.COST_ONCE_OFF, TxnType.COST_RECURRING]
         )
         
+        from datetime import date as _date
+
         name = request.POST.get('name', '').strip()
-        amount_str = request.POST.get('amount', '').strip()
-        is_recurring = request.POST.get('is_recurring') == '1'
-        
+        amount_str = request.POST.get('amount', '').strip().replace(',', '')
+        note = request.POST.get('note', '').strip()
+        is_recurring = str(request.POST.get('is_recurring', '')).strip().lower() in ('1', 'on', 'true', 'yes')
+        date_str = request.POST.get('effective_date', '').strip()
+
+        meta = dict(cost.meta or {})
         if name:
-            cost.note = name
-        
+            meta['cost_name'] = name
+        name = meta.get('cost_name') or cost.note
+        meta['cost_note'] = note
+        cost.note = name + (f" - {note}" if note else "")
+
         if amount_str:
             try:
                 amount = Decimal(amount_str)
                 if amount <= 0:
                     raise ValueError("Amount must be positive")
                 cost.amount = -abs(amount)
-            except (ValueError, InvalidOperation) as e:
-                messages.error(request, f"Invalid amount: {e}")
+            except (ValueError, InvalidOperation):
+                messages.error(request, "Invalid amount: enter an amount above zero")
                 return redirect('wallet:admin_costs_list')
-        
-        # Update type and recurring flag
+
+        when = cost.effective_date or timezone.localdate()
+        if date_str:
+            try:
+                when = _date.fromisoformat(date_str)
+            except ValueError:
+                pass
+
+        # Switching once-off <-> monthly keeps the row consistent: a monthly
+        # cost needs a start date or it would never be counted.
         cost.is_recurring = is_recurring
         cost.type = TxnType.COST_RECURRING if is_recurring else TxnType.COST_ONCE_OFF
-        
+        cost.effective_date = when
+        cost.effective_from = when if is_recurring else None
+        if not is_recurring:
+            meta.pop('ended_on', None)
+        meta.setdefault('cost_category', 'fixed' if is_recurring else 'variable')
+        cost.meta = meta
+
         cost.save()
-        
-        messages.success(request, f"Cost '{cost.note}' updated successfully.")
+
+        messages.success(request, f"{name} updated.")
         
     except Exception as e:
         messages.error(request, f"Error updating cost: {e}")

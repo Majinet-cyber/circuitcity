@@ -116,28 +116,10 @@ def dashboard(request):
     admin_costs_period = Decimal("0.00")
     if WalletTransaction and Ledger and TxnType:
         try:
-            admin_qs = WalletTransaction.objects.filter(
-                ledger=Ledger.COMPANY,
-                business=business,
-                type__in=[TxnType.COST_ONCE_OFF, TxnType.COST_RECURRING],
-            )
-
-            # Fixed monthly costs (sum of all recurring)
-            fixed_monthly = admin_qs.filter(is_recurring=True).aggregate(total=Sum("amount"))["total"] or Decimal(
-                "0.00"
-            )
-            fixed_monthly = abs(fixed_monthly)  # Costs stored as negative
-
-            # Once-off costs in the period
-            once_off_period = admin_qs.filter(
-                is_recurring=False,
-                created_at__gte=start_date,
-            ).aggregate(
-                total=Sum("amount")
-            )["total"] or Decimal("0.00")
-            once_off_period = abs(once_off_period)
-
-            admin_costs_period = fixed_monthly + once_off_period
+            # Same rule as every other screen: once-off costs on their date,
+            # monthly costs (rent...) charged in full from their start date.
+            from wallet.services_costs import period_cost_total
+            admin_costs_period = period_cost_total(business, start_date, timezone.localdate())
         except Exception:
             # If there's any error accessing wallet models, just use 0
             admin_costs_period = Decimal("0.00")

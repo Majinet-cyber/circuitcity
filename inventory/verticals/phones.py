@@ -356,44 +356,22 @@ def dashboard(request):
     business_costs = Decimal("0.00")
     if _wallet_available:
         try:
-            if is_manager:
-                # Managers see all business costs
-                business_costs_query = WalletTransaction.objects.filter(
-                    business=business,
-                    ledger=Ledger.COMPANY,
-                    type__in=[TxnType.COST_ONCE_OFF, TxnType.COST_RECURRING],
-                )
-                if period_start_date is not None and period_end_date is not None:
-                    business_costs_query = business_costs_query.filter(
-                        effective_date__gte=period_start_date,
-                        effective_date__lt=period_end_date,
-                    )
-                business_costs_sum = business_costs_query.aggregate(
-                    total=Coalesce(Sum("amount"), Decimal("0.00"), output_field=DecimalField())
-                )["total"] or Decimal("0.00")
-                business_costs = abs(business_costs_sum)
+            # Business costs belong to the business (rent, salaries...): the
+            # same figure for everyone, using the one shared rule.
+            from wallet.services_costs import period_cost_total
+            if period_start_date is not None and period_end_date is not None:
+                last_day = period_end_date
+                if period_end_date > period_start_date:
+                    last_day = period_end_date - timedelta(days=1)  # end is exclusive here
+                business_costs = period_cost_total(business, period_start_date, last_day)
             else:
-                # Agents see only their own costs if assignable
-                business_costs_query = WalletTransaction.objects.filter(
-                    business=business,
-                    ledger=Ledger.COMPANY,
+                first = WalletTransaction.objects.filter(
+                    business=business, ledger=Ledger.COMPANY,
                     type__in=[TxnType.COST_ONCE_OFF, TxnType.COST_RECURRING],
+                ).order_by("effective_date").values_list("effective_date", flat=True).first()
+                business_costs = (
+                    period_cost_total(business, first, timezone.localdate()) if first else Decimal("0.00")
                 )
-                if period_start_date is not None and period_end_date is not None:
-                    business_costs_query = business_costs_query.filter(
-                        effective_date__gte=period_start_date,
-                        effective_date__lt=period_end_date,
-                    )
-                if hasattr(WalletTransaction, "assigned_to"):
-                    business_costs_query = business_costs_query.filter(assigned_to=actor_user)
-                elif hasattr(WalletTransaction, "created_by"):
-                    business_costs_query = business_costs_query.filter(created_by=actor_user)
-                else:
-                    business_costs_query = business_costs_query.none()
-                business_costs_sum = business_costs_query.aggregate(
-                    total=Coalesce(Sum("amount"), Decimal("0.00"), output_field=DecimalField())
-                )["total"] or Decimal("0.00")
-                business_costs = abs(business_costs_sum)
         except Exception:
             business_costs = Decimal("0.00")
 

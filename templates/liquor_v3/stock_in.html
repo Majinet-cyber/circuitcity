@@ -125,7 +125,7 @@
           <div class="em-row">
             <div class="em-field">
               <label class="em-label" for="f-supplier">Supplier</label>
-              <input class="em-input" id="f-supplier" name="supplier" maxlength="80" autocomplete="off" value="{{ post.supplier|default:last_delivery.supplier|default:'' }}">
+              <input class="em-input" id="f-supplier" name="supplier" maxlength="80" autocomplete="off" value="{% if post.supplier %}{{ post.supplier }}{% elif last_delivery %}{{ last_delivery.supplier|default:'' }}{% endif %}">
             </div>
             <div class="em-field">
               <label class="em-label" for="f-date">Date received</label>

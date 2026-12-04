@@ -2049,3 +2049,17 @@ try:
     urlpatterns += get_compat_urlpatterns()
 except ImportError:
     pass  # If cc.urls_compat not available, skip (shouldn't happen in normal operation)
+
+# ---------------------------------------------------------------------
+# Phones: dealer credit (give phones now, get paid later)
+# ---------------------------------------------------------------------
+from . import views_phone_credit as _phone_credit  # noqa: E402
+
+urlpatterns += [
+    path("phones/credit/", _phone_credit.credit_home, name="phone_credit"),
+    path("phones/credit/new/", _phone_credit.credit_new, name="phone_credit_new"),
+    path("phones/credit/stock/", _phone_credit.stock_search, name="phone_credit_stock"),
+    path("phones/credit/<int:credit_id>/", _phone_credit.credit_detail, name="phone_credit_detail"),
+    path("phones/credit/<int:credit_id>/pay/", _phone_credit.credit_pay, name="phone_credit_pay"),
+    path("phones/credit/payment/<int:payment_id>/undo/", _phone_credit.payment_reverse, name="phone_credit_payment_undo"),
+]

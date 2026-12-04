@@ -1,232 +1,317 @@
 {% extends "base.html" %}
-{% load humanize static wallet_extras %}
+{% load humanize static %}
 
-{% block title %}Manage Costs · {{ business.name }}{% endblock %}
-{% block header_title %}Admin Wallet · Costs{% endblock %}
+{% block title %}Business costs · {{ business.name }}{% endblock %}
+{% block header_title %}Business costs{% endblock %}
 
 {% block extra_css %}
 <style>
-  :root {
-    --cost-bg: #0b1220;
-    --cost-text: #0f172a;
-    --cost-muted: #64748b;
-    --cost-panel: #ffffff;
-    --cost-border: #e2e8f0;
-    --cost-accent: #2563eb;
-    --cost-shadow: 0 4px 14px rgba(2, 6, 23, .08);
-  }
+  .bc { max-width: 760px; margin: 0 auto; padding: 1rem .9rem 6rem; color: #0f172a; }
+  .bc h1 { font-size: 1.45rem; font-weight: 800; margin: 0; letter-spacing: -.01em; }
+  .bc .sub { color: #64748b; margin: .2rem 0 1rem; font-size: .92rem; }
+  .bc-top { display: flex; justify-content: space-between; align-items: flex-start; gap: .75rem; }
+  .bc-back { font-size: .85rem; color: #475569; text-decoration: none; white-space: nowrap; padding-top: .35rem; }
 
-  .cost-container {
-    max-width: 1000px;
-    margin: 2rem auto;
-    padding: 1.5rem;
-  }
+  .bc-card { background: #fff; border: 1px solid #e2e8f0; border-radius: 18px; padding: 1.1rem; margin-bottom: 1rem; box-shadow: 0 4px 16px rgba(15,23,42,.05); }
+  .bc-card h2 { font-size: 1rem; font-weight: 800; margin: 0 0 .75rem; display: flex; align-items: center; gap: .45rem; }
+  .bc-muted { color: #64748b; font-size: .85rem; }
 
-  .glass-card {
-    background: var(--cost-panel);
-    border: 1px solid var(--cost-border);
-    border-radius: 14px;
-    padding: 2rem;
-    box-shadow: var(--cost-shadow);
-  }
+  /* Month summary */
+  .bc-month { background: linear-gradient(135deg, #0f172a, #1e3a5f); color: #fff; border: 0; }
+  .bc-month .lbl { font-size: .72rem; letter-spacing: .08em; text-transform: uppercase; opacity: .75; font-weight: 700; }
+  .bc-eq { display: grid; grid-template-columns: 1fr auto 1fr auto 1fr; gap: .35rem; align-items: end; margin-top: .6rem; }
+  .bc-eq .op { font-size: 1.2rem; opacity: .6; padding-bottom: .15rem; }
+  .bc-eq .v { font-size: 1.05rem; font-weight: 800; font-variant-numeric: tabular-nums; }
+  .bc-eq .n { font-size: .7rem; opacity: .75; }
+  .bc-eq .neg { color: #fca5a5; } .bc-eq .pos { color: #86efac; }
+  .bc-bar { height: 10px; background: rgba(255,255,255,.15); border-radius: 99px; overflow: hidden; margin: .9rem 0 .4rem; }
+  .bc-bar > i { display: block; height: 100%; background: linear-gradient(90deg, #f59e0b, #22c55e); border-radius: 99px; transition: width .8s ease; }
+  .bc-month .msg { font-size: .88rem; opacity: .92; }
 
-  .badge-recurring {
-    background: linear-gradient(135deg, #3b82f6, #2563eb);
-    color: white;
-  }
+  /* Quick tiles */
+  .bc-tiles { display: grid; grid-template-columns: repeat(4, 1fr); gap: .5rem; }
+  @media (max-width: 420px) { .bc-tiles { grid-template-columns: repeat(3, 1fr); } }
+  .bc-tile { border: 1.5px solid #e2e8f0; background: #f8fafc; border-radius: 14px; padding: .7rem .3rem; text-align: center; cursor: pointer; font-weight: 700; font-size: .8rem; color: #0f172a; transition: transform .12s, border-color .12s, background .12s; }
+  .bc-tile .e { display: block; font-size: 1.5rem; line-height: 1.2; margin-bottom: .15rem; }
+  .bc-tile:active { transform: scale(.96); }
+  .bc-tile.on { border-color: #2563eb; background: #eff6ff; }
 
-  .badge-once-off {
-    background: linear-gradient(135deg, #64748b, #475569);
-    color: white;
-  }
+  /* Form */
+  .bc-form { display: none; margin-top: 1rem; border-top: 1px dashed #e2e8f0; padding-top: 1rem; }
+  .bc-form.open { display: block; animation: bcIn .18s ease; }
+  @keyframes bcIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+  .bc-field { margin-bottom: .85rem; }
+  .bc-field label { display: block; font-weight: 700; font-size: .85rem; margin-bottom: .3rem; }
+  .bc-input { width: 100%; border: 1.5px solid #cbd5e1; border-radius: 12px; padding: .7rem .8rem; font-size: 1rem; background: #fff; }
+  .bc-input:focus { outline: none; border-color: #2563eb; box-shadow: 0 0 0 3px rgba(37,99,235,.15); }
+  .bc-money { position: relative; }
+  .bc-money span { position: absolute; left: .85rem; top: 50%; transform: translateY(-50%); font-weight: 800; color: #64748b; }
+  .bc-money input { padding-left: 2.6rem; font-size: 1.35rem; font-weight: 800; font-variant-numeric: tabular-nums; }
+  .bc-seg { display: grid; grid-template-columns: 1fr 1fr; gap: .4rem; background: #f1f5f9; padding: .3rem; border-radius: 14px; }
+  .bc-seg input { display: none; }
+  .bc-seg label { margin: 0; text-align: center; padding: .6rem .3rem; border-radius: 10px; cursor: pointer; font-weight: 700; font-size: .88rem; color: #475569; }
+  .bc-seg input:checked + label { background: #fff; color: #0f172a; box-shadow: 0 2px 8px rgba(15,23,42,.1); }
+  .bc-hint { background: #fffbeb; border: 1px solid #fde68a; color: #92400e; border-radius: 12px; padding: .6rem .75rem; font-size: .83rem; margin-bottom: .85rem; }
+  .bc-hint.once { background: #f0f9ff; border-color: #bae6fd; color: #075985; }
+  .bc-actions { display: flex; gap: .5rem; }
+  .bc-btn { border: 0; border-radius: 12px; padding: .8rem 1rem; font-weight: 800; font-size: .95rem; cursor: pointer; }
+  .bc-btn.primary { background: #2563eb; color: #fff; flex: 1; }
+  .bc-btn.ghost { background: #f1f5f9; color: #334155; }
+  .bc-btn.sm { padding: .4rem .7rem; font-size: .8rem; border-radius: 10px; }
+  .bc-btn.warn { background: #fff7ed; color: #c2410c; }
+  .bc-btn.danger { background: #fef2f2; color: #b91c1c; }
 
-  .cost-amount {
-    font-variant-numeric: tabular-nums;
-    font-weight: 600;
-  }
+  /* Lists */
+  .bc-row { display: flex; align-items: center; gap: .75rem; padding: .75rem 0; border-bottom: 1px solid #f1f5f9; }
+  .bc-row:last-child { border-bottom: 0; }
+  .bc-ico { width: 40px; height: 40px; border-radius: 12px; display: grid; place-items: center; font-size: 1.2rem; background: #f1f5f9; flex-shrink: 0; }
+  .bc-main { flex: 1; min-width: 0; }
+  .bc-main .t { font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .bc-main .s { color: #64748b; font-size: .8rem; }
+  .bc-amt { font-weight: 800; font-variant-numeric: tabular-nums; text-align: right; white-space: nowrap; }
+  .bc-amt small { display: block; font-weight: 600; color: #64748b; font-size: .72rem; }
+  .bc-row-actions { display: flex; gap: .3rem; flex-wrap: wrap; justify-content: flex-end; margin-top: .35rem; }
+  .bc-pill { display: inline-block; font-size: .68rem; font-weight: 800; padding: .12rem .45rem; border-radius: 99px; background: #dcfce7; color: #166534; vertical-align: middle; }
+  .bc-pill.off { background: #f1f5f9; color: #64748b; }
+  .bc-empty { text-align: center; color: #64748b; padding: 1.2rem .5rem; font-size: .9rem; }
+  .bc-total { display: flex; justify-content: space-between; font-weight: 800; padding-top: .6rem; border-top: 2px solid #e2e8f0; margin-top: .3rem; }
+
+  .bc-toast { position: fixed; left: 50%; bottom: 1.2rem; transform: translateX(-50%); background: #16a34a; color: #fff; font-weight: 700; padding: .8rem 1.1rem; border-radius: 14px; box-shadow: 0 10px 30px rgba(0,0,0,.2); z-index: 2000; max-width: 92vw; font-size: .9rem; animation: bcIn .2s ease; }
+  .bc-toast.err { background: #dc2626; }
 </style>
 {% endblock %}
 
 {% block content %}
-<div class="cost-container">
-  <div class="d-flex justify-content-between align-items-center mb-4">
+<div class="bc">
+  <div class="bc-top">
     <div>
-      <h1 class="h3 mb-0">Manage Costs</h1>
-      <p class="text-muted mb-0">Track fixed and variable business costs</p>
+      <h1>Business costs</h1>
+      <p class="sub">Rent, salaries, power: everything you pay before profit.</p>
     </div>
-    <a href="{% url 'wallet:admin_home' %}" class="btn btn-outline-secondary">
-      <i class="bi bi-arrow-left me-1"></i> Back to Wallet
-    </a>
+    <a href="{% url 'wallet:admin_home' %}" class="bc-back"><i class="bi bi-arrow-left"></i> Admin wallet</a>
   </div>
 
-  {# Add New Cost Card #}
-  <div class="glass-card mb-4">
-    <h5 class="mb-3">
-      <i class="bi bi-plus-circle me-2"></i>Add New Cost
-    </h5>
-    <form method="post" action="{% url 'wallet:admin_costs_create' %}">
+  {# ===== This month ===== #}
+  <div class="bc-card bc-month" data-cy="costs-month">
+    <div class="lbl">{{ today|date:"F" }} so far</div>
+    {% if sales_profit is not None %}
+      <div class="bc-eq">
+        <div><div class="v">MK {{ sales_profit|floatformat:0|intcomma }}</div><div class="n">Profit from sales</div></div>
+        <div class="op">−</div>
+        <div><div class="v">MK {{ month_costs_total|floatformat:0|intcomma }}</div><div class="n">Costs</div></div>
+        <div class="op">=</div>
+        <div><div class="v {% if net_month < 0 %}neg{% else %}pos{% endif %}">MK {% if net_month < 0 %}{{ net_month|stringformat:"s"|slice:"1:"|floatformat:0|intcomma }}{% else %}{{ net_month|floatformat:0|intcomma }}{% endif %}</div><div class="n">{% if net_month < 0 %}Still to recover{% else %}Real profit{% endif %}</div></div>
+      </div>
+      {% if month_costs_total %}
+        <div class="bc-bar"><i style="width: {{ covered_pct|default:0 }}%"></i></div>
+        <div class="msg">
+          {% if net_month >= 0 %}🎉 Sales have covered all of this month's costs.
+          {% else %}Sales have covered {{ covered_pct|default:0 }}% of this month's costs. Every sale brings profit back up.{% endif %}
+        </div>
+      {% else %}
+        <div class="msg" style="margin-top:.7rem">No costs recorded this month yet.</div>
+      {% endif %}
+    {% else %}
+      <div class="bc-eq" style="grid-template-columns:1fr">
+        <div><div class="v">MK {{ month_costs_total|floatformat:0|intcomma }}</div><div class="n">Costs this month</div></div>
+      </div>
+    {% endif %}
+  </div>
+
+  {# ===== Add a cost ===== #}
+  <div class="bc-card" id="add">
+    <h2>➕ Add Cost</h2>
+    <div class="bc-tiles" id="bcTiles">
+      <button type="button" class="bc-tile" data-name="Rent" data-monthly="1"><span class="e">🏠</span>Rent</button>
+      <button type="button" class="bc-tile" data-name="Salaries" data-monthly="1"><span class="e">👥</span>Salaries</button>
+      <button type="button" class="bc-tile" data-name="Electricity" data-monthly="1"><span class="e">⚡</span>Power</button>
+      <button type="button" class="bc-tile" data-name="Water" data-monthly="1"><span class="e">💧</span>Water</button>
+      <button type="button" class="bc-tile" data-name="Internet & airtime" data-monthly="1"><span class="e">📶</span>Internet</button>
+      <button type="button" class="bc-tile" data-name="Security" data-monthly="1"><span class="e">🛡️</span>Security</button>
+      <button type="button" class="bc-tile" data-name="Transport" data-monthly="0"><span class="e">🚚</span>Transport</button>
+      <button type="button" class="bc-tile" data-name="" data-monthly="0"><span class="e">✏️</span>Other</button>
+    </div>
+
+    <form method="post" action="{% url 'wallet:admin_costs_create' %}" class="bc-form" id="bcForm" data-create="{% url 'wallet:admin_costs_create' %}">
       {% csrf_token %}
-      <div class="row g-3">
-        <div class="col-md-5">
-          <label class="form-label">Cost Name</label>
-          <input 
-            type="text" 
-            name="name" 
-            class="form-control" 
-            placeholder="e.g. Rent, Electricity, Salaries"
-            data-cy="cost-name-input"
-            required
-          >
+      <div class="bc-field">
+        <label for="bcName">What is it?</label>
+        <input id="bcName" type="text" name="name" class="bc-input" placeholder="e.g. Shop rent" maxlength="80" data-cy="cost-name-input" required>
+      </div>
+      <div class="bc-field">
+        <label for="bcAmount">How much?</label>
+        <div class="bc-money"><span>MK</span><input id="bcAmount" type="number" name="amount" class="bc-input" inputmode="decimal" step="0.01" min="0.01" placeholder="0" data-cy="cost-amount-input" required></div>
+      </div>
+      <div class="bc-field">
+        <label>How often?</label>
+        <div class="bc-seg">
+          <input type="radio" name="is_recurring" id="bcMonthly" value="1"><label for="bcMonthly">🔁 Every month</label>
+          <input type="radio" name="is_recurring" id="bcOnce" value="0" checked><label for="bcOnce">1️⃣ Just once</label>
         </div>
-        <div class="col-md-3">
-          <label class="form-label">Amount (MK)</label>
-          <input 
-            type="number" 
-            name="amount" 
-            class="form-control" 
-            step="0.01" 
-            min="0.01"
-            placeholder="0.00"
-            data-cy="cost-amount-input"
-            required
-          >
-        </div>
-        <div class="col-md-2">
-          <label class="form-label">Type</label>
-          <select name="is_recurring" class="form-select" required>
-            <option value="0">Once-off</option>
-            <option value="1">Recurring</option>
-          </select>
-        </div>
-        <div class="col-md-2 d-flex align-items-end">
-          <button type="submit" class="btn btn-primary w-100" data-cy="cost-add-btn">
-            <i class="bi bi-plus me-1"></i> Add
-          </button>
-        </div>
+      </div>
+      <div class="bc-field">
+        <label for="bcDate" id="bcDateLbl">Paid on</label>
+        <input id="bcDate" type="date" name="effective_date" class="bc-input" value="{{ today|date:'Y-m-d' }}">
+      </div>
+      <div class="bc-field">
+        <label for="bcNote">Note <span class="bc-muted">(optional)</span></label>
+        <input id="bcNote" type="text" name="note" class="bc-input" maxlength="120" placeholder="e.g. Paid to landlord">
+      </div>
+      <div class="bc-hint" id="bcHint"></div>
+      <div class="bc-actions">
+        <button type="button" class="bc-btn ghost" id="bcCancel">Cancel</button>
+        <button type="submit" class="bc-btn primary" id="bcSave" data-cy="cost-add-btn">Save cost</button>
       </div>
     </form>
   </div>
 
-  {# Costs List #}
-  <div class="glass-card">
-    <h5 class="mb-3">
-      <i class="bi bi-list-ul me-2"></i>All Costs
-    </h5>
-    
-    {% if costs %}
-    <div class="table-responsive">
-      <table class="table table-hover" data-cy="costs-table">
-        <thead>
-          <tr>
-            <th>Name</th>
-            <th>Type</th>
-            <th class="text-end">Amount</th>
-            <th>Recurring</th>
-            <th>Created</th>
-            <th class="text-end">Actions</th>
-          </tr>
-        </thead>
-        <tbody>
-          {% for cost in costs %}
-          <tr>
-            <td class="fw-semibold">{{ cost.note }}</td>
-            <td>
-              {% if cost.is_recurring %}
-                <span class="badge badge-recurring">Recurring</span>
+  {# ===== Monthly costs ===== #}
+  <div class="bc-card" data-cy="costs-table">
+    <h2>🔁 Every month</h2>
+    {% for c in monthly_costs %}
+      <div class="bc-row">
+        <div class="bc-ico">🏷️</div>
+        <div class="bc-main">
+          <div class="t">{{ c.name }} {% if c.active %}<span class="bc-pill">Running</span>{% else %}<span class="bc-pill off">Stopped</span>{% endif %}</div>
+          <div class="s">Since {{ c.start|date:"j M Y" }}{% if c.stop %} · stopped {{ c.stop|date:"j M Y" }}{% endif %}{% if c.note %} · {{ c.note }}{% endif %}</div>
+          <div class="bc-row-actions">
+            <button type="button" class="bc-btn ghost sm js-edit"
+              data-url="{% url 'wallet:admin_costs_update' c.id %}" data-name="{{ c.name }}" data-amount="{{ c.amount|floatformat:2 }}"
+              data-monthly="1" data-date="{{ c.start|date:'Y-m-d' }}" data-note="{{ c.note }}">Edit</button>
+            <form method="post" action="{% url 'wallet:admin_cost_stop' c.id %}" style="display:inline">
+              {% csrf_token %}
+              {% if c.active %}
+                <button type="submit" class="bc-btn warn sm" onclick="return confirm('Stop {{ c.name|escapejs }} from today? Past months keep it.')">Stop</button>
               {% else %}
-                <span class="badge badge-once-off">Once-off</span>
+                <input type="hidden" name="action" value="restart">
+                <button type="submit" class="bc-btn ghost sm">Restart</button>
               {% endif %}
-            </td>
-            <td class="text-end cost-amount">
-              MK {{ cost.amount|abs|floatformat:0|intcomma }}
-            </td>
-            <td>
-              {% if cost.is_recurring %}
-                <i class="bi bi-check-circle-fill text-success"></i> Yes
-              {% else %}
-                <i class="bi bi-dash-circle text-muted"></i> No
-              {% endif %}
-            </td>
-            <td>
-              <small class="text-muted">{{ cost.created_at|date:"M j, Y" }}</small>
-            </td>
-            <td class="text-end">
-              <button 
-                class="btn btn-sm btn-outline-primary me-1"
-                data-bs-toggle="modal"
-                data-bs-target="#editCostModal{{ cost.id }}"
-              >
-                <i class="bi bi-pencil"></i>
-              </button>
-              <form method="post" action="{% url 'wallet:admin_costs_delete' cost.id %}" style="display:inline" onsubmit="return confirm('Delete this cost permanently?');">
-                {% csrf_token %}
-                <button type="submit" class="btn btn-sm btn-outline-danger">
-                  <i class="bi bi-trash"></i>
-                </button>
-              </form>
-            </td>
-          </tr>
-
-          {# Edit Modal for this cost #}
-          <div class="modal fade" id="editCostModal{{ cost.id }}" tabindex="-1" aria-hidden="true">
-            <div class="modal-dialog modal-dialog-centered">
-              <div class="modal-content">
-                <form method="post" action="{% url 'wallet:admin_costs_update' cost.id %}">
-                  {% csrf_token %}
-                  <div class="modal-header">
-                    <h5 class="modal-title">Edit Cost</h5>
-                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
-                  </div>
-                  <div class="modal-body">
-                    <div class="mb-3">
-                      <label class="form-label">Cost Name</label>
-                      <input 
-                        type="text" 
-                        name="name" 
-                        class="form-control" 
-                        value="{{ cost.note }}"
-                        required
-                      >
-                    </div>
-                    <div class="mb-3">
-                      <label class="form-label">Amount (MK)</label>
-                      <input 
-                        type="number" 
-                        name="amount" 
-                        class="form-control" 
-                        step="0.01" 
-                        min="0.01"
-                        value="{{ cost.amount|abs }}"
-                        required
-                      >
-                    </div>
-                    <div class="mb-3">
-                      <label class="form-label">Type</label>
-                      <select name="is_recurring" class="form-select" required>
-                        <option value="0" {% if not cost.is_recurring %}selected{% endif %}>Once-off</option>
-                        <option value="1" {% if cost.is_recurring %}selected{% endif %}>Recurring</option>
-                      </select>
-                    </div>
-                  </div>
-                  <div class="modal-footer">
-                    <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
-                    <button type="submit" class="btn btn-primary">Save Changes</button>
-                  </div>
-                </form>
-              </div>
-            </div>
+            </form>
+            <form method="post" action="{% url 'wallet:admin_costs_delete' c.id %}" style="display:inline" onsubmit="return confirm('Delete {{ c.name|escapejs }} completely? It disappears from past months too. To end it from today, use Stop instead.');">
+              {% csrf_token %}
+              <button type="submit" class="bc-btn danger sm">Delete</button>
+            </form>
           </div>
-          {% endfor %}
-        </tbody>
-      </table>
-    </div>
-    {% else %}
-    <div class="text-center text-muted py-5">
-      <i class="bi bi-inbox" style="font-size:3rem;opacity:0.3"></i>
-      <p class="mt-3">No costs added yet. Add your first cost above.</p>
-    </div>
+        </div>
+        <div class="bc-amt">MK {{ c.amount|floatformat:0|intcomma }}<small>per month</small></div>
+      </div>
+    {% empty %}
+      <div class="bc-empty">No monthly costs yet. Tap <b>Rent</b> above to add yours.</div>
+    {% endfor %}
+    {% if monthly_costs %}
+      <div class="bc-total"><span>Every month</span><span>MK {{ monthly_total|floatformat:0|intcomma }}</span></div>
+    {% endif %}
+  </div>
+
+  {# ===== Once-off ===== #}
+  <div class="bc-card">
+    <h2>1️⃣ Once-off costs <span class="bc-muted" style="font-weight:600">· last 90 days</span></h2>
+    {% for c in once_off_costs %}
+      <div class="bc-row">
+        <div class="bc-ico">🧾</div>
+        <div class="bc-main">
+          <div class="t">{{ c.name }}</div>
+          <div class="s">{{ c.date|date:"j M Y" }}{% if c.note %} · {{ c.note }}{% endif %}</div>
+          <div class="bc-row-actions">
+            <button type="button" class="bc-btn ghost sm js-edit"
+              data-url="{% url 'wallet:admin_costs_update' c.id %}" data-name="{{ c.name }}" data-amount="{{ c.amount|floatformat:2 }}"
+              data-monthly="0" data-date="{{ c.date|date:'Y-m-d' }}" data-note="{{ c.note }}">Edit</button>
+            <form method="post" action="{% url 'wallet:admin_costs_delete' c.id %}" style="display:inline" onsubmit="return confirm('Delete {{ c.name|escapejs }}?');">
+              {% csrf_token %}
+              <button type="submit" class="bc-btn danger sm">Delete</button>
+            </form>
+          </div>
+        </div>
+        <div class="bc-amt">MK {{ c.amount|floatformat:0|intcomma }}</div>
+      </div>
+    {% empty %}
+      <div class="bc-empty">No once-off costs in the last 90 days.</div>
+    {% endfor %}
+  </div>
+
+  {# ===== This month's charges ===== #}
+  <div class="bc-card">
+    <h2>📅 What counted in {{ today|date:"F" }}</h2>
+    {% for l in month_lines %}
+      <div class="bc-row">
+        <div class="bc-main"><div class="t">{{ l.name }}</div><div class="s">{{ l.date|date:"j M" }} · {% if l.is_recurring %}monthly{% else %}once-off{% endif %}</div></div>
+        <div class="bc-amt">MK {{ l.amount|floatformat:0|intcomma }}</div>
+      </div>
+    {% empty %}
+      <div class="bc-empty">Nothing yet this month.</div>
+    {% endfor %}
+    {% if month_lines %}
+      <div class="bc-total"><span>Total</span><span>MK {{ month_costs_total|floatformat:0|intcomma }}</span></div>
     {% endif %}
   </div>
 </div>
-{% endblock %}
 
+<script>
+(function () {
+  var form = document.getElementById('bcForm');
+  if (!form) return;
+  var createUrl = form.getAttribute('data-create');
+  var nameI = document.getElementById('bcName'), amtI = document.getElementById('bcAmount');
+  var mon = document.getElementById('bcMonthly'), once = document.getElementById('bcOnce');
+  var dateI = document.getElementById('bcDate'), dateL = document.getElementById('bcDateLbl');
+  var noteI = document.getElementById('bcNote'), hint = document.getElementById('bcHint');
+  var save = document.getElementById('bcSave');
+  var tiles = document.querySelectorAll('#bcTiles .bc-tile');
+  var today = '{{ today|date:"Y-m-d" }}';
+
+  function fmt(n) { n = Math.round(parseFloat(n) || 0); return n.toLocaleString('en-US'); }
+  function niceDate(v) {
+    if (!v) return 'today';
+    var d = new Date(v + 'T00:00:00');
+    return d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
+  }
+  function refresh() {
+    var monthly = mon.checked;
+    dateL.textContent = monthly ? 'Starts on' : 'Paid on';
+    var a = fmt(amtI.value), nm = nameI.value || 'This cost';
+    if (monthly) {
+      hint.className = 'bc-hint';
+      hint.innerHTML = '🔁 <b>' + nm + '</b> counts in full from <b>' + niceDate(dateI.value) + '</b>' +
+        (amtI.value ? ' (MK ' + a + ')' : '') + ', then again on the 1st of every month. ' +
+        'This month’s profit dips now, and every sale wins it back.';
+    } else {
+      hint.className = 'bc-hint once';
+      hint.innerHTML = '1️⃣ Counted once, on <b>' + niceDate(dateI.value) + '</b>.';
+    }
+  }
+  function open(opts) {
+    form.classList.add('open');
+    form.action = opts.url || createUrl;
+    nameI.value = opts.name || '';
+    amtI.value = opts.amount || '';
+    (opts.monthly ? mon : once).checked = true;
+    dateI.value = opts.date || today;
+    noteI.value = opts.note || '';
+    save.textContent = opts.url ? 'Save changes' : 'Save cost';
+    refresh();
+    form.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    setTimeout(function () { (nameI.value ? amtI : nameI).focus(); }, 250);
+  }
+  tiles.forEach(function (t) {
+    t.addEventListener('click', function () {
+      tiles.forEach(function (x) { x.classList.remove('on'); });
+      t.classList.add('on');
+      open({ name: t.getAttribute('data-name'), monthly: t.getAttribute('data-monthly') === '1' });
+    });
+  });
+  document.querySelectorAll('.js-edit').forEach(function (b) {
+    b.addEventListener('click', function () {
+      tiles.forEach(function (x) { x.classList.remove('on'); });
+      open({ url: b.getAttribute('data-url'), name: b.getAttribute('data-name'), amount: b.getAttribute('data-amount'),
+             monthly: b.getAttribute('data-monthly') === '1', date: b.getAttribute('data-date'), note: b.getAttribute('data-note') });
+    });
+  });
+  document.getElementById('bcCancel').addEventListener('click', function () {
+    form.classList.remove('open'); tiles.forEach(function (x) { x.classList.remove('on'); });
+  });
+  [nameI, amtI, dateI, mon, once].forEach(function (el) { el.addEventListener('input', refresh); el.addEventListener('change', refresh); });
+  form.addEventListener('submit', function () { save.disabled = true; save.textContent = 'Saving…'; });
+  setTimeout(function () { document.querySelectorAll('.bc-toast').forEach(function (t) { t.style.transition = 'opacity .4s'; t.style.opacity = '0'; setTimeout(function(){ t.remove(); }, 450); }); }, 5000);
+})();
+</script>
+{% endblock %}

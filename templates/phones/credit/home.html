@@ -1,0 +1,73 @@
+{% extends "base.html" %}
+{% load humanize %}
+{% block title %}Dealer credit · {{ business.name }}{% endblock %}
+{% block header_title %}Dealer credit{% endblock %}
+{% block extra_css %}{% include "phones/credit/_style.html" %}{% endblock %}
+
+{% block content %}
+<div class="pc" data-testid="phone-credit-home">
+  <div class="pc-top">
+    <div>
+      <h1>🤝 Dealer credit</h1>
+      <p class="sub">Phones you gave to other dealers to pay later.</p>
+    </div>
+    <a class="pc-link" href="{% url 'inventory_verticals:phones_dashboard' %}"><i class="bi bi-arrow-left"></i> Dashboard</a>
+  </div>
+
+  <div class="pc-card pc-hero">
+    <div class="lbl">Still to collect</div>
+    <div class="big">MK {{ s.owed|floatformat:0|intcomma }}</div>
+    <div class="pc-stats">
+      <div class="pc-stat"><b>{{ s.dealers|length }}</b><span>dealer{{ s.dealers|length|pluralize }} owe you</span></div>
+      <div class="pc-stat"><b>{{ open_credits|length }}</b><span>open credit{{ open_credits|length|pluralize }}</span></div>
+      <div class="pc-stat"><b>{{ s.overdue_count }}</b><span>overdue{% if s.overdue_count %} · MK {{ s.overdue_owed|floatformat:0|intcomma }}{% endif %}</span></div>
+    </div>
+  </div>
+
+  <a class="pc-cta" href="{% url 'inventory:phone_credit_new' %}" data-testid="phone-credit-new">📦 Give phones on credit</a>
+  <div style="height:1rem"></div>
+
+  <div class="pc-card">
+    <h2>⏳ Waiting for payment</h2>
+    {% for c in open_credits %}
+      <a class="pc-row" href="{% url 'inventory:phone_credit_detail' c.pk %}">
+        <div class="pc-ava">{{ c.dealer_name|slice:":1"|upper }}</div>
+        <div class="pc-main">
+          <div class="t">{{ c.dealer_name }} {% if c.is_overdue %}<span class="pc-pill red">Overdue</span>{% endif %}</div>
+          <div class="s">{{ c.phones_count }} phone{{ c.phones_count|pluralize }} · {{ c.created_at|date:"j M" }}{% if c.due_date %} · due {{ c.due_date|date:"j M" }}{% endif %}{% if c.dealer_shop %} · {{ c.dealer_shop }}{% endif %}</div>
+        </div>
+        <div class="pc-amt">MK {{ c.balance|floatformat:0|intcomma }}<small>of {{ c.total|floatformat:0|intcomma }}</small></div>
+      </a>
+    {% empty %}
+      <div class="pc-empty"><span class="e">✨</span>Nobody owes you right now.</div>
+    {% endfor %}
+  </div>
+
+  {% if s.dealers|length > 1 %}
+  <div class="pc-card">
+    <h2>👥 By dealer</h2>
+    {% for d in s.dealers %}
+      <div class="pc-row">
+        <div class="pc-ava" style="background:#0ea5e9">{{ d.name|slice:":1"|upper }}</div>
+        <div class="pc-main"><div class="t">{{ d.name }} {% if d.overdue %}<span class="pc-pill red">Overdue</span>{% endif %}</div>
+          <div class="s">{{ d.count }} open credit{{ d.count|pluralize }}{% if d.phone %} · {{ d.phone }}{% endif %}</div></div>
+        <div class="pc-amt">MK {{ d.owed|floatformat:0|intcomma }}</div>
+      </div>
+    {% endfor %}
+  </div>
+  {% endif %}
+
+  {% if settled_credits %}
+  <div class="pc-card">
+    <h2>✅ Paid up</h2>
+    {% for c in settled_credits %}
+      <a class="pc-row" href="{% url 'inventory:phone_credit_detail' c.pk %}">
+        <div class="pc-ava" style="background:#22c55e">{{ c.dealer_name|slice:":1"|upper }}</div>
+        <div class="pc-main"><div class="t">{{ c.dealer_name }}</div><div class="s">{{ c.phones_count }} phone{{ c.phones_count|pluralize }} · {{ c.created_at|date:"j M Y" }}</div></div>
+        <div class="pc-amt">MK {{ c.total|floatformat:0|intcomma }}<small>paid</small></div>
+      </a>
+    {% endfor %}
+  </div>
+  {% endif %}
+</div>
+{% endblock %}

@@ -228,15 +228,16 @@ class DashboardMetricsTestCase(TestCase):
 
     def test_recurring_costs_included(self):
         """Test that recurring costs are included in metrics."""
-        # Create a recurring cost that started before the period
+        # A monthly cost is charged in full on its start date (then on the
+        # 1st of each later month), so rent starting today hits today's profit.
         recurring_cost = WalletTransaction.objects.create(
             business=self.business,
             ledger=Ledger.COMPANY,
             type=TxnType.COST_RECURRING,
             amount=Decimal("-25000.00"),  # Monthly rent
             note="Monthly rent",
-            effective_date=timezone.localdate() - timedelta(days=30),
-            effective_from=timezone.localdate() - timedelta(days=30),
+            effective_date=timezone.localdate(),
+            effective_from=timezone.localdate(),
             is_recurring=True,
             recurrence="monthly",
         )

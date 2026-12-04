@@ -72,51 +72,13 @@ def get_business_costs_for_period(
             next_month = today.replace(month=today.month + 1, day=1)
             period_end = next_month - timedelta(days=1)
     
-    # Get cost transactions for this period
-    # Costs are stored as negative amounts in COMPANY ledger
-    costs_qs = WalletTransaction.objects.filter(
-        business=business,
-        ledger=Ledger.COMPANY,
-        type__in=[TxnType.COST_ONCE_OFF, TxnType.COST_RECURRING],
-        effective_date__gte=period_start,
-        effective_date__lte=period_end
-    )
-    
-    # Split by cost type (note: we need to check metadata or naming convention)
-    # For now, we'll use the 'type' field to distinguish
-    recurring_total = abs(
-        costs_qs.filter(type=TxnType.COST_RECURRING, is_recurring=True)
-        .aggregate(total=Sum('amount'))['total'] or Decimal('0.00')
-    )
-    
-    once_off_total = abs(
-        costs_qs.filter(type=TxnType.COST_ONCE_OFF, is_recurring=False)
-        .aggregate(total=Sum('amount'))['total'] or Decimal('0.00')
-    )
-    
-    # Calculate totals by category (fixed vs variable)
-    # We'll use metadata or note field to distinguish fixed vs variable
-    # For simplicity, we'll treat all as general costs and let the view categorize
-    
-    # Get all costs and categorize
-    all_costs = costs_qs.values('id', 'amount', 'note', 'meta', 'is_recurring')
-    
-    fixed_total = Decimal('0.00')
-    variable_total = Decimal('0.00')
-    
-    for cost in all_costs:
-        cost_amount = abs(cost['amount'])
-        meta = cost.get('meta', {}) or {}
-        note = cost.get('note', '').lower()
-        
-        # Determine if fixed or variable based on metadata or note
-        if meta.get('cost_category') == 'fixed' or 'fixed' in note or 'rent' in note or 'salary' in note:
-            fixed_total += cost_amount
-        else:
-            variable_total += cost_amount
-    
+    lines = period_cost_lines(business, period_start, period_end)
+    recurring_total = sum((r["amount"] for r in lines if r["is_recurring"]), Decimal("0.00"))
+    once_off_total = sum((r["amount"] for r in lines if not r["is_recurring"]), Decimal("0.00"))
+    fixed_total = sum((r["amount"] for r in lines if r["category"] == "fixed"), Decimal("0.00"))
+    variable_total = sum((r["amount"] for r in lines if r["category"] != "fixed"), Decimal("0.00"))
     overall_total = fixed_total + variable_total
-    
+
     return {
         'fixed_costs_total': fixed_total,
         'variable_costs_total': variable_total,
@@ -182,6 +144,7 @@ def add_business_cost(
         meta={
             'cost_category': cost_category,
             'cost_name': name,
+            'cost_note': note,
         }
     )
     try:
@@ -258,40 +221,17 @@ def get_cost_breakdown_by_category(business, start_date: date, end_date: date) -
             'variable_total': Decimal,
         }
     """
-    costs_qs = WalletTransaction.objects.filter(
-        business=business,
-        ledger=Ledger.COMPANY,
-        type__in=[TxnType.COST_ONCE_OFF, TxnType.COST_RECURRING],
-        effective_date__gte=start_date,
-        effective_date__lte=end_date
-    ).order_by('-effective_date')
-    
-    fixed_costs = []
-    variable_costs = []
-    fixed_total = Decimal('0.00')
-    variable_total = Decimal('0.00')
-    
-    for cost in costs_qs:
-        cost_amount = abs(cost.amount)
-        meta = cost.meta or {}
-        cost_category = meta.get('cost_category', 'variable')
-        
-        cost_dict = {
-            'id': cost.id,
-            'name': meta.get('cost_name', cost.note),
-            'amount': cost_amount,
-            'date': cost.effective_date,
-            'is_recurring': cost.is_recurring,
-            'type': cost.get_type_display(),
-        }
-        
-        if cost_category == 'fixed':
-            fixed_costs.append(cost_dict)
-            fixed_total += cost_amount
+    fixed_costs, variable_costs = [], []
+    fixed_total = variable_total = Decimal("0.00")
+    for line in period_cost_lines(business, start_date, end_date):
+        row = dict(line, type="Monthly" if line["is_recurring"] else "Once-off")
+        if line["category"] == "fixed":
+            fixed_costs.append(row)
+            fixed_total += line["amount"]
         else:
-            variable_costs.append(cost_dict)
-            variable_total += cost_amount
-    
+            variable_costs.append(row)
+            variable_total += line["amount"]
+
     return {
         'fixed': fixed_costs,
         'variable': variable_costs,
@@ -299,3 +239,117 @@ def get_cost_breakdown_by_category(business, start_date: date, end_date: date) -
         'variable_total': variable_total,
     }
 
+
+
+# ---------------------------------------------------------------------------
+# One rule for "what costs hit profit in this period" (every dashboard uses it)
+# ---------------------------------------------------------------------------
+# * A once-off cost counts on its date.
+# * A monthly cost (rent, salaries ...) is charged in full on its start date in
+#   its first month, then on the 1st of every later month until it is stopped.
+#   So adding rent makes this month's profit dip straight away; sales then
+#   recover it. Nothing has to be "generated" for this to work.
+# * Auto-created monthly copies of older versions (is_recurring=False rows of
+#   type COST_RECURRING with meta.auto_created) are ignored: the monthly cost
+#   itself is the source of truth, so nothing is counted twice.
+
+def _as_date(value):
+    if value is None:
+        return None
+    if hasattr(value, "date") and callable(getattr(value, "date")):
+        try:
+            return timezone.localtime(value).date() if timezone.is_aware(value) else value.date()
+        except Exception:
+            return value.date()
+    return value
+
+
+def _months_between(first: date, last: date):
+    y, m = first.year, first.month
+    while (y, m) <= (last.year, last.month):
+        yield date(y, m, 1)
+        m += 1
+        if m == 13:
+            y, m = y + 1, 1
+
+
+def recurring_start(cost) -> Optional[date]:
+    return _as_date(cost.effective_from) or _as_date(cost.effective_date) or _as_date(cost.created_at)
+
+
+def recurring_stop(cost) -> Optional[date]:
+    raw = (cost.meta or {}).get("ended_on")
+    if not raw:
+        return None
+    try:
+        return date.fromisoformat(str(raw)[:10])
+    except ValueError:
+        return None
+
+
+def recurring_charge_dates(cost, start: date, end: date) -> list:
+    """Dates in [start, end] on which this monthly cost is charged."""
+    first = recurring_start(cost)
+    if first is None or end < start:
+        return []
+    stop = recurring_stop(cost)
+    out = []
+    for month in _months_between(max(first, start).replace(day=1), end):
+        charge = first if (month.year, month.month) == (first.year, first.month) else month
+        if stop and charge > stop:
+            break
+        if start <= charge <= end:
+            out.append(charge)
+    return out
+
+
+def _is_placeholder(cost) -> bool:
+    meta = cost.meta or {}
+    return bool(meta.get("is_template") or meta.get("seeded")) and abs(cost.amount or 0) <= Decimal("0.01")
+
+
+def monthly_costs_qs(business):
+    return WalletTransaction.objects.filter(
+        business=business, ledger=Ledger.COMPANY,
+        type=TxnType.COST_RECURRING, is_recurring=True,
+    )
+
+
+def once_off_costs_qs(business, start: date, end: date):
+    return WalletTransaction.objects.filter(
+        business=business, ledger=Ledger.COMPANY,
+        type=TxnType.COST_ONCE_OFF,
+        effective_date__gte=start, effective_date__lte=end,
+    )
+
+
+def period_cost_lines(business, start, end) -> list:
+    """Every cost charge in [start, end] (dates inclusive), newest first."""
+    start, end = _as_date(start), _as_date(end)
+    if not business or start is None or end is None:
+        return []
+    lines = []
+    for c in once_off_costs_qs(business, start, end):
+        meta = c.meta or {}
+        lines.append({
+            "id": c.pk, "name": meta.get("cost_name") or c.note or "Cost",
+            "amount": abs(c.amount or Decimal("0")), "date": c.effective_date,
+            "is_recurring": False, "category": meta.get("cost_category", "variable"),
+        })
+    for c in monthly_costs_qs(business):
+        if _is_placeholder(c):
+            continue
+        meta = c.meta or {}
+        for d in recurring_charge_dates(c, start, end):
+            lines.append({
+                "id": c.pk, "name": meta.get("cost_name") or c.note or "Monthly cost",
+                "amount": abs(c.amount or Decimal("0")), "date": d,
+                "is_recurring": True, "category": meta.get("cost_category", "fixed"),
+            })
+    lines.sort(key=lambda r: (r["date"], r["id"]), reverse=True)
+    return lines
+
+
+def period_cost_total(business, start, end) -> Decimal:
+    """Total business costs (admin wallet) that hit profit in [start, end]."""
+    return sum((r["amount"] for r in period_cost_lines(business, start, end)), Decimal("0.00"))

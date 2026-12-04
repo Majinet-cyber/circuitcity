@@ -3,6 +3,7 @@
 Single source of truth for all dashboard KPIs and ratios.
 Computes Revenue, Costs (COGS + Admin), Profit, and all ratios.
 """
+from datetime import timedelta
 from decimal import Decimal
 from typing import Optional
 import logging
@@ -92,36 +93,11 @@ def get_inventory_kpis(
             start_d = start_date.date() if hasattr(start_date, "date") else start_date
             end_d = end_date.date() if hasattr(end_date, "date") else end_date
 
-            # Query admin costs for this business and period
-            admin_costs_qs = WalletTransaction.objects.filter(
-                business=business,
-                ledger=Ledger.COMPANY,
-                type__in=[TxnType.COST_ONCE_OFF, TxnType.COST_RECURRING],
-            )
-
-            # Filter by effective date range
-            # For once-off costs: use effective_date within period
-            once_off_q = Q(
-                type=TxnType.COST_ONCE_OFF,
-                is_recurring=False,
-                effective_date__gte=start_d,
-                effective_date__lte=end_d,
-            )
-
-            # For recurring costs: include if effective_from <= end_date
-            # (assumes they continue indefinitely once started)
-            recurring_q = Q(
-                type=TxnType.COST_RECURRING,
-                is_recurring=True,
-                effective_from__lte=end_d,
-            )
-
-            period_costs_qs = admin_costs_qs.filter(once_off_q | recurring_q)
-
-            # Sum costs (they're stored as negative, so we take absolute value)
-            costs_agg = period_costs_qs.aggregate(total=Coalesce(Sum("amount"), Value(0), output_field=dec2))
-            admin_costs_sum = Decimal(str(costs_agg.get("total") or 0))
-            total_admin_costs = abs(admin_costs_sum)  # Convert to positive for display
+            # Exclusive midnight end (start + 1 day) -> last day inclusive
+            if hasattr(end_date, "hour") and (end_date.hour, end_date.minute, end_date.second) == (0, 0, 0) and end_d > start_d:
+                end_d = end_d - timedelta(days=1)
+            from wallet.services_costs import period_cost_total
+            total_admin_costs = period_cost_total(business, start_d, end_d)
 
             logger.debug(
                 "Admin costs for business=%s, period=%s to %s: %s (from %d transactions)",
@@ -129,7 +105,7 @@ def get_inventory_kpis(
                 start_date,
                 end_date,
                 total_admin_costs,
-                period_costs_qs.count(),
+                0,
             )
 
             # Query agent commissions for this business and period
