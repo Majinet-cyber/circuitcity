@@ -719,8 +719,22 @@ def api_phone_models(request: HttpRequest) -> JsonResponse:
     try:
         models = get_models_for_brand(biz, brand)
 
+        # Live stock per model, so stocking in is never blind.
+        from django.db.models import Count as _Count
+        from inventory.models import InventoryItem as _II
+
+        counts = {}
+        for row in (_II.objects.filter(business=biz, is_active=True, status="IN_STOCK", sold_at__isnull=True,
+                                       product__brand__iexact=brand)
+                    .values("product__model", "product__variant").annotate(n=_Count("id"))):
+            key = ((row["product__model"] or "").strip().lower(), (row["product__variant"] or "").strip().lower())
+            counts[key] = row["n"]
+
         # Convert Decimal to string for JSON serialization
         for model in models:
+            variant = model.get("variant_label") or (
+                f"{model.get('ram_gb')}+{model.get('rom_gb')}" if model.get("ram_gb") or model.get("rom_gb") else "")
+            model["in_stock"] = counts.get(((model.get("model_name") or "").strip().lower(), variant.strip().lower()), 0)
             if model.get("default_cost_price"):
                 model["default_cost_price"] = str(model["default_cost_price"])
             if model.get("default_selling_price"):

@@ -185,8 +185,8 @@ def test_phones_sidebar_includes_scan_and_sell():
     # Should exist
     assert scan_sell_item is not None, "Scan & Sell should be in PHONES sidebar"
     
-    # Should point to phone_sale_wizard
-    assert scan_sell_item["url"] == "inventory:phone_sale_wizard"
+    # Should point to the one-screen sell page
+    assert scan_sell_item["url"] == "inventory:phone_pos"
     
     # Should be in MAIN section
     assert scan_sell_item["section"] == "MAIN"

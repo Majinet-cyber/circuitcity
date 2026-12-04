@@ -65,6 +65,13 @@ PHONE_BRANDS = [
         "color": "#ef4444",  # red
     },
     {
+        "key": "infinix",
+        "name": "INFINIX",
+        "logo": "",
+        "tagline": "Big screens, big batteries",
+        "color": "#16a34a",  # green
+    },
+    {
         "key": "samsung",
         "name": "SAMSUNG",
         "logo": "img/brands/samsung.svg",
@@ -329,9 +336,21 @@ def phone_scan_in(request: HttpRequest) -> HttpResponse:
 
         # DEFENSIVE: If no brands seeded, show empty state (fallback to all brand cards for UI)
         # Template must handle empty catalog gracefully with "No models/products yet" message
+        # How many phones of each brand are in stock right now
+        from django.db.models import Count as _Count
+        _stock = {
+            (r["product__brand"] or "").strip().upper(): r["n"]
+            for r in InventoryItem.objects.filter(business=business, is_active=True, status="IN_STOCK",
+                                                  sold_at__isnull=True)
+            .values("product__brand").annotate(n=_Count("id"))
+        }
+        brands_with_data = [dict(b, in_stock=_stock.get(b["name"].upper(), 0)) for b in brands_with_data]
+        stock_total = sum(_stock.values())
+
         context = {
             "brands": brands_with_data or PHONE_BRANDS,  # fallback to all brand cards for UI
             "has_catalog": len(available_brands) > 0,  # Flag for template to show empty state
+            "stock_total": stock_total,
             "scanned_today": scanned_today,
             "daily_target": daily_target,
             "progress_pct": progress_pct,

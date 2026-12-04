@@ -1589,6 +1589,12 @@ try:
 except Exception:
     _electronics_wizard = SimpleNamespace()
 
+def _phone_pos_view(request, *a, **k):
+    from inventory.views_phone_pos import phone_pos
+
+    return phone_pos(request, *a, **k)
+
+
 urlpatterns += [
     # Phone products management - Use brand-first UI (add_phone_products)
     path(
@@ -1698,6 +1704,8 @@ urlpatterns += [
         ),
         name="electronics_stock_list",
     ),
+    # Phones: one-screen sell with stock in view, scanner and split payment
+    path("phones/sell/", _need_biz(_phone_pos_view), name="phone_pos"),
     # Gamified phone sale wizard (original 5-step)
     path(
         "phone-sale-wizard/",

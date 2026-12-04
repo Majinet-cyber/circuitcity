@@ -210,7 +210,7 @@ class AddPhoneProductCustomSpecsTest(TestCase):
         resp = self._post("128+6", model_name="Samsung A15 128-6")
         self.assertEqual(resp.status_code, 302)
         product = PhoneProductCatalog.objects.get(
-            business=self.business, rom_gb=128, ram_gb=6
+            business=self.business, model_name="Samsung A15 128-6", rom_gb=128, ram_gb=6
         )
         self.assertEqual(product.variant_label, "128+6")
 
@@ -227,7 +227,7 @@ class AddPhoneProductCustomSpecsTest(TestCase):
         resp = self._post("256+12", model_name="Samsung A35 256-12", brand="samsung")
         self.assertEqual(resp.status_code, 302)
         product = PhoneProductCatalog.objects.get(
-            business=self.business, rom_gb=256, ram_gb=12
+            business=self.business, model_name="Samsung A35 256-12", rom_gb=256, ram_gb=12
         )
         self.assertEqual(product.variant_label, "256+12")
 
@@ -245,8 +245,7 @@ class AddPhoneProductCustomSpecsTest(TestCase):
         resp = self._post("128GB+6GB", model_name="GB Suffix Model")
         self.assertEqual(resp.status_code, 302)
         product = PhoneProductCatalog.objects.get(
-            business=self.business, rom_gb=128, ram_gb=6,
-            model_name="GB Suffix Model",
+            business=self.business, model_name="GB Suffix Model", rom_gb=128, ram_gb=6,
         )
         self.assertEqual(product.variant_label, "128+6")
 

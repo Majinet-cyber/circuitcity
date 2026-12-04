@@ -159,9 +159,9 @@ class TestPhonesDashboardProfit(TestCase):
         # Payment mix is part of dashboard_kpis: one row per method, summing to revenue
         kpis = response.context['dashboard_kpis']
         payment_mix = {row['method_code']: row['amount'] for row in kpis['payment_mix']}
-        self.assertEqual(payment_mix['CASH'], Decimal("1100.00"))  # 500 + 600
-        self.assertEqual(payment_mix['BANK'], Decimal("700.00"))
-        self.assertEqual(payment_mix['MOBILE_MONEY'], Decimal("800.00"))
+        self.assertEqual(payment_mix['cash'], Decimal("1100.00"))  # 500 + 600
+        self.assertEqual(payment_mix['bank'], Decimal("700.00"))
+        self.assertEqual(payment_mix['mobile_money'], Decimal("800.00"))
         self.assertEqual(sum(payment_mix.values()), Decimal("2600.00"))
         self.assertEqual(kpis['revenue'], Decimal("2600.00"))
         

@@ -157,6 +157,15 @@ FLAGSHIP_PHONES = [
     {"brand": "GOOGLE PIXEL", "model": "Pixel 9 Pro XL", "ram": 12, "rom": 256},
     {"brand": "GOOGLE PIXEL", "model": "Pixel 9 Pro Fold", "ram": 12, "rom": 256},
     # Pixel A Series (Budget)
+    # ========== INFINIX (common in Malawi shops) ==========
+    {"brand": "INFINIX", "model": "Hot 50", "ram": 8, "rom": 256},
+    {"brand": "INFINIX", "model": "Hot 50i", "ram": 4, "rom": 128},
+    {"brand": "INFINIX", "model": "Hot 50 Pro+", "ram": 8, "rom": 256},
+    {"brand": "INFINIX", "model": "Hot 40i", "ram": 4, "rom": 128},
+    {"brand": "INFINIX", "model": "Smart 9", "ram": 3, "rom": 64},
+    {"brand": "INFINIX", "model": "Smart 8", "ram": 4, "rom": 64},
+    {"brand": "INFINIX", "model": "Note 40", "ram": 8, "rom": 256},
+    {"brand": "INFINIX", "model": "Note 40 Pro", "ram": 8, "rom": 256},
     {"brand": "GOOGLE PIXEL", "model": "Pixel 9a", "ram": 8, "rom": 128},
     {"brand": "GOOGLE PIXEL", "model": "Pixel 8a", "ram": 8, "rom": 128},
 ]
@@ -239,6 +248,17 @@ def seed_phone_catalog(business: Business, created_by=None) -> int:
             created_count += 1
 
     return created_count
+
+
+def ensure_phone_catalog(business: Business, created_by=None) -> int:
+    """Seed the standard models once, for a phones business with an empty catalog.
+
+    Safe to call on every page view: a catalog the manager has started (or
+    trimmed) is never refilled.
+    """
+    if should_seed_phone_catalog(business):
+        return seed_phone_catalog(business, created_by=created_by)
+    return 0
 
 
 def get_catalog_for_business(business: Business, brand: str = None, active_only: bool = True):

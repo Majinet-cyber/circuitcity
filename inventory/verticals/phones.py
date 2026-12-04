@@ -116,6 +116,17 @@ def dashboard(request):
     business = ctx.get("business")
     location = ctx.get("location")
 
+    # Older phone shops that never opened Scan IN still have an empty catalog.
+    if business is not None:
+        try:
+            from inventory.phone_catalog_seed import ensure_phone_catalog
+
+            ensure_phone_catalog(business, created_by=request.user)
+        except Exception:
+            import logging
+
+            logging.getLogger(__name__).exception("phone catalog seeding failed for business %s", business.pk)
+
     if location is None:
         location = getattr(request, "location", None)
 
@@ -394,49 +405,7 @@ def dashboard(request):
     # CRITICAL: Payment Mix MUST be computed from the SAME range_sales queryset as Revenue
     # This ensures Payment Mix totals = Revenue KPI (consistency)
 
-    payment_totals = range_sales.aggregate(
-        cash=Coalesce(
-            Sum("selling_price", filter=Q(payment_method="CASH")), Decimal("0.00"), output_field=DecimalField()
-        ),
-        bank=Coalesce(
-            Sum("selling_price", filter=Q(payment_method="BANK")), Decimal("0.00"), output_field=DecimalField()
-        ),
-        mobile=Coalesce(
-            Sum("selling_price", filter=Q(payment_method="MOBILE_MONEY")), Decimal("0.00"), output_field=DecimalField()
-        ),
-    )
-
-    cash_amount = payment_totals["cash"] or Decimal("0.00")
-    bank_amount = payment_totals["bank"] or Decimal("0.00")
-    mobile_amount = payment_totals["mobile"] or Decimal("0.00")
-
-    # Sanity check: Payment Mix should sum to Revenue (both from range_sales)
-    payment_mix_total = cash_amount + bank_amount + mobile_amount
-    # Allow for small rounding differences (< 1 MWK)
-    if abs(payment_mix_total - revenue) > Decimal("1.00"):
-        import logging
-
-        logger = logging.getLogger(__name__)
-        logger.warning(
-            f"Payment Mix mismatch: Total={payment_mix_total}, Revenue={revenue}, Diff={payment_mix_total - revenue}"
-        )
-
-    # Calculate percentages (ensure they sum to exactly 100%)
-    if revenue > 0:
-        cash_pct = int(round((cash_amount / revenue) * 100))
-        bank_pct = int(round((bank_amount / revenue) * 100))
-        # Mobile gets the remainder to ensure exact 100%
-        mobile_pct = 100 - cash_pct - bank_pct
-    else:
-        cash_pct = bank_pct = mobile_pct = 0
-
-    payment_mix_data = [
-        {"method": "Cash", "method_code": "CASH", "amount": cash_amount, "percentage": cash_pct},
-        {"method": "Bank", "method_code": "BANK", "amount": bank_amount, "percentage": bank_pct},
-        {"method": "Mobile Money", "method_code": "MOBILE_MONEY", "amount": mobile_amount, "percentage": mobile_pct},
-    ]
-    if payment_mix_total <= 0:
-        payment_mix_data = []  # nothing sold: the card shows its "No payment data" message, not three MK 0 bars
+    payment_mix_data = phones_payment_mix(range_sales, revenue)
 
     # ==========================================================================
     # STOCK POTENTIAL PROFIT (NEVER NEGATIVE)
@@ -1288,3 +1257,51 @@ def _phones_is_manager(request, business):
 
     return bool(business) and Membership.objects.filter(user=request.user, business=business, status="ACTIVE",
                                                         role="MANAGER").exists()
+
+
+PAY_MIX_ORDER = [("cash", "Cash"), ("airtel_money", "Airtel Money"), ("mpamba", "TNM Mpamba"),
+                 ("bank", "Bank"), ("mobile_money", "Mobile Money")]
+
+
+def phones_payment_mix(range_sales, revenue=None):
+    """How phone sales were paid, like the liquor card.
+
+    Split sales use their recorded parts (wallet.SalePayment); older sales
+    paid one way use the method saved on the phone. "Mobile money" is only
+    used for old sales that did not record Airtel vs Mpamba.
+    """
+    from sales.models import Sale
+    from wallet.models import SalePayment
+
+    items = list(range_sales.values("pk", "selling_price", "payment_method"))
+    if not items:
+        return []
+    sale_of_item = dict(Sale.objects.filter(item_id__in=[i["pk"] for i in items], is_rolled_back=False)
+                        .values_list("item_id", "pk"))
+    refs = {f"sale:Sale:{sid}": iid for iid, sid in sale_of_item.items()}
+    parts = {}
+    for ref, method, amount in SalePayment.objects.filter(reference__in=list(refs), is_reversed=False).values_list(
+            "reference", "method", "amount"):
+        parts.setdefault(refs[ref], []).append((method, amount))
+
+    legacy = {"CASH": "cash", "BANK": "bank", "MOBILE_MONEY": "mobile_money"}
+    totals, counts = {}, {}
+    for it in items:
+        rows = parts.get(it["pk"]) or [(legacy.get(str(it["payment_method"] or "CASH").upper(), "cash"),
+                                         it["selling_price"] or Decimal("0"))]
+        for method, amount in rows:
+            totals[method] = totals.get(method, Decimal("0")) + Decimal(amount or 0)
+            counts[method] = counts.get(method, 0) + 1
+    grand = sum(totals.values(), Decimal("0"))
+    if grand <= 0:
+        return []
+    out = []
+    for code, label in PAY_MIX_ORDER + [(m, m.replace("_", " ").title()) for m in totals
+                                         if m not in dict(PAY_MIX_ORDER)]:
+        amt = totals.get(code)
+        if not amt:
+            continue
+        out.append({"method": label, "method_code": code, "amount": amt, "count": counts.get(code, 0),
+                    "percentage": round(float(amt / grand * 100), 1)})
+    return out
+
