@@ -13,7 +13,7 @@ from decimal import Decimal, InvalidOperation
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.core.exceptions import ValidationError
-from django.db import transaction
+from django.db import IntegrityError, transaction
 from django.http import HttpRequest, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
@@ -125,6 +125,7 @@ def product_form(request: HttpRequest, product_id: int | None = None):
         product = get_object_or_404(MerchProduct, pk=product_id, business=business, kind=BusinessKind.LIQUOR)
 
     errors: dict = {}
+    duplicate_of = None
     data = {k: "" for k in FORM_FIELDS}
     if product is not None:
         cat = R.normalize_category(product.category)
@@ -149,6 +150,14 @@ def product_form(request: HttpRequest, product_id: int | None = None):
             errors["category"] = "Choose a category."
         if not data["name"]:
             errors["name"] = "Enter the product name."
+        else:
+            # Product names are unique per business (DB constraint). Say so clearly
+            # instead of crashing, and point to the existing product.
+            clash = (MerchProduct.objects.filter(business=business, name__iexact=data["name"])
+                     .exclude(pk=getattr(product, "pk", None)).first())
+            if clash:
+                errors["name"] = f"Another product is already called “{clash.name}”. Use a different name, or edit that product instead."
+                duplicate_of = clash
 
         p = product or MerchProduct(business=business, kind=BusinessKind.LIQUOR, track_inventory=True, is_active=True)
         p.name, p.brand, p.category = data["name"], data["brand"], cat or "other"
@@ -212,6 +221,9 @@ def product_form(request: HttpRequest, product_id: int | None = None):
                 if product is None:
                     return redirect(reverse("liquor:v3_stock_in") + f"?product={p.pk}")
                 return redirect("liquor:v3_products")
+            except IntegrityError:
+                # Lost a race with another save of the same name.
+                errors["name"] = f"Another product is already called “{p.name}”. Use a different name."
             except ValidationError as e:
                 if hasattr(e, "error_dict"):
                     for k, v in e.message_dict.items():
@@ -223,6 +235,7 @@ def product_form(request: HttpRequest, product_id: int | None = None):
         request,
         "liquor_v3/product_form.html",
         {
+            "duplicate_of": duplicate_of,
             "business": business,
             "product": product,
             "data": data,
@@ -270,8 +283,15 @@ def stock_in(request: HttpRequest):
                                     kind=BusinessKind.LIQUOR)
         qty = _int(request.POST.get("quantity"), "quantity", errors, required=True)
         cost = _dec(request.POST.get("cost_per_unit"), "cost_per_unit", errors, required=True)
+        sell_price = _dec(request.POST.get("price_per_bottle"), "price_per_bottle", errors)
         if not errors:
             try:
+                if sell_price and sell_price != (product.price_per_bottle or Decimal("0")):
+                    # Merchant's confirmed bottle price becomes the default for
+                    # future sales. Past sales keep the price they were sold at.
+                    product.price_per_bottle = sell_price
+                    product.selling_price = sell_price
+                    product.save(update_fields=["price_per_bottle", "selling_price"])
                 result = liquor_stock.receive_stock(
                     business=business, product_id=product.pk, unit=request.POST.get("unit", ""),
                     quantity=qty, cost_per_unit=cost, user=request.user, location=location,
@@ -296,7 +316,8 @@ def stock_in(request: HttpRequest):
             units.append({"unit": u, "label": R.unit_label(u), "plural": R.unit_label(u, 2),
                           "bottles": per, "last_cost": str(last_cost)})
         info = {"id": p.pk, "name": p.name, "category": R.normalize_category(p.category), "units": units,
-                "stock_text": liquor_stock.describe_stock(p, location)["text"]}
+                "stock_text": liquor_stock.describe_stock(p, location)["text"],
+                "price_per_bottle": str(p.price_per_bottle or "")}
         if R.is_poured(p):
             cfg = R.poured_config(p)
             info.update(container_ml=cfg.container_ml, serving_ml=cfg.serving_ml,
@@ -458,3 +479,81 @@ def stock_detail(request: HttpRequest, product_id: int):
          "serving_label": (R.unit_label(R.serving_unit(product), 2) or "").lower() if R.is_poured(product) else "",
          "errors": errors, "location": location, "active_tab": "stock"},
     )
+
+
+# ------------------------------------------------------------------ PRICES
+_PRICE_FIELDS = ("price_per_bottle", "price_per_shot", "price_per_glass", "price_per_pack")
+
+
+@login_required
+@require_business
+@require_business_kind(BusinessKind.LIQUOR)
+@manager_required
+def prices(request: HttpRequest):
+    """One screen to confirm and edit every selling price (and beer crate size).
+
+    Only fields that actually change are saved; past sales keep the price they
+    were sold at. Costs are not edited here: average cost comes from stock
+    receipts, so changing it here would silently revalue stock already held."""
+    business = get_active_business(request)
+    products = list(MerchProduct.objects.filter(business=business, kind=BusinessKind.LIQUOR, is_archived=False)
+                    .order_by("category", "name"))
+    errors: dict = {}
+    if request.method == "POST":
+        changed = 0
+        with transaction.atomic():
+            for p in products:
+                fields = []
+                cat = R.normalize_category(p.category)
+                allowed = {"price_per_bottle"}
+                if cat in (R.SPIRITS, R.WHISKY):
+                    allowed.add("price_per_shot")
+                if cat == R.WINE:
+                    allowed.add("price_per_glass")
+                if cat == R.CIDER:
+                    allowed.add("price_per_pack")
+                for f in _PRICE_FIELDS:
+                    key = f"{f}_{p.pk}"
+                    if f not in allowed or key not in request.POST:
+                        continue
+                    raw = request.POST.get(key, "").strip()
+                    if raw == "":
+                        continue
+                    val = _dec(raw, key, errors)
+                    if val is None or key in errors:
+                        continue
+                    if val != (getattr(p, f) or Decimal("0")):
+                        setattr(p, f, val)
+                        fields.append(f)
+                        if f == "price_per_bottle":
+                            p.selling_price = val
+                            fields.append("selling_price")
+                if cat == R.BEER and f"bottles_per_crate_{p.pk}" in request.POST:
+                    n = _int(request.POST.get(f"bottles_per_crate_{p.pk}"), f"bottles_per_crate_{p.pk}", errors)
+                    if n and n != p.bottles_per_crate:
+                        p.bottles_per_crate = n
+                        fields.append("bottles_per_crate")
+                if fields:
+                    p.save(update_fields=fields)
+                    changed += 1
+            if errors:
+                transaction.set_rollback(True)
+        if not errors:
+            messages.success(request, f"Prices saved for {changed} product{'s' if changed != 1 else ''}." if changed
+                             else "No prices changed.")
+            return redirect("liquor:v3_prices")
+    groups: dict = {}
+    for p in products:
+        cat = R.normalize_category(p.category)
+        groups.setdefault(cat, []).append({
+            "p": p, "cat": cat,
+            "cost_per_bottle": p.cost_per_bottle,
+            "cost_per_crate": (p.cost_per_bottle * p.bottles_per_crate) if (cat == R.BEER and p.cost_per_bottle and p.bottles_per_crate) else None,
+            "serving_field": "price_per_shot" if cat in (R.SPIRITS, R.WHISKY) else ("price_per_glass" if cat == R.WINE else ""),
+        })
+    order = [R.BEER, R.CIDER, R.WHISKY, R.SPIRITS, R.WINE, R.OTHER]
+    names = {R.BEER: "Beer", R.CIDER: "Cider", R.WHISKY: "Whisky", R.SPIRITS: "Spirits", R.WINE: "Wine", R.OTHER: "Other drinks"}
+    sections = [{"key": k, "name": names.get(k, k.title()), "rows": groups[k]} for k in order if k in groups]
+    sections += [{"key": k, "name": k.title(), "rows": v} for k, v in groups.items() if k not in order]
+    return render(request, "liquor_v3/prices.html", {"business": business, "sections": sections, "errors": errors,
+                                                      "post": request.POST, "active_tab": "products"})

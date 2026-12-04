@@ -390,12 +390,8 @@ def notifications_context(request) -> Dict[str, Any]:
         from notifications.models import Notification
 
         # Get user's notifications (including business-scoped ones if applicable)
-        user_notifications = Notification.objects.filter(user=request.user)
-
-        # Optionally filter by active business if needed
-        biz = _resolve_business(request)
-        if biz:
-            user_notifications = user_notifications.filter(models.Q(business=biz) | models.Q(business__isnull=True))
+        from notifications.services import scoped_notifications
+        user_notifications = scoped_notifications(request.user, _resolve_business(request))
 
         unread_count = user_notifications.filter(read_at__isnull=True).count()
         latest = list(user_notifications.order_by("-created_at")[:10])

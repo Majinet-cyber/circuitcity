@@ -2,7 +2,7 @@
 {% load static txn_tags %}
 {% block title %}Receive stock · {{ business.name }}{% endblock %}
 {% block header_title %}Liquor{% endblock %}
-{% block extra_head %}<link rel="stylesheet" href="{% static 'css/em-ui.css' %}">{% endblock %}
+{% block extra_head %}<link rel="stylesheet" href="{% static 'css/em-ui.css' %}"><style>.em-picker-head{grid-column:1/-1;font-size:.75rem;font-weight:700;text-transform:uppercase;letter-spacing:.04em;color:#64748b;margin:8px 2px 0}</style>{% endblock %}
 {% block content %}
 <div class="em">
   {% include "liquor_v3/_nav.html" %}
@@ -53,6 +53,13 @@
         </div>
         <div class="em-row">
           <div class="em-field">
+            <label class="em-label" for="f-sell">Selling price per bottle</label>
+            <div class="em-input-affix"><span>MK</span><input class="em-input num" id="f-sell" name="price_per_bottle" inputmode="decimal" value="{{ post.price_per_bottle }}"></div>
+            <small class="muted">Saved as your price for future sales.</small>
+          </div>
+        </div>
+        <div class="em-row">
+          <div class="em-field">
             <label class="em-label" for="f-date">Date received</label>
             <input class="em-input" id="f-date" type="date" name="date_received">
           </div>
@@ -88,13 +95,17 @@
   var hidden = document.getElementById('f-product'), details = document.getElementById('details');
   var current = null;
   var dateEl = document.getElementById('f-date'); if (!dateEl.value) dateEl.value = new Date().toISOString().slice(0, 10);
-  function mk(v) { return 'MK ' + Math.round(v).toLocaleString(); }
+  function mk(v) { return 'MK ' + Number(v).toLocaleString(undefined, {minimumFractionDigits: v % 1 ? 2 : 0, maximumFractionDigits: 2}); }
   function num(id) { var v = parseFloat(String(document.getElementById(id).value).replace(/,/g, '')); return isFinite(v) ? v : 0; }
 
   function renderPicker() {
     var q = search.value.trim().toLowerCase(); picker.innerHTML = '';
+    var ORDER = ['beer', 'cider', 'whisky', 'spirits', 'wine', 'other'], lastCat = null;
+    var NAMES = {beer: 'Beer', cider: 'Cider', whisky: 'Whisky', spirits: 'Spirits', wine: 'Wine', other: 'Other drinks'};
     data.filter(function (p) { return !q || p.name.toLowerCase().indexOf(q) >= 0 || p.category.indexOf(q) >= 0; })
+      .sort(function (a, b) { return (ORDER.indexOf(a.category) - ORDER.indexOf(b.category)) || a.name.localeCompare(b.name); })
       .forEach(function (p) {
+        if (p.category !== lastCat) { lastCat = p.category; var hd = document.createElement('div'); hd.className = 'em-picker-head'; hd.textContent = NAMES[p.category] || p.category; picker.appendChild(hd); }
         var b = document.createElement('button'); b.type = 'button'; b.setAttribute('role', 'option');
         b.setAttribute('aria-pressed', current && current.id === p.id ? 'true' : 'false');
         var l = document.createElement('span'); l.innerHTML = '<b></b><br><small></small>';
@@ -120,7 +131,8 @@
   function onUnit() {
     var u = unit(); if (!u) return;
     document.getElementById('cost-label').textContent = 'Cost per ' + u.label.toLowerCase();
-    var c = document.getElementById('f-cost'); if (!c.value && u.last_cost) c.value = Math.round(parseFloat(u.last_cost));
+    var c = document.getElementById('f-cost'); if (!c.value && u.last_cost) c.value = parseFloat(u.last_cost);
+    var sp = document.getElementById('f-sell'); if (!sp.value && current.price_per_bottle) sp.value = parseFloat(current.price_per_bottle);
     update();
   }
   function update() {
@@ -136,6 +148,12 @@
         if (cost) out.push(['Cost per bottle', mk(cost / u.bottles)]);
       }
       if (cost) out.push(['Total cost', mk(qty * cost)]);
+      var sell = num('f-sell');
+      if (sell && !current.servings) {
+        var bottles = qty * u.bottles;
+        out.push(['Potential revenue', mk(bottles * sell)]);
+        if (cost) out.push(['Potential gross profit', mk(bottles * sell - qty * cost)]);
+      }
     }
     ul.innerHTML = '';
     if (!out.length) { ul.innerHTML = '<li class="muted">Enter quantity and cost.</li>'; }

@@ -1,0 +1,64 @@
+{% extends "base.html" %}
+{% load static humanize %}
+{% block title %}Prices · {{ business.name }}{% endblock %}
+{% block header_title %}Liquor{% endblock %}
+{% block extra_head %}<link rel="stylesheet" href="{% static 'css/em-ui.css' %}">
+<style>
+  .pr-sec{margin:0 0 14px}
+  .pr-sec h2{font-size:.8rem;font-weight:700;text-transform:uppercase;letter-spacing:.04em;color:#64748b;margin:0 0 8px}
+  .pr-row{display:grid;grid-template-columns:minmax(0,1.3fr) repeat(auto-fit,minmax(110px,1fr));gap:10px;align-items:end;padding:12px 0;border-top:1px solid #eef2f7}
+  .pr-row:first-of-type{border-top:0}
+  .pr-name b{display:block;font-size:1rem}
+  .pr-name small{color:#64748b}
+  .pr-row label{display:block;font-size:.75rem;font-weight:600;color:#475569;margin:0 0 4px}
+  .pr-row .em-input{width:100%}
+  .pr-bar{position:sticky;bottom:calc(env(safe-area-inset-bottom) + 70px);display:flex;justify-content:flex-end;gap:10px;padding:10px 0}
+  @media (max-width:640px){.pr-row{grid-template-columns:repeat(2,minmax(0,1fr))}.pr-name{grid-column:1/-1}}
+</style>{% endblock %}
+{% block content %}
+<div class="em">
+  {% include "liquor_v3/_nav.html" %}
+  <div class="em-head">
+    <div>
+      <h1>Prices</h1>
+      <p class="muted">Your selling prices. Changes apply to new sales only.</p>
+    </div>
+  </div>
+  {% if errors %}<div class="em-alert em-alert-error" role="alert">Some prices are not valid numbers. Nothing was saved.</div>{% endif %}
+  <form method="post" data-testid="price-form">
+    {% csrf_token %}
+    {% for s in sections %}
+    <section class="em-card pr-sec">
+      <h2>{{ s.name }}</h2>
+      {% for r in s.rows %}{% with p=r.p %}
+      <div class="pr-row">
+        <div class="pr-name"><b>{{ p.name }}</b>
+          <small>{% if r.cost_per_crate %}Cost MK {{ r.cost_per_crate|floatformat:2|intcomma }} per crate{% elif r.cost_per_bottle %}Cost MK {{ r.cost_per_bottle|floatformat:2|intcomma }} per bottle{% else %}Cost set when you receive stock{% endif %}</small>
+        </div>
+        <div><label for="pb-{{ p.pk }}">Bottle (MK)</label>
+          <input class="em-input num" id="pb-{{ p.pk }}" name="price_per_bottle_{{ p.pk }}" inputmode="decimal" value="{{ p.price_per_bottle|default_if_none:''|floatformat:'-2' }}"></div>
+        {% if r.serving_field == "price_per_shot" %}
+        <div><label for="ps-{{ p.pk }}">Shot (MK)</label>
+          <input class="em-input num" id="ps-{{ p.pk }}" name="price_per_shot_{{ p.pk }}" inputmode="decimal" value="{{ p.price_per_shot|default_if_none:''|floatformat:'-2' }}"></div>
+        {% elif r.serving_field == "price_per_glass" %}
+        <div><label for="pg-{{ p.pk }}">Glass (MK)</label>
+          <input class="em-input num" id="pg-{{ p.pk }}" name="price_per_glass_{{ p.pk }}" inputmode="decimal" value="{{ p.price_per_glass|default_if_none:''|floatformat:'-2' }}"></div>
+        {% endif %}
+        {% if r.cat == "cider" %}
+        <div><label for="pp-{{ p.pk }}">Six-pack (MK)</label>
+          <input class="em-input num" id="pp-{{ p.pk }}" name="price_per_pack_{{ p.pk }}" inputmode="decimal" value="{{ p.price_per_pack|default_if_none:''|floatformat:'-2' }}"></div>
+        {% endif %}
+        {% if r.cat == "beer" %}
+        <div><label for="bc-{{ p.pk }}">Bottles per crate</label>
+          <input class="em-input num" id="bc-{{ p.pk }}" name="bottles_per_crate_{{ p.pk }}" inputmode="numeric" value="{{ p.bottles_per_crate|default_if_none:'' }}"></div>
+        {% endif %}
+      </div>
+      {% endwith %}{% endfor %}
+    </section>
+    {% empty %}
+    <div class="em-card"><p class="muted">No products yet. <a href="{% url 'liquor:v3_product_new' %}">Add a product</a>.</p></div>
+    {% endfor %}
+    {% if sections %}<div class="pr-bar"><button class="em-btn em-btn-primary" type="submit">Save prices</button></div>{% endif %}
+  </form>
+</div>
+{% endblock %}

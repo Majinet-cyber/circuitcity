@@ -81,13 +81,38 @@
    * Global HQ POST helper - makes POST requests with CSRF protection
    * Gracefully falls back to GET if POST fails
    */
-  window.hqPost = function(url, data) {
-    // Get CSRF token
-    const csrfToken = document.querySelector('[name=csrfmiddlewaretoken]')?.value ||
-                      document.cookie.split('; ')
-                        .find(row => row.startsWith('csrftoken='))
-                        ?.split('=')[1];
+  // Current CSRF token: the cookie (named by settings.CSRF_COOKIE_NAME,
+  // "cc_csrftoken") is authoritative; it rotates on login. The old code read a
+  // cookie called "csrftoken" that does not exist, so pages without a form
+  // sent an empty header -> 403 "incorrect length".
+  var HQ_CSRF_COOKIE = "{{ CSRF_COOKIE_NAME|default:'cc_csrftoken'|escapejs }}";
+  window.hqCsrfToken = function () {
+    var m = document.cookie.match(new RegExp('(?:^|;\s*)' + HQ_CSRF_COOKIE + '=([^;]+)'));
+    return (m && decodeURIComponent(m[1])) || (document.querySelector('[name=csrfmiddlewaretoken]') || {}).value || '{{ csrf_token }}';
+  };
+  // Every same-origin POST from HQ pages carries the current token.
+  (function () {
+    if (window.__HQ_FETCH_SHIM__) return; window.__HQ_FETCH_SHIM__ = true;
+    var _fetch = window.fetch.bind(window);
+    window.fetch = function (input, init) {
+      init = init || {};
+      var method = (init.method || (input && input.method) || 'GET').toUpperCase();
+      var url = typeof input === 'string' ? input : (input && input.url) || '';
+      var same = true; try { same = new URL(url, location.href).origin === location.origin; } catch (e) {}
+      if (same && method !== 'GET' && method !== 'HEAD') {
+        var h = new Headers(init.headers || {}); h.set('X-CSRFToken', window.hqCsrfToken()); init.headers = h;
+        if (!('credentials' in init)) init.credentials = 'same-origin';
+      }
+      return _fetch(input, init);
+    };
+    document.addEventListener('submit', function (e) {
+      var f = e.target; if (!f || (f.method || '').toLowerCase() !== 'post') return;
+      var t = window.hqCsrfToken(); f.querySelectorAll('input[name="csrfmiddlewaretoken"]').forEach(function (i) { i.value = t; });
+    }, true);
+  })();
 
+  window.hqPost = function(url, data) {
+    const csrfToken = window.hqCsrfToken();
     return fetch(url, {
       method: 'POST',
       headers: {

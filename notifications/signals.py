@@ -91,6 +91,7 @@ def notify_new_sale(sender, instance, created, **kwargs):
             
             for manager_id in managers:
                 Notification.objects.create(
+                    business_id=business_id,  # scope to its workspace (NULL showed in every business)
                     audience="ADMIN",
                     user_id=manager_id,
                     message=message,
@@ -161,6 +162,7 @@ def notify_new_agent(sender, instance, created, **kwargs):
             
             for manager_id in managers:
                 Notification.objects.create(
+                    business_id=business_id,  # scope to its workspace (NULL showed in every business)
                     audience="ADMIN",
                     user_id=manager_id,
                     message=f"New agent joined: {username}",
@@ -223,6 +225,7 @@ def notify_low_stock(sender, instance, created, **kwargs):
                 
                 if not recent:
                     Notification.objects.create(
+                        business_id=business_id,  # scope to its workspace (NULL showed in every business)
                         audience="ADMIN",
                         user_id=manager_id,
                         message=f"Low stock alert: {product_name} ({stock} remaining)",
@@ -375,6 +378,7 @@ def notify_sales_milestone(sender, business, current_total, previous_total, **kw
             
             for manager_id in managers:
                 Notification.objects.create(
+                    business_id=business_id,  # scope to its workspace (NULL showed in every business)
                     audience="ADMIN",
                     user_id=manager_id,
                     message=f"🎉 Sales milestone! Current: {current_total_float:.2f}, Last period: {previous_total_float:.2f}",
