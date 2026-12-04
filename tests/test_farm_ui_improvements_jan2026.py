@@ -64,11 +64,15 @@ class TestFarmDashboardImprovements(FarmUITestBase):
         response = self.client.get("/verticals/farm/dashboard/")
         self.assertEqual(response.status_code, 200)
 
-    def test_dashboard_no_quick_actions_container(self):
-        """Dashboard must NOT have quick-actions container."""
+    def test_dashboard_quick_actions_link_to_real_pages(self):
+        """The quick-actions row (restored in the May 2026 farm upgrade) links to real pages."""
+        from django.urls import reverse
+
         response = self.client.get("/verticals/farm/dashboard/")
         content = response.content.decode("utf-8")
-        self.assertNotIn('data-testid="farm-quick-actions"', content)
+        self.assertIn('data-testid="farm-quick-actions"', content)
+        for name in ("farm_crop_create", "farm_livestock_create", "farm_add_expense", "farm_add_sale"):
+            self.assertIn(reverse(f"verticals:{name}"), content)
 
     def test_dashboard_has_kpis_testid(self):
         """Dashboard must have KPIs section with testid."""
@@ -192,18 +196,22 @@ class TestFarmLivestockSales(FarmUITestBase):
         self.assertNotIn("Coming Soon", content)
 
     def test_livestock_sales_has_type_cards(self):
-        """Livestock sales must have livestock type cards."""
+        """Livestock sales lists the farm's own batches (none yet: a call to add some)."""
         response = self.client.get("/verticals/farm/sales/livestock/")
         content = response.content.decode("utf-8")
-        self.assertIn('data-testid="livestock-type-cards"', content)
+        self.assertIn('data-testid="farm-livestock-sales-page"', content)
+        self.assertIn('data-testid="empty-livestock-cta"', content)
 
     def test_livestock_sales_has_individual_cards(self):
-        """Livestock sales must have individual livestock cards."""
+        """Each recorded livestock batch gets its own card."""
+        from inventory.models_farm import FarmLivestockBatch
+
+        batch = FarmLivestockBatch.objects.create(business=self.business, name="Layer Chickens Group A")
         response = self.client.get("/verticals/farm/sales/livestock/")
         content = response.content.decode("utf-8")
-        self.assertIn('data-testid="livestock-card-chickens"', content)
-        self.assertIn('data-testid="livestock-card-pigs"', content)
-        self.assertIn('data-testid="livestock-card-goats"', content)
+        self.assertIn('data-testid="livestock-batch-cards"', content)
+        self.assertIn(f'data-testid="livestock-batch-{batch.id}"', content)
+        self.assertIn("Layer Chickens Group A", content)
 
     def test_livestock_sales_has_payment_cards(self):
         """Livestock sales must have payment method cards."""

@@ -235,7 +235,7 @@ class FarmSidebarIntegrityTest(TestCase):
         items = get_vertical_sidebar_items("farm")
         keys = [item.get("key") for item in items]
         # Crops are now called "Seasons" per user requirements
-        self.assertIn("seasons", keys, "Farm sidebar must include 'seasons' (crops)")
+        self.assertIn("crops", keys, "Farm sidebar must include 'crops'")
 
     def test_farm_sidebar_has_billing(self):
         """
@@ -328,7 +328,7 @@ class FarmDashboardTemplateRobustnessTest(TestCase):
         
         response = self.client.get("/verticals/farm/dashboard/")
         
-        self.assertIn("url_add_expense", response.context)
+        self.assertContains(response, reverse("verticals:farm_add_expense"))
 
     def test_dashboard_context_has_url_add_sale(self):
         """Dashboard context should have url_add_sale."""
@@ -340,7 +340,7 @@ class FarmDashboardTemplateRobustnessTest(TestCase):
         
         response = self.client.get("/verticals/farm/dashboard/")
         
-        self.assertIn("url_add_sale", response.context)
+        self.assertContains(response, reverse("verticals:farm_add_sale"))
 
     def test_dashboard_context_has_url_season_create(self):
         """Dashboard context should have url_season_create."""
@@ -352,5 +352,5 @@ class FarmDashboardTemplateRobustnessTest(TestCase):
         
         response = self.client.get("/verticals/farm/dashboard/")
         
-        self.assertIn("url_season_create", response.context)
+        self.assertContains(response, reverse("verticals:farm_crop_create"))
 

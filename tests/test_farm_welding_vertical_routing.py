@@ -166,7 +166,7 @@ class FarmVerticalRoutingTest(TestCase):
         self.assertIn("sales", item_keys, "Farm sidebar should have sales")
         self.assertIn("expenses", item_keys, "Farm sidebar should have expenses")
         self.assertIn("assets", item_keys, "Farm sidebar should have assets (livestock)")
-        self.assertIn("seasons", item_keys, "Farm sidebar should have seasons (crops)")
+        self.assertIn("crops", item_keys, "Farm sidebar should have crops")
 
 
 

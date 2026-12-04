@@ -52,7 +52,7 @@ class FarmSidebarRegressionTest(TestCase):
         keys = [item.get("key") for item in items]
         
         # Must have these section links
-        required_keys = ["dashboard", "sales", "expenses", "livestock", "seasons", "assets", "locations", "reports"]
+        required_keys = ["dashboard", "sales", "expenses", "livestock", "crops", "assets", "locations", "reports"]
         for key in required_keys:
             self.assertIn(key, keys, f"Farm sidebar must include '{key}' key")
         

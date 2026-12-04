@@ -68,12 +68,10 @@ class FarmDashboardNoQuickActionsTest(TestCase):
             content,
             "Farm dashboard must NOT have 'Add Expense' quick action button (data-testid)"
         )
-        # Also check the quick-actions container is removed
-        self.assertNotIn(
-            'data-testid="farm-quick-actions"',
-            content,
-            "Farm dashboard must NOT have quick-actions container"
-        )
+        # The May 2026 farm upgrade brought back one quick-actions row; its
+        # links must go to real pages.
+        from django.urls import reverse
+        self.assertIn(reverse("verticals:farm_add_expense"), content)
 
     def test_no_add_sale_button_on_dashboard(self):
         """Farm dashboard must NOT contain 'Add Sale' quick action button."""

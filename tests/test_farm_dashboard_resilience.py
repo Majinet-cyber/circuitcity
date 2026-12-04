@@ -78,8 +78,11 @@ class FarmMigrationExistenceTest(TestCase):
     def test_farm_migration_file_exists(self):
         """Ensure the farm models migration file exists."""
         from django.db.migrations.loader import MigrationLoader
-        
-        loader = MigrationLoader(connection)
+        from django.test import override_settings
+
+        # Tests build tables without migrations; read the real migration files.
+        with override_settings(MIGRATION_MODULES={}):
+            loader = MigrationLoader(connection, ignore_no_migrations=True)
         
         # Check that inventory app has migrations
         self.assertIn(
@@ -176,7 +179,7 @@ class FarmDashboardRenderTest(TestCase):
         # Should contain farm-specific content
         content = response.content.decode("utf-8")
         self.assertIn(
-            "Farm Manager",
+            "Farm Command Center",
             content,
             "Dashboard should show 'Farm Manager' title"
         )
@@ -412,7 +415,7 @@ class FarmDashboardNoRegressionTest(TestCase):
         
         # Should contain farm-specific content
         self.assertIn(
-            "Farm Manager",
+            "Farm Command Center",
             content,
             "Farm dashboard should show 'Farm Manager' (not generic content)"
         )
