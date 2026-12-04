@@ -278,8 +278,8 @@
   }
 </style>
 
-<link rel="stylesheet" href="{% static 'css/imei-scanner-modal.css' %}?v={{ BUILD_ID|default:STATIC_VERSION|default:'1' }}">
-<link rel="stylesheet" href="{% static 'css/pricing-intelligence.css' %}?v={{ BUILD_ID|default:STATIC_VERSION|default:'1' }}">
+<link rel="stylesheet" href="{% static 'css/imei-scanner-modal.css' %}?v={% firstof BUILD_ID STATIC_VERSION "1" %}">
+<link rel="stylesheet" href="{% static 'css/pricing-intelligence.css' %}?v={% firstof BUILD_ID STATIC_VERSION "1" %}">
 {% endblock %}
 
 {% block content %}
@@ -485,8 +485,8 @@
   });
 </script>
 
-<link rel="stylesheet" href="{% static 'css/imei-scanner-modal.css' %}?v={{ BUILD_ID|default:STATIC_VERSION|default:'1' }}">
-<script src="{% static 'js/phones-imei-scanner.js' %}?v={{ BUILD_ID|default:STATIC_VERSION|default:'1' %}"></script>
-<script src="{% static 'js/pricing-intelligence.js' %}?v={{ BUILD_ID|default:STATIC_VERSION|default:'1' }}"></script>
+<link rel="stylesheet" href="{% static 'css/imei-scanner-modal.css' %}?v={% firstof BUILD_ID STATIC_VERSION "1" %}">
+<script src="{% static 'js/phones-imei-scanner.js' %}?v={% firstof BUILD_ID STATIC_VERSION "1" %}"></script>
+<script src="{% static 'js/pricing-intelligence.js' %}?v={% firstof BUILD_ID STATIC_VERSION "1" %}"></script>
 {% endblock %}
 
