@@ -1481,6 +1481,11 @@ def settings_unified(request):
         return redirect("accounts:settings_unified")
     
     ctx["notif_pref"] = notif_pref
+    try:
+        from circuitcity.accounts.services.settings_hub import build_settings_hub
+        ctx["hub"] = build_settings_hub(request)
+    except Exception:
+        ctx["hub"] = None
 
     try:
         return render(request, "inventory/settings.html", ctx)

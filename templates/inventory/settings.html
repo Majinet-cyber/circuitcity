@@ -276,27 +276,110 @@
   @media (max-width: 900px) {
     .settings-grid { grid-template-columns: 1fr; }
   }
+
+  /* ---- Vertical-aware settings hub ---- */
+  .sh-hero{color:#fff;border:0 !important;position:relative;overflow:hidden}
+  .sh-hero::after{content:"";position:absolute;right:-60px;top:-60px;width:220px;height:220px;border-radius:50%;background:rgba(255,255,255,.12)}
+  .sh-hero-top{display:flex;gap:16px;align-items:center;position:relative;z-index:1}
+  .sh-badge{flex:0 0 auto;width:58px;height:58px;border-radius:18px;background:rgba(255,255,255,.2);display:grid;place-items:center;font-size:1.7rem}
+  .sh-eyebrow{background:rgba(255,255,255,.18) !important;color:#fff !important;border-color:transparent !important}
+  .sh-title{color:#fff !important;margin:.35rem 0 .2rem}
+  .sh-sub{color:rgba(255,255,255,.88) !important;margin:0}
+  .sh-snap{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:10px;margin-top:18px;position:relative;z-index:1}
+  .sh-snap-i{background:rgba(255,255,255,.16);border-radius:14px;padding:10px 12px;display:flex;flex-direction:column;gap:2px}
+  .sh-snap-i i{opacity:.85}.sh-snap-i b{font-size:1.2rem;font-variant-numeric:tabular-nums}.sh-snap-i span{font-size:.8rem;opacity:.85}
+  .sh-setup{display:flex;gap:20px;align-items:center;margin-bottom:1rem}
+  .sh-ring{--pct:0;flex:0 0 auto;width:86px;height:86px;border-radius:50%;display:grid;place-items:center;
+    background:conic-gradient(var(--acc) calc(var(--pct)*1%), #e2e8f0 0)}
+  .sh-ring span{width:66px;height:66px;border-radius:50%;background:#fff;display:grid;place-items:center;font-weight:800;color:#0f172a}
+  .sh-setup-body h2{font-size:1.15rem;margin:0 0 .2rem}.sh-setup-body p{color:#64748b;margin:0 0 .6rem}
+  .sh-checks{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:6px 18px}
+  .sh-checks li{display:flex;gap:8px;align-items:center;color:#334155}
+  .sh-checks li i{color:#94a3b8}.sh-checks li.is-done{color:#64748b;text-decoration:line-through}
+  .sh-checks li.is-done i{color:#16a34a}
+  .sh-checks a{color:var(--acc);font-weight:650;text-decoration:none}
+  .sh-tools{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:1rem;margin-bottom:1rem}
+  .sh-group-h{font-size:1rem;display:flex;gap:8px;align-items:center;margin:0 0 .6rem}
+  .sh-group-h i{color:var(--acc)}
+  .sh-links{display:flex;flex-direction:column;gap:4px}
+  .sh-link{display:flex;align-items:center;gap:12px;padding:10px;border-radius:14px;text-decoration:none;color:#0f172a;transition:background .15s,transform .15s}
+  .sh-link:hover{background:#f1f5f9;transform:translateX(2px);color:#0f172a}
+  .sh-link-ic{flex:0 0 auto;width:38px;height:38px;border-radius:12px;display:grid;place-items:center;
+    background:color-mix(in srgb, var(--acc) 12%, #fff);color:var(--acc);font-size:1.1rem}
+  .sh-link-tx{display:flex;flex-direction:column;min-width:0;flex:1}
+  .sh-link-tx b{font-weight:650}.sh-link-tx small{color:#64748b;font-size:.82rem}
+  .sh-chev{color:#cbd5e1}
+  @media (max-width:560px){.sh-setup{flex-direction:column;align-items:flex-start}.sh-badge{width:48px;height:48px;font-size:1.4rem}}
 </style>
 {% endblock %}
 
 {% block content %}
 <div class="settings-page">
   <div class="settings-shell">
-    <section class="settings-hero">
-      <span class="settings-eyebrow"><i class="bi bi-gear"></i> Workspace settings</span>
-      <h1 class="settings-title">Settings</h1>
-      <p class="settings-subtitle">Manage your profile, security, notifications, storefront, finance tools, and business readiness from one clean workspace.</p>
+    <section class="settings-hero sh-hero" style="--acc: {{ hub.color|default:'#059669' }}; background: {{ hub.gradient|default:'linear-gradient(135deg,#34d399,#059669 55%,#064e3b)' }};" data-testid="settings-hero">
+      <div class="sh-hero-top">
+        <span class="sh-badge"><i class="bi {{ hub.icon|default:'bi-gear' }}"></i></span>
+        <div class="sh-hero-txt">
+          <span class="settings-eyebrow sh-eyebrow">{{ hub.vertical_name|default:"Settings" }}{% if hub.role %} · {{ hub.role }}{% endif %}</span>
+          <h1 class="settings-title sh-title">{% if hub.business %}{{ hub.business.name }} settings{% else %}Settings{% endif %}</h1>
+          <p class="settings-subtitle sh-sub">{{ hub.tagline|default:"Your profile, security and business tools." }}</p>
+        </div>
+      </div>
+      {% if hub.snapshot %}
+      <div class="sh-snap">
+        {% for s in hub.snapshot %}
+        <div class="sh-snap-i"><i class="bi {{ s.icon }}"></i><b>{{ s.value }}</b><span>{{ s.label }}</span></div>
+        {% endfor %}
+      </div>
+      {% endif %}
     </section>
 
     <nav class="settings-tabs" aria-label="Settings sections">
+      {% if hub.checklist %}<a href="#setup"><i class="bi bi-check2-circle"></i>Setup</a>{% endif %}
+      {% if hub.groups %}<a href="#tools"><i class="bi {{ hub.icon|default:'bi-grid' }}"></i>Business tools</a>{% endif %}
       <a href="#profile-security"><i class="bi bi-person-lock"></i>Profile &amp; Security</a>
-      <a href="#sounds"><i class="bi bi-volume-up"></i>Sounds</a>
       <a href="#notifications"><i class="bi bi-bell"></i>Notifications</a>
+      <a href="#sounds"><i class="bi bi-volume-up"></i>Sounds</a>
       <a href="#storefront"><i class="bi bi-shop"></i>Storefront</a>
-      <a href="#recurring-costs"><i class="bi bi-receipt"></i>Recurring Costs</a>
-      <a href="#business-health"><i class="bi bi-activity"></i>Business Health</a>
-      <a href="#credit-score"><i class="bi bi-shield-check"></i>Credit Score</a>
+      <a href="#business-health"><i class="bi bi-activity"></i>Insights</a>
     </nav>
+
+    {% if hub.checklist %}
+    <section class="glass-card sh-setup" id="setup" style="--acc: {{ hub.color }}" data-testid="settings-setup">
+      <div class="sh-ring" style="--pct: {{ hub.pct }}"><span>{{ hub.done }}/{{ hub.total }}</span></div>
+      <div class="sh-setup-body">
+        <h2>{% if hub.done == hub.total %}All set up{% else %}Finish setting up{% endif %}</h2>
+        <p>{% if hub.done == hub.total %}Everything important is in place.{% else %}A few quick steps make your numbers and team work properly.{% endif %}</p>
+        <ul class="sh-checks">
+          {% for c in hub.checklist %}
+          <li class="{% if c.done %}is-done{% endif %}">
+            <i class="bi {% if c.done %}bi-check-circle-fill{% else %}bi-circle{% endif %}"></i>
+            {% if c.done %}<span>{{ c.label }}</span>{% else %}<a href="{{ c.url }}">{{ c.label }} <i class="bi bi-arrow-right-short"></i></a>{% endif %}
+          </li>
+          {% endfor %}
+        </ul>
+      </div>
+    </section>
+    {% endif %}
+
+    {% if hub.groups %}
+    <section id="tools" class="sh-tools" style="--acc: {{ hub.color }}" data-testid="settings-tools">
+      {% for g in hub.groups %}
+      <div class="glass-card sh-group">
+        <h2 class="sh-group-h"><i class="bi {{ g.icon }}"></i>{{ g.title }}</h2>
+        <div class="sh-links">
+          {% for it in g.items %}
+          <a class="sh-link" href="{{ it.url }}" data-testid="settings-tool-{{ it.key }}">
+            <span class="sh-link-ic"><i class="bi {{ it.icon }}"></i></span>
+            <span class="sh-link-tx"><b>{{ it.label }}</b>{% if it.blurb %}<small>{{ it.blurb }}</small>{% endif %}</span>
+            <i class="bi bi-chevron-right sh-chev"></i>
+          </a>
+          {% endfor %}
+        </div>
+      </div>
+      {% endfor %}
+    </section>
+    {% endif %}
 
     <div class="settings-grid">
       <main class="settings-stack">
@@ -415,7 +498,7 @@
         </section>
 
         <section class="quick-grid">
-          <a href="{% url 'dashboard:recurring_costs' %}" class="quick-tile" id="recurring-costs">
+          <a href="{% url 'wallet:admin_cost_list' %}" class="quick-tile" id="recurring-costs">
             <div class="tile-icon"><i class="bi bi-receipt"></i></div>
             <div class="tile-title">Recurring Costs</div>
             <div class="tile-copy">Rent, salaries, utilities, subscriptions, and fixed obligations.</div>
