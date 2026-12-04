@@ -242,7 +242,7 @@ class TestVerticalDashboards:
         client.session["active_business_id"] = clothing_business.id
         client.session.save()
         
-        url = reverse("inventory:inventory_verticals:clothing_dashboard")
+        url = reverse("inventory_verticals:clothing_dashboard")
         resp = client.get(url)
         
         assert resp.status_code == 200
@@ -254,7 +254,7 @@ class TestVerticalDashboards:
         client.session["active_business_id"] = liquor_business.id
         client.session.save()
         
-        url = reverse("inventory:inventory_verticals:liquor_dashboard")
+        url = reverse("inventory_verticals:liquor_dashboard")
         resp = client.get(url)
         
         assert resp.status_code == 200
@@ -266,7 +266,7 @@ class TestVerticalDashboards:
         client.session["active_business_id"] = pharmacy_business.id
         client.session.save()
         
-        url = reverse("inventory:inventory_verticals:pharmacy_dashboard")
+        url = reverse("inventory_verticals:pharmacy_dashboard")
         resp = client.get(url)
         
         assert resp.status_code == 200
@@ -278,7 +278,7 @@ class TestVerticalDashboards:
         client.session["active_business_id"] = gym_business.id
         client.session.save()
         
-        url = reverse("inventory:inventory_verticals:gym_dashboard")
+        url = reverse("inventory_verticals:gym_dashboard")
         resp = client.get(url)
         
         assert resp.status_code == 200
@@ -300,7 +300,7 @@ class TestVerticalDashboards:
         client.session["active_business_id"] = biz.id
         client.session.save()
         
-        url = reverse("inventory:inventory_verticals:no_business")
+        url = reverse("inventory_verticals:no_business")
         resp = client.get(url)
         
         assert resp.status_code == 200

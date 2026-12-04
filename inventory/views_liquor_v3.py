@@ -216,6 +216,12 @@ def product_form(request: HttpRequest, product_id: int | None = None):
             cost_per_container=product.cost_per_bottle or "",
         )
 
+    elif request.method == "GET":
+        # Opened from a category tile ("+ Add first"): start with that category chosen
+        wanted = (request.GET.get("category") or "").strip().lower()
+        if wanted in R.CATEGORIES or wanted in R.DRINK_GROUPS:
+            data["category"] = wanted
+
     if request.method == "POST":
         data = {k: request.POST.get(k, "").strip() for k in FORM_FIELDS}
         group = data["category"] if data["category"] in R.DRINK_GROUPS else ""

@@ -39,7 +39,10 @@
   <div class="em-grid em-grid-2">
     <div>
       <style>
-        .pos-cats{display:flex;gap:8px;overflow-x:auto;padding:2px 2px 10px;margin:0 -2px;scrollbar-width:none}
+        .pos-ctile-empty{opacity:.7;border-style:dashed !important;text-decoration:none;color:inherit}
+        .pos-ctile-empty small{color:#2563eb;font-weight:700}
+        .pos-ctile-out{opacity:.6}
+        .pos-cats{;gap:8px;overflow-x:auto;padding:2px 2px 10px;margin:0 -2px;scrollbar-width:none}
         .pos-cats::-webkit-scrollbar{display:none}
         .pos-cat{flex:0 0 auto;border:0;border-radius:999px;padding:9px 14px;font-weight:650;font-size:.9rem;background:#f1f5f9;color:#334155;cursor:pointer;display:flex;align-items:center;gap:6px;transition:background .15s,color .15s,transform .1s}
         .pos-cat:active{transform:scale(.97)}
@@ -257,6 +260,7 @@
   function inCart(pid, unit) { return cart.filter(function (l) { return l.product_id === pid && l.unit === unit; }).reduce(function (s, l) { return s + l.quantity; }, 0); }
   function unitInfo() { var r = lineBox.querySelector('input[name="l-unit"]:checked'); return r && current ? current.units.filter(function (u) { return u.unit === r.value; })[0] : null; }
 
+  var NEW_PRODUCT_URL = "{% url 'liquor:v3_product_new' %}", IS_MANAGER = {{ IS_MANAGER|yesno:'true,false' }};
   var CATS = [
     { key: 'top', label: 'Top sellers', emoji: '⭐' }, { key: 'all', label: 'All', emoji: '🍹' },
     { key: 'beer', label: 'Beer', emoji: '🍺', band: '#d97706' }, { key: 'cider', label: 'Cider', emoji: '🍾', band: '#059669' },
@@ -292,13 +296,31 @@
     tiles.innerHTML = '';
     CATS.forEach(function (c) {
       if (c.key === 'all') return;
-      var st = catStats(c.key); if (!st.n) return;
-      var t = document.createElement('button'); t.type = 'button'; t.className = 'pos-ctile';
+      var st = catStats(c.key);
+      var any = c.key === 'top' ? 0 : products.filter(function (p) { return p.category === c.key; }).length;
+      if (!st.n && !any) {
+        // No products in this category yet (soft drinks, water, snacks...): managers can add one
+        if (!IS_MANAGER || c.key === 'top' || c.key === 'other') return;
+        var a = document.createElement('a'); a.className = 'pos-ctile pos-ctile-empty'; a.href = NEW_PRODUCT_URL + '?category=' + encodeURIComponent(c.key);
+        a.innerHTML = '<span class="e" aria-hidden="true"></span><b></b><small>+ Add</small>';
+        a.children[0].textContent = c.emoji; a.children[1].textContent = c.label;
+        tiles.appendChild(a);
+        return;
+      }
+      var t = document.createElement('button'); t.type = 'button'; t.className = 'pos-ctile' + (st.n ? '' : ' pos-ctile-out');
       t.innerHTML = '<span class="e" aria-hidden="true"></span><b></b><small></small><small></small>';
       t.children[0].textContent = c.emoji; t.children[1].textContent = c.label;
-      t.children[2].textContent = st.n + ' product' + (st.n === 1 ? '' : 's');
-      t.children[3].textContent = st.btl ? st.btl.toLocaleString() + (c.key === 'snacks' ? ' in stock' : ' bottles') : '';
-      t.addEventListener('click', function () { activeCat = c.key; renderCats(); renderPicker(); window.scrollTo({ top: 0, behavior: 'smooth' }); });
+      if (st.n) {
+        t.children[2].textContent = st.n + ' product' + (st.n === 1 ? '' : 's');
+        t.children[3].textContent = st.btl ? st.btl.toLocaleString() + (['snacks', 'water', 'soft_drinks', 'energy', 'mixers', 'juice'].indexOf(c.key) >= 0 ? ' in stock' : ' bottles') : '';
+      } else {
+        t.children[2].textContent = 'Out of stock';
+      }
+      t.addEventListener('click', function () {
+        activeCat = c.key;
+        if (!st.n) showOos.checked = true;  // show the sold-out products rather than an empty list
+        renderCats(); renderPicker(); window.scrollTo({ top: 0, behavior: 'smooth' });
+      });
       tiles.appendChild(t);
     });
     var all = document.createElement('button'); all.type = 'button'; all.className = 'pos-ctile';
