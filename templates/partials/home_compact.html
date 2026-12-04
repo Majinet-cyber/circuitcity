@@ -47,8 +47,14 @@ Real figures only; every row and button leads somewhere.
   @media (max-width:640px){.hc-card,.hc-panel{border-radius:16px;padding:14px}.hc-row{padding:12px 14px}.hc-big{font-size:1.6rem}}
 </style>
 
+<article class="hc-panel"{% if home.gradient %} style="background:{{ home.gradient }}"{% endif %}>
+  <div class="hc-panel-head"><span>{{ home.title }}</span><i class="bi {{ home.icon|default:'bi-shop' }}" aria-hidden="true"></i></div>
+  <a class="hc-go" href="{{ home.sell_url }}" data-testid="home-start-selling"><i class="bi bi-cart3" aria-hidden="true"></i> {{ home.sell_label|default:"Start selling" }}</a>
+  {% if home.actions %}<div class="hc-actions">{% for a in home.actions %}<a class="hc-act" href="{{ a.url }}"><i class="bi {{ a.icon }}" aria-hidden="true"></i> {{ a.label }}</a>{% endfor %}</div>{% endif %}
+</article>
+
 <article class="hc-card">
-  <div class="hc-head"><b>{{ business.name }}</b><span>{% now "l, j F" %}</span></div>
+  <div class="hc-head"><b>Today</b><span>{% now "l, j F" %}</span></div>
   <p class="hc-k" style="margin-top:12px">Today's revenue</p>
   <p class="hc-big">MK {{ game.today.revenue|floatformat:0|intcomma }}</p>
   <p class="hc-sub">{{ game.today.units }} {{ home.unit_word|default:"units" }} sold{% if game.today.vs_yesterday is not None %} · {% if game.today.vs_yesterday >= 0 %}+{% endif %}{{ game.today.vs_yesterday }}% vs yesterday{% endif %}</p>
@@ -56,12 +62,6 @@ Real figures only; every row and button leads somewhere.
     <div><p class="hc-k">{{ game.month.label }} revenue</p><p class="hc-mid">MK {{ game.month.revenue|floatformat:0|intcomma }}</p></div>
     <div class="hc-spark" role="img" aria-label="Revenue, last 14 days">{% for d in game.strip %}<i class="{% if d.is_today %}today{% elif d.revenue %}on{% endif %}" style="height:{{ d.height }}%" title="{{ d.date|date:'D j M' }}: MK {{ d.revenue|floatformat:0|intcomma }}"></i>{% endfor %}</div>
   </div>
-</article>
-
-<article class="hc-panel"{% if home.gradient %} style="background:{{ home.gradient }}"{% endif %}>
-  <div class="hc-panel-head"><span>{{ home.title }}</span><i class="bi {{ home.icon|default:'bi-shop' }}" aria-hidden="true"></i></div>
-  <a class="hc-go" href="{{ home.sell_url }}" data-testid="home-start-selling"><i class="bi bi-cart3" aria-hidden="true"></i> {{ home.sell_label|default:"Start selling" }}</a>
-  {% if home.actions %}<div class="hc-actions">{% for a in home.actions %}<a class="hc-act" href="{{ a.url }}"><i class="bi {{ a.icon }}" aria-hidden="true"></i> {{ a.label }}</a>{% endfor %}</div>{% endif %}
 </article>
 
 <article class="hc-card" data-testid="home-target">

@@ -12,7 +12,11 @@
   .pr-name small{color:#64748b}
   .pr-row label{display:block;font-size:.75rem;font-weight:600;color:#475569;margin:0 0 4px}
   .pr-row .em-input{width:100%}
-  .pr-bar{position:sticky;bottom:calc(env(safe-area-inset-bottom) + 70px);display:flex;justify-content:flex-end;gap:10px;padding:10px 0}
+  .pr-bar{display:flex;justify-content:flex-end;gap:10px;padding:12px 0 calc(90px + env(safe-area-inset-bottom))}
+  .pr-top{display:flex;gap:8px;align-items:center;margin:0 0 12px}.pr-top .em-input{flex:1;min-width:0}
+  .pr-sec summary{cursor:pointer;list-style:none;display:flex;justify-content:space-between;align-items:center}
+  .pr-sec summary::-webkit-details-marker{display:none}.pr-sec summary h2{margin:0}
+  .pr-sec summary small{color:#94a3b8;font-weight:600}.pr-row.hide{display:none}
   @media (max-width:640px){.pr-row{grid-template-columns:repeat(2,minmax(0,1fr))}.pr-name{grid-column:1/-1}}
 </style>{% endblock %}
 {% block content %}
@@ -27,11 +31,13 @@
   {% if errors %}<div class="em-alert em-alert-error" role="alert">Some prices are not valid numbers. Nothing was saved.</div>{% endif %}
   <form method="post" data-testid="price-form">
     {% csrf_token %}
+    {% if sections %}<div class="pr-top"><input class="em-input" type="search" id="pr-q" placeholder="Search products" aria-label="Search products" autocomplete="off">
+      <button class="em-btn em-btn-primary" type="submit">Save</button></div>{% endif %}
     {% for s in sections %}
-    <section class="em-card pr-sec">
-      <h2>{{ s.name }}</h2>
+    <details class="em-card pr-sec" open>
+      <summary><h2>{{ s.name }}</h2><small>{{ s.rows|length }}</small></summary>
       {% for r in s.rows %}{% with p=r.p %}
-      <div class="pr-row">
+      <div class="pr-row" data-name="{{ r.p.name|lower }}">
         <div class="pr-name"><b>{{ p.name }}</b>
           <small>{% if r.cost_per_crate %}Cost MK {{ r.cost_per_crate|floatformat:2|intcomma }} per crate{% elif r.cost_per_bottle %}Cost MK {{ r.cost_per_bottle|floatformat:2|intcomma }} per bottle{% else %}Cost set when you receive stock{% endif %}</small>
         </div>
@@ -54,11 +60,28 @@
         {% endif %}
       </div>
       {% endwith %}{% endfor %}
-    </section>
+    </details>
     {% empty %}
     <div class="em-card"><p class="muted">No products yet. <a href="{% url 'liquor:v3_product_new' %}">Add a product</a>.</p></div>
     {% endfor %}
     {% if sections %}<div class="pr-bar"><button class="em-btn em-btn-primary" type="submit">Save prices</button></div>{% endif %}
   </form>
 </div>
+<script>
+(function () {
+  var q = document.getElementById('pr-q'); if (!q) return;
+  q.addEventListener('input', function () {
+    var t = q.value.trim().toLowerCase();
+    document.querySelectorAll('.pr-sec').forEach(function (sec) {
+      var any = false;
+      sec.querySelectorAll('.pr-row').forEach(function (r) { var ok = !t || r.dataset.name.indexOf(t) >= 0; r.classList.toggle('hide', !ok); any = any || ok; });
+      sec.hidden = !any; if (t && any) sec.open = true;
+    });
+  });
+  // Only changed fields are posted, so an untouched row never overwrites anything.
+  var form = document.querySelector('[data-testid="price-form"]');
+  form.querySelectorAll('input.num').forEach(function (i) { i.dataset.orig = i.value; });
+  form.addEventListener('submit', function () { form.querySelectorAll('input.num').forEach(function (i) { if (i.value === i.dataset.orig) i.disabled = true; }); });
+})();
+</script>
 {% endblock %}

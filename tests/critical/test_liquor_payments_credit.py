@@ -485,3 +485,52 @@ def test_sale_shows_one_confirmation_then_category_tiles(bar):
     done = c.get(reverse("liquor:v3_pos")).content.decode()
     assert 'data-testid="sale-done"' in done and "MK 6,000" in done and "2 items" in done
     assert 'data-testid="sale-done"' not in c.get(reverse("liquor:v3_pos")).content.decode()  # shown once
+
+
+def _pos_post(c, lines, **extra):
+    import json
+    from django.urls import reverse
+    data = {"lines": json.dumps(lines), "payment_method": "cash"}
+    data.update(extra)
+    return c.post(reverse("liquor:v3_pos"), data, HTTP_ACCEPT="application/json")
+
+
+def test_price_changed_during_the_sale_is_recorded_and_optionally_remembered(bar):
+    """Amarula shot priced MK 700: cashier sells it at MK 1,000 right in the sale.
+    Revenue, cash and stock reconcile; only 'save as default' changes the price list."""
+    from django.test import Client
+    user, business, _, beer = bar
+    am = _spirit(business, "Amarula", user)
+    am.price_per_shot = D("700"); am.save(update_fields=["price_per_shot"])
+    S.receive_stock(business=business, product_id=am.pk, unit="bottle", quantity=2, cost_per_unit=D("30000"), user=user)
+    c = Client(); c.force_login(user)
+    s = c.session; s["active_business_id"] = business.pk; s.save()
+    cash0 = cash_in(business)
+
+    # one-time price: recorded at 1,000, default stays 700
+    r = _pos_post(c, [{"product_id": am.pk, "unit": "shot", "quantity": 3, "unit_price": "1000"}], client_txn_id="pe-1")
+    assert r.json()["ok"]
+    sale = LiquorSale.objects.filter(business=business, product=am).latest("pk")
+    assert sale.total_price == D("3000.00") and cash_in(business) - cash0 == D("3000.00")
+    am.refresh_from_db(); assert am.price_per_shot == D("700")
+
+    # saved as default by a manager
+    _pos_post(c, [{"product_id": am.pk, "unit": "shot", "quantity": 1, "unit_price": "1000", "save_default": True}],
+              client_txn_id="pe-2")
+    am.refresh_from_db(); assert am.price_per_shot == D("1000")
+    assert LiquorSale.objects.filter(business=business, product=am).aggregate(t=Sum("total_price"))["t"] == D("4000.00")
+
+    # credit + split at an edited beer price
+    r = _pos_post(c, [{"product_id": beer.pk, "unit": "bottle", "quantity": 2, "unit_price": "3500"}],
+                  client_txn_id="pe-3", split="1", pay_cash="2000", pay_credit="5000", customer_name="Mike")
+    assert r.json()["ok"], r.content
+    credit = LiquorCredit.objects.filter(business=business, customer_name="Mike").get()
+    assert credit.amount == D("5000.00")
+    beer.refresh_from_db(); assert beer.price_per_bottle == D("3000")  # one-time
+
+    # an agent cannot change the default price list
+    agent, ac = _agent_client(business, "price-agent")
+    _pos_post(ac, [{"product_id": am.pk, "unit": "shot", "quantity": 1, "unit_price": "1500", "save_default": True}],
+              client_txn_id="pe-4")
+    am.refresh_from_db(); assert am.price_per_shot == D("1000")
+    assert LiquorSale.objects.filter(business=business, product=am, total_price=D("1500.00")).exists()

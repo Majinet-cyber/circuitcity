@@ -75,6 +75,52 @@ def _location(request):
         return liquor_stock.resolve_location(business)
 
 
+def _unit_cost(p, unit):
+    """Average cost of one selling unit, from the per-bottle (or per-cask) cost."""
+    cb = p.cost_per_bottle
+    if not cb:
+        return None
+    if unit in (R.SHOT, R.GLASS):
+        vol, srv = p.container_volume_ml or 0, p.serving_size_ml or 0
+        return (Decimal(cb) * srv / vol).quantize(Decimal("0.01")) if vol and srv else None
+    if unit == R.SIX_PACK:
+        return Decimal(cb) * R.SIX_PACK_SIZE
+    return Decimal(cb)
+
+
+_DEFAULT_PRICE_FIELD = {R.SHOT: "price_per_shot", R.GLASS: "price_per_glass", R.SIX_PACK: "price_per_pack"}
+
+
+def _save_default_prices(business, user, request, lines):
+    """'Save as my price' ticked on a cart line: becomes the default for future
+    sales of that unit. Managers only; past sales are never touched."""
+    from core.decorators import _is_manager as core_is_manager
+    if not core_is_manager(user, request):
+        return 0
+    saved = 0
+    for line in lines:
+        if not line.get("save_default") or not line.get("unit_price"):
+            continue
+        p = MerchProduct.objects.filter(pk=line["product_id"], business=business, kind=BusinessKind.LIQUOR).first()
+        if not p:
+            continue
+        try:
+            price = Decimal(str(line["unit_price"]))
+        except Exception:
+            continue
+        if price <= 0:
+            continue
+        field = _DEFAULT_PRICE_FIELD.get(line["unit"], "price_per_bottle")
+        fields = [field]
+        setattr(p, field, price)
+        if field == "price_per_bottle":
+            p.selling_price = price
+            fields.append("selling_price")
+        p.save(update_fields=fields)
+        saved += 1
+    return saved
+
+
 def _product_payload(p, location=None):
     """Everything the POS needs about one product (units, prices, stock)."""
     try:
@@ -92,6 +138,7 @@ def _product_payload(p, location=None):
                 "label": R.unit_label(u),
                 "plural": R.unit_label(u, 2),
                 "price": str(price or ""),
+                "cost": str(_unit_cost(p, u) or ""),
                 "available": int(stock.get("sellable", {}).get(u, 0)),
             }
         )
@@ -372,7 +419,8 @@ def pos(request: HttpRequest):
             for line in lines:
                 clean.append({"product_id": int(line["product_id"]), "unit": str(line["unit"]),
                               "quantity": int(line["quantity"]),
-                              "unit_price": line.get("unit_price") or None})
+                              "unit_price": line.get("unit_price") or None,
+                              "save_default": bool(line.get("save_default"))})
         except (ValueError, KeyError, TypeError):
             clean = None
         if clean is None:
@@ -401,6 +449,8 @@ def pos(request: HttpRequest):
                     msg = f"Sale recorded: MK {result['total']:,.0f}"
                     if result.get("credit"):
                         msg += f" (received MK {result['received']:,.0f}, on credit MK {result['credit']:,.0f})"
+                if not result["duplicate"]:
+                    _save_default_prices(business, request.user, request, clean)
                 if result["duplicate"]:
                     if not wants_json:
                         messages.success(request, msg)
@@ -438,9 +488,11 @@ def pos(request: HttpRequest):
     sold = dict(LiquorSale.objects.filter(business=business, sold_at__gte=_tz.now() - timedelta(days=30))
                 .values("product_id").annotate(n=Count("id")).values_list("product_id", "n"))
     catalog = []
+    needs_setup = []
     for p in products:
         c = _product_payload(p, location)
         if not c["configured"]:
+            needs_setup.append({"id": p.pk, "name": p.name})
             continue
         c["sold_30d"] = sold.get(p.pk, 0)
         c["in_stock"] = any(u["available"] > 0 for u in c["units"])
@@ -452,7 +504,7 @@ def pos(request: HttpRequest):
         "liquor_v3/pos.html",
         {"business": business, "catalog_json": catalog, "location": location, "active_tab": "sell",
          "credit_mode": request.GET.get("mode") == "credit",
-         "last_sale": request.session.pop("liquor_last_sale", None)},
+         "last_sale": request.session.pop("liquor_last_sale", None), "needs_setup": needs_setup},
     )
 
 

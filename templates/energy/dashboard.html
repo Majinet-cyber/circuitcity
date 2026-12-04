@@ -5,6 +5,7 @@
 {% block title %}Energy Command Center – {{ business.name }}{% endblock %}
 
 {% block content %}
+{% load identity_tags %}{% identity_card %}
 <style>
   :root {
     --en-green:    #059669;
