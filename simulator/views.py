@@ -281,7 +281,7 @@ def business_simulator(request: HttpRequest) -> HttpResponse:
     try:
         from core.decorators import _is_manager
 
-        if not _is_manager(request.user, business):
+        if not _is_manager(request.user, request):
             messages.error(request, "Manager access required")
             return redirect("dashboard:home")
     except Exception:
@@ -300,66 +300,87 @@ def business_simulator(request: HttpRequest) -> HttpResponse:
                 messages.error(request, "Manager access required")
                 return redirect("dashboard:home")
 
-    # Calculate snapshot from real data (last 30 days)
-    today = timezone.localdate()
-    month_start = today - timedelta(days=30)
-
-    # Get revenue from sales
-    try:
-        from inventory.models import InventoryItem
-
-        sales_qs = InventoryItem.objects.filter(
-            business=business, status="SOLD", sold_at__gte=month_start, sold_at__lte=today
-        )
-
-        actual_revenue = sales_qs.aggregate(total=Sum("selling_price"))["total"] or Decimal("0.00")
-
-        actual_customers = sales_qs.values("assigned_agent").distinct().count() or 1
-        actual_sales_count = sales_qs.count() or 0
-
-        avg_sale = actual_revenue / actual_sales_count if actual_sales_count > 0 else Decimal("10000.00")
-    except Exception:
-        actual_revenue = Decimal("0.00")
-        actual_customers = 0
-        actual_sales_count = 0
-        avg_sale = Decimal("10000.00")
-
-    # Get costs from wallet
-    try:
-        from wallet.services_costs import get_business_costs_for_period
-
-        cost_summary = get_business_costs_for_period(business, period="month")
-        actual_costs = cost_summary.get("overall_costs_total", Decimal("0.00"))
-    except Exception:
-        actual_costs = Decimal("0.00")
-
-    # Calculate derived metrics
-    actual_profit = actual_revenue - actual_costs
-    cost_pct = (actual_costs / actual_revenue * 100) if actual_revenue > 0 else Decimal("40.00")
-
-    # Prepare snapshot context
-    snapshot = {
-        "revenue": float(actual_revenue),
-        "costs": float(actual_costs),
-        "profit": float(actual_profit),
-        "sales_count": actual_sales_count,
-        "avg_sale": float(avg_sale),
-        "customers": actual_customers or 100,  # Default to 100 if no data
-    }
-
-    # Prepare defaults for simulator (editable)
-    defaults = {
-        "customers": actual_customers or 100,
-        "average_sale": float(avg_sale) if avg_sale > 0 else 10000.0,
-        "cost_pct": float(cost_pct) if cost_pct > 0 else 40.0,
-        "growth_pct": 0.0,  # No growth by default
-    }
-
-    context = {
-        "business": business,
-        "snapshot": snapshot,
-        "defaults": defaults,
-        "period_label": "Last 30 Days",
-    }
-
+    context = _business_baseline(business)
     return render(request, "simulator/business_simulator.html", context)
+
+
+def _business_baseline(business) -> dict:
+    """
+    Last 30 days of real figures for any vertical, split the way the simulator
+    needs them: sales, cost of the goods sold, and running costs (rent, wages...).
+    """
+    import json
+
+    today = timezone.localdate()
+    start = today - timedelta(days=29)
+    kind = (getattr(business, "business_kind", None) or "phones")
+    kind = str(getattr(kind, "value", kind)).lower()
+
+    revenue = cogs = running = Decimal("0")
+    sales_count = 0
+    source = "sales"
+    try:
+        from inventory.analytics.registry import get_adapter
+
+        k = get_adapter(kind, business).kpis(business, start, today)
+        revenue = Decimal(str(k.get("revenue") or 0))
+        running = Decimal(str(k.get("costs") or 0))
+        profit = Decimal(str(k.get("profit") or 0))
+        cogs = max(Decimal("0"), revenue - profit - running)
+        sales_count = int(k.get("total_sales") or 0)
+    except Exception:
+        source = "none"
+
+    if running == 0:
+        try:
+            from wallet.services_costs import period_cost_total
+
+            running = Decimal(str(period_cost_total(business, start, today) or 0))
+        except Exception:
+            pass
+
+    monthly_costs = []
+    try:
+        from wallet.services_costs import monthly_costs_qs, recurring_stop
+
+        for c in monthly_costs_qs(business):
+            stop = recurring_stop(c)
+            if stop and stop < today:
+                continue
+            amt = abs(c.amount or 0)
+            if amt <= Decimal("0.01"):
+                continue
+            monthly_costs.append({"name": (c.meta or {}).get("cost_name") or c.note or "Monthly cost",
+                                  "amount": float(amt)})
+    except Exception:
+        pass
+
+    has_data = revenue > 0
+    try:
+        from circuitcity.accounts.services.settings_hub import THEMES, DEFAULT_THEME
+
+        accent, gradient, icon, _ = THEMES.get(kind, DEFAULT_THEME)
+    except Exception:
+        accent, gradient, icon = "#2563eb", "linear-gradient(135deg,#3b82f6,#1d4ed8)", "bi-cpu"
+
+    baseline = {
+        "revenue": float(revenue), "cogs": float(cogs), "running": float(running),
+        "sales": sales_count, "has_data": has_data,
+    }
+    gross = revenue - cogs
+    return {
+        "business": business,
+        "baseline": baseline,
+        "baseline_json": json.dumps(baseline),
+        "snapshot": {  # kept for older includes
+            "revenue": float(revenue), "costs": float(cogs + running), "profit": float(gross - running),
+            "sales_count": sales_count, "avg_sale": float(revenue / sales_count) if sales_count else 0.0,
+        },
+        "gross_margin_pct": float(gross / revenue * 100) if revenue else 0.0,
+        "net_profit": float(gross - running),
+        "monthly_costs": monthly_costs,
+        "monthly_costs_total": sum(c["amount"] for c in monthly_costs),
+        "period_label": f"{start:%d %b} – {today:%d %b %Y}",
+        "accent": accent, "gradient": gradient, "icon": icon, "source": source,
+    }
+

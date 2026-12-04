@@ -5,405 +5,278 @@
 
 {% block extra_css %}
 <style>
-  :root {
-    --sim-bg: #f8fafc;
-    --sim-panel: #ffffff;
-    --sim-border: #e2e8f0;
-    --sim-text: #0f172a;
-    --sim-muted: #64748b;
-    --sim-accent: #2563eb;
-    --sim-shadow: 0 10px 30px rgba(15, 23, 42, 0.08);
-  }
+  .bs{--acc: {{ accent|default:'#2563eb' }};max-width:1180px;margin:0 auto;padding:1rem 1rem 3rem;color:#0f172a;font-variant-numeric:tabular-nums}
+  .bs-hero{background: {{ gradient|safe }};color:#fff;border-radius:24px;padding:clamp(1.1rem,3vw,1.8rem);position:relative;overflow:hidden;box-shadow:0 18px 50px rgba(15,23,42,.14)}
+  .bs-hero::after{content:"";position:absolute;right:-70px;top:-70px;width:240px;height:240px;border-radius:50%;background:rgba(255,255,255,.12)}
+  .bs-hero h1{font-size:clamp(1.4rem,3.4vw,2rem);font-weight:800;margin:0 0 .25rem;color:#fff}
+  .bs-hero p{margin:0;opacity:.9;max-width:640px}
+  .bs-eyebrow{display:inline-flex;gap:6px;align-items:center;background:rgba(255,255,255,.18);border-radius:999px;padding:4px 12px;font-size:.8rem;font-weight:650;margin-bottom:.6rem}
+  .bs-base{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-top:1.1rem;position:relative;z-index:1}
+  .bs-base div{background:rgba(255,255,255,.16);border-radius:14px;padding:10px 12px}
+  .bs-base small{display:block;opacity:.85;font-size:.78rem}.bs-base b{font-size:1.15rem}
 
-  .simulator-page {
-    max-width: 1200px;
-    margin: 2rem auto;
-    padding: 0 1rem;
-  }
+  .bs-grid{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:1rem;margin-top:1rem}
+  @media (max-width:900px){.bs-grid{grid-template-columns:1fr}}
+  .bs-card{background:#fff;border:1px solid #e2e8f0;border-radius:20px;padding:1.1rem;box-shadow:0 10px 30px rgba(15,23,42,.05)}
+  .bs-card h2{font-size:1.02rem;font-weight:750;margin:0 0 .2rem;display:flex;gap:8px;align-items:center}
+  .bs-card h2 i{color:var(--acc)}
+  .bs-hint{color:#64748b;font-size:.85rem;margin:0 0 .8rem}
 
-  .page-header {
-    text-align: center;
-    margin-bottom: 3rem;
-  }
+  .bs-presets{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:1rem}
+  .bs-presets button{border:1px solid #e2e8f0;background:#f8fafc;border-radius:999px;padding:7px 12px;font-size:.84rem;font-weight:600;color:#334155;cursor:pointer;transition:all .15s}
+  .bs-presets button:hover,.bs-presets button.on{background:var(--acc);border-color:var(--acc);color:#fff}
 
-  .page-header h1 {
-    font-size: 2.5rem;
-    font-weight: 900;
-    color: var(--sim-text);
-    margin-bottom: 0.5rem;
-  }
+  .bs-lever{padding:.7rem 0;border-top:1px dashed #e2e8f0}
+  .bs-lever:first-of-type{border-top:0}
+  .bs-lever-top{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+  .bs-lever label{font-weight:650;font-size:.92rem}
+  .bs-lever output{font-weight:800;color:var(--acc);font-size:1rem;min-width:70px;text-align:right}
+  .bs-lever small{display:block;color:#64748b;font-size:.8rem;margin-top:2px}
+  .bs-lever input[type=range]{width:100%;accent-color:var(--acc);margin-top:6px}
+  .bs-money{display:flex;align-items:center;gap:6px;margin-top:6px}
+  .bs-money span{color:#64748b;font-weight:650}
+  .bs-money input{flex:1;border:1px solid #cbd5e1;border-radius:12px;padding:9px 12px;font-size:1rem;font-weight:650}
+  .bs-money input:focus{outline:2px solid color-mix(in srgb,var(--acc) 40%,transparent);border-color:var(--acc)}
 
-  .page-header p {
-    font-size: 1.1rem;
-    color: var(--sim-muted);
-  }
+  .bs-kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+  .bs-kpi{border-radius:16px;padding:12px 14px;background:#f8fafc;border:1px solid #eef2f7}
+  .bs-kpi small{color:#64748b;font-size:.8rem;font-weight:600}
+  .bs-kpi b{display:block;font-size:1.25rem;font-weight:800;margin-top:2px}
+  .bs-kpi .d{font-size:.8rem;font-weight:700}
+  .up{color:#16a34a}.down{color:#dc2626}.flat{color:#64748b}
+  .bs-kpi.hero{background:color-mix(in srgb,var(--acc) 8%,#fff);border-color:color-mix(in srgb,var(--acc) 25%,#fff)}
+  .bs-kpi b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .bs-kpi.hero{grid-column:1/-1}.bs-kpi.hero b{font-size:1.8rem}
+  .bs-kpi.neg b{color:#dc2626}
 
-  .section {
-    background: var(--sim-panel);
-    border: 1px solid var(--sim-border);
-    border-radius: 20px;
-    padding: 2rem;
-    margin-bottom: 2rem;
-    box-shadow: var(--sim-shadow);
-  }
+  .bs-insight{margin-top:1rem;border-radius:16px;padding:12px 14px;background:#0f172a;color:#e2e8f0;display:flex;gap:10px;align-items:flex-start;font-size:.92rem;line-height:1.45}
+  .bs-insight i{color:#facc15;font-size:1.1rem;margin-top:1px}
 
-  .section-title {
-    font-size: 1.5rem;
-    font-weight: 800;
-    color: var(--sim-text);
-    margin-bottom: 1.5rem;
-    display: flex;
-    align-items: center;
-    gap: 0.75rem;
-  }
+  .bs-chart{margin-top:1rem}
+  .bs-chart svg{width:100%;height:auto;display:block}
+  .bs-legend{display:flex;gap:16px;font-size:.8rem;color:#475569;margin-top:6px;flex-wrap:wrap}
+  .bs-legend span::before{content:"";display:inline-block;width:12px;height:3px;border-radius:2px;margin-right:6px;vertical-align:middle;background:currentColor}
+  .bs-legend .now{color:#94a3b8}.bs-legend .scn{color:var(--acc)}
 
-  .snapshot-grid {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
-    gap: 1.5rem;
-  }
+  .bs-be{margin-top:1rem}
+  .bs-be-bar{position:relative;height:14px;background:#f1f5f9;border-radius:999px;overflow:hidden}
+  .bs-be-fill{position:absolute;left:0;top:0;bottom:0;background:var(--acc);border-radius:999px;transition:width .3s}
+  .bs-be-line{position:absolute;top:-4px;bottom:-4px;width:2px;background:#0f172a}
+  .bs-be-cap{display:flex;justify-content:space-between;font-size:.8rem;color:#64748b;margin-top:6px}
 
-  .snapshot-card {
-    text-align: center;
-    padding: 1.5rem;
-    border-radius: 16px;
-    border: 2px solid var(--sim-border);
-    background: linear-gradient(135deg, #f8fafc, #f1f5f9);
-  }
-
-  .snapshot-card.revenue {
-    background: linear-gradient(135deg, #fef3c7, #fefce8);
-    border-color: #fbbf24;
-  }
-
-  .snapshot-card.costs {
-    background: linear-gradient(135deg, #fef2f2, #fee2e2);
-    border-color: #f87171;
-  }
-
-  .snapshot-card.profit {
-    background: linear-gradient(135deg, #dcfce7, #f0fdf4);
-    border-color: #86efac;
-  }
-
-  .snapshot-label {
-    font-size: 0.875rem;
-    font-weight: 600;
-    color: var(--sim-muted);
-    text-transform: uppercase;
-    letter-spacing: 0.05em;
-    margin-bottom: 0.5rem;
-  }
-
-  .snapshot-value {
-    font-size: 2rem;
-    font-weight: 900;
-    color: var(--sim-text);
-  }
-
-  .snapshot-meta {
-    font-size: 0.875rem;
-    color: var(--sim-muted);
-    margin-top: 0.5rem;
-  }
-
-  .sim-controls {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
-    gap: 1.5rem;
-    margin-bottom: 2rem;
-  }
-
-  .control-group {
-    display: flex;
-    flex-direction: column;
-  }
-
-  .control-label {
-    font-size: 0.95rem;
-    font-weight: 600;
-    color: var(--sim-text);
-    margin-bottom: 0.5rem;
-  }
-
-  .control-input {
-    padding: 0.875rem 1rem;
-    border: 2px solid var(--sim-border);
-    border-radius: 12px;
-    font-size: 1.1rem;
-    font-weight: 700;
-    color: var(--sim-accent);
-    transition: all 0.2s;
-  }
-
-  .control-input:focus {
-    outline: none;
-    border-color: var(--sim-accent);
-    box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.1);
-  }
-
-  .control-hint {
-    font-size: 0.8rem;
-    color: var(--sim-muted);
-    margin-top: 0.25rem;
-  }
-
-  .results-grid {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
-    gap: 1.25rem;
-  }
-
-  .result-card {
-    padding: 1.5rem;
-    border-radius: 14px;
-    border: 2px solid;
-    text-align: center;
-  }
-
-  .result-card.revenue {
-    background: linear-gradient(135deg, #dbeafe, #eff6ff);
-    border-color: #93c5fd;
-  }
-
-  .result-card.costs {
-    background: linear-gradient(135deg, #fee2e2, #fef2f2);
-    border-color: #fca5a5;
-  }
-
-  .result-card.profit {
-    background: linear-gradient(135deg, #dcfce7, #f0fdf4);
-    border-color: #86efac;
-  }
-
-  .result-label {
-    font-size: 0.9rem;
-    font-weight: 600;
-    color: var(--sim-muted);
-    margin-bottom: 0.5rem;
-  }
-
-  .result-value {
-    font-size: 1.75rem;
-    font-weight: 900;
-    color: var(--sim-text);
-  }
-
-  @media (max-width: 768px) {
-    .snapshot-grid,
-    .sim-controls,
-    .results-grid {
-      grid-template-columns: 1fr;
-    }
-
-    .page-header h1 {
-      font-size: 2rem;
-    }
-  }
+  .bs-costs{margin-top:1rem}
+  .bs-costs li{display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px solid #f1f5f9;font-size:.9rem}
+  .bs-costs ul{list-style:none;margin:0;padding:0}
+  .bs-note{color:#64748b;font-size:.8rem;margin-top:1rem}
+  .bs-reset{border:0;background:none;color:var(--acc);font-weight:700;cursor:pointer;padding:0}
 </style>
 {% endblock %}
 
 {% block content %}
-<div class="simulator-page">
-  <div class="page-header">
-    <h1>📊 Business Simulator</h1>
-    <p>For {{ business.name }} · Powered by real data</p>
-  </div>
-
-  <!-- Current Snapshot -->
-  <div class="section">
-    <h2 class="section-title">
-      <i class="bi bi-graph-up-arrow"></i>
-      Current Snapshot ({{ period_label }})
-    </h2>
-    <div class="snapshot-grid">
-      <div class="snapshot-card revenue">
-        <div class="snapshot-label">Revenue</div>
-        <div class="snapshot-value">MK {{ snapshot.revenue|floatformat:0|intcomma }}</div>
-        <div class="snapshot-meta">{{ snapshot.sales_count }} sales</div>
-      </div>
-
-      <div class="snapshot-card costs">
-        <div class="snapshot-label">Costs</div>
-        <div class="snapshot-value">MK {{ snapshot.costs|floatformat:0|intcomma }}</div>
-        <div class="snapshot-meta">Operating expenses</div>
-      </div>
-
-      <div class="snapshot-card profit">
-        <div class="snapshot-label">Profit</div>
-        <div class="snapshot-value">MK {{ snapshot.profit|floatformat:0|intcomma }}</div>
-        <div class="snapshot-meta">Net profit</div>
-      </div>
-
-      <div class="snapshot-card">
-        <div class="snapshot-label">Avg Sale</div>
-        <div class="snapshot-value">MK {{ snapshot.avg_sale|floatformat:0|intcomma }}</div>
-        <div class="snapshot-meta">Per transaction</div>
-      </div>
+<div class="bs" data-testid="business-simulator">
+  <section class="bs-hero">
+    <span class="bs-eyebrow"><i class="bi {{ icon|default:'bi-cpu' }}"></i> Business Simulator</span>
+    <h1>What if… for {{ business.name }}</h1>
+    <p>Move the sliders to see what a price change, a busy month, a supplier increase or a new cost does to your profit, before you do it for real.</p>
+    <div class="bs-base">
+      <div><small>Sales ({{ period_label }})</small><b>MK {{ baseline.revenue|floatformat:0|intcomma }}</b></div>
+      <div><small>Cost of goods sold</small><b>MK {{ baseline.cogs|floatformat:0|intcomma }}</b></div>
+      <div><small>Running costs</small><b>MK {{ baseline.running|floatformat:0|intcomma }}</b></div>
+      <div><small>Profit after costs</small><b>MK {{ net_profit|floatformat:0|intcomma }}</b></div>
     </div>
-  </div>
+  </section>
 
-  <!-- Scenario Playground -->
-  <div class="section">
-    <h2 class="section-title">
-      <i class="bi bi-calculator"></i>
-      Scenario Playground
-    </h2>
-    <p style="color: var(--sim-muted); margin-bottom: 1.5rem;">
-      Adjust the numbers below to see how changes affect your business
-    </p>
-
-    <div class="sim-controls">
-      <div class="control-group">
-        <label class="control-label" for="sim-customers">
-          <i class="bi bi-people"></i> Customers per month
-        </label>
-        <input
-          type="number"
-          id="sim-customers"
-          class="control-input"
-          value="{{ defaults.customers }}"
-          min="0"
-          step="1"
-        >
-        <small class="control-hint">Expected monthly customers</small>
+  <div class="bs-grid">
+    <section class="bs-card">
+      <h2><i class="bi bi-sliders"></i> Your starting month</h2>
+      <p class="bs-hint">{% if baseline.has_data %}Filled in from your last 30 days. Change any figure to try your own.{% else %}No sales recorded in the last 30 days yet. Type a typical month to start.{% endif %}</p>
+      <div class="bs-lever">
+        <label for="b-rev">Sales in a month</label>
+        <div class="bs-money"><span>MK</span><input id="b-rev" inputmode="numeric" value="{{ baseline.revenue|floatformat:0 }}"></div>
+      </div>
+      <div class="bs-lever">
+        <label for="b-cogs">What that stock cost you</label>
+        <div class="bs-money"><span>MK</span><input id="b-cogs" inputmode="numeric" value="{{ baseline.cogs|floatformat:0 }}"></div>
+      </div>
+      <div class="bs-lever">
+        <label for="b-run">Running costs (rent, wages, bills)</label>
+        <div class="bs-money"><span>MK</span><input id="b-run" inputmode="numeric" value="{{ baseline.running|floatformat:0 }}"></div>
       </div>
 
-      <div class="control-group">
-        <label class="control-label" for="sim-average-sale">
-          <i class="bi bi-currency-exchange"></i> Average sale per customer (MWK)
-        </label>
-        <input
-          type="number"
-          id="sim-average-sale"
-          class="control-input"
-          value="{{ defaults.average_sale }}"
-          min="0"
-          step="100"
-        >
-        <small class="control-hint">Average transaction value</small>
+      <h2 style="margin-top:1.2rem"><i class="bi bi-magic"></i> Try a change</h2>
+      <div class="bs-presets" id="presets">
+        <button type="button" data-p="price" data-v="10">Raise prices 10%</button>
+        <button type="button" data-p="volume" data-v="25">Busy month +25%</button>
+        <button type="button" data-p="supplier" data-v="15">Supplier +15%</button>
+        <button type="button" data-p="extra" data-v="150000">New staff MK 150k</button>
+        <button type="button" data-p="slow" data-v="-30">Slow month −30%</button>
       </div>
 
-      <div class="control-group">
-        <label class="control-label" for="sim-cost-pct">
-          <i class="bi bi-percent"></i> Costs as % of revenue
-        </label>
-        <input
-          type="number"
-          id="sim-cost-pct"
-          class="control-input"
-          value="{{ defaults.cost_pct }}"
-          min="0"
-          max="100"
-          step="1"
-        >
-        <small class="control-hint">Operating costs percentage (0-100%)</small>
+      <div class="bs-lever">
+        <div class="bs-lever-top"><label for="l-price">Your selling prices</label><output id="o-price">0%</output></div>
+        <input type="range" id="l-price" min="-30" max="50" step="1" value="0">
+        <small>Same items, sold for more or less.</small>
+      </div>
+      <div class="bs-lever">
+        <div class="bs-lever-top"><label for="l-volume">How much you sell</label><output id="o-volume">0%</output></div>
+        <input type="range" id="l-volume" min="-60" max="100" step="1" value="0">
+        <small>More or fewer items sold. Price rises can lower this, so try both together.</small>
+      </div>
+      <div class="bs-lever">
+        <div class="bs-lever-top"><label for="l-supplier">What suppliers charge you</label><output id="o-supplier">0%</output></div>
+        <input type="range" id="l-supplier" min="-30" max="50" step="1" value="0">
+        <small>The cost of each item you buy to sell.</small>
+      </div>
+      <div class="bs-lever">
+        <label for="l-extra">Extra monthly cost (or saving)</label>
+        <div class="bs-money"><span>MK</span><input id="l-extra" inputmode="numeric" value="0"></div>
+        <small>New staff, bigger shop, a loan payment. Use a minus for a saving.</small>
+      </div>
+      <p style="margin:.6rem 0 0"><button type="button" class="bs-reset" id="reset"><i class="bi bi-arrow-counterclockwise"></i> Reset to today</button></p>
+    </section>
+
+    <section class="bs-card">
+      <h2><i class="bi bi-graph-up-arrow"></i> What happens to a month</h2>
+      <p class="bs-hint">Compared with your starting month.</p>
+      <div class="bs-kpis">
+        <div class="bs-kpi hero" id="k-net-box"><small>Profit after costs</small><b id="k-net">MK 0</b><span class="d" id="d-net"></span></div>
+        <div class="bs-kpi"><small>Sales</small><b id="k-rev">MK 0</b><span class="d" id="d-rev"></span></div>
+        <div class="bs-kpi"><small>Gross margin</small><b id="k-margin">0%</b><span class="d" id="d-margin"></span></div>
+        <div class="bs-kpi"><small>All costs</small><b id="k-cost">MK 0</b><span class="d" id="d-cost"></span></div>
       </div>
 
-      <div class="control-group">
-        <label class="control-label" for="sim-growth">
-          <i class="bi bi-graph-up"></i> Customer growth (%)
-        </label>
-        <input
-          type="number"
-          id="sim-growth"
-          class="control-input"
-          value="{{ defaults.growth_pct }}"
-          min="-50"
-          max="200"
-          step="1"
-        >
-        <small class="control-hint">Monthly growth rate</small>
-      </div>
-    </div>
+      <div class="bs-insight" id="insight"><i class="bi bi-lightbulb-fill"></i><span id="insight-tx">Move a slider to see what changes.</span></div>
 
-    <!-- Results -->
-    <h3 style="font-size: 1.2rem; font-weight: 700; margin-bottom: 1rem; color: var(--sim-text);">
-      <i class="bi bi-lightbulb"></i> Simulated Results
-    </h3>
-    <div class="results-grid">
-      <div class="result-card revenue">
-        <div class="result-label">Projected Revenue</div>
-        <div class="result-value" id="sim-revenue">MK 0</div>
+      <div class="bs-be">
+        <h2 style="margin-top:.4rem"><i class="bi bi-flag"></i> Break-even</h2>
+        <p class="bs-hint" id="be-tx">Sales you need each month to cover every cost.</p>
+        <div class="bs-be-bar"><div class="bs-be-fill" id="be-fill" style="width:0"></div><div class="bs-be-line" id="be-line" style="left:50%"></div></div>
+        <div class="bs-be-cap"><span>MK 0</span><span id="be-cap">Break-even</span></div>
       </div>
 
-      <div class="result-card costs">
-        <div class="result-label">Projected Costs</div>
-        <div class="result-value" id="sim-costs">MK 0</div>
+      <div class="bs-chart">
+        <h2 style="margin-top:1rem"><i class="bi bi-calendar3"></i> Profit over the next 12 months</h2>
+        <svg id="chart" viewBox="0 0 640 220" role="img" aria-label="Cumulative profit over 12 months"></svg>
+        <div class="bs-legend"><span class="now">Carry on as today</span><span class="scn">With your changes</span></div>
       </div>
 
-      <div class="result-card profit">
-        <div class="result-label">Projected Profit</div>
-        <div class="result-value" id="sim-profit">MK 0</div>
+      {% if monthly_costs %}
+      <div class="bs-costs">
+        <h2><i class="bi bi-receipt"></i> Monthly costs on record</h2>
+        <ul>{% for c in monthly_costs %}<li><span>{{ c.name }}</span><b>MK {{ c.amount|floatformat:0|intcomma }}</b></li>{% endfor %}</ul>
       </div>
-    </div>
-  </div>
-
-  <!-- Hint -->
-  <div style="text-align: center; color: var(--sim-muted); font-size: 0.9rem; margin-top: 2rem;">
-    <i class="bi bi-info-circle"></i>
-    This simulator uses your actual business data from the last 30 days as a baseline.
-    Adjust the controls above to explore different scenarios.
+      {% endif %}
+      <p class="bs-note">This is a planning tool. It changes nothing in your records. Real customers react to prices, so treat results as a guide.</p>
+    </section>
   </div>
 </div>
 
 <script>
-  // Business Simulator Logic
-  (function initBusinessSimulator() {
-    const customersInput = document.getElementById('sim-customers');
-    const avgSaleInput = document.getElementById('sim-average-sale');
-    const costPctInput = document.getElementById('sim-cost-pct');
-    const growthInput = document.getElementById('sim-growth');
+(function () {
+  var $ = function (id) { return document.getElementById(id); };
+  var num = function (el) { var v = parseFloat(String(el.value).replace(/[^0-9.\-]/g, '')); return isFinite(v) ? v : 0; };
+  var mk = function (v) { var s = Math.round(Math.abs(v)).toLocaleString('en-US'); return (v < 0 ? '−MK ' : 'MK ') + s; };
+  var pct = function (v) { return (v > 0 ? '+' : '') + Math.round(v) + '%'; };
+  var levers = ['price', 'volume', 'supplier'];
 
-    const revenueDisplay = document.getElementById('sim-revenue');
-    const costsDisplay = document.getElementById('sim-costs');
-    const profitDisplay = document.getElementById('sim-profit');
+  function delta(el, now, before, money) {
+    var d = now - before;
+    if (Math.abs(d) < 0.5) { el.textContent = 'No change'; el.className = 'd flat'; return; }
+    el.textContent = (d > 0 ? '▲ ' : '▼ ') + (money ? mk(Math.abs(d)).replace('−', '') : Math.abs(d).toFixed(1) + ' pts');
+    el.className = 'd ' + (d > 0 ? 'up' : 'down');
+  }
 
-    function formatMoney(value) {
-      try {
-        return 'MK ' + new Intl.NumberFormat('en-MW', {
-          maximumFractionDigits: 0,
-        }).format(value);
-      } catch (e) {
-        return 'MK ' + Math.round(value).toLocaleString();
+  function model(R, C, F, p, v, s, x) {
+    var rev = R * (1 + p) * (1 + v), cogs = C * (1 + s) * (1 + v), run = F + x;
+    return { rev: rev, cogs: cogs, run: run, net: rev - cogs - run, margin: rev > 0 ? (rev - cogs) / rev * 100 : 0 };
+  }
+
+  function chart(base, scn) {
+    var W = 640, H = 220, L = 56, B = 26, T = 12, Rr = 10;
+    var a = [], b = [];
+    for (var m = 0; m <= 12; m++) { a.push(base * m); b.push(scn * m); }
+    var lo = Math.min(0, Math.min.apply(null, a), Math.min.apply(null, b)), hi = Math.max(1, Math.max.apply(null, a), Math.max.apply(null, b));
+    var y = function (v) { return T + (H - T - B) * (1 - (v - lo) / (hi - lo || 1)); };
+    var x = function (m) { return L + (W - L - Rr) * m / 12; };
+    var path = function (arr) { return arr.map(function (v, i) { return (i ? 'L' : 'M') + x(i).toFixed(1) + ' ' + y(v).toFixed(1); }).join(' '); };
+    var g = '';
+    for (var t = 0; t <= 4; t++) {
+      var v = lo + (hi - lo) * t / 4, yy = y(v);
+      g += '<line x1="' + L + '" x2="' + (W - Rr) + '" y1="' + yy + '" y2="' + yy + '" stroke="#eef2f7"/>' +
+           '<text x="' + (L - 8) + '" y="' + (yy + 4) + '" font-size="10" text-anchor="end" fill="#94a3b8">' + short(v) + '</text>';
+    }
+    if (lo < 0) g += '<line x1="' + L + '" x2="' + (W - Rr) + '" y1="' + y(0) + '" y2="' + y(0) + '" stroke="#cbd5e1" stroke-dasharray="4 4"/>';
+    for (var mm = 0; mm <= 12; mm += 3) g += '<text x="' + x(mm) + '" y="' + (H - 8) + '" font-size="10" text-anchor="middle" fill="#94a3b8">' + (mm ? 'Month ' + mm : 'Now') + '</text>';
+    var acc = getComputedStyle(document.querySelector('.bs')).getPropertyValue('--acc') || '#2563eb';
+    var area = path(b) + ' L' + x(12) + ' ' + y(Math.max(lo, 0)) + ' L' + x(0) + ' ' + y(Math.max(lo, 0)) + ' Z';
+    g += '<path d="' + area + '" fill="' + acc.trim() + '" opacity=".08"/>';
+    g += '<path d="' + path(a) + '" fill="none" stroke="#94a3b8" stroke-width="2" stroke-dasharray="5 4"/>';
+    g += '<path d="' + path(b) + '" fill="none" stroke="' + acc.trim() + '" stroke-width="3" stroke-linecap="round"/>';
+    g += '<circle cx="' + x(12) + '" cy="' + y(b[12]) + '" r="4.5" fill="' + acc.trim() + '"/>';
+    g += '<text x="' + (x(12) - 6) + '" y="' + (y(b[12]) - 10) + '" font-size="11" font-weight="700" text-anchor="end" fill="#0f172a">' + mk(b[12]) + '</text>';
+    $('chart').innerHTML = g;
+  }
+  function short(v) {
+    var a = Math.abs(v), s = a >= 1e9 ? (a / 1e9).toFixed(1) + 'B' : a >= 1e6 ? (a / 1e6).toFixed(1) + 'M' : a >= 1e3 ? Math.round(a / 1e3) + 'k' : Math.round(a);
+    return (v < 0 ? '−' : '') + s;
+  }
+
+  function recalc() {
+    var R = num($('b-rev')), C = num($('b-cogs')), F = num($('b-run'));
+    var p = num($('l-price')) / 100, v = num($('l-volume')) / 100, s = num($('l-supplier')) / 100, x = num($('l-extra'));
+    $('o-price').textContent = pct(p * 100); $('o-volume').textContent = pct(v * 100); $('o-supplier').textContent = pct(s * 100);
+    var a = model(R, C, F, 0, 0, 0, 0), b = model(R, C, F, p, v, s, x);
+
+    $('k-net').textContent = mk(b.net); $('k-rev').textContent = mk(b.rev);
+    $('k-margin').textContent = b.margin.toFixed(1) + '%'; $('k-cost').textContent = mk(b.cogs + b.run);
+    $('k-net-box').classList.toggle('neg', b.net < 0);
+    delta($('d-net'), b.net, a.net, true); delta($('d-rev'), b.rev, a.rev, true);
+    delta($('d-margin'), b.margin, a.margin, false);
+    var dc = $('d-cost'); delta(dc, b.cogs + b.run, a.cogs + a.run, true);
+    if (dc.className.indexOf('flat') < 0) dc.className = 'd ' + (b.cogs + b.run > a.cogs + a.run ? 'down' : 'up');
+
+    // Break-even: sales needed so that gross profit covers running costs
+    var gm = b.rev > 0 ? (b.rev - b.cogs) / b.rev : 0, be = gm > 0 ? b.run / gm : Infinity;
+    var top = Math.max(b.rev, isFinite(be) ? be : 0) * 1.15 || 1;
+    $('be-fill').style.width = Math.min(100, b.rev / top * 100) + '%';
+    $('be-line').style.left = isFinite(be) ? Math.min(100, be / top * 100) + '%' : '100%';
+    $('be-cap').textContent = isFinite(be) ? 'Break-even ' + mk(be) : 'No margin to break even';
+    $('be-tx').textContent = !isFinite(be) ? 'Items sell for less than they cost: no amount of sales covers the costs.'
+      : b.rev >= be ? 'You clear break-even by ' + mk(b.rev - be) + ' a month.'
+      : 'You need ' + mk(be - b.rev) + ' more sales a month to cover every cost.';
+
+    // Insight: what price change would keep today's profit?
+    var tx;
+    var changed = p || v || s || x;
+    if (!R) tx = 'Type a typical month of sales on the left to start.';
+    else if (!changed) tx = 'Today you keep ' + mk(a.net) + ' a month from ' + mk(a.rev) + ' of sales (' + (a.rev ? (a.net / a.rev * 100).toFixed(0) : 0) + '% of every sale).';
+    else {
+      var d = b.net - a.net;
+      tx = (d >= 0 ? 'You would make ' + mk(d) + ' more a month' : 'You would make ' + mk(-d) + ' less a month') + ' (' + mk(d * 12).replace('−', '') + (d >= 0 ? ' more' : ' less') + ' a year).';
+      if (d < 0 && R * (1 + v) > 0) {
+        var need = (a.net + C * (1 + s) * (1 + v) + F + x) / (R * (1 + v)) - 1;
+        if (isFinite(need) && need > p) tx += ' To keep today\'s profit, prices would need to change by ' + pct(need * 100) + '.';
       }
     }
+    $('insight-tx').textContent = tx;
+    chart(a.net, b.net);
+  }
 
-    function recalc() {
-      let customers = parseFloat(customersInput.value) || 0;
-      let avgSale = parseFloat(avgSaleInput.value) || 0;
-      let costPct = parseFloat(costPctInput.value) || 0;
-      let growthPct = parseFloat(growthInput.value) || 0;
-
-      // Clamp values
-      if (customers < 0) customers = 0;
-      if (avgSale < 0) avgSale = 0;
-      if (costPct < 0) costPct = 0;
-      if (costPct > 100) costPct = 100;
-
-      // Apply growth
-      const adjustedCustomers = customers * (1 + growthPct / 100);
-
-      // Calculate
-      const revenue = adjustedCustomers * avgSale;
-      const costs = revenue * (costPct / 100);
-      const profit = revenue - costs;
-
-      // Update displays
-      revenueDisplay.textContent = formatMoney(revenue);
-      costsDisplay.textContent = formatMoney(costs);
-      profitDisplay.textContent = formatMoney(profit);
-    }
-
-    // Attach listeners
-    [customersInput, avgSaleInput, costPctInput, growthInput].forEach(input => {
-      input.addEventListener('input', recalc);
-      input.addEventListener('change', recalc);
-    });
-
-    // Initial calculation
+  ['b-rev', 'b-cogs', 'b-run', 'l-price', 'l-volume', 'l-supplier', 'l-extra'].forEach(function (id) { $(id).addEventListener('input', recalc); });
+  $('presets').addEventListener('click', function (e) {
+    var btn = e.target.closest('button'); if (!btn) return;
+    var k = btn.dataset.p, val = btn.dataset.v;
+    if (k === 'extra') $('l-extra').value = val;
+    else if (k === 'slow') $('l-volume').value = val;
+    else $('l-' + k).value = val;
+    btn.classList.add('on'); recalc();
+  });
+  $('reset').addEventListener('click', function () {
+    levers.forEach(function (k) { $('l-' + k).value = 0; }); $('l-extra').value = 0;
+    document.querySelectorAll('#presets button').forEach(function (b) { b.classList.remove('on'); });
     recalc();
-  })();
+  });
+  recalc();
+})();
 </script>
 {% endblock %}
-
