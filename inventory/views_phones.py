@@ -12,6 +12,9 @@ from __future__ import annotations
 
 from datetime import date
 from decimal import Decimal
+import logging
+
+logger = logging.getLogger(__name__)
 from typing import Dict, List, Any
 
 from django.contrib import messages
@@ -298,12 +301,21 @@ def phone_scan_in(request: HttpRequest) -> HttpResponse:
                 current_location=location,
             ).count()
 
-    # Daily target (could be made configurable per business later)
-    daily_target = 50
-    progress_pct = min(100, int(scanned_today * 100 / daily_target)) if daily_target else 0
+    # No invented target: show only what was really scanned today.
+    daily_target = 0
+    progress_pct = 0
 
     # --- GET: Render UI ---
     if request.method == "GET":
+        # A new phone shop has no catalog yet and could only add models through
+        # Django admin. Seed the standard model list (names and RAM/ROM only, no
+        # prices); managers can add their own models on this screen.
+        try:
+            from inventory.phone_catalog_seed import seed_phone_catalog, should_seed_phone_catalog
+            if should_seed_phone_catalog(business):
+                seed_phone_catalog(business, created_by=request.user)
+        except Exception:
+            logger.exception("phone catalog seeding failed for business %s", getattr(business, "pk", None))
         # Get brands available in this business's catalog (safe: returns [] if empty)
         try:
             available_brands = get_brands_for_business(business)
@@ -397,19 +409,46 @@ def phone_scan_in(request: HttpRequest) -> HttpResponse:
         messages.error(request, f"IMEI must be exactly 15 digits. Got {len(imei_clean)} digits.")
         return redirect("inventory:phone_scan_in")
 
-    # Check duplicate IMEI in this business
-    existing = InventoryItem.objects.filter(business=business, imei=imei_clean).first()
-    if existing:
-        messages.error(
-            request, f"IMEI {imei_clean} already exists in your inventory. " "We never stock the same device twice."
-        )
-        return redirect("inventory:phone_scan_in")
-
-    # Resolve catalog product (already validated above for security)
+    # Purchase cost and selling price are the merchant's own numbers. The last
+    # ones entered for this model are remembered as its suggestion.
     catalog_product = catalog_product_check
 
-    # Use default cost price from catalog (or 0)
-    order_price = catalog_product.default_cost_price or Decimal("0.00")
+    def _money(raw):
+        raw = (raw or "").replace(",", "").strip()
+        if not raw:
+            return None
+        try:
+            v = Decimal(raw)
+        except Exception:
+            return "bad"
+        return v if v >= 0 else "bad"
+
+    cost_in = _money(request.POST.get("order_price"))
+    sell_in = _money(request.POST.get("selling_price"))
+    if cost_in == "bad" or sell_in == "bad":
+        messages.error(request, "Enter prices as numbers, e.g. 450000.")
+        return redirect("inventory:phone_scan_in")
+    order_price = cost_in if cost_in is not None else (catalog_product.default_cost_price or Decimal("0.00"))
+    remember = []
+    if cost_in is not None and cost_in != catalog_product.default_cost_price:
+        catalog_product.default_cost_price = cost_in
+        remember.append("default_cost_price")
+    if sell_in is not None and sell_in != catalog_product.default_selling_price:
+        catalog_product.default_selling_price = sell_in
+        remember.append("default_selling_price")
+
+    # Same device again: an IMEI may only be IN STOCK once. A device this shop
+    # sold before (returned or bought back) is restocked on its own record, so its
+    # sales history stays intact. IMEIs are unique across all of Emajinet.
+    _all = getattr(InventoryItem, "all_objects", InventoryItem.objects)  # unscoped: IMEIs are unique platform-wide
+    existing = _all.filter(imei=imei_clean).first()
+    if existing and existing.business_id != business.id:
+        messages.error(request, f"IMEI {imei_clean} is registered to another business on Emajinet. "
+                                "Check the number, or contact support if this device was transferred to you.")
+        return redirect("inventory:phone_scan_in")
+    if existing and existing.status == "IN_STOCK" and existing.is_active:
+        messages.error(request, f"IMEI {imei_clean} is already in your stock. We never stock the same device twice.")
+        return redirect("inventory:phone_scan_in")
 
     # Get or create a Product entry for this catalog item (required by InventoryItem)
     from inventory.models import Product
@@ -435,20 +474,34 @@ def phone_scan_in(request: HttpRequest) -> HttpResponse:
         set_barcode(product, barcode_value)
         product.save()
 
-    # Create inventory item
+    # Create inventory item (or restock a returned/bought-back device)
     try:
-        item = InventoryItem.objects.create(
-            business=business,
-            imei=imei_clean,
-            product=product,
-            order_price=order_price,
-            status="IN_STOCK",
-            current_location=location,
-            is_active=True,
-            received_at=timezone.localdate(),
-            sold_at=None,
-            assigned_agent=request.user if not request.user.is_staff else None,
-        )
+        if remember:
+            catalog_product.save(update_fields=remember)
+        if existing:
+            existing.product = product
+            existing.order_price = order_price
+            existing.status = "IN_STOCK"
+            existing.current_location = location
+            existing.is_active = True
+            existing.received_at = timezone.localdate()
+            existing.sold_at = None
+            existing.assigned_agent = request.user if not request.user.is_staff else None
+            existing.save()
+            item = existing
+        else:
+            item = InventoryItem.objects.create(
+                business=business,
+                imei=imei_clean,
+                product=product,
+                order_price=order_price,
+                status="IN_STOCK",
+                current_location=location,
+                is_active=True,
+                received_at=timezone.localdate(),
+                sold_at=None,
+                assigned_agent=request.user if not request.user.is_staff else None,
+            )
 
         # Success message with gamification
         messages.success(
@@ -662,3 +715,37 @@ def phone_scan_sell(request: HttpRequest) -> HttpResponse:
     except Exception as e:
         messages.error(request, f"Failed to record sale: {str(e)}")
         return redirect("inventory:phone_scan_sell")
+
+
+@login_required
+@require_business
+@require_http_methods(["POST"])
+def api_phone_model_add(request: HttpRequest) -> JsonResponse:
+    """Add a phone model the merchant sells (any name, any RAM/ROM) to this
+    business's catalog, straight from the scan-in screen."""
+    business = get_active_business(request)
+    from inventory.models_phone_products import ElectronicsCategory
+
+    brand = (request.POST.get("brand") or "").strip().upper()[:50]
+    model_name = " ".join((request.POST.get("model_name") or "").split())[:100]
+    try:
+        ram = int(request.POST.get("ram_gb") or 0)
+        rom = int(request.POST.get("rom_gb") or 0)
+    except ValueError:
+        return JsonResponse({"ok": False, "error": "RAM and storage must be whole numbers of GB."}, status=400)
+    if not brand or not model_name:
+        return JsonResponse({"ok": False, "error": "Enter the model name."}, status=400)
+    if not (0 < ram <= 64) or not (0 < rom <= 4096):
+        return JsonResponse({"ok": False, "error": "Enter RAM (1-64 GB) and storage (1-4096 GB)."}, status=400)
+    obj, created = PhoneProductCatalog.objects.get_or_create(
+        business=business, category=ElectronicsCategory.PHONE, brand=brand, model_name=model_name,
+        ram_gb=ram, rom_gb=rom,
+        defaults={"variant_label": f"{ram}+{rom}", "is_active": True, "created_by": request.user},
+    )
+    if not obj.is_active:
+        obj.is_active = True
+        obj.save(update_fields=["is_active"])
+    return JsonResponse({"ok": True, "created": created, "model": {
+        "id": obj.pk, "display_name": obj.display_name,
+        "default_cost_price": str(obj.default_cost_price or ""), "default_selling_price": str(obj.default_selling_price or ""),
+    }})

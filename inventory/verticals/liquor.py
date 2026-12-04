@@ -1545,7 +1545,8 @@ def _liquor_home(request, ctx):
         {"label": "Outstanding credit", "icon": "bi-person-lines-fill", "value": f"MK {outstanding:,.0f}",
          "tone": "warn" if outstanding else "good", "url": reverse("liquor:credits_list")},
     ]
-    return {"title": "Liquor & Bar", "color": "#a3297d", "gradient": "linear-gradient(135deg,#db2777 0%,#a21caf 55%,#7c3aed 100%)",
+    return {"hide_panel": True,  # the original pink banner (verticals/liquor/_hero.html) carries the actions
+            "title": "Liquor & Bar", "color": "#a3297d", "gradient": "linear-gradient(135deg,#db2777 0%,#a21caf 55%,#7c3aed 100%)",
             "icon": "bi-cup-straw", "sell_url": reverse("liquor:sell"),
             "unit_word": "drinks", "actions": actions, "rows": rows}
 

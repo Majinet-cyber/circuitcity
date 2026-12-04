@@ -13,6 +13,9 @@ CRITICAL: Accessories are SEPARATE from IMEI phones - no conflicts.
 from __future__ import annotations
 
 import json
+import logging
+
+logger = logging.getLogger(__name__)
 from decimal import Decimal
 from datetime import datetime, timedelta
 
@@ -21,7 +24,7 @@ from django.contrib.auth.decorators import login_required
 from django.db import transaction
 from django.db.models import Sum, Count, Q, F, DecimalField
 from django.db.models.functions import Coalesce
-from django.http import JsonResponse
+from django.http import Http404, JsonResponse
 from django.shortcuts import render, redirect, get_object_or_404
 from django.utils import timezone
 
@@ -562,6 +565,22 @@ def accessories_sell_api(request):
         if quantity <= 0:
             return JsonResponse({"error": "Quantity must be positive"}, status=400)
 
+        # Idempotency: the page sends one id per sale attempt. A retry after a
+        # timeout returns the original result instead of selling twice.
+        txn = "".join(ch for ch in (request.POST.get("client_txn_id") or "") if ch.isalnum() or ch in "-_")[:64]
+        txn_tag = f"[txn:{txn}]" if txn else ""
+        if txn_tag:
+            done = AccessoryStockLog.objects.filter(business=business, action="SALE", notes__contains=txn_tag).first()
+            if done:
+                return JsonResponse({"success": True, "duplicate": True, "message": "This sale was already recorded.",
+                                     "product": {"id": done.product_id, "name": done.product.name,
+                                                 "stock_remaining": AccessoryStock.objects.filter(
+                                                     business=business, product_id=done.product_id).values_list(
+                                                     "qty_on_hand", flat=True).first() or 0}})
+
+        method = {"CASH": "cash", "BANK": "bank", "MOBILE_MONEY": "airtel_money", "AIRTEL_MONEY": "airtel_money",
+                  "MPAMBA": "mpamba"}.get(payment_method.upper(), "cash")
+
         with transaction.atomic():
             # Get product
             product = get_object_or_404(AccessoryProduct, id=product_id, business=business)
@@ -593,7 +612,7 @@ def accessories_sell_api(request):
             total_revenue = Decimal(quantity) * selling_price
 
             # Log the sale
-            AccessoryStockLog.objects.create(
+            log = AccessoryStockLog.objects.create(
                 business=business,
                 product=product,
                 location=location,
@@ -601,7 +620,14 @@ def accessories_sell_api(request):
                 quantity=-quantity,  # Negative for sales
                 unit_cost=stock.avg_cost,
                 by_user=request.user,
-                notes=f"Sold: {quantity} x {product.name} @ MK {selling_price} ({payment_method})",
+                notes=f"Sold: {quantity} x {product.name} @ MK {selling_price} ({payment_method}) {txn_tag}".strip(),
+            )
+            # Money received goes to Cash & Bank (sales revenue, payment mix, balances).
+            from wallet.business_memory import record_cash_bank_transaction
+            record_cash_bank_transaction(
+                business=business, amount=total_revenue, direction="cash_in", category="Sales",
+                payment_method=method, description=f"Accessory sale: {quantity} x {product.name}"[:255],
+                related_sale_reference=f"phones:accessory:{log.pk}:{method}", created_by=request.user,
             )
 
         return JsonResponse(
@@ -622,8 +648,13 @@ def accessories_sell_api(request):
             }
         )
 
-    except Exception as e:
-        return JsonResponse({"error": str(e)}, status=500)
+    except Http404:
+        return JsonResponse({"error": "Product not found"}, status=404)
+    except ValueError:
+        return JsonResponse({"error": "Enter a whole-number quantity."}, status=400)
+    except Exception:
+        logger.exception("accessory sale failed")
+        return JsonResponse({"error": "The sale could not be saved. Nothing was charged; please try again."}, status=500)
 
 
 # ==============================================================================

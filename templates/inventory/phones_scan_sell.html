@@ -149,46 +149,50 @@
     box-shadow:var(--cc-shadow);
     margin-bottom:24px;
   }
+  /* Stacked fields: label above, input with its own border, help text below.
+     (The old floating label sat on top of the input border and the help text
+     shared the input's flex row, hiding labels and squeezing the price input.) */
   .field{
-    position:relative;
-    background:var(--cc-panel-2);
-    border:1px solid var(--cc-border);
-    border-radius:12px;
-    display:flex;
-    align-items:center;
-    box-shadow:0 2px 8px rgba(2,6,23,.04);
+    display:block;
     margin-bottom:16px;
     min-width:0;
   }
   .field > label{
-    position:absolute;
-    top:-8px;
-    left:12px;
-    background:var(--cc-panel);
-    padding:0 6px;
-    font-size:12px;
+    display:block;
+    position:static;
+    margin:0 0 6px;
+    padding:0;
+    background:none;
+    font-size:13px;
     font-weight:700;
-    color:var(--cc-muted);
+    color:var(--cc-text);
   }
   .field > input,.field > select{
-    flex:1;
-    background:transparent;
+    display:block;
+    width:100%;
+    box-sizing:border-box;
+    background:var(--cc-panel-2);
     color:var(--cc-text);
-    border:0;
-    padding:14px 14px;
+    border:1px solid var(--cc-border);
+    border-radius:12px;
+    padding:12px 14px;
     outline:none;
     font-size:16px;
-    width:100%;
     min-height:48px;
+    box-shadow:0 2px 8px rgba(2,6,23,.04);
   }
+  .field > small{display:block;margin-top:6px;color:var(--cc-muted);font-size:.8rem}
   input:focus,select:focus{
     outline:none;
   }
-  .field:focus-within{
+  .field > input:focus,.field > select:focus{
     border-color:var(--cc-accent);
     box-shadow:0 0 0 3px rgba(16,185,129,.18);
   }
 
+
+  .imei-phone{display:flex;flex-direction:column;gap:2px;border-radius:12px;padding:10px 12px;margin:-6px 0 14px;font-size:.9rem}
+  .imei-phone b{font-size:1rem}.imei-phone.ok{background:#ecfdf5;color:#065f46}.imei-phone.bad{background:#fef2f2;color:#991b1b}
   .row{
     display:grid;
     grid-template-columns:1fr 1fr;
@@ -356,10 +360,12 @@
       <div class="imei-counter" id="imei-counter" style="font-size:11px;color:#64748b;font-weight:600;margin:0;">0 / 15 digits</div>
     </div>
 
+    <div id="imei-phone" class="imei-phone" hidden aria-live="polite"></div>
+
     <div class="row">
       <div class="field">
         <label>Selling Price (MWK)</label>
-        <input type="number" name="selling_price" id="selling-price-input" step="0.01" min="0" placeholder="e.g. 374000" required>
+        <input type="number" name="selling_price" id="selling-price-input" step="0.01" min="0" inputmode="decimal" placeholder="e.g. 374000" required>
         <small style="display:block;margin-top:4px;color:#64748b;font-size:0.875rem;">Enter full amount in MK (no commas). Minimum: MK 10,000</small>
       </div>
 
@@ -427,6 +433,9 @@
       imeiCounter.classList.add('valid');
       imeiCounter.textContent = '✅ 15 / 15 digits';
       imeiCounter.style.color = '#10b981';
+      // IMEI check digit (Luhn). A mismatch is usually a typo: warn, do not block.
+      (function (d) { var sum = 0; for (var i = 0; i < 15; i++) { var n = +d[i]; if (i % 2 === 1) { n *= 2; if (n > 9) n -= 9; } sum += n; }
+        if (sum % 10 !== 0) { imeiCounter.textContent = '⚠️ 15 digits, but the check digit does not match. Re-check the IMEI.'; imeiCounter.style.color = '#b45309'; return true; } return false; })(value) || null;
       submitButton.disabled = false;
     } else if (len > 0) {
       imeiCounter.classList.add('invalid');
@@ -451,6 +460,22 @@
       fetch(`/inventory/api/phone-cost-by-imei/?imei=${imeiValue}`)
         .then(response => response.json())
         .then(data => {
+          var box = document.getElementById('imei-phone');
+          if (box) {
+            if (data.ok) {
+              box.hidden = false;
+              box.className = 'imei-phone ' + (data.in_stock ? 'ok' : 'bad');
+              box.innerHTML = '<b></b><span></span>';
+              box.children[0].textContent = (data.product_name || (data.brand + ' ' + data.model)) + (data.variant ? ' · ' + data.variant : '');
+              box.children[1].textContent = data.in_stock ? 'In your stock · ready to sell' : 'Not in stock (' + String(data.status || '').toLowerCase() + ') — check the IMEI';
+              submitButton.disabled = !data.in_stock;
+              var sp = document.getElementById('selling-price-input');
+              if (sp && !sp.value && data.suggested_price) { sp.value = Math.round(data.suggested_price); sp.dispatchEvent(new Event('input')); }
+            } else {
+              box.hidden = false; box.className = 'imei-phone bad'; box.innerHTML = '<b>Not found in your stock</b><span>Check the number, or scan it in first.</span>';
+              submitButton.disabled = true;
+            }
+          }
           if (data.ok && data.cost_price) {
             currentItemCost = parseFloat(data.cost_price);
             
@@ -468,7 +493,10 @@
           }
         })
         .catch(err => {
-          console.error('Failed to fetch cost price:', err);
+          console.error('Failed to look up IMEI:', err);
+          var box = document.getElementById('imei-phone');
+          if (box) { box.hidden = false; box.className = 'imei-phone bad'; box.innerHTML = '<b>Not found in your stock</b><span>Check the number, or scan it in first.</span>'; }
+          submitButton.disabled = true;
         });
     }
   });

@@ -7,6 +7,9 @@ If browsers are missing, tests will be skipped with a clear message.
 Run: python -m playwright install
 """
 import os
+# Playwright's sync API runs an event loop in this thread; Django's DB fixtures
+# must still be allowed (test process only, never the app server).
+os.environ.setdefault("DJANGO_ALLOW_ASYNC_UNSAFE", "true")
 import pytest
 
 
@@ -15,6 +18,9 @@ def _playwright_browsers_installed() -> bool:
     Check if Playwright browsers are installed.
     Returns True if chromium is available, False otherwise.
     """
+    exe = os.environ.get("PLAYWRIGHT_CHROMIUM_EXECUTABLE")  # optional local override
+    if exe:
+        return os.path.exists(exe)
     try:
         from playwright.sync_api import sync_playwright
         with sync_playwright() as p:
@@ -71,7 +77,8 @@ def browser():
     from playwright.sync_api import sync_playwright
     with sync_playwright() as p:
         try:
-            browser = p.chromium.launch(headless=True)
+            exe = os.environ.get("PLAYWRIGHT_CHROMIUM_EXECUTABLE") or None
+            browser = p.chromium.launch(headless=True, executable_path=exe)
             yield browser
             browser.close()
         except Exception as e:

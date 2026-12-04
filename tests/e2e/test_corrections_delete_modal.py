@@ -12,6 +12,8 @@ This test verifies the fix for the production bug where delete button
 was not clickable due to modal initialization issues.
 """
 import pytest
+import re
+
 from playwright.sync_api import Page, expect
 from django.utils import timezone as dj_timezone
 
@@ -101,7 +103,7 @@ class TestCorrectionsDeleteModal:
         expect(modal).to_be_visible(timeout=2000)
         
         # Verify modal has correct class (should have 'show' class)
-        expect(modal).to_have_class(/.*show.*/)
+        expect(modal).to_have_class(re.compile(r".*show.*"))
         
         # Verify modal content
         expect(modal).to_contain_text('Delete Payment Record')

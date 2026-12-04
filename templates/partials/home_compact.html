@@ -47,11 +47,11 @@ Real figures only; every row and button leads somewhere.
   @media (max-width:640px){.hc-card,.hc-panel{border-radius:16px;padding:14px}.hc-row{padding:12px 14px}.hc-big{font-size:1.6rem}}
 </style>
 
-<article class="hc-panel"{% if home.gradient %} style="background:{{ home.gradient }}"{% endif %}>
+{% if not home.hide_panel %}<article class="hc-panel"{% if home.gradient %} style="background:{{ home.gradient }}"{% endif %}>
   <div class="hc-panel-head"><span>{{ home.title }}</span><i class="bi {{ home.icon|default:'bi-shop' }}" aria-hidden="true"></i></div>
   <a class="hc-go" href="{{ home.sell_url }}" data-testid="home-start-selling"><i class="bi bi-cart3" aria-hidden="true"></i> {{ home.sell_label|default:"Start selling" }}</a>
   {% if home.actions %}<div class="hc-actions">{% for a in home.actions %}<a class="hc-act" href="{{ a.url }}"><i class="bi {{ a.icon }}" aria-hidden="true"></i> {{ a.label }}</a>{% endfor %}</div>{% endif %}
-</article>
+</article>{% endif %}
 
 <article class="hc-card">
   <div class="hc-head"><b>Today</b><span>{% now "l, j F" %}</span></div>

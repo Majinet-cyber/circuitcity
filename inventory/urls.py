@@ -1322,6 +1322,7 @@ urlpatterns += [
     # Phone catalog API endpoints (Brand → Model filtering)
     path("api/phone-brands/", _phone_brands_api, name="api_phone_brands"),
     path("api/phone-models/", _phone_models_api, name="api_phone_models"),
+    path("api/phone-models/add/", _phones_views.api_phone_model_add, name="api_phone_model_add"),
     path("api/phone-cost-by-imei/", _phone_cost_by_imei_api, name="api_phone_cost_by_imei"),
     # IMEI lookup endpoint for smart scanner
     path("api/imei-lookup/", _api_imei_lookup, name="api_imei_lookup"),

@@ -153,10 +153,7 @@ jobs:
 
       - name: Create test users via management command
         run: |
-          # Create test users for smoke tests
-          # This would require a custom management command, e.g.:
-          # python manage.py create_smoke_test_users
-          echo "TODO: Create test users for E2E tests"
+          python manage.py create_smoke_test_users
 
       - name: Start Django development server
         run: |

@@ -644,6 +644,20 @@ def api_phone_cost_by_imei(request: HttpRequest) -> JsonResponse:
 
         cost_price = item.order_price or (item.product.cost_price if item.product else Decimal("0.00"))
         product_name = item.product.name if item.product else "Unknown Phone"
+        prod = item.product
+        # Suggested selling price: the merchant's last price for this model
+        # (catalog memory), else the product's sale price. Always editable.
+        suggested = None
+        try:
+            from inventory.models_phone_products import PhoneProductCatalog
+            cat = PhoneProductCatalog.objects.filter(business=business, brand__iexact=getattr(prod, "brand", "") or "",
+                                                     model_name__iexact=getattr(prod, "model", "") or "").order_by("-pk").first()
+            if cat and cat.default_selling_price:
+                suggested = cat.default_selling_price
+        except Exception:
+            suggested = None
+        if not suggested and prod is not None and getattr(prod, "sale_price", None):
+            suggested = prod.sale_price
 
         return JsonResponse(
             {
@@ -651,6 +665,12 @@ def api_phone_cost_by_imei(request: HttpRequest) -> JsonResponse:
                 "imei": imei,
                 "cost_price": float(cost_price),
                 "product_name": product_name,
+                "brand": getattr(prod, "brand", "") or "",
+                "model": getattr(prod, "model", "") or "",
+                "variant": getattr(prod, "variant", "") or "",
+                "status": item.status,
+                "in_stock": item.status == "IN_STOCK",
+                "suggested_price": float(suggested) if suggested else None,
             }
         )
 

@@ -9,6 +9,7 @@
 
 {% block content %}
 {% load identity_tags %}{% identity_card %}
+{% include "verticals/liquor/_hero.html" %}
 {% url 'inventory:liquor_product_new_v2' as liquor_add_url %}
 
 {# Compact home: today, the vertical's action panel, target + streak, key rows #}
