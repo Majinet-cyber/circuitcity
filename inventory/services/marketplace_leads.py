@@ -95,7 +95,7 @@ def contact_redirect_url(listing, kind: str) -> str:
     if kind == "phone" and listing.contact_phone:
         return f"tel:{listing.contact_phone}"
     if kind == "email" and listing.contact_email:
-        return f"mailto:{listing.contact_email}?subject=Marketplace enquiry: {listing.title}"
+        return f"mailto:{listing.contact_email}?subject={quote('Marketplace enquiry: ' + listing.title)}"
     if kind == "whatsapp" and listing.contact_phone:
         digits = re.sub(r"\D+", "", listing.contact_phone)
         if digits:

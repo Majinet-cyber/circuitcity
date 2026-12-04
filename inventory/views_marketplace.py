@@ -33,6 +33,7 @@ from django.core.paginator import Paginator
 from django.db import OperationalError, ProgrammingError
 from django.db.models import Count, Sum
 from django.http import Http404, HttpRequest, HttpResponse, HttpResponseBadRequest, JsonResponse
+from django.utils.http import url_has_allowed_host_and_scheme
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.views.decorators.cache import never_cache
@@ -299,6 +300,25 @@ def _vertical_meta_input_rows(business: Business, listing=None, form_data: dict 
     return rows
 
 
+def public_listings():
+    """Listings a member of the public may see or act on: live, not hidden or
+    taken down by HQ, and owned by an active business. Every public view goes
+    through this so an HQ takedown removes a listing everywhere at once."""
+    return MarketplaceListing.objects.filter(
+        status=ListingStatus.LIVE,
+        is_visible_publicly=True,
+        business__status="ACTIVE",
+    )
+
+
+def _safe_back(request: HttpRequest, fallback: str = "/marketplace/") -> str:
+    ref = request.META.get("HTTP_REFERER", "")
+    if ref and url_has_allowed_host_and_scheme(ref, allowed_hosts={request.get_host()},
+                                               require_https=request.is_secure()):
+        return ref
+    return fallback
+
+
 # =============================================================================
 # PUBLIC VIEWS
 # =============================================================================
@@ -314,10 +334,8 @@ def marketplace_home(request: HttpRequest) -> HttpResponse:
     search_q = request.GET.get("q", "").strip()
 
     try:
-        _public_listing_filter = {"status": ListingStatus.LIVE, "is_visible_publicly": True}
         listings_qs = (
-            MarketplaceListing.objects
-            .filter(**_public_listing_filter)
+            public_listings()
             .select_related("business")
             .prefetch_related("images")
         )
@@ -337,7 +355,7 @@ def marketplace_home(request: HttpRequest) -> HttpResponse:
         page_obj = paginator.get_page(request.GET.get("page", 1))
 
         available_verticals = (
-            MarketplaceListing.objects.filter(**_public_listing_filter)
+            public_listings()
             .exclude(vertical="")
             .values_list("vertical", flat=True)
             .distinct()
@@ -394,8 +412,8 @@ def business_public_page(request: HttpRequest, business_slug: str) -> HttpRespon
     storefront = _storefront_profile_or_none(business)
 
     listings_qs = (
-        MarketplaceListing.objects
-        .filter(business=business, status=ListingStatus.LIVE)
+        public_listings()
+        .filter(business=business)
         .prefetch_related("images")
         .order_by("-created_at")
     )
@@ -433,18 +451,13 @@ def listing_detail(
     /marketplace/<business_slug>/<listing_slug>/
     """
     business = get_object_or_404(Business, slug=business_slug, status="ACTIVE")
-    listing = get_object_or_404(
-        MarketplaceListing,
-        business=business,
-        listing_slug=listing_slug,
-        status=ListingStatus.LIVE,
-    )
+    listing = get_object_or_404(public_listings(), business=business, listing_slug=listing_slug)
 
     images = listing.all_images
     storefront = _storefront_profile_or_none(business)
     other_listings = (
-        MarketplaceListing.objects
-        .filter(business=business, status=ListingStatus.LIVE)
+        public_listings()
+        .filter(business=business)
         .exclude(pk=listing.pk)
         .order_by("-created_at")[:6]
     )
@@ -481,12 +494,7 @@ def storefront_public_page(request: HttpRequest, business_slug: str) -> HttpResp
 def marketplace_checkout_start(request: HttpRequest, business_slug: str, listing_slug: str) -> HttpResponse:
     """Public checkout form and PayChangu initiation for a live marketplace listing."""
     business = get_object_or_404(Business, slug=business_slug, status="ACTIVE")
-    listing = get_object_or_404(
-        MarketplaceListing,
-        business=business,
-        listing_slug=listing_slug,
-        status=ListingStatus.LIVE,
-    )
+    listing = get_object_or_404(public_listings(), business=business, listing_slug=listing_slug)
     if not marketplace_checkout.can_checkout_listing(listing):
         messages.error(request, "This listing is not available for checkout.")
         return redirect("marketplace:listing", business_slug=business.slug, listing_slug=listing.listing_slug)
@@ -593,7 +601,7 @@ def submit_enquiry(request: HttpRequest, listing_id: int) -> HttpResponse:
     """
     Submit an enquiry about a listing. Public endpoint.
     """
-    listing = get_object_or_404(MarketplaceListing, pk=listing_id, status=ListingStatus.LIVE)
+    listing = get_object_or_404(public_listings().select_related("business"), pk=listing_id)
 
     email = request.POST.get("email", "").strip()
     phone = request.POST.get("phone", "").strip()
@@ -602,7 +610,7 @@ def submit_enquiry(request: HttpRequest, listing_id: int) -> HttpResponse:
 
     if not email:
         messages.error(request, "Email is required.")
-        return redirect(request.META.get("HTTP_REFERER", "/marketplace/"))
+        return redirect(_safe_back(request))
 
     try:
         MarketplaceEnquiry.objects.create(
@@ -628,7 +636,7 @@ def submit_enquiry(request: HttpRequest, listing_id: int) -> HttpResponse:
         log.exception("Enquiry creation failed: %s", e)
         messages.error(request, "Could not submit enquiry. Please try again.")
 
-    return redirect(request.META.get("HTTP_REFERER", "/marketplace/"))
+    return redirect(_safe_back(request))
 
 
 @never_cache
@@ -637,7 +645,7 @@ def track_listing_contact(request: HttpRequest, listing_id: int, kind: str) -> H
     Public contact-click tracker. Records a deduped lead and redirects to the
     intended contact target.
     """
-    listing = get_object_or_404(MarketplaceListing, pk=listing_id, status=ListingStatus.LIVE)
+    listing = get_object_or_404(public_listings().select_related("business"), pk=listing_id)
     source_type = source_from_click_kind(kind)
     if not source_type:
         raise Http404("Unknown contact type")
