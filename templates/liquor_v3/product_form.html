@@ -178,6 +178,8 @@
       } else if (note) { note.textContent = ''; }
     }
     var ul = document.getElementById('summary'); ul.innerHTML = '';
+    var pbv = num('price_per_bottle'), cbv = num('cost_per_container') || (num('bottles_per_crate') && num('cost_per_pack') ? num('cost_per_pack') / num('bottles_per_crate') : 0);
+    if (pbv > 0 && cbv > 0 && pbv < cbv) out.unshift(['Warning', 'Selling price is below cost: loss of ' + mk(cbv - pbv) + ' per bottle']);
     if (!out.length) { var li = document.createElement('li'); li.className = 'muted'; li.textContent = cat ? 'Enter sizes and costs to see margins.' : 'Choose a category to see unit costs and margins.'; ul.appendChild(li); return; }
     out.forEach(function (r) { var li = document.createElement('li'); var a = document.createElement('span'); a.className = 'muted'; a.textContent = r[0]; var b = document.createElement('b'); b.className = 'num'; b.textContent = r[1]; li.appendChild(a); li.appendChild(b); ul.appendChild(li); });
   }

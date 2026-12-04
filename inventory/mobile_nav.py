@@ -248,8 +248,8 @@ def _vertical_nav_items(request: HttpRequest) -> List[Dict[str, Any]]:
                 "key": "stock_in",
                 "label": "Stock In",
                 "icon_class": "bi-box-arrow-in-down",
-                "url": _safe_reverse("liquor:inventory_dashboard", "/liquor/inventory/"),
-                "active_prefix": "/liquor/inventory",
+                "url": _safe_reverse("liquor:v3_stock_in", "/liquor/stock-in/"),  # the receiving workflow itself
+                "active_prefix": "/liquor/stock-in",
                 "is_menu": False,
             },
             {

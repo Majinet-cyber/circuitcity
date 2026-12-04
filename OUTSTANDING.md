@@ -41,10 +41,20 @@ Update this file with each shipped batch: what is done, what is left, commit, te
   dashboard; liquor/phones order: identity, quote, banner+actions, money, target.
 - tests/test_dashboard_context_normalization.py selected businesses by subdomain (not supported); now by session.
 
+## Done (2026-12-04 batch 4)
+- Sell: product rows with drawn bottle/can thumbnail in brand colour, size, stock, tappable price and
+  - qty + stepper; extra units (bottle of a spirit, six-pack) as chips.
+- Products page: grouped by category, search, Available/Low/Out filter, price per main unit, Receive/Stock/Edit.
+- Liquor dashboard trend: revenue and gross profit (profit only from sales with a recorded cost).
+- Mobile Stock In opens the receiving screen. Inventory hub counts from the stock ledger (was 0 bottles from
+  old shift snapshots); invented 100-bottle "capacity" bars removed.
+- Payment buttons: Airtel/TNM logos (existing repo assets), cash/bank/credit/split icons.
+- Below-cost warnings on Prices screen and product form (never blocking).
+
 ## Next (priority order)
-1. Product rows with thumbnails and -/qty/+ steppers (reference); recently sold; favourites.
-2. Product imagery: licensed/self-made thumbnails stored locally; merchant photo upload; category fallback.
-3. Products section as a light stockroom (image, stock, price, quick actions; detail screen for the rest).
+1. Merchant product photos: needs MerchProduct.photo (additive migration) -> take a production DB backup first
+   (owner action on Render), then add upload + use in POS/products.
+2. Recently sold / favourites shortcuts on the sell screen.
 4. Dashboard: personalised identity card + pink banner + quote, revenue vs gross-profit chart, low stock,
    top sellers (reference image 2). Verify "today revenue vs today sales" consistency.
 5. Analytics: compact Today | 7 days | Month + Filter drawer; vertical-relevant filters only.

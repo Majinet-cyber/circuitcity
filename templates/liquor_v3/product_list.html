@@ -17,32 +17,79 @@
     </a>
   </div>
 
-  <div class="em-card">
-    {% if rows %}
-    <table class="em-table em-table-stack">
-      <thead><tr><th>Product</th><th>Category</th><th>In stock</th><th>Sells as</th><th></th></tr></thead>
-      <tbody>
-      {% for r in rows %}
-        <tr>
-          <td data-label="Product"><b>{{ r.name }}</b>{% if r.brand %}<br><span class="muted">{{ r.brand }}</span>{% endif %}</td>
-          <td data-label="Category"><span class="em-tag">{{ r.category|title }}</span></td>
-          <td data-label="In stock">{% if r.configured %}{{ r.stock_text }}{% else %}<span class="em-error">Setup incomplete</span>{% endif %}</td>
-          <td data-label="Sells as">{% for u in r.units %}{{ u.label }}{% if u.price %} · MK {{ u.price|floatformat:0|intcomma }}{% endif %}{% if not forloop.last %}<br>{% endif %}{% endfor %}</td>
-          <td class="r">
-            <a class="em-btn em-btn-sm" href="{% url 'liquor:v3_stock_detail' r.id %}">Stock</a>
-            <a class="em-btn em-btn-sm em-btn-ghost" href="{% url 'liquor:v3_product_edit' r.id %}">Edit</a>
-          </td>
-        </tr>
-      {% endfor %}
-      </tbody>
-    </table>
-    {% else %}
-    <div class="em-empty">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M9 2h6v4l2 3v12a1 1 0 0 1-1 1H8a1 1 0 0 1-1-1V9l2-3z"/></svg>
-      <p>No liquor products yet.</p>
-      <p><a href="{% url 'liquor:v3_product_new' %}">Add your first product</a></p>
+  <style>
+    .pl-tools{display:flex;gap:8px;align-items:center;margin:0 0 10px;flex-wrap:wrap}.pl-tools .em-input{flex:1 1 180px;min-width:0}
+    .pl-filters{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none}
+    .pl-filters button{flex:0 0 auto;border:1px solid #e2e8f0;background:#fff;border-radius:999px;padding:6px 12px;font-weight:650;font-size:.82rem;cursor:pointer}
+    .pl-filters button[aria-pressed="true"]{background:#db2777;border-color:#db2777;color:#fff}
+    .pl-sec h2{font-size:.78rem;font-weight:700;text-transform:uppercase;letter-spacing:.04em;color:#64748b;margin:0 0 4px}
+    .pl-row{display:grid;grid-template-columns:34px minmax(0,1fr) auto;gap:10px;align-items:center;padding:10px 0;border-top:1px solid #eef2f7}
+    .pl-row:first-of-type{border-top:0}.pl-row.hide{display:none}
+    .pl-info{min-width:0}.pl-info b{display:block;font-size:.98rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+    .pl-info small{display:block;color:#64748b;font-size:.78rem}
+    .pl-st{font-size:.8rem;font-weight:600}.pl-st.ok{color:#15803d}.pl-st.low{color:#b45309}.pl-st.out{color:#b91c1c}
+    .pl-right{text-align:right}.pl-right b{display:block;font-size:.95rem;white-space:nowrap}
+    .pl-acts{display:flex;gap:6px;justify-content:flex-end;margin-top:4px}
+    .pl-acts a{font-size:.75rem;font-weight:650;color:#db2777;text-decoration:none;padding:2px 4px}
+  </style>
+  {% if rows %}
+  <div class="pl-tools">
+    <input class="em-input" type="search" id="pl-q" placeholder="Search products" aria-label="Search products" autocomplete="off">
+    <div class="pl-filters" role="group" aria-label="Filter">
+      <button type="button" data-f="all" aria-pressed="true">All</button><button type="button" data-f="ok" aria-pressed="false">Available</button>
+      <button type="button" data-f="low" aria-pressed="false">Low</button><button type="button" data-f="out" aria-pressed="false">Out</button>
+      <a class="em-btn em-btn-sm" href="{% url 'liquor:v3_prices' %}">Edit prices</a>
     </div>
-    {% endif %}
   </div>
+  {% regroup rows by cat_label as groups %}
+  {% for g in groups %}
+  <section class="em-card pl-sec">
+    <h2>{{ g.grouper }} · {{ g.list|length }}</h2>
+    {% for r in g.list %}
+    <div class="pl-row" data-name="{{ r.name|lower }}" data-st="{% if not r.configured %}out{% elif not r.in_stock %}out{% elif r.low %}low{% else %}ok{% endif %}">
+      <div>{% include "liquor_v3/_thumb.html" with cat=r.category col=r.color %}</div>
+      <div class="pl-info"><b>{{ r.name }}</b>
+        <small>{{ r.cat_label }}{% if r.size_ml %} · {{ r.size_ml }} ml{% endif %}</small>
+        {% if r.configured %}<span class="pl-st {% if not r.in_stock %}out{% elif r.low %}low{% else %}ok{% endif %}">{{ r.stock_text }}</span>
+        {% else %}<span class="pl-st out">Needs bottle and serving size</span>{% endif %}
+      </div>
+      <div class="pl-right">
+        {% if r.primary %}<b>{% if r.primary.price %}MK {{ r.primary.price|floatformat:0|intcomma }}{% else %}<span style="color:#db2777">No price</span>{% endif %}</b><small class="muted">per {{ r.primary.label|lower }}</small>{% endif %}
+        <div class="pl-acts">
+          {% if IS_MANAGER %}<a href="{% url 'liquor:v3_stock_in' %}?product={{ r.id }}">Receive</a>{% endif %}
+          <a href="{% url 'liquor:v3_stock_detail' r.id %}">Stock</a>
+          {% if IS_MANAGER %}<a href="{% url 'liquor:v3_product_edit' r.id %}">Edit</a>{% endif %}
+        </div>
+      </div>
+    </div>
+    {% endfor %}
+  </section>
+  {% endfor %}
+  <script>
+  (function () {
+    var q = document.getElementById('pl-q'), f = 'all';
+    function apply() {
+      var t = q.value.trim().toLowerCase();
+      document.querySelectorAll('.pl-sec').forEach(function (sec) {
+        var any = false;
+        sec.querySelectorAll('.pl-row').forEach(function (r) {
+          var ok = (!t || r.dataset.name.indexOf(t) >= 0) && (f === 'all' || r.dataset.st === f);
+          r.classList.toggle('hide', !ok); any = any || ok;
+        });
+        sec.hidden = !any;
+      });
+    }
+    q.addEventListener('input', apply);
+    document.querySelectorAll('.pl-filters button').forEach(function (b) {
+      b.addEventListener('click', function () { f = b.dataset.f; document.querySelectorAll('.pl-filters button').forEach(function (x) { x.setAttribute('aria-pressed', x === b ? 'true' : 'false'); }); apply(); });
+    });
+  })();
+  </script>
+  {% else %}
+  <div class="em-card"><div class="em-empty">
+    <p>No liquor products yet.</p>
+    <p><a href="{% url 'liquor:v3_product_new' %}">Add your first product</a></p>
+  </div></div>
+  {% endif %}
 </div>
 {% endblock %}

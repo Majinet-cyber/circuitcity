@@ -1770,7 +1770,10 @@ def business_insights_api(request):
             .values('date')
             .annotate(
                 revenue=Sum('total_price'),
-                count=Count('id')
+                count=Count('id'),
+                # Gross profit only from sales with a recorded cost; sales without a
+                # cost are left out rather than counted as 100% margin.
+                gp=Sum(F('total_price') - F('total_cost'), filter=Q(total_cost__gt=0)),
             )
             .order_by('date')
         )
@@ -1782,7 +1785,10 @@ def business_insights_api(request):
             .values('date')
             .annotate(
                 revenue=Sum('total_price'),
-                count=Count('id')
+                count=Count('id'),
+                # Gross profit only from sales with a recorded cost; sales without a
+                # cost are left out rather than counted as 100% margin.
+                gp=Sum(F('total_price') - F('total_cost'), filter=Q(total_cost__gt=0)),
             )
             .order_by('date')
         )
@@ -1792,6 +1798,7 @@ def business_insights_api(request):
         {
             'date': item['date'].isoformat() if item['date'] else None,
             'revenue': float(item['revenue'] or 0),
+            'gross_profit': float(item['gp'] or 0),
             'count': item['count']
         }
         for item in revenue_by_day

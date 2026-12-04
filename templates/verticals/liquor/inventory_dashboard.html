@@ -71,14 +71,16 @@
           <i class="{{ battery.icon }} battery-icon"></i>
         </div>
         
+        {% if battery.percentage is not None %}
         <div class="battery-bar">
           <div class="battery-fill {% if battery.percentage < 30 %}low{% endif %}" 
                style="width:{{ battery.percentage }}%"></div>
           <span class="battery-percentage">{{ battery.percentage }}%</span>
         </div>
+        {% endif %}
         
         <div class="battery-stats">
-          <span><strong>{{ battery.current_stock }}</strong> / {{ battery.capacity }} bottles</span>
+          <span><strong>{{ battery.current_stock }}</strong> bottle{{ battery.current_stock|pluralize }}{% if battery.capacity %} / {{ battery.capacity }}{% endif %}</span>
           <span>{{ battery.sku_count }} SKU{{ battery.sku_count|pluralize }}</span>
         </div>
         
