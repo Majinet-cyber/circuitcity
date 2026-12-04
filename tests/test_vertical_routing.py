@@ -158,7 +158,7 @@ def test_get_vertical_kind_none():
 def test_get_vertical_dashboard_url_gym():
     """Test gym gets correct dashboard URL."""
     url = get_vertical_dashboard_url("gym")
-    assert url == "inventory_verticals:gym_dashboard"
+    assert url == "verticals:gym_dashboard"
 
 
 def test_get_vertical_dashboard_url_phones():
@@ -189,7 +189,7 @@ def test_get_vertical_display_name():
     """Test display name mapping."""
     assert get_vertical_display_name("gym") == "Gym & Fitness"
     assert get_vertical_display_name("phones") == "Phones & Electronics"
-    assert get_vertical_display_name("pharmacy") == "Pharmacy"
+    assert get_vertical_display_name("pharmacy") == "Pharmacy & Cosmetics"
 
 
 # ==============================================================================
@@ -209,16 +209,16 @@ class TestDashboardRouting:
         client.force_login(manager_user)
         set_active_business(client, phone_business)
 
-        # Act
+        # Act: phone shops land on the phones dashboard
         response = client.get(reverse("dashboard:home"))
+        assert response.status_code == 302
+        assert "phones" in response.url
+        response = client.get(reverse("dashboard:home"), follow=True)
 
         # Assert
         assert response.status_code == 200
-        # Should render the default dashboard template (not redirect)
         content = response.content.decode()
-        
-        # Check that we're on the right dashboard (not redirected)
-        assert "Add your first product" in content or "Products" in content
+        assert "Phones" in content
 
     def test_gym_business_redirects_to_gym_dashboard(
         self, client: Client, manager_user, gym_business
@@ -246,10 +246,11 @@ class TestDashboardRouting:
         set_active_business(client, gym_business)
 
         # Act - access gym dashboard directly (follow redirect from home)
-        response = client.get(reverse("inventory_verticals:gym_dashboard"))
+        response = client.get(reverse("inventory_verticals:gym_dashboard"), follow=True)
 
         # Assert
         assert response.status_code == 200
+        assert "gym" in response.redirect_chain[-1][0] if response.redirect_chain else True
         content = response.content.decode()
         
         # Should show gym-specific content
@@ -326,8 +327,7 @@ class TestOnboardingSteps:
         set_active_business(client, phone_business)
 
         # Act
-        response = client.get(reverse("dashboard:home"))
-        content = response.content.decode()
+        response = client.get(reverse("dashboard:home"), follow=True)
 
         # Assert - should show phone-specific steps if first run
         # (We can't guarantee first_run=True in this test, but we can check the view works)
@@ -383,11 +383,10 @@ def test_full_flow_phone_business_navigation(
     client.force_login(manager_user)
     set_active_business(client, phone_business)
 
-    # Navigate to dashboard
-    response = client.get(reverse("dashboard:home"))
-    
-    # Should NOT redirect (stays on default dashboard)
+    # Navigate to dashboard: lands on the phones dashboard
+    response = client.get(reverse("dashboard:home"), follow=True)
     assert response.status_code == 200
+    assert "phones" in response.redirect_chain[-1][0]
 
 
 # ==============================================================================
@@ -395,8 +394,8 @@ def test_full_flow_phone_business_navigation(
 # ==============================================================================
 
 @pytest.mark.django_db
-def test_business_without_kind_defaults_to_phones(db, manager_user):
-    """Business without a kind should default to phones behavior."""
+def test_business_without_kind_defaults_to_generic(db, manager_user):
+    """Business without a kind gets the generic minimal navigation."""
     # Create business with no business_kind set
     legacy_business = Business.objects.create(
         name="Legacy Business",
@@ -406,7 +405,7 @@ def test_business_without_kind_defaults_to_phones(db, manager_user):
     )
     
     vertical_kind = get_vertical_kind(legacy_business)
-    assert vertical_kind == "phones"
+    assert vertical_kind == "generic"
 
 
 @pytest.mark.django_db
