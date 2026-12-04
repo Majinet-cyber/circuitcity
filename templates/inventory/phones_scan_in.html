@@ -220,7 +220,7 @@
   .batch-box{border:1px solid #e5e5e5;border-radius:10px;padding:12px 14px;margin:4px 0 16px;background:#fafafa}
   .batch-toggle{display:flex;gap:8px;align-items:flex-start;font-weight:600;cursor:pointer;line-height:1.35}
   .batch-toggle input{margin-top:3px}
-  #batch-input{width:100%;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:15px;padding:10px;border:1px solid #d4d4d8;border-radius:8px;box-sizing:border-box}
+  #batch-input{white-space:pre;overflow-x:auto;width:100%;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:15px;padding:10px;border:1px solid #d4d4d8;border-radius:8px;box-sizing:border-box}
   .batch-summary{font-size:13px;color:#525252;font-weight:600}
   .batch-issues{margin:8px 0 0;padding-left:18px;color:#b91c1c;font-size:13px}
   .batch-issues li.warn{color:#b45309}
@@ -526,7 +526,7 @@
           <label class="batch-toggle"><input type="checkbox" id="batch-toggle"> Receiving several phones of this model</label>
           <div id="batch-area" hidden>
             <label for="batch-input" style="display:block;font-weight:600;margin:10px 0 4px;">IMEIs, one phone per line</label>
-            <textarea name="imeis" id="batch-input" rows="6" inputmode="numeric" autocomplete="off" spellcheck="false"
+            <textarea name="imeis" id="batch-input" rows="6" wrap="off" inputmode="numeric" autocomplete="off" spellcheck="false"
               placeholder="Scan or type one phone per line. For dual-SIM phones put both IMEIs on the same line."></textarea>
             <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:8px;">
               <button type="button" class="btn-scan-below" id="batch-scan"><i class="bi bi-upc-scan"></i> Scan phones</button>

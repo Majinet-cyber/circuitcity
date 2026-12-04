@@ -69,7 +69,7 @@
     '.emscan{position:fixed;inset:0;z-index:2147483000;background:#0b0b0b;color:#fff;display:flex;flex-direction:column;font:15px/1.4 Inter,system-ui,-apple-system,Segoe UI,Roboto,sans-serif}' +
     '.emscan *{box-sizing:border-box}' +
     '.emscan-top{display:flex;align-items:center;gap:12px;padding:12px 16px;padding-top:max(12px,env(safe-area-inset-top))}' +
-    '.emscan-top h2{font-size:16px;font-weight:600;margin:0;flex:1}' +
+    '.emscan-top h2{font-size:16px;font-weight:600;margin:0;flex:1;color:#fff !important}.emscan p,.emscan span,.emscan label{color:inherit}' +
     '.emscan-x{background:none;border:0;color:#fff;font-size:15px;font-weight:600;padding:10px 4px;min-height:44px;cursor:pointer}' +
     '.emscan-stage{position:relative;flex:1;overflow:hidden;background:#000}' +
     '.emscan-stage video{width:100%;height:100%;object-fit:cover}' +

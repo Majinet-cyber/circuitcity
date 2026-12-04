@@ -73,3 +73,11 @@ def test_repeat_last_delivery_offers_the_last_batch(bar):
     assert got == {(beer.pk, "crate", 4, "41000.00"), (gin.pk, "bottle", 2, "18000.00")}
     page = c.get(reverse("liquor:v3_stock_in")).content.decode()
     assert "Repeat last delivery" in page
+
+
+def test_dashboard_bottles_in_stock_comes_from_the_stock_ledger(bar):
+    user, business, _, beer = bar  # 10 crates x 20 = 200 bottles received
+    c = _client(user, business)
+    r = c.get("/verticals/liquor/dashboard/")
+    assert r.status_code == 200
+    assert r.context["total_bottles_in_stock"] == bottles(beer) == 200
