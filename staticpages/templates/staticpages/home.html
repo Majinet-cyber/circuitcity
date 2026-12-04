@@ -3300,7 +3300,201 @@
       .lb-close { top: 0.75rem; right: 0.75rem; width: 38px; height: 38px; font-size: 1.3rem; }
       .lb-img { border-radius: 8px; max-height: 75vh; }
     }
-  </style>
+  
+    /* restored: trusted infrastructure */
+    .trusted-infra {
+      padding: 5rem 0 4rem;
+      background: var(--bg-subtle);
+      border-top: 1px solid var(--border);
+    }
+    .trusted-infra-header {
+      text-align: center;
+      margin-bottom: 2.75rem;
+    }
+    .trusted-infra-eyebrow {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.4rem;
+      font-size: 0.75rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.12em;
+      color: var(--brand);
+      background: rgba(79, 70, 229, 0.07);
+      border: 1px solid rgba(79, 70, 229, 0.15);
+      padding: 0.35rem 0.9rem;
+      border-radius: 2rem;
+      margin-bottom: 1.1rem;
+    }
+    .trusted-infra-title {
+      font-size: clamp(1.5rem, 3vw, 2rem);
+      font-weight: 800;
+      color: var(--text-primary);
+      margin: 0 0 0.75rem;
+      letter-spacing: -0.02em;
+      line-height: 1.2;
+    }
+    .trusted-infra-subtitle {
+      font-size: 1.0625rem;
+      color: var(--text-muted);
+      max-width: 560px;
+      margin: 0 auto 1.25rem;
+      line-height: 1.7;
+    }
+    .trusted-infra-microcopy {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.45rem;
+      font-size: 0.8125rem;
+      font-weight: 600;
+      color: var(--text-light);
+    }
+    .trusted-infra-microcopy::before {
+      content: '';
+      display: inline-block;
+      width: 6px; height: 6px;
+      border-radius: 50%;
+      background: #22c55e;
+      box-shadow: 0 0 0 3px rgba(34, 197, 94, 0.18);
+      flex-shrink: 0;
+    }
+    .trusted-infra-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 1.5rem;
+      max-width: 960px;
+      margin: 0 auto 2.5rem;
+    }
+    .trusted-infra-card {
+      background: #fff;
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 2rem 1.75rem 1.75rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.65rem;
+      transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
+      position: relative;
+      overflow: hidden;
+    }
+    .trusted-infra-card::before {
+      content: '';
+      position: absolute;
+      top: 0; left: 0; right: 0;
+      height: 3px;
+      border-radius: 18px 18px 0 0;
+      background: linear-gradient(90deg, transparent, var(--card-accent, var(--brand)), transparent);
+      opacity: 0;
+      transition: opacity 0.22s;
+    }
+    .trusted-infra-card:hover {
+      transform: translateY(-4px);
+      box-shadow: 0 14px 40px rgba(0, 0, 0, 0.09);
+      border-color: var(--card-accent, var(--brand));
+    }
+    .trusted-infra-card:hover::before {
+      opacity: 1;
+    }
+    .trusted-infra-logo-wrap {
+      display: flex;
+      align-items: center;
+      gap: 0.65rem;
+      margin-bottom: 0.2rem;
+    }
+    .trusted-infra-logo-badge {
+      width: 44px; height: 44px;
+      border-radius: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      filter: grayscale(100%);
+      opacity: 0.6;
+      transition: filter 0.25s, opacity 0.25s;
+    }
+    .trusted-infra-card:hover .trusted-infra-logo-badge {
+      filter: grayscale(0%);
+      opacity: 1;
+    }
+    .trusted-infra-logo-name {
+      font-size: 1.0625rem;
+      font-weight: 800;
+      color: var(--text-primary);
+      letter-spacing: -0.01em;
+    }
+    .trusted-infra-card-headline {
+      font-size: 0.9375rem;
+      font-weight: 700;
+      color: var(--text-primary);
+      margin: 0;
+      line-height: 1.4;
+    }
+    .trusted-infra-card-body {
+      font-size: 0.875rem;
+      color: var(--text-muted);
+      line-height: 1.65;
+      margin: 0;
+      flex: 1;
+    }
+    .trusted-infra-footer {
+      text-align: center;
+      border-top: 1px solid var(--border);
+      padding-top: 2rem;
+      max-width: 960px;
+      margin: 0 auto;
+    }
+    .trusted-infra-statement {
+      font-size: 0.9375rem;
+      color: var(--text-secondary);
+      margin: 0 0 1.25rem;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.5rem;
+    }
+    .trusted-infra-cta {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.4rem;
+      background: var(--bg-surface, #fff);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 0.6rem 1.4rem;
+      font-size: 0.9rem;
+      font-weight: 600;
+      color: var(--brand);
+      text-decoration: none;
+      transition: background 0.18s, border-color 0.18s, color 0.18s, transform 0.15s;
+    }
+    .trusted-infra-cta:hover {
+      background: var(--brand);
+      color: #fff;
+      border-color: var(--brand);
+      transform: translateY(-1px);
+    }
+      .trusted-infra-grid {
+        grid-template-columns: 1fr;
+      }
+      .trusted-infra {
+        padding: 3.5rem 0 3rem;
+      }
+      .trusted-infra-grid {
+        grid-template-columns: repeat(2, 1fr);
+      }
+    @media (max-width: 768px) {
+      .trusted-infra-grid {
+        grid-template-columns: 1fr;
+      }
+      .trusted-infra {
+        padding: 3.5rem 0 3rem;
+      }
+    }
+    @media (min-width: 769px) and (max-width: 900px) {
+      .trusted-infra-grid {
+        grid-template-columns: repeat(2, 1fr);
+      }
+    }
+</style>
 </head>
 <body>
 
@@ -3747,6 +3941,240 @@
   <!-- ============================================================
        MARKETPLACE — Operations + Marketplace = Unfair Advantage
   ============================================================ -->
+  <!-- Restored landing sections (removed in d7186c80): video, problem, reality, features, infrastructure, how it works -->
+  <section class="video-section" id="product-demo">
+    <div class="video-section-inner">
+      <div class="video-wrap" id="product-demo-video-wrap">
+        <video
+          id="product-demo-video"
+          {% if VIDEO_BASE_URL %}
+          src="{{ VIDEO_BASE_URL }}/emajinet-farm.mp4"
+          {% else %}
+          src="{% static 'videos/emajinet-farm.mp4' %}"
+          {% endif %}
+          poster="{% static 'img/majn.png' %}"
+          preload="none"
+          controls
+          playsinline
+          muted
+          aria-label="Emajinet product demo: fast account setup, Farm Manager, data entry, smart prompts, and dashboards"
+        >
+          <img src="{% static 'img/majn.png' %}" alt="Emajinet product demo" style="width:100%;display:block;border-radius:inherit;">
+        </video>
+      </div>
+      <div class="video-content">
+        <span class="eyebrow">See it live</span>
+        <h2>Watch Emajinet in action</h2>
+        <p class="video-subtitle">A quick walkthrough showing account setup, data entry, smart prompts, and real-time dashboards.</p>
+        <ul class="video-features-list">
+          <li>Create an account in seconds</li>
+          <li>Fast data entry for daily operations</li>
+          <li>Smart prompts and recommendations</li>
+          <li>Dashboards that show real performance</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+  <section class="section section--light" id="problem">
+    <div class="container">
+      <div class="section-header animate-in">
+        <span class="eyebrow">The Problem</span>
+        <h2 class="section-title">Most businesses operate blind.</h2>
+        <p class="section-subtitle">They don't know real demand. They don't know their fastest-moving products. They can't state their actual margin. And money leaks from places they cannot see without the right system.</p>
+      </div>
+      <div class="problem-grid">
+        <div class="problem-card">
+          <div class="problem-card-icon" aria-hidden="true">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><line x1="3.27" y1="6.96" x2="12" y2="12.01"/><line x1="12" y1="22.08" x2="12" y2="12"/></svg>
+          </div>
+          <h3 class="problem-card-title">Inventory shrinkage</h3>
+          <p class="problem-card-body">Average retail loss from untracked stock and internal theft — invisible without a system.</p>
+        </div>
+        <div class="problem-card">
+          <div class="problem-card-icon" aria-hidden="true">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+          </div>
+          <h3 class="problem-card-title">No sales tracking system</h3>
+          <p class="problem-card-body">Notebooks and memory replace records. No visibility on who sold what, at what price, or at what margin.</p>
+        </div>
+        <div class="problem-card">
+          <div class="problem-card-icon" aria-hidden="true">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="22 7 13.5 15.5 8.5 10.5 2 17"/><polyline points="16 7 22 7 22 13"/></svg>
+          </div>
+          <h3 class="problem-card-title">Margin blindness</h3>
+          <p class="problem-card-body">Without cost tracking and live margin data, owners can't tell if they're profitable until it's too late.</p>
+        </div>
+        <div class="problem-card">
+          <div class="problem-card-icon" aria-hidden="true">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+          </div>
+          <h3 class="problem-card-title">Demand blindness</h3>
+          <p class="problem-card-body">No system means no data on what's selling fast, what's slow, or what to restock — decisions made on gut, not fact.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+  <section id="reality-stats" style="background: var(--bg-section); padding: 3.5rem 0;">
+    <div class="container">
+      <div style="max-width: 760px; margin: 0 auto; text-align: center;">
+        <span class="eyebrow">The Reality</span>
+        <h2 class="section-title" style="font-size: clamp(1.6rem, 3vw, 2.25rem);">Only 2% of MSMEs in Malawi use the internet for business.</h2>
+        <p style="font-size: 1.0625rem; color: var(--text-muted); margin: 1rem auto 1.75rem; max-width: 600px; line-height: 1.7;">
+          Among medium enterprises, just 9% use computerised record keeping. Without a system, owners lose track of inventory, sales, and profits — often for months before noticing.
+          <br><span style="font-size: 0.8rem; color: var(--text-light); margin-top: 0.5rem; display: inline-block;">Source: <a href="https://imanidevelopment.com/wp-content/uploads/2020/07/Finscope-MSME-2019-survey-Full-Report.pdf" target="_blank" rel="noopener" style="color: var(--text-light);">FinScope MSME Malawi 2019</a></span>
+        </p>
+        <a href="#how-it-works" class="btn btn-primary">See how Emajinet fixes this &rarr;</a>
+      </div>
+    </div>
+  </section>
+  <section class="section" id="features">
+    <div class="container">
+      <div class="section-header section-header--center animate-in">
+        <span class="eyebrow">Core Platform</span>
+        <h2 class="section-title">Visibility. Intelligence. Control.</h2>
+        <p class="section-subtitle">Six tightly integrated capabilities that eliminate blind spots across your entire operation.</p>
+      </div>
+      <div class="features-grid">
+        <div class="feature-item">
+          <div class="feature-icon" aria-hidden="true">
+            <svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/></svg>
+          </div>
+          <h3 class="feature-title">Inventory Control</h3>
+          <p class="feature-description">Track stock quantities, record goods received, and get alerts when items fall below reorder levels. Every unit accounted for.</p>
+        </div>
+        <div class="feature-item">
+          <div class="feature-icon" aria-hidden="true">
+            <svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>
+          </div>
+          <h3 class="feature-title">Sales Tracking</h3>
+          <p class="feature-description">Record every sale with the selling price, cost, and agent responsible. Get instant margin feedback per transaction.</p>
+        </div>
+        <div class="feature-item">
+          <div class="feature-icon" aria-hidden="true">
+            <svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round"><polyline points="22 7 13.5 15.5 8.5 10.5 2 17"/><polyline points="16 7 22 7 22 13"/></svg>
+          </div>
+          <h3 class="feature-title">Profit Visibility</h3>
+          <p class="feature-description">See your gross profit, cost of goods sold, and margins at a glance — daily, weekly, or monthly. Know your real position at all times.</p>
+        </div>
+        <div class="feature-item">
+          <div class="feature-icon" aria-hidden="true">
+            <svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+          </div>
+          <h3 class="feature-title">Staff Accountability</h3>
+          <p class="feature-description">Assign roles and track performance per agent. See who's selling what, flag irregular activity, and maintain a full audit trail.</p>
+        </div>
+        <div class="feature-item">
+          <div class="feature-icon" aria-hidden="true">
+            <svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+          </div>
+          <h3 class="feature-title">Smart Alerts</h3>
+          <p class="feature-description">Get notified of low stock, below-cost sales, unusual movement patterns, and margin warnings before they become losses.</p>
+        </div>
+        <div class="feature-item">
+          <div class="feature-icon" aria-hidden="true">
+            <svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M9 21V9"/></svg>
+          </div>
+          <h3 class="feature-title">Reporting</h3>
+          <p class="feature-description">Generate reports on sales performance, stock movement, and agent activity. Share clean summaries with your team or accountant.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+  <section class="trusted-infra" id="trusted-infrastructure" aria-label="Trusted Infrastructure">
+    <div class="container">
+      <div class="trusted-infra-header animate-in">
+        <span class="trusted-infra-eyebrow">
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+          Infrastructure
+        </span>
+        <h2 class="trusted-infra-title">Trusted Infrastructure</h2>
+        <p class="trusted-infra-subtitle">Powered by global and African technology leaders to keep your business secure, connected, and running smoothly.</p>
+        <span class="trusted-infra-microcopy">Trusted by modern businesses</span>
+      </div>
+
+      <div class="trusted-infra-grid">
+        {# PayChangu #}
+        <div class="trusted-infra-card" style="--card-accent: #2563eb;">
+          <div class="trusted-infra-logo-wrap">
+            <a href="https://paychangu.com" target="_blank" rel="noopener noreferrer" class="trusted-infra-logo-badge" style="background: #eff6ff;" aria-label="PayChangu — payment infrastructure">
+              <img src="{% static 'img/partners/paychangu-logo.svg' %}" alt="PayChangu logo" width="28" height="28" style="object-fit:contain;border-radius:6px;" onerror="this.style.display='none';this.nextElementSibling.style.display='flex';">
+              <span style="display:none;align-items:center;justify-content:center;width:28px;height:28px;background:#2563eb;border-radius:6px;"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="1" y="4" width="22" height="16" rx="2"/><line x1="1" y1="10" x2="23" y2="10"/></svg></span>
+            </a>
+            <span class="trusted-infra-logo-name">PayChangu</span>
+          </div>
+          <h3 class="trusted-infra-card-headline">Seamless Local Payments</h3>
+          <p class="trusted-infra-card-body">Accept and process payments with reliable African payment infrastructure.</p>
+        </div>
+
+        {# Twilio #}
+        <div class="trusted-infra-card" style="--card-accent: #f22f46;">
+          <div class="trusted-infra-logo-wrap">
+            <a href="https://www.twilio.com" target="_blank" rel="noopener noreferrer" class="trusted-infra-logo-badge" style="background: #fff1f2;" aria-label="Twilio — SMS and messaging">
+              <svg width="28" height="28" viewBox="0 0 60 60" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><circle cx="30" cy="30" r="30" fill="#F22F46"/><circle cx="20" cy="20" r="6" fill="white"/><circle cx="40" cy="20" r="6" fill="white"/><circle cx="20" cy="40" r="6" fill="white"/><circle cx="40" cy="40" r="6" fill="white"/></svg>
+            </a>
+            <span class="trusted-infra-logo-name">Twilio</span>
+          </div>
+          <h3 class="trusted-infra-card-headline">Secure OTP &amp; Alerts</h3>
+          <p class="trusted-infra-card-body">Protect your business with instant verification and real-time SMS notifications.</p>
+        </div>
+
+        {# SendGrid #}
+        <div class="trusted-infra-card" style="--card-accent: #1a82e2;">
+          <div class="trusted-infra-logo-wrap">
+            <a href="https://sendgrid.com" target="_blank" rel="noopener noreferrer" class="trusted-infra-logo-badge" style="background: #e0f2fe;" aria-label="SendGrid — email delivery">
+              <svg width="28" height="28" viewBox="0 0 60 60" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><rect width="60" height="60" rx="10" fill="#1A82E2"/><path d="M10 10h20v20H10zM30 30h20v20H30z" fill="white"/><path d="M30 10h20v20H30z" fill="rgba(255,255,255,0.4)"/><path d="M10 30h20v20H10z" fill="rgba(255,255,255,0.4)"/></svg>
+            </a>
+            <span class="trusted-infra-logo-name">SendGrid</span>
+          </div>
+          <h3 class="trusted-infra-card-headline">Reliable Email Delivery</h3>
+          <p class="trusted-infra-card-body">Ensure invoices, reports, and alerts always reach your customers.</p>
+        </div>
+      </div>
+
+      <div class="trusted-infra-footer">
+        <p class="trusted-infra-statement">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+          Built on infrastructure trusted by millions of businesses worldwide.
+        </p>
+        <a href="{% url 'accounts:signup_manager' %}" class="trusted-infra-cta">
+          Start tracking your business with confidence
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="9 18 15 12 9 6"/></svg>
+        </a>
+      </div>
+    </div>
+  </section>
+  <section class="section how-it-works-section" id="how-it-works">
+    <div class="container">
+      <div class="section-header section-header--center animate-in">
+        <span class="eyebrow">Getting Started</span>
+        <h2 class="section-title">How It Works</h2>
+        <p class="section-subtitle">From signup to full operational visibility — in minutes, not months.</p>
+      </div>
+      <div class="steps-grid">
+        <div class="step-card animate-in">
+          <div class="step-number">1</div>
+          <h3 class="step-title">Sign Up &amp; Set Up</h3>
+          <p class="step-description">Create your business in seconds. Add your locations and team members — works for any business type.</p>
+        </div>
+        <div class="step-card animate-in">
+          <div class="step-number">2</div>
+          <h3 class="step-title">Add Your Records</h3>
+          <p class="step-description">Track inventory, seasons, or members depending on your business. Shops add products, farms add crops, gyms add members.</p>
+        </div>
+        <div class="step-card animate-in">
+          <div class="step-number">3</div>
+          <h3 class="step-title">Run Daily Operations</h3>
+          <p class="step-description">Record sales, expenses, and payments. Track team performance with built-in wallet and layby features.</p>
+        </div>
+        <div class="step-card animate-in">
+          <div class="step-number">4</div>
+          <h3 class="step-title">Get Recommendations</h3>
+          <p class="step-description">Receive smart prompts: restock alerts, margin warnings, renewal reminders, and season timing — so you always know what to do next.</p>
+        </div>
+      </div>
+      <p class="how-it-works-note"><strong>Emajinet adapts to your business type</strong> — shop, farm, gym, pharmacy, car dealer, and more.</p>
+    </div>
+  </section>
   <section id="marketplace" style="padding: 4.5rem 0; background: var(--bg); border-top: 1px solid var(--border);">
     <div class="container">
       <div class="marketplace-callout animate-in">
@@ -3878,7 +4306,6 @@
   </section>
 
   <!-- Anchor for nav link -->
-  <div id="how-it-works" aria-hidden="true" style="height:0;overflow:hidden;"></div>
 
 <section id="renewable-energy" class="section section--light" style="border-top: 1px solid #e5e7eb;">
     <div class="container">
@@ -4981,6 +5408,255 @@
        MISSION
   ============================================================ -->
   
+  <!-- Restored: impact stories carousel -->
+  <section class="section impact-stories-section" id="impact-stories">
+    <div class="container">
+
+      <div class="section-header section-header--center animate-in">
+        <span class="eyebrow">Real businesses. Real proof.</span>
+        <h2 class="section-title">From operating blind to operating smart.</h2>
+        <p class="section-subtitle">See how businesses across Malawi are moving from paper records and guesswork to real-time dashboards and data-driven decisions.</p>
+      </div>
+
+      <!-- CAROUSEL WRAPPER -->
+      <div class="sc-wrap animate-in" id="storyCarousel">
+
+        <!-- Tab selector -->
+        <div class="sc-tabs">
+          <button class="sc-tab sc-tab--active" data-story="0">
+            <span class="sc-tab-icon">🏋️</span>
+            <span class="sc-tab-label">Fitness &amp; Gym</span>
+          </button>
+          <button class="sc-tab" data-story="1">
+            <span class="sc-tab-icon">💊</span>
+            <span class="sc-tab-label">Pharmacy &amp; Retail</span>
+          </button>
+        </div>
+
+        <!-- Progress bar -->
+        <div class="sc-progress-track" aria-hidden="true">
+          <div class="sc-progress-fill" id="scProgressBar"></div>
+        </div>
+
+        <!-- Slides -->
+        <div class="sc-slides">
+
+          <!-- ── SLIDE 0: GYM ── -->
+          <div class="sc-slide sc-slide--active" data-index="0">
+            <div class="sc-slide-inner">
+
+              <!-- Left: text -->
+              <div class="sc-slide-text">
+                <span class="story-badge story-badge--gym">Fitness &amp; Gym</span>
+                <h3 class="sc-slide-title">Promise Fitness &amp; Gym moved from paper records to real-time member visibility.</h3>
+                <p class="sc-slide-lead">Member records that once lived in notebooks are now digital, searchable, and visible in real time. Payments, arrears, QR identity, and member status tracked instantly.</p>
+
+                <div class="sc-phases">
+                  <div class="sc-phase">
+                    <div class="sc-phase-label sc-phase-label--before">
+                      <span class="phase-pip phase-pip--before"></span>
+                      Before Emajinet
+                    </div>
+                    <div class="story-points">
+                      <div class="story-point story-point--pain">
+                        <svg width="13" height="13" viewBox="0 0 16 16" fill="currentColor"><path d="M8 1a7 7 0 1 0 0 14A7 7 0 0 0 8 1zm0 1a6 6 0 1 1 0 12A6 6 0 0 1 8 2zm-.5 3.5v4h1v-4h-1zm0 5v1h1v-1h-1z"/></svg>
+                        Member records in notebooks — hard to search, easy to lose
+                      </div>
+                      <div class="story-point story-point--pain">
+                        <svg width="13" height="13" viewBox="0 0 16 16" fill="currentColor"><path d="M8 1a7 7 0 1 0 0 14A7 7 0 0 0 8 1zm0 1a6 6 0 1 1 0 12A6 6 0 0 1 8 2zm-.5 3.5v4h1v-4h-1zm0 5v1h1v-1h-1z"/></svg>
+                        No clear view of who owed payments or was overdue
+                      </div>
+                    </div>
+                  </div>
+                  <div class="sc-phase">
+                    <div class="sc-phase-label sc-phase-label--after">
+                      <span class="phase-pip phase-pip--after"></span>
+                      Now — visible in real time
+                    </div>
+                    <div class="story-points">
+                      <div class="story-point story-point--win">
+                        <svg width="13" height="13" viewBox="0 0 16 16" fill="currentColor"><path d="M13.854 3.646a.5.5 0 0 1 0 .708l-7 7a.5.5 0 0 1-.708 0l-3.5-3.5a.5.5 0 1 1 .708-.708L6.5 10.293l6.646-6.647a.5.5 0 0 1 .708 0z"/></svg>
+                        QR identity for every member — digital, no disputes
+                      </div>
+                      <div class="story-point story-point--win">
+                        <svg width="13" height="13" viewBox="0 0 16 16" fill="currentColor"><path d="M13.854 3.646a.5.5 0 0 1 0 .708l-7 7a.5.5 0 0 1-.708 0l-3.5-3.5a.5.5 0 1 1 .708-.708L6.5 10.293l6.646-6.647a.5.5 0 0 1 .708 0z"/></svg>
+                        Payment status visible immediately — active, overdue, arrears
+                      </div>
+                      <div class="story-point story-point--win">
+                        <svg width="13" height="13" viewBox="0 0 16 16" fill="currentColor"><path d="M13.854 3.646a.5.5 0 0 1 0 .708l-7 7a.5.5 0 0 1-.708 0l-3.5-3.5a.5.5 0 1 1 .708-.708L6.5 10.293l6.646-6.647a.5.5 0 0 1 .708 0z"/></svg>
+                        Full gym dashboard — members, revenue, operations
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="story-proof-strip">
+                  <span class="story-proof-pill">QR member tracking</span>
+                  <span class="story-proof-pill">Real-time payment status</span>
+                  <span class="story-proof-pill">Digital member profiles</span>
+                  <span class="story-proof-pill">Mobile-first ops</span>
+                </div>
+              </div>
+
+              <!-- Right: image grid -->
+              <div class="sc-slide-gallery">
+                <div class="sc-gallery-grid">
+                  <div class="sc-img-card" data-label="Before" data-label-type="before"
+                       data-lb-src="{% static 'landing/stories/manual-gym-entry.jpg' %}"
+                       data-lb-alt="Manual gym entry" data-lb-cap="Before Emajinet — manual entry in a notebook">
+                    <img src="{% static 'landing/stories/manual-gym-entry.jpg' %}" alt="Manual gym entry" loading="lazy" onerror="this.parentElement.classList.add('sc-img--missing')">
+                  </div>
+                  <div class="sc-img-card" data-label="Before" data-label-type="before"
+                       data-lb-src="{% static 'landing/stories/manual-gym-records.jpg' %}"
+                       data-lb-alt="Paper gym records" data-lb-cap="Before Emajinet — paper-based member records">
+                    <img src="{% static 'landing/stories/manual-gym-records.jpg' %}" alt="Paper gym records" loading="lazy" onerror="this.parentElement.classList.add('sc-img--missing')">
+                  </div>
+                  <div class="sc-img-card" data-label="QR" data-label-type="qr"
+                       data-lb-src="{% static 'landing/stories/gym-qr-code.jpg' %}"
+                       data-lb-alt="Gym QR code sticker" data-lb-cap="Each gym now has a unique QR code for member identity">
+                    <img src="{% static 'landing/stories/gym-qr-code.jpg' %}" alt="Gym QR code" loading="lazy" onerror="this.parentElement.classList.add('sc-img--missing')">
+                  </div>
+                  <div class="sc-img-card" data-label="Member QR" data-label-type="qr"
+                       data-lb-src="{% static 'landing/stories/gym-member-qr-code.png' %}"
+                       data-lb-alt="Member QR code" data-lb-cap="Every member gets their own scannable QR identity">
+                    <img src="{% static 'landing/stories/gym-member-qr-code.png' %}" alt="Member QR code" loading="lazy" onerror="this.parentElement.classList.add('sc-img--missing')">
+                  </div>
+                  <div class="sc-img-card sc-img-card--wide" data-label="Live dashboard" data-label-type="now"
+                       data-lb-src="{% static 'landing/stories/gym-dashboard.png' %}"
+                       data-lb-alt="Gym management dashboard" data-lb-cap="Full gym dashboard — members, payments, and operations in real time">
+                    <img src="{% static 'landing/stories/gym-dashboard.png' %}" alt="Gym dashboard" loading="lazy" onerror="this.parentElement.classList.add('sc-img--missing')">
+                  </div>
+                  <div class="sc-img-card sc-img-card--wide" data-label="Payment status" data-label-type="now"
+                       data-lb-src="{% static 'landing/stories/members-payment-status.png' %}"
+                       data-lb-alt="Members payment status" data-lb-cap="See who's paid, who's active, and who's overdue — instantly">
+                    <img src="{% static 'landing/stories/members-payment-status.png' %}" alt="Members payment status" loading="lazy" onerror="this.parentElement.classList.add('sc-img--missing')">
+                  </div>
+                </div>
+              </div>
+
+            </div>
+          </div><!-- /slide 0 -->
+
+          <!-- ── SLIDE 1: PHARMACY ── -->
+          <div class="sc-slide" data-index="1">
+            <div class="sc-slide-inner">
+
+              <!-- Left: text -->
+              <div class="sc-slide-text">
+                <span class="story-badge story-badge--pharmacy">Pharmacy &amp; Retail</span>
+                <h3 class="sc-slide-title">Pharmacy teams can now track sales and stock from the phone.</h3>
+                <p class="sc-slide-lead">From shelves to sales desk to live mobile insights — see what's selling, what needs restocking, and what's happening on the ground. In real time.</p>
+
+                <div class="sc-phases">
+                  <div class="sc-phase">
+                    <div class="sc-phase-label sc-phase-label--after">
+                      <span class="phase-pip phase-pip--after"></span>
+                      What changed
+                    </div>
+                    <div class="story-points">
+                      <div class="story-point story-point--win">
+                        <svg width="13" height="13" viewBox="0 0 16 16" fill="currentColor"><path d="M13.854 3.646a.5.5 0 0 1 0 .708l-7 7a.5.5 0 0 1-.708 0l-3.5-3.5a.5.5 0 1 1 .708-.708L6.5 10.293l6.646-6.647a.5.5 0 0 1 .708 0z"/></svg>
+                        Sales visible on mobile — every transaction tracked
+                      </div>
+                      <div class="story-point story-point--win">
+                        <svg width="13" height="13" viewBox="0 0 16 16" fill="currentColor"><path d="M13.854 3.646a.5.5 0 0 1 0 .708l-7 7a.5.5 0 0 1-.708 0l-3.5-3.5a.5.5 0 1 1 .708-.708L6.5 10.293l6.646-6.647a.5.5 0 0 1 .708 0z"/></svg>
+                        Stock levels visible — know what to reorder before it runs out
+                      </div>
+                      <div class="story-point story-point--win">
+                        <svg width="13" height="13" viewBox="0 0 16 16" fill="currentColor"><path d="M13.854 3.646a.5.5 0 0 1 0 .708l-7 7a.5.5 0 0 1-.708 0l-3.5-3.5a.5.5 0 1 1 .708-.708L6.5 10.293l6.646-6.647a.5.5 0 0 1 .708 0z"/></svg>
+                        Staff accountability — who sold what, and how much
+                      </div>
+                      <div class="story-point story-point--win">
+                        <svg width="13" height="13" viewBox="0 0 16 16" fill="currentColor"><path d="M13.854 3.646a.5.5 0 0 1 0 .708l-7 7a.5.5 0 0 1-.708 0l-3.5-3.5a.5.5 0 1 1 .708-.708L6.5 10.293l6.646-6.647a.5.5 0 0 1 .708 0z"/></svg>
+                        Faster decisions — the information is already there
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="story-proof-strip">
+                  <span class="story-proof-pill">Mobile sales visibility</span>
+                  <span class="story-proof-pill">Live stock tracking</span>
+                  <span class="story-proof-pill">Staff accountability</span>
+                  <span class="story-proof-pill">Faster decisions</span>
+                </div>
+              </div>
+
+              <!-- Right: pharmacy images -->
+              <div class="sc-slide-gallery">
+                <div class="sc-gallery-grid sc-gallery-grid--pharmacy">
+                  <div class="sc-img-card sc-img-card--tall" data-label="Stock" data-label-type="now"
+                       data-lb-src="{% static 'landing/stories/pharmacy-stock.jpg' %}"
+                       data-lb-alt="Pharmacy stock management" data-lb-cap="Stock levels tracked — know what to reorder before it runs out">
+                    <img src="{% static 'landing/stories/pharmacy-stock.jpg' %}" alt="Pharmacy stock" loading="lazy" onerror="this.parentElement.classList.add('sc-img--missing')">
+                  </div>
+                  <div class="sc-img-card sc-img-card--tall" data-label="In use" data-label-type="now"
+                       data-lb-src="{% static 'landing/stories/pharmacy-sales-agent.jpg' %}"
+                       data-lb-alt="Pharmacy sales agent using Emajinet" data-lb-cap="Sales agent tracking transactions on the ground">
+                    <img src="{% static 'landing/stories/pharmacy-sales-agent.jpg' %}" alt="Pharmacy sales agent" loading="lazy" onerror="this.parentElement.classList.add('sc-img--missing')">
+                  </div>
+                  <div class="sc-img-card sc-img-card--wide" data-label="Mobile sales" data-label-type="now"
+                       data-lb-src="{% static 'landing/stories/pharmacy-app-sales.jpg' %}"
+                       data-lb-alt="Pharmacy mobile sales view" data-lb-cap="Live mobile sales view — every transaction visible in real time">
+                    <img src="{% static 'landing/stories/pharmacy-app-sales.jpg' %}" alt="Pharmacy mobile sales" loading="lazy" onerror="this.parentElement.classList.add('sc-img--missing')">
+                  </div>
+                </div>
+              </div>
+
+            </div>
+          </div><!-- /slide 1 -->
+
+        </div><!-- /sc-slides -->
+
+        <!-- Dot navigation -->
+        <div class="sc-dots">
+          <button class="sc-dot sc-dot--active" data-story="0" aria-label="Gym story" title="Fitness &amp; Gym"></button>
+          <button class="sc-dot" data-story="1" aria-label="Pharmacy story" title="Pharmacy &amp; Retail"></button>
+        </div>
+
+        <!-- ── Story Metrics: live vertical proof data ─────────────── -->
+        <div class="sc-metrics-wrap" id="scMetricsWrap" aria-live="polite">
+
+          {% comment %}Story 0 — Gym{% endcomment %}
+          <div class="sc-metrics sc-metrics--gym sc-metrics--active" data-metrics-story="0">
+            {% with metrics=story_metrics.gym.metrics %}
+            {% for m in metrics %}
+            <div class="sc-metric-chip metric--{{ m.status }}">
+              <span class="sc-metric-value">{{ m.value }}</span>
+              <span class="sc-metric-label">{{ m.label }}</span>
+              {% if m.sublabel %}<span class="sc-metric-sublabel">{{ m.sublabel }}</span>{% endif %}
+            </div>
+            {% empty %}
+            <div class="sc-metric-chip"><span class="sc-metric-value">—</span><span class="sc-metric-label">Members tracked</span></div>
+            <div class="sc-metric-chip"><span class="sc-metric-value">—</span><span class="sc-metric-label">Paid &amp; active</span></div>
+            <div class="sc-metric-chip"><span class="sc-metric-value">—</span><span class="sc-metric-label">In arrears</span></div>
+            {% endfor %}
+            {% endwith %}
+          </div>
+
+          {% comment %}Story 1 — Pharmacy{% endcomment %}
+          <div class="sc-metrics sc-metrics--pharmacy" data-metrics-story="1">
+            {% with metrics=story_metrics.pharmacy.metrics %}
+            {% for m in metrics %}
+            <div class="sc-metric-chip metric--{{ m.status }}">
+              <span class="sc-metric-value">{{ m.value }}</span>
+              <span class="sc-metric-label">{{ m.label }}</span>
+              {% if m.sublabel %}<span class="sc-metric-sublabel">{{ m.sublabel }}</span>{% endif %}
+            </div>
+            {% empty %}
+            <div class="sc-metric-chip"><span class="sc-metric-value">—</span><span class="sc-metric-label">Sales recorded</span></div>
+            <div class="sc-metric-chip"><span class="sc-metric-value">—</span><span class="sc-metric-label">Stock value</span></div>
+            <div class="sc-metric-chip"><span class="sc-metric-value">—</span><span class="sc-metric-label">Revenue tracked</span></div>
+            {% endfor %}
+            {% endwith %}
+          </div>
+
+        </div><!-- /sc-metrics-wrap -->
+
+      </div><!-- /sc-wrap -->
+
+    </div>
+  </section>
 <section class="section section--alt" id="testimonials">
     <div class="container">
       <div class="section-header section-header--center animate-in">
@@ -5033,6 +5709,36 @@
        TEAM (with qualifications — required by test_homepage_team_section)
   ============================================================ -->
   
+  <!-- Restored: mission and quote -->
+  <section class="mission-section">
+    <div class="container">
+      <div class="section-header section-header--center">
+        <span class="eyebrow">Our Mission</span>
+        <h2 class="section-title" style="font-size: clamp(2.25rem, 4vw, 3rem); font-weight: 800; margin-top: 0.5rem; letter-spacing: -0.025em;">Emajinet is the operating system for African business.</h2>
+      </div>
+      <p class="mission-text">
+        We give every shop, farm, and workshop a <strong>digital intelligence layer</strong> — real-time inventory, sales visibility, and predictive insight — so owners stop operating blind and start making informed decisions.
+      </p>
+    </div>
+  </section>
+  <section class="quote-section">
+    <div class="container">
+      <div class="quote-card">
+        <div class="quote-mark">&ldquo;</div>
+        <blockquote>
+          <p class="quote-text">
+            We shall not cease from exploration<br>
+            And the end of all our exploring<br>
+            Will be to arrive where we started<br>
+            And know the place for the first time.
+          </p>
+          <footer class="quote-attribution">
+            &mdash; T.S. Eliot, <em>Four Quartets</em>
+          </footer>
+        </blockquote>
+      </div>
+    </div>
+  </section>
 <section class="cta-section" id="cta">
     <div class="container">
       <h2 class="cta-title">Stop operating blind. Start running with visibility.</h2>
