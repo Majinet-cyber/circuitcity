@@ -343,7 +343,7 @@ def configure_product(product, *, save=True) -> None:
 @transaction.atomic
 def receive_stock(
     *, business, product_id, unit: str, quantity: int, cost_per_unit, user=None, location=None,
-    date_received=None, notes: str = "", selling_price=None,
+    date_received=None, notes: str = "", selling_price=None, delivery_ref: str = "",
 ) -> Dict:
     """Receive stock (crates of beer, six-packs/bottles of cider, bottles of
     spirits, bottles or casks of wine). `cost_per_unit` is the cost of one
@@ -395,7 +395,7 @@ def receive_stock(
     LiquorStockMovement.objects.create(
         business=business, product=product, location=location, movement_type=LiquorStockMovement.RECEIPT,
         unit=unit, quantity=quantity, units_delta=units_added, value=total_cost, created_by=user,
-        notes=(notes or "")[:255],
+        notes=(notes or "")[:255], delivery_ref=(delivery_ref or "")[:32],
     )
     txn = dict(
         business=business, location=location, product=product, quantity_added=base_units_added,

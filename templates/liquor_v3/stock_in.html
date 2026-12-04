@@ -2,7 +2,7 @@
 {% load static txn_tags %}
 {% block title %}Receive stock · {{ business.name }}{% endblock %}
 {% block header_title %}Liquor{% endblock %}
-{% block extra_head %}<link rel="stylesheet" href="{% static 'css/em-ui.css' %}"><style>.em-picker-head{grid-column:1/-1;font-size:.75rem;font-weight:700;text-transform:uppercase;letter-spacing:.04em;color:#64748b;margin:8px 2px 0}</style>{% endblock %}
+{% block extra_head %}<link rel="stylesheet" href="{% static 'css/em-ui.css' %}"><style>.dl-line{display:grid;grid-template-columns:1fr auto;gap:6px 10px;padding:10px 0;border-bottom:1px solid var(--em-border)}.dl-line:last-child{border-bottom:0}.dl-line b{font-weight:600}.dl-edit{display:flex;gap:6px;grid-column:1/-1}.dl-edit input{width:100%;min-height:40px}.dl-x{background:none;border:0;color:var(--em-danger);font-weight:600;cursor:pointer;min-height:40px}.em-picker-head{grid-column:1/-1;font-size:.75rem;font-weight:700;text-transform:uppercase;letter-spacing:.04em;color:#64748b;margin:8px 2px 0}</style>{% endblock %}
 {% block content %}
 <div class="em">
   {% include "liquor_v3/_nav.html" %}
@@ -11,7 +11,10 @@
       <h1>Receive stock</h1>
       <p class="muted">{% if location %}{{ location.name }} · {% endif %}Enter what arrived and what you paid.</p>
     </div>
-    <a class="em-btn" href="{% url 'liquor:v3_product_new' %}">New product</a>
+    <div style="display:flex;gap:8px;flex-wrap:wrap">
+      {% if last_delivery %}<button type="button" class="em-btn" id="repeat-last">Repeat last delivery</button>{% endif %}
+      <a class="em-btn" href="{% url 'liquor:v3_product_new' %}">New product</a>
+    </div>
   </div>
 
   {% if errors.form %}<div class="em-alert em-alert-error" role="alert">{{ errors.form }}</div>{% endif %}
@@ -64,17 +67,27 @@
             <input class="em-input" id="f-date" type="date" name="date_received">
           </div>
           <div class="em-field">
-            <label class="em-label" for="f-notes">Supplier / notes</label>
-            <input class="em-input" id="f-notes" name="notes" maxlength="200">
+            <label class="em-label" for="f-supplier">Supplier</label>
+            <input class="em-input" id="f-supplier" name="supplier" maxlength="80" autocomplete="off" value="{{ last_delivery.supplier|default:'' }}">
           </div>
+        </div>
+        <div class="em-field">
+          <label class="em-label" for="f-notes">Notes</label>
+          <input class="em-input" id="f-notes" name="notes" maxlength="120">
         </div>
       </section>
     </div>
     <aside>
       <section class="em-card" aria-live="polite">
-        <h2>This delivery</h2>
+        <h2>This product</h2>
         <ul class="em-list" id="summary"><li class="muted">Choose a product.</li></ul>
+        <button type="button" class="em-btn" id="add-line" style="width:100%;margin-top:10px" disabled>Add to delivery and pick another</button>
       </section>
+      <section class="em-card" id="delivery" hidden aria-live="polite">
+        <h2>Delivery <span class="muted" id="dl-count"></span></h2>
+        <div id="dl-lines"></div>
+      </section>
+      <input type="hidden" name="lines" id="f-lines">
       <div class="em-actionbar">
         <div class="em-actionbar-inner">
           <span class="num" id="bar-total"></span>
@@ -86,6 +99,7 @@
   {% endif %}
 </div>
 {{ catalog_json|json_script:"catalog" }}
+{{ last_delivery|json_script:"last-delivery" }}
 <script>
 (function () {
   var data = JSON.parse(document.getElementById('catalog').textContent);
@@ -158,9 +172,62 @@
     ul.innerHTML = '';
     if (!out.length) { ul.innerHTML = '<li class="muted">Enter quantity and cost.</li>'; }
     out.forEach(function (r) { var li = document.createElement('li'); li.innerHTML = '<span class="muted"></span><b class="num"></b>'; li.children[0].textContent = r[0]; li.children[1].textContent = r[1]; ul.appendChild(li); });
-    document.getElementById('bar-total').textContent = ok ? mk(qty * cost) : '';
-    document.getElementById('submit').disabled = !ok;
+    var listed = typeof lines !== 'undefined' ? lines : [];
+    var grand = (listed.length ? lineTotal() : 0) + (ok ? qty * cost : 0);
+    document.getElementById('bar-total').textContent = grand ? mk(grand) : '';
+    document.getElementById('submit').disabled = !(ok || listed.length);
+    document.getElementById('submit').textContent = listed.length ? 'Record delivery (' + (listed.length + (ok ? 1 : 0)) + ')' : 'Record delivery';
+    var ab = document.getElementById('add-line'); if (ab) ab.disabled = !ok;
   }
+  // ---- Delivery list: several products in one delivery -------------------
+  var lines = [], dl = document.getElementById('delivery'), dlBox = document.getElementById('dl-lines');
+  var addBtn = document.getElementById('add-line');
+  function byId(id) { return data.filter(function (p) { return String(p.id) === String(id); })[0]; }
+  function unitOf(p, u) { return p.units.filter(function (x) { return x.unit === u; })[0] || p.units[0]; }
+  function lineTotal() { return lines.reduce(function (s, l) { return s + (parseFloat(l.quantity) || 0) * (parseFloat(l.cost_per_unit) || 0); }, 0); }
+  function renderLines() {
+    dl.hidden = !lines.length; dlBox.innerHTML = '';
+    document.getElementById('dl-count').textContent = lines.length ? '· ' + lines.length + (lines.length === 1 ? ' product' : ' products') : '';
+    lines.forEach(function (l, i) {
+      var p = byId(l.product_id), u = p ? unitOf(p, l.unit) : null;
+      var row = document.createElement('div'); row.className = 'dl-line';
+      row.innerHTML = '<b></b><button type="button" class="dl-x">Remove</button><div class="dl-edit"><input class="em-input num" inputmode="numeric" aria-label="Quantity"><input class="em-input num" inputmode="decimal" aria-label="Cost per unit"></div><small class="muted"></small>';
+      row.querySelector('b').textContent = (p ? p.name : 'Product') ;
+      var q = row.querySelectorAll('input')[0], c = row.querySelectorAll('input')[1], small = row.querySelector('small');
+      q.value = l.quantity; c.value = l.cost_per_unit;
+      function sync() { l.quantity = q.value; l.cost_per_unit = c.value; small.textContent = (u ? l.quantity + ' ' + u.plural.toLowerCase() + ' at ' : '') + mk(parseFloat(c.value) || 0) + ' · ' + mk((parseFloat(q.value) || 0) * (parseFloat(c.value) || 0)); update(); }
+      q.addEventListener('input', sync); c.addEventListener('input', sync); sync();
+      row.querySelector('.dl-x').addEventListener('click', function () { lines.splice(i, 1); renderLines(); update(); });
+      dlBox.appendChild(row);
+    });
+  }
+  function currentLine() {
+    var u = unit(); if (!current || !u || num('f-qty') < 1 || num('f-cost') <= 0) return null;
+    return {product_id: current.id, unit: u.unit, quantity: String(num('f-qty')), cost_per_unit: String(num('f-cost')), price_per_bottle: document.getElementById('f-sell').value};
+  }
+  addBtn.addEventListener('click', function () {
+    var l = currentLine(); if (!l) return;
+    lines.push(l); renderLines();
+    document.getElementById('f-qty').value = ''; document.getElementById('f-cost').value = ''; document.getElementById('f-sell').value = '';
+    select(''); search.value = ''; renderPicker(); search.focus(); update();
+  });
+  var repeat = document.getElementById('repeat-last');
+  if (repeat) repeat.addEventListener('click', function () {
+    var last = JSON.parse(document.getElementById('last-delivery').textContent || 'null'); if (!last) return;
+    lines = last.lines.filter(function (l) { return byId(l.product_id); }).map(function (l) { return Object.assign({price_per_bottle: ''}, l); });
+    if (last.supplier) document.getElementById('f-supplier').value = last.supplier;
+    renderLines(); update(); dl.scrollIntoView({behavior: 'smooth', block: 'start'});
+  });
+  form.addEventListener('submit', function (e) {
+    if (lines.length) {
+      var l = currentLine(); if (l) lines.push(l);
+      var bad = lines.filter(function (x) { return !(parseFloat(x.quantity) >= 1 && parseFloat(x.cost_per_unit) > 0); });
+      if (bad.length) { e.preventDefault(); alert('Enter a quantity and cost for every product in the delivery.'); return; }
+      document.getElementById('f-lines').value = JSON.stringify(lines);
+      hidden.value = lines[0].product_id;
+    }
+  }, true);
+
   search.addEventListener('input', renderPicker);
   form.addEventListener('change', function (e) { if (e.target.name === 'unit') onUnit(); });
   form.addEventListener('input', update);

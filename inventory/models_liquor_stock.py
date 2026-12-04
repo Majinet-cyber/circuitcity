@@ -88,6 +88,8 @@ class LiquorStockMovement(models.Model):
         "inventory.LiquorSale", null=True, blank=True, on_delete=models.SET_NULL, related_name="stock_movements"
     )
     notes = models.CharField(max_length=255, blank=True, default="")
+    # Receipts recorded together as one delivery share this reference ("Repeat last delivery").
+    delivery_ref = models.CharField(max_length=32, blank=True, default="", db_index=True)
     created_by = models.ForeignKey(User, null=True, blank=True, on_delete=models.SET_NULL, related_name="+")
     created_at = models.DateTimeField(default=timezone.now, db_index=True)
 
