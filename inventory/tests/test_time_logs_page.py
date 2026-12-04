@@ -7,6 +7,7 @@ Ensures the view:
 - Contains expected page elements
 """
 import pytest
+from freezegun import freeze_time
 import json
 from datetime import datetime, time, timedelta
 from django.urls import reverse
@@ -162,6 +163,11 @@ def _login_with_business(client, user, business):
     session.save()
 
 
+# Mid-afternoon in Blantyre (12:00 UTC): "08:00 today" is in the past and
+# "two hours ago" is still today, whatever time the suite runs.
+MIDDAY = freeze_time("2026-06-17 12:00:00", tz_offset=0)
+
+
 def _local_dt(hour, minute=0):
     today = timezone.localdate()
     return timezone.make_aware(datetime.combine(today, time(hour, minute)), timezone.get_current_timezone())
@@ -264,6 +270,7 @@ def test_check_in_creates_arrival_with_no_gps_allowed(client):
     assert log.lon is None
 
 
+@MIDDAY
 @pytest.mark.django_db
 def test_check_out_creates_departure_after_active_check_in(client):
     staff = User.objects.create_user(username="checkout_staff", password="testpass123")
@@ -278,6 +285,7 @@ def test_check_out_creates_departure_after_active_check_in(client):
     assert TimeLog.objects.filter(user=staff, business=business, kind="DEPARTURE").exists()
 
 
+@MIDDAY
 @pytest.mark.django_db
 def test_duplicate_check_in_is_prevented(client):
     staff = User.objects.create_user(username="duplicate_checkin", password="testpass123")
@@ -458,6 +466,7 @@ def test_gps_check_without_gps_does_not_auto_checkout(client):
     assert not TimeLog.objects.filter(business=business, user=staff, kind="DEPARTURE").exists()
 
 
+@MIDDAY
 @pytest.mark.django_db
 def test_worked_duration_counts_while_active_and_idle_does_not_exceed_worked(client):
     staff = User.objects.create_user(username="active_duration_staff", password="testpass123")
@@ -476,6 +485,7 @@ def test_worked_duration_counts_while_active_and_idle_does_not_exceed_worked(cli
     assert response.json()["attendance_status"]["active_work_seconds"] >= 7100
 
 
+@MIDDAY
 @pytest.mark.django_db
 def test_checkout_duration_freezes_after_departure(client):
     staff = User.objects.create_user(username="frozen_duration_staff", password="testpass123")

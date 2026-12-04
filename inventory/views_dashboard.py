@@ -58,7 +58,7 @@ def _parse_date_range(request):
     Returns:
         tuple: (range_key, start_datetime, end_datetime, display_label)
     """
-    now = timezone.now()
+    now = timezone.localtime()  # Blantyre midnight, not UTC midnight (02:00 local)
     today_start = now.replace(hour=0, minute=0, second=0, microsecond=0)
     today_end = today_start + timedelta(days=1)
 
@@ -366,7 +366,7 @@ def inventory_dashboard(request: HttpRequest) -> HttpResponse:
     try:
         from sales.models import Sale
 
-        now = timezone.now()
+        now = timezone.localtime()
         today_start = now.replace(hour=0, minute=0, second=0, microsecond=0)
 
         # Generate last 30 days of data

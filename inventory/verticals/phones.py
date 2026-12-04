@@ -50,7 +50,7 @@ def _parse_date_range(request):
     Returns:
         tuple: (range_key, start_datetime, end_datetime, display_label)
     """
-    now = timezone.now()
+    now = timezone.localtime()
     today_start = now.replace(hour=0, minute=0, second=0, microsecond=0)
     today_end = today_start + timedelta(days=1)
 
@@ -159,7 +159,7 @@ def dashboard(request):
     custom_end = date_range_ctx.get("custom_end")
 
     # Current datetime for other calculations
-    now = timezone.now()
+    now = timezone.localtime()
     today_start = now.replace(hour=0, minute=0, second=0, microsecond=0)
     today_end = today_start + timedelta(days=1)
 

@@ -7882,7 +7882,7 @@ def inventory_dashboard(request):
         period_start = month_start
         period_end = tomorrow
     elif period == "7d":
-        period_start = (timezone.now() - timedelta(days=7)).date()
+        period_start = timezone.localdate() - timedelta(days=7)
         period_end = tomorrow
     else:
         # "all" or unknown

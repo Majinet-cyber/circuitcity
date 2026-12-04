@@ -347,7 +347,7 @@ def get_revenue_profit_summary(business, location=None, period="this_month") -> 
         }
 
     try:
-        now = timezone.now()
+        now = timezone.localtime()
         today_start = now.replace(hour=0, minute=0, second=0, microsecond=0)
 
         # Determine date range

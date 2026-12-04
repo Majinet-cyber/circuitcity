@@ -1021,7 +1021,7 @@ def barman_reconciliation(request):
     )
 
     # Apply filters
-    now = timezone.now()
+    now = timezone.localtime()
     today_start = now.replace(hour=0, minute=0, second=0, microsecond=0)
 
     if date_filter == "today":
