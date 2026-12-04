@@ -99,7 +99,7 @@ def _product_payload(p, location=None):
         "id": p.pk,
         "name": p.name,
         "brand": p.brand or "",
-        "category": R.normalize_category(p.category),
+        "category": R.display_category(p),
         "configured": configured,
         "stock_text": stock.get("text", ""),
         "units": units,
@@ -130,7 +130,7 @@ def product_form(request: HttpRequest, product_id: int | None = None):
     if product is not None:
         cat = R.normalize_category(product.category)
         data.update(
-            category=cat,
+            category=R.display_category(product),
             name=product.name,
             brand=product.brand or "",
             liquor_packaging=product.liquor_packaging or "",
@@ -145,7 +145,8 @@ def product_form(request: HttpRequest, product_id: int | None = None):
 
     if request.method == "POST":
         data = {k: request.POST.get(k, "").strip() for k in FORM_FIELDS}
-        cat = R.normalize_category(data["category"]) if data["category"] else ""
+        group = data["category"] if data["category"] in R.DRINK_GROUPS else ""
+        cat = (R.OTHER if group else R.normalize_category(data["category"])) if data["category"] else ""
         if not cat:
             errors["category"] = "Choose a category."
         if not data["name"]:
@@ -161,6 +162,7 @@ def product_form(request: HttpRequest, product_id: int | None = None):
 
         p = product or MerchProduct(business=business, kind=BusinessKind.LIQUOR, track_inventory=True, is_active=True)
         p.name, p.brand, p.category = data["name"], data["brand"], cat or "other"
+        p.category_group = group
 
         price_bottle = _dec(data["price_per_bottle"], "price_per_bottle", errors)
         price_serving = _dec(data["price_per_serving"], "price_per_serving", errors)
@@ -197,8 +199,14 @@ def product_form(request: HttpRequest, product_id: int | None = None):
                 p.price_per_glass = price_serving
             else:
                 p.price_per_shot = price_serving
-        elif cat == R.OTHER and not price_bottle:
-            errors["price_per_bottle"] = "Enter the selling price per bottle."
+        elif cat == R.OTHER:
+            # Soft drinks, water, mixers, snacks...: optional case size and case cost.
+            p.bottles_per_crate = _int(data["bottles_per_crate"], "bottles_per_crate", errors) if data["bottles_per_crate"] else None
+            p.container_volume_ml = _int(data["container_volume_ml"], "container_volume_ml", errors) if data["container_volume_ml"] else None
+            if not price_bottle:
+                errors["price_per_bottle"] = "Enter the selling price per item."
+            if cost_pack and p.bottles_per_crate:
+                cost_container = (cost_pack / p.bottles_per_crate).quantize(Decimal("0.01"))
 
         p.price_per_bottle = price_bottle
         p.selling_price = price_bottle
@@ -236,6 +244,7 @@ def product_form(request: HttpRequest, product_id: int | None = None):
         "liquor_v3/product_form.html",
         {
             "duplicate_of": duplicate_of,
+            "drink_groups": list(R.DRINK_GROUPS.items()),
             "business": business,
             "product": product,
             "data": data,
@@ -315,7 +324,7 @@ def stock_in(request: HttpRequest):
             last_cost = (Decimal(p.cost_per_bottle or 0) * per).quantize(Decimal("0.01")) if p.cost_per_bottle else ""
             units.append({"unit": u, "label": R.unit_label(u), "plural": R.unit_label(u, 2),
                           "bottles": per, "last_cost": str(last_cost)})
-        info = {"id": p.pk, "name": p.name, "category": R.normalize_category(p.category), "units": units,
+        info = {"id": p.pk, "name": p.name, "category": R.display_category(p), "units": units,
                 "stock_text": liquor_stock.describe_stock(p, location)["text"],
                 "price_per_bottle": str(p.price_per_bottle or "")}
         if R.is_poured(p):
@@ -392,7 +401,19 @@ def pos(request: HttpRequest):
                     msg = f"Sale recorded: MK {result['total']:,.0f}"
                     if result.get("credit"):
                         msg += f" (received MK {result['received']:,.0f}, on credit MK {result['credit']:,.0f})"
-                messages.success(request, msg)
+                if result["duplicate"]:
+                    if not wants_json:
+                        messages.success(request, msg)
+                else:
+                    # Shown once as the confirmation screen on the next page load.
+                    names = {"cash": "Cash", "airtel_money": "Airtel Money", "mpamba": "Mpamba", "bank": "Bank"}
+                    request.session["liquor_last_sale"] = {
+                        "total": str(result["total"]), "received": str(result.get("received") or result["total"]),
+                        "credit": str(result.get("credit") or 0),
+                        "items": sum(int(l.get("quantity") or 0) for l in clean),
+                        "method": "Split" if request.POST.get("split") == "1" else (
+                            "Credit" if request.POST.get("sale_type") == "credit" else names.get(request.POST.get("payment_method") or "cash", "Cash")),
+                    }
                 if wants_json:
                     return JsonResponse({"ok": True, "message": msg, "sale_ids": result["sale_ids"]})
                 return redirect("liquor:v3_pos")
@@ -430,7 +451,8 @@ def pos(request: HttpRequest):
         request,
         "liquor_v3/pos.html",
         {"business": business, "catalog_json": catalog, "location": location, "active_tab": "sell",
-         "credit_mode": request.GET.get("mode") == "credit"},
+         "credit_mode": request.GET.get("mode") == "credit",
+         "last_sale": request.session.pop("liquor_last_sale", None)},
     )
 
 
@@ -545,14 +567,15 @@ def prices(request: HttpRequest):
     groups: dict = {}
     for p in products:
         cat = R.normalize_category(p.category)
-        groups.setdefault(cat, []).append({
+        groups.setdefault(R.display_category(p), []).append({
             "p": p, "cat": cat,
             "cost_per_bottle": p.cost_per_bottle,
             "cost_per_crate": (p.cost_per_bottle * p.bottles_per_crate) if (cat == R.BEER and p.cost_per_bottle and p.bottles_per_crate) else None,
             "serving_field": "price_per_shot" if cat in (R.SPIRITS, R.WHISKY) else ("price_per_glass" if cat == R.WINE else ""),
         })
-    order = [R.BEER, R.CIDER, R.WHISKY, R.SPIRITS, R.WINE, R.OTHER]
-    names = {R.BEER: "Beer", R.CIDER: "Cider", R.WHISKY: "Whisky", R.SPIRITS: "Spirits", R.WINE: "Wine", R.OTHER: "Other drinks"}
+    order = [R.BEER, R.CIDER, R.WHISKY, R.SPIRITS, R.WINE, *R.DRINK_GROUPS, R.OTHER]
+    names = {R.BEER: "Beer", R.CIDER: "Cider", R.WHISKY: "Whisky", R.SPIRITS: "Spirits", R.WINE: "Wine", R.OTHER: "Other",
+             **R.DRINK_GROUPS}
     sections = [{"key": k, "name": names.get(k, k.title()), "rows": groups[k]} for k in order if k in groups]
     sections += [{"key": k, "name": k.title(), "rows": v} for k, v in groups.items() if k not in order]
     return render(request, "liquor_v3/prices.html", {"business": business, "sections": sections, "errors": errors,

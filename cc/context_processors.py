@@ -262,18 +262,24 @@ def marketing_constants(request) -> Dict[str, Any]:
     """
     from django.conf import settings
     
-    # Get centralized metrics (SSOT)
-    metrics = getattr(settings, "PUBLIC_SITE_METRICS", {
-        "active_businesses": 34,
-        "registered_agents": 0,
-        "show_counters": True,
-        "min_threshold": 5,
-    })
-    
-    # Determine if we should show numeric counters
-    # Only show if enabled AND both values meet the threshold
-    active_biz = metrics.get("active_businesses", 0)
-    registered_agents = metrics.get("registered_agents", 0)
+    metrics = getattr(settings, "PUBLIC_SITE_METRICS", {"show_counters": True, "min_threshold": 5})
+
+    # Public counters are REAL counts from the database (never a typed-in
+    # number), cached for 10 minutes so public pages stay fast.
+    from django.core.cache import cache
+    counts = cache.get("public_site_counts")
+    if counts is None:
+        try:
+            from tenants.models import Business, Membership
+            counts = {
+                "active_businesses": Business.objects.filter(status="ACTIVE").count(),
+                "registered_agents": Membership.objects.filter(role="AGENT", status="ACTIVE").count(),
+            }
+        except Exception:
+            counts = {"active_businesses": 0, "registered_agents": 0}
+        cache.set("public_site_counts", counts, 600)
+    active_biz = counts["active_businesses"]
+    registered_agents = counts["registered_agents"]
     min_threshold = metrics.get("min_threshold", 5)
     show_counters = metrics.get("show_counters", True)
     

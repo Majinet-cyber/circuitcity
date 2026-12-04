@@ -21,10 +21,15 @@ Update this file with each shipped batch: what is done, what is left, commit, te
 - HQ: real data only (see commit cbbdb5aa).
 - Liquor credit: no approval queue, part-payments, reversals (dafed0fa).
 
+## Done (2026-12-04 batch 2)
+- Liquor sell starts on category tiles (products + bottles per category); payment methods in a 3-column
+  grid (all reachable); one restrained "Sale recorded · MK x · items · method" confirmation.
+- Drink groups: water, soft drinks, energy, mixers, juice, snacks (MerchProduct.category_group; counted,
+  case of N or single). Beer can be received as loose bottles.
+- Public "active businesses" counter is the real DB count (was hard-coded 34).
+
 ## Next (priority order)
-1. Liquor sell flow to match reference: category tiles (incl. water, soft drinks, energy, mixers, juice,
-   snacks, custom) → product list with thumbnails/qty steppers → checkout → restrained success screen.
-   Needs categories beyond beer/cider/whisky/spirits/wine/other in `inventory/liquor_rules.py`.
+1. Product rows with thumbnails and -/qty/+ steppers (reference); recently sold; favourites.
 2. Product imagery: licensed/self-made thumbnails stored locally; merchant photo upload; category fallback.
 3. Products section as a light stockroom (image, stock, price, quick actions; detail screen for the rest).
 4. Dashboard: personalised identity card + pink banner + quote, revenue vs gross-profit chart, low stock,
