@@ -2,6 +2,8 @@
 through Sender.net. HQ admins only (hq_admin_required)."""
 from __future__ import annotations
 
+import re
+
 from django.conf import settings
 from django.contrib import messages
 from django.http import HttpResponse
@@ -19,6 +21,8 @@ def _audience_from_post(post) -> dict:
         "verticals": [v for v in post.getlist("verticals") if v],
         "subscription_statuses": [s for s in post.getlist("subscription_statuses") if s],
         "activity": post.get("activity", ""),
+        "business_state": post.get("business_state", "active"),
+        "emails": [e.strip() for e in re.split(r"[\s,;]+", post.get("emails", "")) if "@" in e][:200],
     }
 
 
@@ -75,7 +79,7 @@ def comms_compose(request, pk: int | None = None):
         "campaign": campaign, "form": form, "templates": CommsTemplate.objects.all(),
         "template_id": initial.get("template_id") or (campaign.template_id if campaign else ""),
         "verticals": opts["verticals"], "subscription_statuses": opts["subscription_statuses"],
-        "activity_options": opts["activity"],
+        "activity_options": opts["activity"], "business_state_options": opts["business_state"],
         "audience": (campaign.audience if campaign else {}) or {},
     })
 
