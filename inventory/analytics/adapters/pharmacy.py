@@ -84,12 +84,8 @@ class PharmacyAdapter(AnalyticsAdapter):
         total_sales = sales_qs.count()
         avg_order_value = revenue / total_sales if total_sales > 0 else Decimal("0.00")
 
-        costs_qs = self.get_costs_queryset(business, location)
-        costs_qs = costs_qs.filter(
-            Q(type=TxnType.COST_ONCE_OFF, effective_date__gte=start_date, effective_date__lte=end_date)
-            | Q(type=TxnType.COST_RECURRING, effective_from__lte=end_date)
-        )
-        costs = abs(costs_qs.aggregate(total=Sum("amount"))["total"] or Decimal("0.00"))
+        from wallet.services_costs import period_cost_total
+        costs = period_cost_total(business, start_date, end_date)
 
         profit = revenue - cost_of_goods - costs
         gross_margin = ((revenue - cost_of_goods) / revenue * 100) if revenue > 0 else Decimal("0.00")

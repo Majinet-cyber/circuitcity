@@ -67,6 +67,7 @@ urlpatterns = [
     path("admin/costs/new/", views_costs.admin_cost_create, name="admin_costs_create"),
     path("admin/costs/<int:cost_id>/edit/", views_costs.admin_cost_edit, name="admin_cost_edit"),
     path("admin/costs/<int:cost_id>/delete/", views_costs.admin_cost_delete, name="admin_costs_delete"),
+    path("admin/costs/<int:cost_id>/stop/", views_costs.admin_cost_stop, name="admin_cost_stop"),
     path("admin/costs/<int:pk>/update/", views_admin.admin_costs_update, name="admin_costs_update"),
     
     # Agent Wallet Adjustment

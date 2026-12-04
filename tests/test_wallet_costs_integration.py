@@ -351,8 +351,10 @@ def test_cost_breakdown_by_category(business, manager_user):
         created_by=manager_user
     )
     
-    # Get breakdown
-    month_end = today + timedelta(days=30)
+    # Get breakdown for the rest of this month (a monthly cost is charged once
+    # per month, so a 30-day window crossing into next month would hold two).
+    import calendar
+    month_end = today.replace(day=calendar.monthrange(today.year, today.month)[1])
     breakdown = get_cost_breakdown_by_category(business, today, month_end)
     
     assert breakdown['fixed_total'] == Decimal("100000.00")
