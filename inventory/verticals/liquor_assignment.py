@@ -205,6 +205,7 @@ def my_stock(request):
         .select_related("product", "assigned_by")
         .order_by("-assigned_at")
     )
+    my_assignments = list(my_assignments)
 
     # Get recent sold-out assignments (last 7 days)
     recent_soldout = (
@@ -229,8 +230,34 @@ def my_stock(request):
     total_bottles = sum(a.bottles_remaining for a in my_assignments)
     total_value = sum(a.bottles_remaining * a.unit_sell_price for a in my_assignments)
 
+    # What I sold today (my own sales, voided ones excluded by the default manager)
+    from inventory.models_verticals import LiquorSale
+
+    start = timezone.make_aware(timezone.datetime.combine(today, timezone.datetime.min.time()))
+    my_sales = list(LiquorSale.objects.filter(business=business, sold_by=request.user, sold_at__gte=start)
+                    .select_related("product").order_by("-sold_at")[:200])
+    sold_today_total = sum((x.total_price or 0) for x in my_sales)
+    credit_today = sum((x.total_price or 0) for x in my_sales if x.is_credit)
+    drinks_today = sum((x.quantity or 0) for x in my_sales)
+    best_today = {}
+    for x in my_sales:
+        b = best_today.setdefault(x.product_id, {"name": x.product.name, "qty": 0, "total": 0})
+        b["qty"] += x.quantity or 0
+        b["total"] += x.total_price or 0
+    best_today = sorted(best_today.values(), key=lambda b: -b["total"])[:5]
+    for a in my_assignments:
+        a.sold_pct = int(round(100 * a.bottles_sold / a.bottles_assigned)) if a.bottles_assigned else 0
+        a.low = 0 < a.bottles_remaining <= max(2, a.bottles_assigned // 5)
+
     ctx.update(
         {
+            "sold_today_total": sold_today_total,
+            "cash_today": sold_today_total - credit_today,
+            "credit_today": credit_today,
+            "drinks_today": drinks_today,
+            "sales_today_count": len({(x.cart_ref or x.pk) for x in my_sales}),
+            "best_today": best_today,
+            "recent_mine": my_sales[:6],
             "page_title": "My Assigned Stock",
             "my_assignments": my_assignments,
             "recent_soldout": recent_soldout,
