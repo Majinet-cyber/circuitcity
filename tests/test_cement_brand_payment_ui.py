@@ -59,13 +59,15 @@ class TestCementBrandAndPaymentUI(TestCase):
             track_inventory=True,
         )
 
-        response = self.client.get(reverse("cement:sell") + "?step=1")
-        content = response.content.decode("utf-8")
+        from inventory.verticals.cement import build_cement_brand_choices
 
-        assert response.status_code == 200
-        assert "Dangote" in content
-        assert "Dangote Cement BAG (50KG)" not in content
-        assert "dangote_cement_bag_(50kg)" not in content
+        # Both rows are one brand with a human label ...
+        brands = build_cement_brand_choices(self.business, in_stock_only=True)
+        assert [b["name"] for b in brands] == ["Dangote"]
+        assert "bag" not in brands[0]["key"] and "(50kg)" not in brands[0]["key"]
+        # ... so the sell wizard skips the one-choice brand step
+        response = self.client.get(reverse("cement:sell") + "?step=1")
+        assert response.status_code == 302 and response.url.endswith("?step=2")
 
     def test_products_page_renders_cards(self):
         MerchProduct.objects.create(
@@ -86,7 +88,7 @@ class TestCementBrandAndPaymentUI(TestCase):
         content = response.content.decode("utf-8")
 
         assert response.status_code == 200
-        assert "Warehouse Score" in content
+        assert "Warehouse Health Score" in content
         assert "card h-100" in content
 
     def test_payment_method_cards_render(self):

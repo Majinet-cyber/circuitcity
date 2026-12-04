@@ -215,7 +215,7 @@ class TestCementDashboardAggregation(TestCase):
         assert context["total_revenue"] == Decimal("474000")
         # Total profit = (5 × 10000) + (3 × 10000) = 50000 + 30000 = 80000
         assert context["total_profit"] == Decimal("80000")
-        assert context["sold_today"] == 2
+        assert context["total_sales_count"] == 2
 
     def test_dashboard_with_no_sales_today(self):
         """Test that dashboard shows zero revenue when no sales today"""
@@ -239,7 +239,7 @@ class TestCementDashboardAggregation(TestCase):
         # Should show zero for today
         assert context["total_revenue"] == Decimal("0")
         assert context["total_profit"] == Decimal("0")
-        assert context["sold_today"] == 0
+        assert context["total_sales_count"] == 0
 
     def test_dashboard_with_many_sales(self):
         """Test dashboard performance with many sales (aggregate query)"""
@@ -266,7 +266,7 @@ class TestCementDashboardAggregation(TestCase):
         assert context["total_revenue"] == Decimal("6000000")
         # Total profit = 50 × (2 × 10000) = 50 × 20000 = 1,000,000
         assert context["total_profit"] == Decimal("1000000")
-        assert context["sold_today"] == 50
+        assert context["total_sales_count"] == 50
 
     def test_dashboard_doesnt_crash_with_total_price_column(self):
         """Test that dashboard doesn't crash when accessing total_price"""
@@ -292,7 +292,7 @@ class TestCementDashboardAggregation(TestCase):
         assert response.status_code == 200
 
         # Verify we can access total_revenue in template
-        assert b"Total Revenue" in response.content
+        assert b"Revenue" in response.content
 
 
 @pytest.mark.django_db

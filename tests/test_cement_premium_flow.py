@@ -46,14 +46,15 @@ def cement_business(db):
 class TestCementCategoryFilter:
     """Phase 2: Stock-in category filter tests."""
     
-    def test_cement_only_by_default_no_products(self, cement_business):
-        """Case A: No products => show only cement/construction-materials."""
+    def test_all_categories_shown_with_no_products(self, cement_business):
+        """Every stock-in category is offered, with a zero stock badge, from day one."""
         business, _ = cement_business
-        
+
         categories = get_filtered_stock_in_categories(business)
-        
-        assert len(categories) == 1
-        assert categories[0]["key"] == "construction-materials"
+
+        keys = [c["key"] for c in categories]
+        assert "construction-materials" in keys and len(keys) > 1
+        assert all(c["stock_count"] == 0 for c in categories)
     
     def test_cement_only_when_only_cement_products(self, cement_business):
         """Case A: Only cement products => show only construction-materials."""
@@ -70,9 +71,10 @@ class TestCementCategoryFilter:
         )
         
         categories = get_filtered_stock_in_categories(business)
-        
-        assert len(categories) == 1
-        assert categories[0]["key"] == "construction-materials"
+
+        badge = {c["key"]: c["stock_count"] for c in categories}
+        assert badge["construction-materials"] == 10
+        assert sum(badge.values()) == 10
     
     def test_multiple_categories_when_products_exist(self, cement_business):
         """Case B: Multiple category products => show those categories."""

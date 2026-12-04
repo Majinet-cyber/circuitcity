@@ -143,13 +143,13 @@ class TestCementDashboardWithCosts(TestCase):
         assert response.status_code == 200
 
         # Dashboard should not crash and should include costs
-        assert b"Cement Store Dashboard" in response.content
+        assert b"Dealers Dashboard" in response.content
 
     def test_dashboard_with_no_costs(self):
         """Test dashboard works with no costs"""
         response = self.client.get(reverse("verticals:cement_dashboard"))
         assert response.status_code == 200
-        assert b"Cement Store Dashboard" in response.content
+        assert b"Dealers Dashboard" in response.content
 
     def test_dashboard_costs_aggregation(self):
         """Test that dashboard uses aggregation for costs"""
