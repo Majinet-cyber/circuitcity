@@ -842,7 +842,7 @@ def dashboard(request):
     ctx.update(
         {
             "hero_title": "Phones & Electronics",
-            "hero_blurb": "Track your phone sales, stock, and agents with premium KPIs and custom date filtering.",
+            "hero_blurb": "Sell, receive and track every phone by IMEI, with your sales, stock and agents in one place.",
             # NEW: Premium dashboard KPIs with date filtering
             "dashboard_kpis": dashboard_kpis,
             # Accessories KPIs (optional, separate system)
