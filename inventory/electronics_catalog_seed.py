@@ -108,29 +108,23 @@ def seed_laptop_desktop_catalog(business: Business, category: str, created_by=No
         return 0
 
     templates = LAPTOP_TEMPLATES if category == ElectronicsCategory.LAPTOP else DESKTOP_TEMPLATES
-    created_count = 0
-
+    have = set(PhoneProductCatalog.objects.filter(business=business, category=category)
+               .values_list("brand", "model_name", "ram_str", "storage_str"))
+    new = []
     for t in templates:
-        _, created = PhoneProductCatalog.objects.get_or_create(
-            business=business,
-            category=category,
-            brand=t["brand"],
-            model_name=t["model_name"],
-            ram_gb=0,
-            rom_gb=0,
-            ram_str=t.get("ram_str", ""),
-            storage_str=t.get("storage_str", ""),
-            defaults={
-                "cpu": t.get("cpu", ""),
-                "screen_size": t.get("screen_size", ""),
-                "gpu": t.get("gpu", ""),
-                "os": t.get("os", ""),
-                "is_active": True,
-                "created_by": created_by,
-            },
-        )
-        if created:
-            created_count += 1
+        key = (t["brand"], t["model_name"], t.get("ram_str", ""), t.get("storage_str", ""))
+        if key in have:
+            continue
+        have.add(key)
+        new.append(PhoneProductCatalog(
+            business=business, category=category, brand=t["brand"], model_name=t["model_name"],
+            ram_gb=0, rom_gb=0, ram_str=t.get("ram_str", ""), storage_str=t.get("storage_str", ""),
+            cpu=t.get("cpu", ""), screen_size=t.get("screen_size", ""), gpu=t.get("gpu", ""),
+            os=t.get("os", ""), is_active=True, created_by=created_by,
+        ))
+    if new:
+        PhoneProductCatalog.objects.bulk_create(new, batch_size=200)
+    created_count = len(new)
 
     return created_count
 

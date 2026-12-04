@@ -91,6 +91,9 @@ _CATEGORY_COLORS = {"beer": "#d97706", "cider": "#059669", "whisky": "#b45309", 
                     "juice": "#ea580c", "snacks": "#a16207"}
 
 
+from inventory.liquor_images import product_image  # noqa: E402
+
+
 def _thumb_color(p):
     n = f"{p.name} {p.brand or ''}".lower()
     for key, col in _BRAND_COLORS:
@@ -173,6 +176,7 @@ def _product_payload(p, location=None):
         "category": R.display_category(p),
         "size_ml": p.container_volume_ml or None,
         "color": _thumb_color(p),
+        "image": product_image(p.name, p.brand or ""),
         "configured": configured,
         "stock_text": stock.get("text", ""),
         "units": units,
@@ -482,7 +486,8 @@ def stock_in(request: HttpRequest):
         stock = liquor_stock.describe_stock(p, location)
         info = {"id": p.pk, "name": p.name, "brand": p.brand or "", "category": R.display_category(p),
                 "units": units, "stock_text": stock["text"], "in_stock": int(stock.get("units") or 0),
-                "color": _thumb_color(p), "size_ml": p.container_volume_ml or None,
+                "color": _thumb_color(p), "image": product_image(p.name, p.brand or ""),
+                "size_ml": p.container_volume_ml or None,
                 "price_per_bottle": str(p.price_per_bottle or "")}
         if R.is_poured(p):
             cfg = R.poured_config(p)

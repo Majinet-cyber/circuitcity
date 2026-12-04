@@ -469,22 +469,25 @@ def dashboard(request):
     # CRITICAL FIX: Handle items with NULL sold_at by falling back to received_at
     # BUGFIX (Feb 2026): Include today in the 30-day window (day -29 through today)
     # so users who make sales today see their data immediately
+    # One query for the whole window, bucketed per day here (was 60 queries).
+    window_start = today_start - timedelta(days=29)
+    window_end = today_start + timedelta(days=1)
+    buckets = {}
+    for sold_at, received_at, price in sold_items.filter(
+        Q(sold_at__gte=window_start, sold_at__lt=window_end) |
+        Q(sold_at__isnull=True, received_at__gte=window_start.date(), received_at__lt=window_end.date())
+    ).values_list("sold_at", "received_at", "selling_price"):
+        if sold_at is not None:
+            day = (sold_at - window_start).days
+        else:
+            day = (received_at - window_start.date()).days
+        if 0 <= day < 30:
+            units, rev = buckets.get(day, (0, Decimal("0.00")))
+            buckets[day] = (units + 1, rev + (price or Decimal("0.00")))
     sales_trend_data = []
     for i in range(30):
-        day_start = today_start - timedelta(days=29 - i)  # Start from 29 days ago through today
-        day_end = day_start + timedelta(days=1)
-        day_date = day_start.date()
-        
-        # Include items with sold_at in range OR items with null sold_at but received_at in range
-        day_sales = sold_items.filter(
-            Q(sold_at__gte=day_start, sold_at__lt=day_end) |
-            Q(sold_at__isnull=True, received_at=day_date)
-        )
-        day_units = day_sales.count()
-        day_revenue = day_sales.aggregate(
-            total=Coalesce(Sum("selling_price"), Decimal("0.00"), output_field=DecimalField())
-        )["total"] or Decimal("0.00")
-
+        day_start = window_start + timedelta(days=i)
+        day_units, day_revenue = buckets.get(i, (0, Decimal("0.00")))
         sales_trend_data.append(
             {
                 "date": day_start.strftime("%Y-%m-%d"),

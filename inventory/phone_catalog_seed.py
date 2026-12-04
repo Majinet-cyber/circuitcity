@@ -267,31 +267,22 @@ def seed_phone_catalog(business: Business, created_by=None) -> int:
 
     created_count = 0
 
+    have = set(PhoneProductCatalog.objects.filter(business=business, category=ElectronicsCategory.PHONE)
+               .values_list("brand", "model_name", "ram_gb", "rom_gb"))
+    new = []
     for phone_def in FLAGSHIP_PHONES:
-        brand = phone_def["brand"]
-        model = phone_def["model"]
-        ram = phone_def["ram"]
-        rom = phone_def["rom"]
-        variant_label = f"{ram}+{rom}"
-
-        # Create or update (in case of re-seeding)
-        product, created = PhoneProductCatalog.objects.get_or_create(
-            business=business,
-            category=ElectronicsCategory.PHONE,
-            brand=brand,
-            model_name=model,
-            ram_gb=ram,
-            rom_gb=rom,
-            defaults={
-                "variant_label": variant_label,
-                "is_active": True,
-                "is_flagship": True,
-                "created_by": created_by,
-            },
-        )
-
-        if created:
-            created_count += 1
+        key = (phone_def["brand"], phone_def["model"], phone_def["ram"], phone_def["rom"])
+        if key in have:
+            continue
+        have.add(key)
+        new.append(PhoneProductCatalog(
+            business=business, category=ElectronicsCategory.PHONE, brand=key[0], model_name=key[1],
+            ram_gb=key[2], rom_gb=key[3], variant_label=f"{key[2]}+{key[3]}",
+            is_active=True, is_flagship=True, created_by=created_by,
+        ))
+    if new:
+        PhoneProductCatalog.objects.bulk_create(new, batch_size=200)
+    created_count = len(new)
 
     return created_count
 
@@ -350,9 +341,8 @@ def top_up_phone_catalog(business: Business, created_by=None) -> int:
         if k not in seen:
             seen.add(k)
             unique.append(p)
-    with transaction.atomic():
-        for p in unique:
-            p.save()
+    if unique:
+        PhoneProductCatalog.objects.bulk_create(unique, batch_size=200)
     try:
         from inventory.electronics_catalog_seed import seed_electronics_catalog
 

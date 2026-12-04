@@ -2,7 +2,8 @@
 {% load static txn_tags %}
 {% block title %}Receive stock · {{ business.name }}{% endblock %}
 {% block header_title %}Liquor{% endblock %}
-{% block extra_head %}<link rel="stylesheet" href="{% static 'css/em-ui.css' %}">
+{% block extra_head %}
+<style>.drink-photo{width:44px;height:55px;object-fit:cover;border-radius:10px;box-shadow:0 2px 8px rgba(15,23,42,.18);background:#f1f5f9}</style><link rel="stylesheet" href="{% static 'css/em-ui.css' %}">
 <style>
   .si-ctile-empty{opacity:.75;border-style:dashed !important;text-decoration:none;color:inherit}
   .si-ctile-empty small{color:#2563eb;font-weight:700}
@@ -233,6 +234,8 @@
   function toast(msg) { toastEl.textContent = msg; toastEl.classList.add('show'); clearTimeout(toastTimer); toastTimer = setTimeout(function () { toastEl.classList.remove('show'); }, 1400); }
   function pulse() { var g = document.getElementById('bar-total'); g.classList.remove('pulse'); void g.offsetWidth; g.classList.add('pulse'); if (navigator.vibrate) { try { navigator.vibrate(12); } catch (e) {} } }
 
+  // Real photo (Wikimedia Commons, see static/img/drinks/CREDITS.md) when the product is known.
+  function photo(p) { return '<img class="drink-photo" src="' + String(p.image).replace(/"/g, '&quot;') + '" alt="" loading="lazy" width="44" height="55">'; }
   function thumb(cat, col) {
     var g = '<svg viewBox="0 0 40 64" width="34" height="54" aria-hidden="true">';
     if (cat === 'energy') return g + '<rect x="9" y="8" width="22" height="50" rx="5" fill="' + col + '"/><rect x="11" y="5" width="18" height="5" rx="2" fill="#cbd5e1"/><rect x="9" y="26" width="22" height="12" fill="#fff" opacity=".85"/></svg>';
@@ -304,7 +307,7 @@
       var r = document.createElement('article'); r.className = 'si-row' + (total ? ' in' : '');
       r.innerHTML = '<div class="si-thumb"></div><div class="si-info"><div class="si-name" role="button" tabindex="0"></div><div class="si-meta"></div><div class="si-stock"></div><div class="si-chips"></div></div>' +
         '<div class="si-act"><button type="button" class="si-cost"></button><div class="si-step"><button type="button" class="m" aria-label="One less">&minus;</button><b class="num"></b><button type="button" class="p" aria-label="One more">+</button></div></div>';
-      r.querySelector('.si-thumb').innerHTML = thumb(p.category, p.color || c.band || '#64748b');
+      r.querySelector('.si-thumb').innerHTML = p.image ? photo(p) : thumb(p.category, p.color || c.band || '#64748b');
       var nm = r.querySelector('.si-name'); nm.textContent = p.name;
       nm.addEventListener('click', function () { openSheet(p, pu.unit); });
       r.querySelector('.si-meta').textContent = c.label + (p.size_ml ? ' · ' + p.size_ml + ' ml' : '') + ' · per ' + unitText(pu).toLowerCase();
