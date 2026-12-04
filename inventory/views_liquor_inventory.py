@@ -139,6 +139,15 @@ def _calculate_days_in_stock(products) -> int:
     return int(total_days / count) if count > 0 else 0
 
 
+def _ledger_bottles(product) -> int:
+    """Full bottles/containers on hand from the stock ledger."""
+    from inventory.services import liquor_stock
+    try:
+        return int(liquor_stock.describe_stock(product).get("units") or 0)
+    except Exception:
+        return 0
+
+
 def _get_category_data(business, category_key: str, config: dict) -> dict:
     """Get stock data for a specific category"""
     from inventory.models_verticals import LiquorShiftStock
@@ -149,25 +158,14 @@ def _get_category_data(business, category_key: str, config: dict) -> dict:
         business=business, kind=BusinessKind.LIQUOR, is_active=True, category__iexact=category_key
     )
 
-    # Get latest stock snapshots for these products
-    # Subquery to get the most recent snapshot for each product
-    latest_snapshots = LiquorShiftStock.objects.filter(product=OuterRef("pk"), shift__business=business).order_by(
-        "-recorded_at"
-    )
-
-    # Calculate total stock from latest snapshots
-    total_stock = 0
-    products_with_stock = products.filter(track_inventory=True).annotate(
-        latest_bottles=Subquery(latest_snapshots.values("bottles_count")[:1])
-    )
-
-    for product in products_with_stock:
-        if product.latest_bottles is not None:
-            total_stock += product.latest_bottles
+    # Stock from the authoritative ledger (LiquorStockBalance), the same
+    # numbers the sell screen uses. Old shift snapshots showed 0 bottles.
+    total_stock = sum(_ledger_bottles(p) for p in products.filter(track_inventory=True))
 
     sku_count = products.count()
-    capacity = config.get("capacity", 100)
-    percentage = min(100, int((total_stock / capacity) * 100)) if capacity > 0 else 0
+    # No invented capacity: a fill bar needs a merchant-set target, which does not exist yet.
+    capacity = None
+    percentage = None
     days_in_stock = _calculate_days_in_stock(products)
 
     return {
@@ -206,16 +204,10 @@ def liquor_inventory_dashboard(request):
 
     total_skus = all_liquor_products.count()
 
-    # Get latest stock snapshots
-    latest_snapshots = LiquorShiftStock.objects.filter(product=OuterRef("pk"), shift__business=business).order_by(
-        "-recorded_at"
-    )
-
-    # Calculate total stock from latest snapshots
     total_stock = 0
-    products_with_stock = all_liquor_products.filter(track_inventory=True).annotate(
-        latest_bottles=Subquery(latest_snapshots.values("bottles_count")[:1])
-    )
+    products_with_stock = list(all_liquor_products.filter(track_inventory=True))
+    for product in products_with_stock:
+        product.latest_bottles = _ledger_bottles(product)
 
     low_stock_list = []
     out_of_stock_count = 0

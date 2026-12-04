@@ -75,6 +75,30 @@ def _location(request):
         return liquor_stock.resolve_location(business)
 
 
+# Recognisable colour per local brand for the drawn product thumbnails
+# (no photographs are claimed). Order matters: specific names first.
+_BRAND_COLORS = (
+    ("carlsberg green", "#0f6b35"), ("green", "#0f6b35"), ("special", "#1e2a5e"), ("kuche", "#b3261e"),
+    ("castel", "#a77b12"), ("chill", "#2f7d32"), ("pomme", "#7cb342"), ("savanna", "#c9a227"),
+    ("hunters gold", "#b8860b"), ("hunters", "#7f1d1d"), ("esprit", "#6a1b9a"), ("amarula", "#6d4c2f"),
+    ("jameson", "#1b5e20"), ("johnnie walker black", "#111827"), ("johnnie", "#7f1d1d"), ("grant", "#14532d"),
+    ("jack daniel", "#0b0b0b"), ("malawi gin", "#1565c0"), ("gin", "#1565c0"), ("brandy", "#8d4004"),
+    ("coca", "#c62828"), ("coke", "#c62828"), ("fanta", "#ef6c00"), ("sprite", "#2e7d32"), ("tonic", "#0284c7"),
+    ("soda", "#0ea5e9"), ("water", "#38bdf8"), ("red bull", "#1d4ed8"), ("dragon", "#16a34a"),
+)
+_CATEGORY_COLORS = {"beer": "#d97706", "cider": "#059669", "whisky": "#b45309", "spirits": "#7c3aed", "wine": "#be185d",
+                    "water": "#0284c7", "soft_drinks": "#dc2626", "energy": "#2563eb", "mixers": "#65a30d",
+                    "juice": "#ea580c", "snacks": "#a16207"}
+
+
+def _thumb_color(p):
+    n = f"{p.name} {p.brand or ''}".lower()
+    for key, col in _BRAND_COLORS:
+        if key in n:
+            return col
+    return _CATEGORY_COLORS.get(R.display_category(p), "#64748b")
+
+
 def _unit_cost(p, unit):
     """Average cost of one selling unit, from the per-bottle (or per-cask) cost."""
     cb = p.cost_per_bottle
@@ -147,6 +171,8 @@ def _product_payload(p, location=None):
         "name": p.name,
         "brand": p.brand or "",
         "category": R.display_category(p),
+        "size_ml": p.container_volume_ml or None,
+        "color": _thumb_color(p),
         "configured": configured,
         "stock_text": stock.get("text", ""),
         "units": units,
@@ -311,7 +337,18 @@ def product_list(request: HttpRequest):
     products = MerchProduct.objects.filter(
         business=business, kind=BusinessKind.LIQUOR, is_active=True, is_archived=False
     ).order_by("category", "name")
-    rows = [_product_payload(p, location) for p in products]
+    order = [R.BEER, R.CIDER, R.WHISKY, R.SPIRITS, R.WINE, *R.DRINK_GROUPS, R.OTHER]
+    names = {R.BEER: "Beer", R.CIDER: "Cider", R.WHISKY: "Whisky", R.SPIRITS: "Spirits", R.WINE: "Wine",
+             R.OTHER: "Other", **R.DRINK_GROUPS}
+    rows = []
+    for p in products:
+        r = _product_payload(p, location)
+        r["in_stock"] = any(u["available"] > 0 for u in r["units"])
+        r["low"] = bool(r["in_stock"] and (p.quantity_in_stock or 0) <= 5)
+        r["cat_label"] = names.get(r["category"], r["category"].title())
+        r["primary"] = next((u for pref in ("shot", "glass", "bottle") for u in r["units"] if u["unit"] == pref), r["units"][0] if r["units"] else None)
+        rows.append(r)
+    rows.sort(key=lambda r: (order.index(r["category"]) if r["category"] in order else 99, not r["in_stock"], r["name"].lower()))
     return render(
         request,
         "liquor_v3/product_list.html",

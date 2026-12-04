@@ -534,3 +534,39 @@ def test_price_changed_during_the_sale_is_recorded_and_optionally_remembered(bar
               client_txn_id="pe-4")
     am.refresh_from_db(); assert am.price_per_shot == D("1000")
     assert LiquorSale.objects.filter(business=business, product=am, total_price=D("1500.00")).exists()
+
+
+def test_dashboard_trend_has_gross_profit_from_costed_sales_only(bar):
+    from django.test import Client
+    user, business, _, beer = bar
+    sell_split(business, user, beer, payments={"cash": "600000"}, key="gp-1")  # 200 bottles: 600k revenue, 400k cost
+    c = Client(); c.force_login(user)
+    s = c.session; s["active_business_id"] = business.pk; s.save()
+    data = c.get("/liquor/api/business-insights/?days=30").json()
+    trend = data["revenue_trend"]
+    assert sum(d["revenue"] for d in trend) == 600000
+    assert sum(d["gross_profit"] for d in trend) == 200000
+
+
+def test_products_page_groups_and_shows_prices(bar):
+    from django.test import Client
+    from django.urls import reverse
+    user, business, _, beer = bar
+    c = Client(); c.force_login(user)
+    s = c.session; s["active_business_id"] = business.pk; s.save()
+    html = c.get(reverse("liquor:v3_products")).content.decode()
+    assert "Beer · 1" in html and "Castle Lite" in html and "MK 3,000" in html and 'id="pl-q"' in html
+
+
+def test_inventory_hub_counts_the_same_stock_as_the_sell_screen(bar):
+    """Hub used old shift snapshots and showed 0 bottles while selling showed stock."""
+    from django.test import Client
+    from django.urls import reverse
+    user, business, _, beer = bar  # 10 crates x 20 = 200 bottles in the ledger
+    c = Client(); c.force_login(user)
+    s = c.session; s["active_business_id"] = business.pk; s.save()
+    r = c.get(reverse("liquor:inventory_dashboard"))
+    assert r.status_code == 200
+    assert r.context["total_stock"] == 200 and r.context["out_of_stock_count"] == 0
+    beer_battery = [b for b in r.context["category_batteries"] if b["key"] == "beer"][0]
+    assert beer_battery["current_stock"] == 200 and beer_battery["percentage"] is None
