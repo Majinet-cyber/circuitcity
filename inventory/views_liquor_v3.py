@@ -388,8 +388,13 @@ def stock_in(request: HttpRequest):
                 sell = _dec(str(ln.get("price_per_bottle") or ""), "s", e)
                 if e or not cost:
                     raise ValidationError(f"Line {i}: enter a quantity and the cost.")
+                servings = _int(str(ln.get("servings") or ""), "v", e, minimum=1) if ln.get("servings") else None
+                serving_price = _dec(str(ln.get("price_per_serving") or ""), "p", e)
+                if e:
+                    raise ValidationError(f"Line {i}: shots or glasses per bottle must be a whole number.")
                 lines.append({"product_id": int(ln["product_id"]), "unit": str(ln.get("unit", "")),
-                              "quantity": qty, "cost": cost, "sell": sell})
+                              "quantity": qty, "cost": cost, "sell": sell,
+                              "servings": servings, "serving_price": serving_price})
         except ValidationError as ve:
             errors["form"] = " ".join(ve.messages)
         except (ValueError, KeyError, TypeError, AttributeError):
@@ -401,6 +406,7 @@ def stock_in(request: HttpRequest):
                 ref = uuid.uuid4().hex
                 with transaction.atomic():
                     total = Decimal("0")
+                    names = {}
                     for ln in lines:
                         product = MerchProduct.objects.filter(pk=ln["product_id"], business=business,
                                                               kind=BusinessKind.LIQUOR).first()
@@ -410,6 +416,7 @@ def stock_in(request: HttpRequest):
                             product.price_per_bottle = ln["sell"]
                             product.selling_price = ln["sell"]
                             product.save(update_fields=["price_per_bottle", "selling_price"])
+                        _apply_pour_settings(product, ln["servings"], ln["serving_price"])
                         liquor_stock.receive_stock(
                             business=business, product_id=product.pk, unit=ln["unit"], quantity=ln["quantity"],
                             cost_per_unit=ln["cost"], user=request.user, location=location,
@@ -417,8 +424,14 @@ def stock_in(request: HttpRequest):
                             delivery_ref=ref,
                         )
                         total += ln["cost"] * ln["quantity"]
+                        names[product.pk] = product.name
                 n = len(lines)
                 messages.success(request, f"Delivery recorded: {n} product{'s' if n != 1 else ''}, MK {total:,.0f}.")
+                request.session["liquor_delivery_done"] = {
+                    "products": n, "total": f"{total:,.0f}",
+                    "supplier": supplier,
+                    "items": [f"{ln['quantity']} x {names.get(ln['product_id'], '')}" for ln in lines][:8],
+                }
                 return redirect("liquor:v3_stock_in")
             except ValidationError as e:
                 errors["form"] = " ".join(e.messages)
@@ -460,13 +473,17 @@ def stock_in(request: HttpRequest):
             last_cost = (Decimal(p.cost_per_bottle or 0) * per).quantize(Decimal("0.01")) if p.cost_per_bottle else ""
             units.append({"unit": u, "label": R.unit_label(u), "plural": R.unit_label(u, 2),
                           "bottles": per, "last_cost": str(last_cost)})
-        info = {"id": p.pk, "name": p.name, "category": R.display_category(p), "units": units,
-                "stock_text": liquor_stock.describe_stock(p, location)["text"],
+        stock = liquor_stock.describe_stock(p, location)
+        info = {"id": p.pk, "name": p.name, "brand": p.brand or "", "category": R.display_category(p),
+                "units": units, "stock_text": stock["text"], "in_stock": int(stock.get("units") or 0),
+                "color": _thumb_color(p), "size_ml": p.container_volume_ml or None,
                 "price_per_bottle": str(p.price_per_bottle or "")}
         if R.is_poured(p):
             cfg = R.poured_config(p)
+            su = R.serving_unit(p)
             info.update(container_ml=cfg.container_ml, serving_ml=cfg.serving_ml,
-                        servings=cfg.servings_per_container, serving_label=R.unit_label(R.serving_unit(p), 2))
+                        servings=cfg.servings_per_container, serving_label=R.unit_label(su, 2),
+                        serving_one=R.unit_label(su), serving_price=str(R.default_sale_price(p, su) or ""))
         catalog.append(info)
 
     return render(
@@ -474,9 +491,38 @@ def stock_in(request: HttpRequest):
         "liquor_v3/stock_in.html",
         {"business": business, "catalog_json": catalog, "has_products": bool(catalog),
          "last_delivery": _last_delivery(business),
+         "delivery_done": request.session.pop("liquor_delivery_done", None) if request.method == "GET" else None,
          "selected": selected, "errors": errors, "post": request.POST if request.method == "POST" else {},
          "location": location, "active_tab": "stock"},
     )
+
+
+def _apply_pour_settings(product, servings, serving_price):
+    """Shots (spirits, whisky) or glasses (wine) per bottle, and their price,
+    set while receiving stock. Stock is kept in bottles and millilitres, so
+    changing the pour size never changes what is already on the shelf."""
+    if not R.is_poured(product) or not (servings or serving_price):
+        return
+    fields = []
+    if servings:
+        vol = int(product.container_volume_ml or 0)
+        if vol <= 0:
+            raise ValidationError(f"{product.name}: set the bottle size before setting shots per bottle.")
+        if servings > vol:
+            raise ValidationError(f"{product.name}: too many shots or glasses for a {vol} ml bottle.")
+        size = vol // servings
+        if size != product.serving_size_ml:
+            product.serving_size_ml = size
+            R.apply_derived_fields(product)
+            R.validate_product_config(product)
+            fields += ["serving_size_ml", "shots_per_bottle", "glasses_per_bottle"]
+    if serving_price and serving_price > 0:
+        field = _DEFAULT_PRICE_FIELD[R.serving_unit(product)]
+        if getattr(product, field) != serving_price:
+            setattr(product, field, serving_price)
+            fields.append(field)
+    if fields:
+        product.save(update_fields=fields)
 
 
 def _last_delivery(business):

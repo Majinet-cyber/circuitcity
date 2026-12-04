@@ -81,3 +81,41 @@ def test_dashboard_bottles_in_stock_comes_from_the_stock_ledger(bar):
     r = c.get("/verticals/liquor/dashboard/")
     assert r.status_code == 200
     assert r.context["total_bottles_in_stock"] == bottles(beer) == 200
+
+
+def test_stock_in_sets_shots_per_bottle_and_shot_price(bar):
+    """Tap-to-add stock-in: the merchant can set shots per bottle and the shot
+    price while receiving. Stock already on the shelf is kept in bottles + ml,
+    so it is unaffected."""
+    user, business, _, _ = bar
+    gin = _spirit(business, "Malawi Gin", user)  # 750 ml, 25 ml shots = 30 shots
+    c = _client(user, business)
+    lines = [{"product_id": gin.pk, "unit": "bottle", "quantity": "2", "cost_per_unit": "18000",
+              "servings": "25", "price_per_serving": "1800"}]
+    r = c.post(reverse("liquor:v3_stock_in"), {"lines": json.dumps(lines), "supplier": "Kwacha Traders"}, follow=True)
+    page = r.content.decode()
+    assert "Delivery recorded: 1 product, MK 36,000" in page
+    assert 'data-testid="delivery-done"' in page and "Kwacha Traders" in page
+    gin.refresh_from_db()
+    assert gin.serving_size_ml == 30 and gin.shots_per_bottle == 25
+    assert gin.price_per_shot == D("1800")
+    # the success card shows once
+    assert 'data-testid="delivery-done"' not in c.get(reverse("liquor:v3_stock_in")).content.decode()
+
+
+def test_stock_in_refuses_impossible_shots_per_bottle(bar):
+    user, business, _, _ = bar
+    gin = _spirit(business, "Malawi Gin", user)
+    c = _client(user, business)
+    lines = [{"product_id": gin.pk, "unit": "bottle", "quantity": "1", "cost_per_unit": "18000", "servings": "5000"}]
+    r = c.post(reverse("liquor:v3_stock_in"), {"lines": json.dumps(lines)})
+    assert r.status_code == 200 and "too many shots" in r.content.decode()
+    gin.refresh_from_db(); assert gin.serving_size_ml == 25
+
+
+def test_stock_in_page_lists_categories_for_tap_to_add(bar):
+    user, business, _, beer = bar
+    _spirit(business, "Malawi Gin", user)
+    page = _client(user, business).get(reverse("liquor:v3_stock_in")).content.decode()
+    assert 'id="tiles"' in page and "Tap + on a drink" in page
+    assert '"serving_label"' in page and '"color"' in page
