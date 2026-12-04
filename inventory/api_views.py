@@ -2483,169 +2483,79 @@ def restock_heatmap_api(request: HttpRequest) -> JsonResponse:
 # ──────────────────────────────────────────────────────────────────────────────
 # Sales Trend / Top Models / Value Trend (flat payloads for charts)
 # ──────────────────────────────────────────────────────────────────────────────
+def _phone_sales_window(period_raw: str):
+    """(labels, day list or hour list, start date, end date, hourly?) for a chart period.
+
+    month = this calendar month to today; today = by hour; 7d/14d/30d = rolling days;
+    week = Monday to Sunday of this week."""
+    today = timezone.localdate()
+    p = (period_raw or "month").lower().strip()
+    if p in {"day", "today"}:
+        return [f"{h:02d}:00" for h in range(24)], list(range(24)), today, today, True
+    if p in {"7d", "last7", "last_7_days", "14d", "30d"}:
+        n = {"14d": 14, "30d": 30}.get(p, 7)
+        days = [today - timedelta(days=i) for i in range(n - 1, -1, -1)]
+    elif p == "week":
+        monday = today - timedelta(days=today.weekday())
+        days = [monday + timedelta(days=i) for i in range(7)]
+    else:  # "month" and anything unknown: this calendar month so far
+        days = [today.replace(day=d) for d in range(1, today.day + 1)]
+    labels = [d.strftime("%d %b").lstrip("0") for d in days]
+    return labels, days, days[0], days[-1], False
+
+
+def _phone_sales_qs(request: HttpRequest):
+    """Phone sales of the active business that still stand (not rolled back).
+
+    Source of truth is sales.Sale, written by the one sell path
+    (inventory.services.sales.mark_item_sold). Agents see only their own sales;
+    an optional ?location_id narrows to one shop."""
+    if Sale is None:
+        return None
+    biz = get_active_business(request)
+    if biz is None:
+        return Sale.objects.none()
+    qs = Sale.objects.filter(item__business_id=biz.id)
+    if any(f.name == "is_rolled_back" for f in Sale._meta.get_fields()):
+        qs = qs.filter(is_rolled_back=False)
+    user = request.user
+    if not _is_manager_for_business(user, biz.id):
+        qs = qs.filter(agent=user)
+    loc = request.GET.get("location_id") or request.GET.get("location")
+    if loc and str(loc).isdigit():
+        qs = qs.filter(location_id=int(loc))
+    return qs
+
+
 @login_required
 @require_http_methods(["GET"])
 def api_sales_trend(request: HttpRequest) -> JsonResponse:
-    period_raw = (request.GET.get("period") or "month").lower().strip()
+    """Daily (or hourly for today) phone sales for the stock page chart."""
+    from django.db.models import Count, Sum
+
     metric = (request.GET.get("metric") or "amount").lower().strip()
-
-    now = timezone.localtime()
-
-    def _rolling_days(n: int):
-        labels, bins = [], []
-        for i in range(n - 1, -1, -1):
-            day = (now - timedelta(days=i)).replace(hour=0, minute=0, second=0, microsecond=0)
-            labels.append(day.strftime("%d %b").lstrip("0"))
-            bins.append((day, day + timedelta(days=1)))
-        return labels, bins
-
-    if period_raw in {"day", "today"}:
-        labels = [f"{h:02d}:00" for h in range(8, 20)]
-        bins = []
-        for h in range(8, 20):
-            start = now.replace(hour=h, minute=0, second=0, microsecond=0)
-            end = start + timedelta(hours=1)
-            bins.append((start, end))
-    elif period_raw in {"7d", "last7", "last_7_days"}:
-        labels, bins = _rolling_days(7)
-    elif period_raw in {"14d"}:
-        labels, bins = _rolling_days(14)
-    elif period_raw in {"30d"}:
-        labels, bins = _rolling_days(30)
-    elif period_raw == "week":
-        labels = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"]
-        dow = (now.weekday() + 0) % 7
-        monday = now - timedelta(days=dow)
-        bins = []
-        for i in range(7):
-            start = (monday + timedelta(days=i)).replace(hour=0, minute=0, second=0, microsecond=0)
-            end = start + timedelta(days=1)
-            bins.append((start, end))
-    else:
-        labels, bins = _rolling_days(14)
-
-    try:
-        qs0 = _stock_queryset_for_request(request)
-        Model = qs0.model if qs0 is not None else (InventoryItem or Stock)
-    except Exception:
-        Model = InventoryItem or Stock
-
-    if Model is None:
-        values = [0 for _ in labels]
-        return JsonResponse(
-            {
-                "ok": True,
-                "labels": labels,
-                "values": values,
-                "metric": "count" if metric in {"count", "qty", "quantity"} else "amount",
-                "currency": {"code": "MWK", "sign": "MK"},
-                "series": [{"name": "Count" if metric in {"count", "qty", "quantity"} else "Amount", "data": values}],
-                "source": "inventory",
-                "note": "no inventory model",
-            },
-            status=200,
-        )
-
-    manager = _manager(Model)
-    qs = scoped(manager.all(), request)
-
-    def _hasf(name: str) -> bool:
-        try:
-            return any(getattr(f, "name", None) == name for f in Model._meta.get_fields())
-        except Exception:
-            return False
-
-    from django.db.models import Q
-
-    sold_q = Q()
-    if _hasf("status"):
-        sold_q |= Q(status__iexact="sold")
-    if _hasf("sold_at"):
-        sold_q |= Q(sold_at__isnull=False)
-    if _hasf("is_sold"):
-        sold_q |= Q(is_sold=True)
-    if _hasf("in_stock"):
-        sold_q |= Q(in_stock=False)
-    if _hasf("quantity"):
-        sold_q |= Q(quantity=0)
-    if _hasf("qty"):
-        sold_q |= Q(qty=0)
-    qs = qs.filter(sold_q)
-
-    time_fields = [f for f in ("sold_at", "updated_at", "created_at") if _hasf(f)]
-    ts_field = time_fields[0] if time_fields else None
-
-    price_field = None
-    if metric not in {"count", "qty", "quantity"}:
-        for f in PRICE_FIELD_CANDIDATES:
-            if _hasf(f):
-                price_field = f
-                break
-
-    pull = ["id"]
-    if ts_field:
-        pull.append(ts_field)
-    if price_field:
-        pull.append(price_field)
-    try:
-        rows = list(qs.values(*pull)[:8000])
-    except Exception:
-        rows = []
-
-    # DEBUG: Log queryset info to help diagnose why sales aren't detected
-    import logging
-
-    log = logging.getLogger(__name__)
-    biz = get_active_business(request)
-    log.info(
-        f"[api_sales_trend] period={period_raw}, metric={metric}, "
-        f"business={getattr(biz, 'name', None)}, "
-        f"model={Model.__name__}, ts_field={ts_field}, price_field={price_field}, "
-        f"sold_q_filters={sold_q}, rows_found={len(rows)}"
-    )
-
-    out = [0 for _ in bins]
-
-    def _to_local(dt):
-        if dt is None:
-            return None
-        if isinstance(dt, date) and not isinstance(dt, datetime):
-            dt = datetime(dt.year, dt.month, dt.day)
-        if timezone.is_naive(dt):
-            try:
-                dt = make_aware(dt)
-            except Exception:
-                dt = timezone.get_current_timezone().localize(dt)  # type: ignore[attr-defined]
-        try:
-            return timezone.localtime(dt)
-        except Exception:
-            return dt
-
-    for r in rows:
-        dt = _to_local(r.get(ts_field)) if ts_field else None
-        if not dt:
-            continue
-        for idx, (start, end) in enumerate(bins):
-            if start <= dt < end:
-                if metric in {"count", "qty", "quantity"}:
-                    out[idx] += 1
-                else:
-                    try:
-                        out[idx] += float(r.get(price_field) or 0)
-                    except Exception:
-                        pass
-                break
-
-    # REMOVED: Demo data fallback - let frontend handle empty states
-    # Previously lines 2108-2121 generated synthetic data when sum(out) == 0
-    # Now we return real data or zeros, allowing the frontend to show "No data yet"
-
     is_count = metric in {"count", "qty", "quantity"}
-    values = [int(v) for v in out] if is_count else [float(v) for v in out]
-    series_name = "Count" if is_count else "Amount"
+    labels, keys, start, end, hourly = _phone_sales_window(request.GET.get("period") or "month")
+    values = [0 for _ in labels]
 
-    log.info(f"[api_sales_trend] Returning {len(values)} data points, total={sum(values)}")
+    qs = _phone_sales_qs(request)
+    if qs is not None:
+        qs = qs.filter(sold_at__gte=start, sold_at__lte=end)
+        if hourly:
+            # Sale.sold_at is a date: hours come from when the sale was recorded.
+            for created, price in qs.values_list("created_at", "price"):
+                h = timezone.localtime(created).hour
+                values[h] += 1 if is_count else float(price or 0)
+        else:
+            index = {d: i for i, d in enumerate(keys)}
+            for row in qs.values("sold_at").annotate(n=Count("id"), total=Sum("price")):
+                d = row["sold_at"]
+                d = d.date() if isinstance(d, datetime) else d
+                if d in index:
+                    values[index[d]] = int(row["n"]) if is_count else float(row["total"] or 0)
 
+    if is_count:
+        values = [int(v) for v in values]
     return JsonResponse(
         {
             "ok": True,
@@ -2653,8 +2563,8 @@ def api_sales_trend(request: HttpRequest) -> JsonResponse:
             "values": values,
             "metric": "count" if is_count else "amount",
             "currency": {"code": "MWK", "sign": "MK"},
-            "series": [{"name": series_name, "data": values}],
-            "source": "inventory",
+            "series": [{"name": "Count" if is_count else "Amount", "data": values}],
+            "source": "sales",
         },
         status=200,
     )
@@ -2663,172 +2573,38 @@ def api_sales_trend(request: HttpRequest) -> JsonResponse:
 @login_required
 @require_http_methods(["GET"])
 def api_top_models(request: HttpRequest) -> JsonResponse:
-    from collections import defaultdict
-    from decimal import Decimal
-    from django.db.models import Q
+    """Best-selling phone models for the period (units sold, with revenue)."""
+    from django.db.models import Count, Sum
 
-    period_raw = (request.GET.get("period") or "today").lower().strip()
-    now = timezone.localtime()
-
-    def _start_for(token: str):
-        if token in {"today", "day"}:
-            return now.replace(hour=0, minute=0, second=0, microsecond=0)
-        if token in {"7d", "last7", "last_7_days"}:
-            return (now - timedelta(days=6)).replace(hour=0, minute=0, second=0, microsecond=0)
-        if token in {"14d"}:
-            return (now - timedelta(days=13)).replace(hour=0, minute=0, second=0, microsecond=0)
-        if token in {"30d", "month"}:
-            return (now - timedelta(days=29)).replace(hour=0, minute=0, second=0, microsecond=0)
-        if token == "week":
-            return (now - timedelta(days=6)).replace(hour=0, minute=0, second=0, microsecond=0)
-        return now.replace(hour=0, minute=0, second=0, microsecond=0)
-
-    start = _start_for(period_raw)
-
+    period = (request.GET.get("period") or "today").lower().strip()
+    _labels, _keys, start, end, _hourly = _phone_sales_window(period)
     try:
-        qs0 = _stock_queryset_for_request(request)
-        Model = qs0.model if qs0 is not None else (InventoryItem or Stock)
-    except Exception:
-        Model = InventoryItem or Stock
+        limit = max(1, min(int(request.GET.get("limit") or 8), 20))
+    except ValueError:
+        limit = 8
 
-    if Model is None:
-        return JsonResponse({"ok": True, "labels": [], "values": [], "items": [], "source": "inventory"}, status=200)
-
-    manager = _manager(Model)
-    qs = scoped(manager.all(), request)
-
-    def _hasf(name: str) -> bool:
-        try:
-            return any(getattr(f, "name", None) == name for f in Model._meta.get_fields())
-        except Exception:
-            return False
-
-    biz = get_active_business(request)
-    if _hasf("business_id"):
-        try:
-            qs = qs.filter(business_id=getattr(biz, "id", None))
-        except Exception:
-            pass
-    elif _hasf("business"):
-        try:
-            qs = qs.filter(business=biz)
-        except Exception:
-            pass
-
-    loc_id = request.GET.get("location_id") or request.GET.get("location")
-    if loc_id:
-        for fk in ("current_location_id", "location_id", "store_id", "branch_id", "warehouse_id"):
-            if _hasf(fk):
-                try:
-                    qs = qs.filter(**{fk: loc_id})
-                    break
-                except Exception:
-                    pass
-        else:
-            for fk in ("current_location", "location", "store", "branch", "warehouse"):
-                if _hasf(fk):
-                    try:
-                        qs = qs.filter(**{fk: loc_id})
-                        break
-                    except Exception:
-                        pass
-
-    sold_q = Q()
-    if _hasf("status"):
-        sold_q |= Q(status__iexact="sold")
-    if _hasf("sold_at"):
-        sold_q |= Q(sold_at__isnull=False)
-    if _hasf("is_sold"):
-        sold_q |= Q(is_sold=True)
-    if _hasf("in_stock"):
-        sold_q |= Q(in_stock=False)
-    if _hasf("quantity"):
-        sold_q |= Q(quantity=0)
-    if _hasf("qty"):
-        sold_q |= Q(qty=0)
-    qs = qs.filter(sold_q)
-
-    time_field = None
-    for f in ("sold_at", "updated_at", "created_at"):
-        if _hasf(f):
-            time_field = f
-            break
-    if time_field:
-        try:
-            qs = qs.filter(**{f"{time_field}__gte": start, f"{time_field}__lte": timezone.localtime()})
-        except Exception:
-            pass
-
-    price_field = None
-    for f in PRICE_FIELD_CANDIDATES:
-        if _hasf(f):
-            price_field = f
-            break
-
-    fields = ["id"]
-    if _hasf("product"):
-        fields.append("product__name")
-        try:
-            qs = qs.select_related("product")
-        except Exception:
-            pass
-    if _hasf("name"):
-        fields.append("name")
-    if price_field:
-        fields.append(price_field)
-    if time_field:
-        fields.append(time_field)
-
-    try:
-        rows = list(qs.values(*fields)[:8000])
-    except Exception:
-        rows = []
-
-    # DEBUG: Log queryset info
-    import logging
-
-    log = logging.getLogger(__name__)
-    biz = get_active_business(request)
-    log.info(
-        f"[api_top_models] period={period_raw}, business={getattr(biz, 'name', None)}, "
-        f"model={Model.__name__}, time_field={time_field}, price_field={price_field}, "
-        f"rows_found={len(rows)}"
-    )
-
-    agg = defaultdict(lambda: {"count": 0, "amount": Decimal("0")})
-    for r in rows:
-        model_name = r.get("product__name") or r.get("name") or "Unknown"
-        agg[model_name]["count"] += 1
-        if price_field is not None:
-            v = r.get(price_field)
-            if v not in (None, ""):
-                try:
-                    agg[model_name]["amount"] += Decimal(str(v))
-                except Exception:
-                    pass
-
-    items = sorted(
-        ({"name": k, "count": v["count"], "amount": float(v["amount"])} for k, v in agg.items()),
-        key=lambda x: (x["count"], x["amount"]),
-        reverse=True,
-    )[:5]
-
-    # REMOVED: Demo data fallback (previously lines 2270-2318)
-    # Now return real data or empty arrays, let frontend handle empty state
-
-    labels = [it["name"] for it in items]
-    values = [int(it["count"]) for it in items]
-
-    log.info(f"[api_top_models] Returning {len(items)} models, total_sales={sum(values)}")
+    items = []
+    qs = _phone_sales_qs(request)
+    if qs is not None:
+        rows = (qs.filter(sold_at__gte=start, sold_at__lte=end)
+                .values("item__product__brand", "item__product__model", "item__product__variant", "item__product__name")
+                .annotate(units=Count("id"), revenue=Sum("price"))
+                .order_by("-units", "-revenue")[:limit])
+        for r in rows:
+            # The product's own name (e.g. "Tecno Spark 40 (4+128)"); else brand + model + variant
+            name = r["item__product__name"] or " ".join(
+                x for x in (r["item__product__brand"], r["item__product__model"], r["item__product__variant"]) if x
+            ) or "Phone"
+            items.append({"label": name.strip(), "units": int(r["units"]), "revenue": float(r["revenue"] or 0)})
 
     return JsonResponse(
         {
             "ok": True,
-            "labels": labels,
-            "values": values,
+            "period": period,
+            "labels": [i["label"] for i in items],
+            "values": [i["units"] for i in items],
             "items": items,
-            "period": period_raw,
-            "source": "inventory",
+            "source": "sales",
         },
         status=200,
     )
