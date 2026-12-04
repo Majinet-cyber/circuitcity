@@ -65,6 +65,10 @@ def _movement(product, action, user, **changes):
     "Clothing Stock Movements")."""
     from inventory.models_verticals import ClothingProductLog
 
+    if product is None:
+        # Barcode-only units (no catalogue product) have no product trail; the
+        # ClothingSale row itself is the record of the sale.
+        return
     ClothingProductLog.objects.create(product=product, action=action, changes=changes,
                                       performed_by=user if getattr(user, "pk", None) else None)
 

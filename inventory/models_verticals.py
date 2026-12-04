@@ -1500,15 +1500,17 @@ class GymMember(models.Model):
         if trainer_fee is not None:
             self.trainer_fee = trainer_fee
         self.save(update_fields=["membership_fee", "trainer_fee"])
-        t_fee = Decimal(self.trainer_fee or 0) if self.has_trainer else Decimal("0")
+        # A trainer fee is only split out when a trainer is actually assigned to
+        # receive it; otherwise the whole payment is membership (never dropped).
+        t_fee = Decimal(self.trainer_fee or 0) if (self.has_trainer and self.trainer_id) else Decimal("0")
         total = Decimal(amount) if amount is not None else Decimal(self.membership_fee or 0) + t_fee
         if total <= 0:
             return None
         t_fee = min(t_fee, total)
         result = record_membership(
             business=self.business, user=paid_by, member_id=self.pk, membership_amount=total - t_fee,
-            trainer=self.trainer if (t_fee > 0 and self.trainer_id) else None,
-            trainer_fee=t_fee if (t_fee > 0 and self.trainer_id) else Decimal("0"),
+            trainer=self.trainer if t_fee > 0 else None,
+            trainer_fee=t_fee,
             payment_method=payment_method, start_date=payment_date, paid_on=payment_date,
         )
         self.refresh_from_db()

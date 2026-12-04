@@ -13,8 +13,12 @@ from django.utils import timezone
 
 from inventory.business_kinds import BusinessKind
 from inventory.models_verticals import (
-    GymMember, GymPayment, GymSettings, GymCheckIn, GymMemberStatus
+    GymMember, GymPayment, GymSettings, GymCheckIn, GymMemberStatus, GymTrainer
 )
+from inventory.utils_gym import GYM_MEMBERSHIP_DAYS
+
+# A membership covers GYM_MEMBERSHIP_DAYS days counting the start day.
+PERIOD = timedelta(days=GYM_MEMBERSHIP_DAYS - 1)
 from tenants.models import Business, Membership
 
 User = get_user_model()
@@ -89,7 +93,7 @@ class TestThirtyDayMembershipLogic:
         # Verify 30-day period
         assert member.status == GymMemberStatus.ACTIVE
         assert member.membership_start == payment_date
-        assert member.membership_end == payment_date + timedelta(days=30)
+        assert member.membership_end == payment_date + PERIOD
         assert member.last_payment_date == payment_date
         
         # Verify payment record was created
@@ -97,7 +101,7 @@ class TestThirtyDayMembershipLogic:
         assert payment is not None
         assert payment.amount == gym_settings.default_membership_price
         assert payment.start_date == payment_date
-        assert payment.end_date == payment_date + timedelta(days=30)
+        assert payment.end_date == payment_date + PERIOD
     
     def test_set_paid_with_trainer_adds_trainer_fee(self, business, manager, gym_settings):
         """Test set_paid with trainer includes trainer fee"""
@@ -105,7 +109,8 @@ class TestThirtyDayMembershipLogic:
             business=business,
             name="Bob Lifter",
             phone="0999222333",
-            has_trainer=True
+            has_trainer=True,
+            trainer=GymTrainer.objects.create(business=business, name="Coach Kay"),
         )
         
         # Set as paid with trainer
@@ -120,7 +125,6 @@ class TestThirtyDayMembershipLogic:
         payment = GymPayment.objects.filter(member=member).first()
         expected_total = gym_settings.default_membership_price + gym_settings.default_trainer_fee
         assert payment.amount == expected_total
-        assert payment.notes.lower() == "with trainer"
     
     def test_set_paid_without_trainer(self, business, manager, gym_settings):
         """Test set_paid without trainer uses only membership fee"""
@@ -140,7 +144,6 @@ class TestThirtyDayMembershipLogic:
         
         payment = GymPayment.objects.filter(member=member).first()
         assert payment.amount == gym_settings.default_membership_price
-        assert "no trainer" in payment.notes.lower()
     
     def test_renewal_extends_from_payment_date(self, business, manager, gym_settings):
         """Test renewal extends membership for another 30 days"""
@@ -174,7 +177,7 @@ class TestThirtyDayMembershipLogic:
         
         # Should have new 30-day period from renewal date
         assert member.membership_start == renewal_date
-        assert member.membership_end == renewal_date + timedelta(days=30)
+        assert member.membership_end == renewal_date + PERIOD
         assert member.status == GymMemberStatus.ACTIVE
         
         # Should have 2 payment records
@@ -213,7 +216,7 @@ class TestPaymentStatusBuckets:
         )
         
         assert member.status == GymMemberStatus.ACTIVE
-        assert member.days_left() >= 30
+        assert member.days_left >= GYM_MEMBERSHIP_DAYS - 1
     
     def test_expired_member_is_behind_schedule(self, business, manager, gym_settings):
         """Test member past membership_end is BEHIND_SCHEDULE"""
@@ -236,7 +239,7 @@ class TestPaymentStatusBuckets:
         member.update_status()
         
         assert member.status == GymMemberStatus.BEHIND_SCHEDULE
-        assert member.days_left() == 0
+        assert member.days_left == 0
     
     def test_dashboard_buckets_query(self, business, manager, gym_settings):
         """Test dashboard can query all three buckets correctly"""

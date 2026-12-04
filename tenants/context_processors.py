@@ -380,7 +380,8 @@ def notifications_context(request) -> Dict[str, Any]:
       - unread_notifications_count: count of unread notifications for current user
       - latest_notifications: last 10 notifications for current user
     """
-    if not request.user.is_authenticated:
+    user = getattr(request, "user", None)  # absent on early error pages (e.g. CSRF failure)
+    if user is None or not user.is_authenticated:
         return {
             "unread_notifications_count": 0,
             "latest_notifications": [],
