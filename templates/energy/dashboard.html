@@ -972,20 +972,11 @@
   var genData  = {% if recent_readings %}{{ gen_data_json|safe }}{% else %}[]{% endif %};
   var consData = {% if recent_readings %}{{ cons_data_json|safe }}{% else %}[]{% endif %};
 
-  /* ─── Demo data if no real readings ─── */
+  /* No readings -> empty state (never invented readings). */
   var hasReal = labels && labels.length > 0;
   if (!hasReal) {
-    var days = [];
-    var gen  = [];
-    var cons = [];
-    for (var i = 29; i >= 0; i--) {
-      var d = new Date(); d.setDate(d.getDate() - i);
-      days.push(d.toLocaleDateString('en-GB', {day:'2-digit', month:'short'}));
-      var base = 18 + Math.sin(i * 0.3) * 4;
-      gen.push( +(base + Math.random() * 3).toFixed(1) );
-      cons.push(+(base * 0.75 + Math.random() * 2).toFixed(1) );
-    }
-    labels = days; genData = gen; consData = cons;
+    var c0 = document.getElementById('energyOutputChart');
+    if (c0) c0.parentElement.innerHTML = '<div style="display:flex;align-items:center;justify-content:center;min-height:160px;color:#64748b;font-size:14px;text-align:center;padding:16px">No meter readings yet. Add a reading to see generation and consumption.</div>';
   }
 
   /* ─── MAIN ENERGY OUTPUT CHART ─── */

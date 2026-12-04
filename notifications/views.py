@@ -17,9 +17,21 @@ from .models import (
 
 
 @login_required
+def _scoped(request):
+    """Only the active workspace's notifications (a multi-business owner must
+    not see a phone shop's IMEI sales inside the bar)."""
+    from notifications.services import scoped_notifications
+    from tenants.utils import get_active_business
+    try:
+        biz = get_active_business(request)
+    except Exception:
+        biz = None
+    return scoped_notifications(request.user, biz).order_by("-created_at")
+
+
 def notification_list(request):
     """Full page listing all notifications for the current user."""
-    notifications = Notification.objects.filter(user=request.user)
+    notifications = _scoped(request)
 
     # Filter by read/unread
     filter_type = request.GET.get("filter", "all")
@@ -45,8 +57,8 @@ def notification_list(request):
 @login_required
 def notification_dropdown(request):
     """API endpoint for the notification dropdown (latest 10)."""
-    notifications = Notification.objects.filter(user=request.user)[:10]
-    unread_count = Notification.objects.filter(user=request.user, read_at__isnull=True).count()
+    notifications = _scoped(request)[:10]
+    unread_count = _scoped(request).filter(read_at__isnull=True).count()
 
     data = {
         "unread_count": unread_count,
@@ -83,7 +95,7 @@ def mark_all_as_read(request):
     """Mark all user's notifications as read."""
     from django.utils import timezone
 
-    Notification.objects.filter(user=request.user, read_at__isnull=True).update(read_at=timezone.now())
+    _scoped(request).filter(read_at__isnull=True).update(read_at=timezone.now())
 
     if request.headers.get("X-Requested-With") == "XMLHttpRequest":
         return JsonResponse({"success": True})

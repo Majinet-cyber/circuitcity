@@ -60,6 +60,7 @@ urlpatterns = [
     # Unified liquor workflows (inventory/liquor_rules.py + services/liquor_stock.py)
     path("pos/", views_liquor_v3.pos, name="v3_pos"),
     path("products/", views_liquor_v3.product_list, name="v3_products"),
+    path("prices/", views_liquor_v3.prices, name="v3_prices"),
     path("products/new/", views_liquor_v3.product_form, name="v3_product_new"),
     path("products/<int:product_id>/edit/", views_liquor_v3.product_form, name="v3_product_edit"),
     path("receive/", views_liquor_v3.stock_in, name="v3_stock_in"),

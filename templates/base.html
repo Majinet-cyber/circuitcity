@@ -1535,19 +1535,39 @@
           // Only attach if we actually have a valid token; never send empty string
           const token = getCsrfToken();
           if (token && token.length > 20){
-            if (init.headers){
-              if (!hasHeader(init.headers, 'X-CSRFToken')){
-                init.headers = setHeader(init.headers, 'X-CSRFToken', token);
-              }
-            } else {
-              init.headers = {'X-CSRFToken': token};
-            }
+            // Always send the CURRENT token. Many pages hard-code
+            // '{{ csrf_token }}' from render time, which goes stale after a
+            // login, logout or business switch in another tab -> 403
+            // "Security check failed". The cookie value is authoritative.
+            init.headers = setHeader(init.headers || {}, 'X-CSRFToken', token);
           }
           // Ensure cookies flow for session auth
           if (!('credentials' in init)) init.credentials = 'same-origin';
+          // Never leave a button on "Processing..." forever: a request with no
+          // answer after 45s rejects, so the page's error handler restores
+          // its controls. The message tells the user to check before retrying
+          // (the server may still have recorded it).
+          if (!init.signal && window.AbortController){
+            const ctl = new AbortController();
+            const timer = setTimeout(function(){ ctl.abort(); }, 45000);
+            init.signal = ctl.signal;
+            return _fetch(input, init).then(function(r){ clearTimeout(timer); return r; }, function(err){
+              clearTimeout(timer);
+              if (err && err.name === 'AbortError'){
+                throw new Error('No response from the server. Check recent sales before trying again.');
+              }
+              if (err && err instanceof TypeError){
+                throw new Error('Network problem: the request may not have reached the server. Check recent sales before trying again.');
+              }
+              throw err;
+            });
+          }
         }
         return _fetch(input, init);
       };
+      // Pages restored from the back/forward cache keep stale tokens and
+      // buttons left disabled mid-submit: reload them fresh.
+      window.addEventListener('pageshow', function(e){ if (e.persisted) location.reload(); });
     }
   })();
 </script>

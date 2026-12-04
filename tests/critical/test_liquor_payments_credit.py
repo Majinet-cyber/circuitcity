@@ -370,3 +370,76 @@ def test_agent_records_part_payments_clears_and_reverses_without_approval(bar):
     credit.refresh_from_db()
     assert credit.balance == D("0.00") and credit.status == LiquorCreditStatus.SETTLED
     assert cash_in(business, "airtel_money") - D("100000.00") == D("130000.00")  # 100k from the sale + 130k cleared
+
+
+def _spirit(business, name, user):
+    p = MerchProduct(business=business, kind=BusinessKind.LIQUOR, name=name, category="spirits",
+                     container_volume_ml=750, serving_size_ml=25, price_per_bottle=D("30000"),
+                     price_per_shot=D("1500"), is_active=True, track_inventory=True)
+    S.configure_product(p)
+    return p
+
+
+def _edit_post(p, **over):
+    data = {"category": "spirits", "name": p.name, "brand": "", "container_volume_ml": "750", "serving_size_ml": "25",
+            "price_per_bottle": "30000", "price_per_serving": "1500", "cost_per_container": "", "cost_per_pack": "",
+            "price_per_pack": "", "bottles_per_crate": "", "liquor_packaging": ""}
+    data.update(over)
+    return data
+
+
+def test_product_edit_duplicate_name_is_a_form_error_not_a_crash(bar):
+    """Production: POST /liquor/products/39/edit/ (Amarula) with name 'Malawi Gin'
+    raised IntegrityError (business_id, name). It must be a clear form error."""
+    from django.test import Client
+    from django.urls import reverse
+    user, business, _, _ = bar
+    gin = _spirit(business, "Malawi Gin", user)
+    amarula = _spirit(business, "Amarula", user)
+    c = Client(); c.force_login(user)
+    s = c.session; s["active_business_id"] = business.pk; s.save()
+    url = reverse("liquor:v3_product_edit", args=[amarula.pk])
+
+    r = c.post(url, _edit_post(amarula, name="Malawi Gin"))
+    assert r.status_code == 200 and "already called" in r.content.decode()
+    amarula.refresh_from_db(); assert amarula.name == "Amarula"
+    r = c.post(url, _edit_post(amarula, name="malawi gin"))  # case-insensitive
+    assert r.status_code == 200 and "already called" in r.content.decode()
+
+    # saving unchanged, and a genuine rename, both work
+    assert c.post(url, _edit_post(amarula)).status_code == 302
+    assert c.post(url, _edit_post(amarula, name="Amarula Cream", price_per_bottle="32000")).status_code == 302
+    amarula.refresh_from_db()
+    assert amarula.name == "Amarula Cream" and amarula.price_per_bottle == D("32000")
+    gin.refresh_from_db(); assert gin.name == "Malawi Gin"
+
+
+def test_merchant_sets_prices_in_bulk_and_at_stock_in(bar):
+    """Havilla Spot's own prices: editable in one screen and at stock-in;
+    a confirmed price is remembered; past sales are not touched."""
+    from django.test import Client
+    from django.urls import reverse
+    user, business, _, beer = bar  # Castle Lite: 20/crate, MK 3,000
+    gin = _spirit(business, "Malawi Gin", user)
+    sell_split(business, user, beer, payments={"cash": "600000"}, key="before-price")
+    old_total = LiquorSale.objects.filter(business=business).aggregate(t=Sum("total_price"))["t"]
+    c = Client(); c.force_login(user)
+    s = c.session; s["active_business_id"] = business.pk; s.save()
+
+    assert c.get(reverse("liquor:v3_prices")).status_code == 200
+    r = c.post(reverse("liquor:v3_prices"), {f"price_per_bottle_{beer.pk}": "3500", f"bottles_per_crate_{beer.pk}": "24",
+                                             f"price_per_shot_{gin.pk}": "1,200"})
+    assert r.status_code == 302
+    beer.refresh_from_db(); gin.refresh_from_db()
+    assert beer.price_per_bottle == D("3500") and beer.bottles_per_crate == 24 and gin.price_per_shot == D("1200")
+    assert LiquorSale.objects.filter(business=business).aggregate(t=Sum("total_price"))["t"] == old_total
+
+    # invalid input: nothing saved
+    c.post(reverse("liquor:v3_prices"), {f"price_per_bottle_{beer.pk}": "abc", f"price_per_shot_{gin.pk}": "999"})
+    gin.refresh_from_db(); assert gin.price_per_shot == D("1200")
+
+    # stock-in with the merchant's case cost and a new bottle price
+    r = c.post(reverse("liquor:v3_stock_in"), {"product_id": beer.pk, "unit": "crate", "quantity": "2",
+                                               "cost_per_unit": "50420.17", "price_per_bottle": "4000"})
+    assert r.status_code == 302
+    beer.refresh_from_db(); assert beer.price_per_bottle == D("4000")

@@ -1604,3 +1604,25 @@ def has_unread_payslip_alert(user, business: Business, days_back: int = 7) -> bo
     return Notification.objects.filter(
         user=user, business=business, category="payslip_reminder", read_at__isnull=True, created_at__gte=cutoff
     ).exists()
+
+
+# Notification types that always belong to one business. Older rows of these
+# types were saved without a business; they are only shown in the business
+# named in their meta (or not at all), never in every workspace.
+BUSINESS_SPECIFIC_TYPES = ("new_sale", "sales_milestone", "low_stock", "agent_joined", "new_agent",
+                           "pharmacy_sale", "stock_alert")
+
+
+def scoped_notifications(user, business=None):
+    """The user's notifications for the active workspace only."""
+    from django.db.models import Q
+    qs = Notification.objects.filter(user=user)
+    if business is None:
+        return qs
+    return qs.filter(
+        Q(business=business)
+        | Q(business__isnull=True, meta__business_id=business.pk)
+        | (Q(business__isnull=True) & (Q(meta__type__isnull=True) | ~Q(meta__type__in=BUSINESS_SPECIFIC_TYPES))
+           & ~Q(meta__has_key="imei")
+           & ~Q(meta__has_key="business_id"))
+    )

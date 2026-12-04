@@ -38,8 +38,8 @@
           </div>
           <div class="em-field">
             <label class="em-label" for="f-name">Product name</label>
-            <input class="em-input" id="f-name" name="name" value="{{ data.name }}" required {% if errors.name %}aria-invalid="true"{% endif %} placeholder="e.g. Green 375 ml">
-            {% if errors.name %}<span class="em-error">{{ errors.name }}</span>{% endif %}
+            <input class="em-input" id="f-name" name="name" value="{{ data.name }}" autocomplete="off" autocapitalize="words" required {% if errors.name %}aria-invalid="true"{% endif %} placeholder="e.g. Green 375 ml">
+            {% if errors.name %}<span class="em-error">{{ errors.name }}{% if duplicate_of %} <a href="{% url 'liquor:v3_product_edit' duplicate_of.pk %}">Open {{ duplicate_of.name }}</a>{% endif %}</span>{% endif %}
           </div>
         </div>
 
