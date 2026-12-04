@@ -66,6 +66,16 @@ def emit_event(
     """
     created_ids = []
     is_transactional = event_type in TRANSACTIONAL_EVENTS
+    # Payloads carry dates and money (datetime, Decimal); the JSON column cannot
+    # store those objects, which made every sale email fail. Store them as text.
+    try:
+        import json as _json
+        from django.core.serializers.json import DjangoJSONEncoder
+
+        payload = _json.loads(_json.dumps(payload or {}, cls=DjangoJSONEncoder))
+    except (TypeError, ValueError):
+        logger.warning("[SALE_EMAIL] payload for %s not serialisable; sending without it", event_type)
+        payload = {}
 
     try:
         # Rate limiting for SALE_* events (max 30 per recipient per hour)
