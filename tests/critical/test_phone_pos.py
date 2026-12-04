@@ -158,3 +158,81 @@ def test_dashboard_payment_mix_uses_split_parts(shop):
     r = client.get(reverse("inventory_verticals:phones_dashboard"))
     assert r.status_code == 200
     assert b"TNM Mpamba" in r.content and b"Airtel Money" in r.content
+
+
+def _laptop(business, location, serial, price="900000"):
+    from inventory.models_phone_products import ElectronicsCategory, ElectronicsStockItem
+
+    cat, _ = PhoneProductCatalog.objects.get_or_create(
+        business=business, category=ElectronicsCategory.LAPTOP, brand="HP", model_name="250 G9",
+        ram_gb=0, rom_gb=0, ram_str="8GB", storage_str="256GB SSD")
+    return ElectronicsStockItem.objects.create(
+        business=business, catalog_product=cat, serial_number=serial, current_location=location,
+        order_price=Decimal("700000"), selling_price=Decimal(price), status="IN_STOCK", is_active=True)
+
+
+def test_sell_page_sells_a_phone_and_a_laptop_together(shop):
+    user, business, location, client = shop
+    phone = _phone(business, location, "356789012345751")
+    lap = _laptop(business, location, "5CD1234XYZ")
+    r = client.get(reverse("inventory:phone_pos"))
+    cats = {g["cat"] for g in r.context["groups"]}
+    assert cats == {"phones", "laptops"}
+    assert r.context["cats"]["laptops"] == 1
+    laptop_group = [g for g in r.context["groups"] if g["cat"] == "laptops"][0]
+    assert laptop_group["logo"].endswith("img/brands/hp.svg")
+    r = client.post(reverse("inventory:phone_pos"), {
+        "lines": json.dumps([{"id": phone.pk, "price": "300000"}, {"id": f"e{lap.pk}", "price": "950000"}]),
+        "split": "1", "pay_cash": "500000", "pay_bank": "750000",
+    })
+    assert r.status_code == 302
+    phone.refresh_from_db(); lap.refresh_from_db()
+    assert phone.status == "SOLD" and lap.status == "SOLD"
+    assert lap.selling_price == Decimal("950000.00") and lap.sold_by == user
+    paid = SalePayment.objects.filter(business=business, is_reversed=False)
+    assert sum(p.amount for p in paid) == Decimal("1250000.00")
+    assert sum(p.amount for p in paid.filter(reference=f"sale:ElectronicsStockItem:{lap.pk}")) == Decimal("950000.00")
+    # sold laptop cannot be sold again
+    client.post(reverse("inventory:phone_pos"), {"lines": json.dumps([{"id": f"e{lap.pk}", "price": "950000"}]),
+                                                 "payment_method": "cash"})
+    assert SalePayment.objects.filter(reference=f"sale:ElectronicsStockItem:{lap.pk}").count() == 2
+
+
+def test_laptop_stock_in_shows_counts_and_stocks_many(shop):
+    user, business, location, client = shop
+    _laptop(business, location, "SN-EXISTING-1")
+    url = reverse("inventory:scan_in") + "?category=laptops"
+    r = client.get(url)
+    assert r.status_code == 200
+    hp = [m for m in r.context["models_data"] if m["model"] == "250 G9"][0]
+    assert hp["in_stock"] == 1 and hp["logo"].endswith("hp.svg")
+    assert r.context["cat_counts"]["laptops"] == 1
+    assert len(r.context["models_data"]) > 20  # starter laptop models are there
+    r = client.post(url, {"catalog_id": hp["id"], "serial_numbers": "SN-A1\nSN-A2\nSN-A3",
+                          "order_price": "700000", "selling_price": "900000", "location_id": location.pk})
+    assert r.status_code == 302
+    r = client.get(url)
+    hp = [m for m in r.context["models_data"] if m["model"] == "250 G9"][0]
+    assert hp["in_stock"] == 4
+    assert r.context["last_stock"]["count"] == 3
+    assert r.context["stocked_today"] == 4
+
+
+def test_existing_shop_gets_new_starter_models_without_touching_its_own(shop):
+    from django.core.cache import cache
+
+    from inventory.phone_catalog_seed import top_up_phone_catalog
+
+    user, business, location, client = shop
+    mine = PhoneProductCatalog.objects.create(business=business, brand="TECNO", model_name="SPARK 40",
+                                              ram_gb=4, rom_gb=128, variant_label="4+128",
+                                              default_selling_price=Decimal("310000"), is_active=False)
+    from inventory.phone_catalog_seed import topup_cache_key
+
+    cache.delete(topup_cache_key(business))
+    added = top_up_phone_catalog(business)
+    assert added > 50
+    mine.refresh_from_db()
+    assert mine.is_active is False and mine.default_selling_price == Decimal("310000")
+    assert PhoneProductCatalog.objects.filter(business=business, brand="OPPO").exists()
+    assert top_up_phone_catalog(business) == 0  # once a day

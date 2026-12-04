@@ -67,7 +67,7 @@ PHONE_BRANDS = [
     {
         "key": "infinix",
         "name": "INFINIX",
-        "logo": "",
+        "logo": "img/brands/infinix.svg",
         "tagline": "Big screens, big batteries",
         "color": "#16a34a",  # green
     },
@@ -363,6 +363,8 @@ def phone_scan_in(request: HttpRequest) -> HttpResponse:
         if getattr(request, "_show_electronics_category_selector", False):
             context["show_category_selector"] = True
             context["scan_in_url"] = getattr(request, "_electronics_scan_in_url", reverse("inventory:scan_in"))
+            from inventory.views_phone_pos import stock_counts
+            context["cat_counts"] = stock_counts(business)
         return render(request, "inventory/phones_scan_in.html", context)
 
     # --- POST: Process scan-in ---
@@ -698,6 +700,8 @@ def phone_scan_sell(request: HttpRequest) -> HttpResponse:
         if getattr(request, "_show_electronics_category_selector", False):
             context["show_category_selector"] = True
             context["scan_sell_url"] = getattr(request, "_electronics_scan_sell_url", reverse("inventory:scan_sell"))
+            from inventory.views_phone_pos import stock_counts
+            context["cat_counts"] = stock_counts(business)
         # Apply SSOT defaults to prevent KeyError failures
         from reports.services.context_defaults import apply_default_report_context
         context = apply_default_report_context(context)

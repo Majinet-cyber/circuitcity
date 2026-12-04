@@ -10,7 +10,7 @@
   .pp *{box-sizing:border-box}
   .pp-hero{position:relative;overflow:hidden;border-radius:20px;padding:20px 22px;color:#fff;
     background:linear-gradient(135deg,#1e3a8a 0%,#2563eb 55%,#7c3aed 100%);box-shadow:0 12px 30px rgba(37,99,235,.25);margin-bottom:16px}
-  .pp-hero h1{margin:0;font-size:1.5rem;font-weight:800;letter-spacing:-.01em}
+  .pp-hero h1{margin:0;font-size:1.5rem;font-weight:800;letter-spacing:-.01em;color:#fff}
   .pp-hero p{margin:4px 0 0;opacity:.9}
   .pp-hero::after{content:"";position:absolute;right:-40px;top:-40px;width:180px;height:180px;border-radius:50%;background:rgba(255,255,255,.08)}
   .pp-game{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:14px;position:relative;z-index:1}
@@ -44,7 +44,7 @@
   .pp-tools{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:14px 0 10px}
   .pp-tools input{flex:1 1 200px;min-width:0}
   .pp-chips{display:flex;gap:6px;overflow-x:auto;padding-bottom:4px;scrollbar-width:none}
-  .pp-chip{border:1px solid #e2e8f0;background:#fff;border-radius:999px;padding:6px 12px;font-weight:700;font-size:.82rem;white-space:nowrap;cursor:pointer;color:#334155}
+  .pp-chip{flex:0 0 auto;border:1px solid #e2e8f0;background:#fff;border-radius:999px;padding:6px 12px;font-weight:700;font-size:.82rem;white-space:nowrap;cursor:pointer;color:#334155}
   .pp-chip[aria-pressed="true"]{background:#111827;color:#fff;border-color:#111827}
 
   .pp-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(190px,100%),1fr));gap:10px}
@@ -59,6 +59,17 @@
   .pp-tile .cnt{font-weight:800;font-size:.85rem;background:#eff6ff;color:#1d4ed8;padding:3px 8px;border-radius:999px}
   .pp-tile .cnt.low{background:#fff7ed;color:#c2410c}
   .pp-tile .pr{font-weight:700;font-size:.85rem;color:#0f172a}
+  .pp-tile .bh{display:flex;align-items:center;gap:8px;margin-bottom:8px;min-width:0}
+  .pp-tile .lg{width:34px;height:34px;flex:0 0 34px;padding:6px;border-radius:10px;object-fit:contain;background:#f8fafc;box-shadow:inset 0 0 0 1px #e2e8f0}
+  .pp-tile .bh .b{margin:0}
+  .pp-cats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:14px 0 4px}
+  .pp-cat{border:2px solid #e2e8f0;background:#fff;border-radius:16px;padding:10px 8px;cursor:pointer;text-align:center;font-weight:800;color:#0f172a;transition:transform .15s}
+  .pp-cat .e{display:block;font-size:1.5rem;line-height:1.2}
+  .pp-cat small{display:block;font-weight:700;color:#64748b;font-size:.75rem}
+  .pp-cat[aria-pressed="true"]{border-color:transparent;color:#fff;background:linear-gradient(135deg,#1e3a8a,#7c3aed);transform:translateY(-2px);box-shadow:0 8px 18px rgba(124,58,237,.25)}
+  .pp-cat[aria-pressed="true"] small{color:#e0e7ff}
+  .pp-chip img{height:16px;width:16px;vertical-align:-2px;margin-right:5px}
+  .pp-chip[aria-pressed="true"] img{filter:brightness(0) invert(1)}
   .pp-tile .incart{position:absolute;top:8px;right:8px;background:#10b981;color:#fff;font-size:.72rem;font-weight:800;border-radius:999px;padding:2px 8px}
 
   .pp-units{margin-top:12px;border-top:1px dashed #e2e8f0;padding-top:12px}
@@ -93,8 +104,8 @@
 {% block content %}
 <div class="pp" data-testid="phone-pos">
   <section class="pp-hero">
-    <h1>📱 Sell phones</h1>
-    <p>{{ in_stock }} phone{{ in_stock|pluralize }} in stock across {{ models_in_stock }} model{{ models_in_stock|pluralize }}{% if location %} · {{ location.name }}{% endif %}</p>
+    <h1>{% if has_computers %}📱💻 Sell phones &amp; computers{% else %}📱 Sell phones{% endif %}</h1>
+    <p>{{ in_stock }} item{{ in_stock|pluralize }} in stock across {{ models_in_stock }} model{{ models_in_stock|pluralize }}{% if location %} · {{ location.name }}{% endif %}</p>
     <div class="pp-game" aria-label="Your selling stats">
       <div class="pp-g"><b data-testid="game-today">{{ game.today }}</b><span>You sold today</span></div>
       <div class="pp-g"><b>{{ game.best }}</b><span>Your best day</span></div>
@@ -109,7 +120,7 @@
     <div class="tick" aria-hidden="true">✓</div>
     <div>
       <p class="amt">Sold! MK {{ last_sale.total|floatformat:0|intcomma }}</p>
-      <p>{{ last_sale.count }} phone{{ last_sale.count|pluralize }} · {{ last_sale.method }}{% if last_sale.profit %} · Profit MK {{ last_sale.profit|floatformat:0|intcomma }}{% endif %}</p>
+      <p>{{ last_sale.count }} item{{ last_sale.count|pluralize }} · {{ last_sale.method }}{% if last_sale.profit %} · Profit MK {{ last_sale.profit|floatformat:0|intcomma }}{% endif %}</p>
       <p><small>{{ last_sale.names|join:", " }}</small></p>
     </div>
   </section>
@@ -118,16 +129,24 @@
   <div class="pp-layout">
     <div>
       <section class="pp-card">
-        <h2>Scan or type an IMEI</h2>
+        <h2>Scan an IMEI or serial number</h2>
         <div class="pp-scan">
-          <input id="imei" inputmode="numeric" autocomplete="off" placeholder="Scan IMEI…" aria-label="IMEI" maxlength="20" autofocus>
+          <input id="imei" inputmode="numeric" autocomplete="off" placeholder="Scan IMEI or serial…" aria-label="IMEI or serial number" maxlength="60" autofocus>
           <button type="button" class="pp-scanbtn" data-imei-scan-trigger="imei" title="Scan IMEI barcode" aria-label="Scan IMEI barcode"><i class="bi bi-upc-scan" aria-hidden="true"></i></button>
         </div>
         <p class="pp-msg" id="scan-msg" aria-live="polite"></p>
 
         {% if groups %}
+        {% if has_computers %}
+        <div class="pp-cats" id="cats" role="group" aria-label="What are you selling?">
+          <button type="button" class="pp-cat" data-c="all" aria-pressed="true"><span class="e" aria-hidden="true">✨</span>All<small>{{ in_stock }}</small></button>
+          <button type="button" class="pp-cat" data-c="phones" aria-pressed="false"><span class="e" aria-hidden="true">📱</span>Phones<small>{{ cats.phones }}</small></button>
+          <button type="button" class="pp-cat" data-c="laptops" aria-pressed="false"><span class="e" aria-hidden="true">💻</span>Laptops<small>{{ cats.laptops }}</small></button>
+          <button type="button" class="pp-cat" data-c="desktops" aria-pressed="false"><span class="e" aria-hidden="true">🖥️</span>Desktops<small>{{ cats.desktops }}</small></button>
+        </div>
+        {% endif %}
         <div class="pp-tools">
-          <input class="em-input" id="q" type="search" placeholder="Search model, e.g. Spark 40" aria-label="Search phones in stock">
+          <input class="em-input" id="q" type="search" placeholder="Search model, e.g. Spark 40 or ThinkPad" aria-label="Search stock">
         </div>
         <div class="pp-chips" id="brands" role="group" aria-label="Brands"></div>
         <div class="pp-grid" id="grid" style="margin-top:10px"></div>
@@ -136,7 +155,7 @@
         {% else %}
         <div class="pp-empty">
           <p style="font-size:2rem;margin:0">📦</p>
-          <p><b>No phones in stock yet.</b></p>
+          <p><b>Nothing in stock yet.</b></p>
           <p><a class="em-btn em-btn-primary" href="{% url 'inventory:scan_in' %}">Scan phones in</a></p>
         </div>
         {% endif %}
@@ -147,7 +166,7 @@
       {% csrf_token %}
       <input type="hidden" name="lines" id="lines">
       <h2>Current sale <span class="muted" id="cart-count" style="font-weight:600"></span></h2>
-      <ul class="em-list pp-cart" id="cart" style="list-style:none;padding:0;margin:0"><li class="muted" id="cart-empty" style="display:block;border:0">Scan a phone or tap a model to add it.</li></ul>
+      <ul class="em-list pp-cart" id="cart" style="list-style:none;padding:0;margin:0"><li class="muted" id="cart-empty" style="display:block;border:0">Scan or tap a model to add it.</li></ul>
       <div class="pp-total"><span>Total</span><span id="total">MK 0</span></div>
 
       <div class="pp-pay" role="radiogroup" aria-label="Payment">
@@ -185,12 +204,15 @@
   var groups = JSON.parse(document.getElementById("stock-data").textContent) || [];
   var byImei = {}, unitGroup = {};
   groups.forEach(function (g) { g.units.forEach(function (u) { unitGroup[u.id] = g; if (u.imei) byImei[u.imei] = u; if (u.imei2) byImei[u.imei2] = u; }); });
-  var cart = [], brand = 'ALL', openKey = null;
+  var cart = [], brand = 'ALL', cat = 'all', openKey = null;
+  var byCode = {};
+  groups.forEach(function (g) { g.units.forEach(function (u) { if (u.imei) byCode[u.imei.trim().toUpperCase()] = u; }); });
   var $ = function (id) { return document.getElementById(id); };
   function mk(n) { return 'MK ' + Math.round(n).toLocaleString(); }
   function money(v) { var n = parseFloat(String(v || '').replace(/,/g, '')); return isFinite(n) ? n : 0; }
   function esc(s) { return String(s).replace(/[&<>"']/g, function (c) { return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); }
-  function inCart(id) { return cart.some(function (l) { return l.id === id; }); }
+  function inCart(id) { return cart.some(function (l) { return String(l.id) === String(id); }); }
+  function inCat(g) { return cat === 'all' || g.cat === cat; }
   function tail(imei) { return imei ? '•••' + imei.slice(-5) : 'no IMEI'; }
   function msg(text, ok) { var m = $('scan-msg'); m.textContent = text; m.className = 'pp-msg ' + (ok ? 'ok' : 'err'); }
   function beep(ok) {
@@ -201,7 +223,7 @@
 
   function add(u) {
     if (!u) return false;
-    if (inCart(u.id)) { msg('That phone is already in the sale.', false); beep(false); return false; }
+    if (inCart(u.id)) { msg('That one is already in the sale.', false); beep(false); return false; }
     var g = unitGroup[u.id];
     cart.push({ id: u.id, name: g.brand + ' ' + g.model + (g.variant ? ' ' + g.variant : ''), imei: u.imei, price: money(u.price) });
     msg('✓ Added ' + g.model + ' (' + tail(u.imei) + ')', true); beep(true);
@@ -219,13 +241,24 @@
     if (u) { add(u); imei.value = ''; }
     else { msg('IMEI ' + d + ' is not in stock here. Scan it in first, or check the number.', false); beep(false); imei.select(); }
   });
+  // Laptop / desktop serials (letters too): press Enter or let the scanner send it.
+  imei.addEventListener('keydown', function (e) {
+    if (e.key !== 'Enter') return;
+    e.preventDefault();
+    var code = imei.value.trim().toUpperCase(); if (!code) return;
+    var u = byCode[code] || byImei[code.replace(/\D/g, '').slice(-15)];
+    if (u) { add(u); imei.value = ''; }
+    else { msg(code + ' is not in stock here. Scan it in first, or check the number.', false); beep(false); imei.select(); }
+  });
 
   function brands() {
     var counts = {};
-    groups.forEach(function (g) { counts[g.brand] = (counts[g.brand] || 0) + g.count; });
+    var logos = {};
+    groups.forEach(function (g) { if (!inCat(g)) return; counts[g.brand] = (counts[g.brand] || 0) + g.count; if (g.logo) logos[g.brand] = g.logo; });
+    if (brand !== 'ALL' && !counts[brand]) brand = 'ALL';
     var html = '<button type="button" class="pp-chip" data-b="ALL" aria-pressed="' + (brand === 'ALL') + '">All</button>';
     Object.keys(counts).sort().forEach(function (b) {
-      html += '<button type="button" class="pp-chip" data-b="' + esc(b) + '" aria-pressed="' + (brand === b) + '">' + esc(b) + ' · ' + counts[b] + '</button>';
+      html += '<button type="button" class="pp-chip" data-b="' + esc(b) + '" aria-pressed="' + (brand === b) + '">' + (logos[b] ? '<img src="' + esc(logos[b]) + '" alt="">' : '') + esc(b) + ' · ' + counts[b] + '</button>';
     });
     $('brands').innerHTML = html;
   }
@@ -233,6 +266,7 @@
     var grid = $('grid'); if (!grid) return;
     var q = ($('q').value || '').trim().toLowerCase(), shown = 0, html = '';
     groups.forEach(function (g) {
+      if (!inCat(g)) return;
       if (brand !== 'ALL' && g.brand !== brand) return;
       var label = (g.brand + ' ' + g.model + ' ' + g.variant).toLowerCase();
       if (q && label.indexOf(q) === -1) return;
@@ -240,7 +274,8 @@
       shown++;
       html += '<button type="button" class="pp-tile" style="--c:' + g.color + '" data-k="' + esc(g.key) + '" aria-label="' + esc(g.brand + ' ' + g.model + ', ' + left + ' in stock') + '">' +
         (taken ? '<span class="incart">' + taken + ' in sale</span>' : '') +
-        '<div class="b">' + esc(g.brand) + '</div><div class="m">' + esc(g.model) + '</div><div class="v">' + esc(g.variant || '') + '</div>' +
+        '<div class="bh">' + (g.logo ? '<img class="lg" src="' + esc(g.logo) + '" alt="">' : '') + '<div class="b">' + esc(g.brand) + '</div></div>' +
+        '<div class="m">' + esc(g.model) + '</div><div class="v">' + esc(g.variant || '') + '</div>' +
         '<div class="row"><span class="cnt' + (left <= 2 ? ' low' : '') + '">' + left + ' in stock</span>' +
         (g.price ? '<span class="pr">' + mk(money(g.price)) + '</span>' : '') + '</div></button>';
     });
@@ -255,7 +290,7 @@
     if (!free.length) html += '<p class="muted">All of these are already in the sale.</p>';
     free.forEach(function (u) {
       html += '<div class="pp-unit"><div><code>' + esc(u.imei || 'No IMEI') + '</code><br><small>' + esc(u.shop) + (u.price ? ' · ' + mk(money(u.price)) : '') + '</small></div>' +
-        '<button type="button" class="em-btn em-btn-sm" data-add="' + u.id + '">Add</button></div>';
+        '<button type="button" class="em-btn em-btn-sm" data-add="' + esc(u.id) + '">Add</button></div>';
     });
     box.innerHTML = html; box.hidden = false;
   }
@@ -272,7 +307,7 @@
       ul.appendChild(li);
     });
     $('total').textContent = mk(total);
-    $('cart-count').textContent = cart.length ? '· ' + cart.length + ' phone' + (cart.length > 1 ? 's' : '') : '';
+    $('cart-count').textContent = cart.length ? '· ' + cart.length + ' item' + (cart.length > 1 ? 's' : '') : '';
     $('pay').disabled = !cart.length;
     $('pay').textContent = cart.length ? 'Complete sale · ' + mk(total) : 'Complete sale';
     updateSplit();
@@ -292,6 +327,11 @@
     brands(); renderGrid();
     $('brands').addEventListener('click', function (e) { var b = e.target.closest('[data-b]'); if (!b) return; brand = b.dataset.b; brands(); renderGrid(); });
     $('q').addEventListener('input', renderGrid);
+    if ($('cats')) $('cats').addEventListener('click', function (e) {
+      var c = e.target.closest('[data-c]'); if (!c) return; cat = c.dataset.c;
+      $('cats').querySelectorAll('[data-c]').forEach(function (b) { b.setAttribute('aria-pressed', String(b === c)); });
+      openKey = null; $('units').hidden = true; brands(); renderGrid();
+    });
     $('grid').addEventListener('click', function (e) { var t = e.target.closest('[data-k]'); if (!t) return; openKey = t.dataset.k; renderUnits(openKey); $('units').scrollIntoView({ behavior: 'smooth', block: 'nearest' }); });
     $('units').addEventListener('click', function (e) {
       var a = e.target.closest('[data-add]'), n = e.target.closest('[data-next]');
@@ -322,7 +362,7 @@
   form.addEventListener('submit', function (e) {
     var err = $('pos-error'); err.hidden = true;
     if (!cart.length) { e.preventDefault(); return; }
-    if (cart.some(function (l) { return !(l.price > 0); })) { e.preventDefault(); err.textContent = 'Enter a price for every phone.'; err.hidden = false; return; }
+    if (cart.some(function (l) { return !(l.price > 0); })) { e.preventDefault(); err.textContent = 'Enter a price for every item.'; err.hidden = false; return; }
     if (!updateSplit()) { e.preventDefault(); err.textContent = 'The split amounts must add up to the total.'; err.hidden = false; return; }
     if ($('split').value === '1') { var r = form.querySelector('input[value="split"]'); if (r) r.disabled = true; }
     $('lines').value = JSON.stringify(cart.map(function (l) { return { id: l.id, price: String(l.price) }; }));

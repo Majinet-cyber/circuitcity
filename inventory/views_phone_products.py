@@ -117,7 +117,7 @@ PHONE_BRANDS = [
         "display": "INFINIX",
         "color": "#16a34a",  # green
         "description": "Big screens, big batteries",
-        "icon": "img/brands/default.svg",
+        "icon": "img/brands/infinix.svg",
     },
     {
         "key": "samsung",
@@ -157,7 +157,7 @@ PHONE_BRANDS = [
         "display": "HUAWEI",
         "color": "#dc2626",  # red
         "description": "Innovation leader",
-        "icon": "img/brands/default.svg",
+        "icon": "img/brands/huawei.svg",
     },
 ]
 

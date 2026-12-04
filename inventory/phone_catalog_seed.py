@@ -168,6 +168,52 @@ FLAGSHIP_PHONES = [
     {"brand": "INFINIX", "model": "Note 40 Pro", "ram": 8, "rom": 256},
     {"brand": "GOOGLE PIXEL", "model": "Pixel 9a", "ram": 8, "rom": 128},
     {"brand": "GOOGLE PIXEL", "model": "Pixel 8a", "ram": 8, "rom": 128},
+    # ========== MORE MODELS COMMONLY SOLD IN MALAWI (added Dec 2026) ==========
+    {"brand": "TECNO", "model": "SPARK Go 2025", "ram": 4, "rom": 64},
+    {"brand": "TECNO", "model": "SPARK Go 1", "ram": 4, "rom": 64},
+    {"brand": "TECNO", "model": "SPARK 20", "ram": 8, "rom": 256},
+    {"brand": "TECNO", "model": "SPARK 20C", "ram": 4, "rom": 128},
+    {"brand": "TECNO", "model": "SPARK 20 Pro", "ram": 8, "rom": 256},
+    {"brand": "TECNO", "model": "CAMON 30", "ram": 8, "rom": 256},
+    {"brand": "TECNO", "model": "CAMON 30 Pro 5G", "ram": 12, "rom": 512},
+    {"brand": "TECNO", "model": "POVA 6 Pro 5G", "ram": 8, "rom": 256},
+    {"brand": "TECNO", "model": "POP 9", "ram": 3, "rom": 64},
+    {"brand": "ITEL", "model": "A70", "ram": 4, "rom": 128},
+    {"brand": "ITEL", "model": "A60s", "ram": 4, "rom": 128},
+    {"brand": "ITEL", "model": "P55", "ram": 4, "rom": 128},
+    {"brand": "ITEL", "model": "P40", "ram": 4, "rom": 64},
+    {"brand": "SAMSUNG", "model": "Galaxy A26 5G", "ram": 8, "rom": 256},
+    {"brand": "SAMSUNG", "model": "Galaxy A25 5G", "ram": 6, "rom": 128},
+    {"brand": "SAMSUNG", "model": "Galaxy A05s", "ram": 4, "rom": 128},
+    {"brand": "SAMSUNG", "model": "Galaxy A54 5G", "ram": 8, "rom": 256},
+    {"brand": "SAMSUNG", "model": "Galaxy S23 FE", "ram": 8, "rom": 256},
+    {"brand": "INFINIX", "model": "Hot 40", "ram": 8, "rom": 256},
+    {"brand": "INFINIX", "model": "Hot 40 Pro", "ram": 8, "rom": 256},
+    {"brand": "INFINIX", "model": "Hot 30i", "ram": 4, "rom": 128},
+    {"brand": "INFINIX", "model": "Note 30", "ram": 8, "rom": 256},
+    {"brand": "INFINIX", "model": "Zero 40 5G", "ram": 12, "rom": 512},
+    {"brand": "INFINIX", "model": "GT 20 Pro", "ram": 8, "rom": 256},
+    {"brand": "IPHONE", "model": "iPhone 16e", "ram": 8, "rom": 128},
+    {"brand": "IPHONE", "model": "iPhone 14", "ram": 6, "rom": 128},
+    {"brand": "IPHONE", "model": "iPhone 13", "ram": 4, "rom": 128},
+    {"brand": "IPHONE", "model": "iPhone 12", "ram": 4, "rom": 64},
+    {"brand": "IPHONE", "model": "iPhone 11", "ram": 4, "rom": 64},
+    {"brand": "REDMI", "model": "Redmi 12C", "ram": 4, "rom": 128},
+    {"brand": "REDMI", "model": "Redmi 12", "ram": 8, "rom": 128},
+    {"brand": "OPPO", "model": "A18", "ram": 4, "rom": 128},
+    {"brand": "OPPO", "model": "A38", "ram": 4, "rom": 128},
+    {"brand": "OPPO", "model": "A58", "ram": 6, "rom": 128},
+    {"brand": "OPPO", "model": "Reno 12", "ram": 12, "rom": 256},
+    {"brand": "VIVO", "model": "Y03", "ram": 4, "rom": 64},
+    {"brand": "VIVO", "model": "Y18", "ram": 4, "rom": 128},
+    {"brand": "VIVO", "model": "Y28", "ram": 8, "rom": 128},
+    {"brand": "VIVO", "model": "V30", "ram": 12, "rom": 256},
+    {"brand": "NOKIA", "model": "C32", "ram": 4, "rom": 64},
+    {"brand": "NOKIA", "model": "C22", "ram": 2, "rom": 64},
+    {"brand": "NOKIA", "model": "G42 5G", "ram": 6, "rom": 128},
+    {"brand": "MOTOROLA", "model": "Moto G04", "ram": 4, "rom": 64},
+    {"brand": "MOTOROLA", "model": "Moto G24", "ram": 4, "rom": 128},
+    {"brand": "MOTOROLA", "model": "Moto G54 5G", "ram": 8, "rom": 256},
 ]
 
 
@@ -257,7 +303,65 @@ def ensure_phone_catalog(business: Business, created_by=None) -> int:
     trimmed) is never refilled.
     """
     if should_seed_phone_catalog(business):
-        return seed_phone_catalog(business, created_by=created_by)
+        n = seed_phone_catalog(business, created_by=created_by)
+        try:
+            from inventory.electronics_catalog_seed import seed_electronics_catalog
+
+            seed_electronics_catalog(business, created_by=created_by)
+        except Exception:  # pragma: no cover
+            import logging
+
+            logging.getLogger(__name__).exception("laptop/desktop starter catalog failed")
+        return n
+    return top_up_phone_catalog(business, created_by=created_by)
+
+
+def topup_cache_key(business) -> str:
+    stamp = getattr(business, "created_at", None)
+    return f"phone_catalog_topup:v2:{business.pk}:{stamp.timestamp() if stamp else ''}"
+
+
+def top_up_phone_catalog(business: Business, created_by=None) -> int:
+    """Add starter models this shop does not have yet (laptops / desktops too).
+
+    Runs at most once a day per shop. Never changes, reactivates or prices a
+    model the shop already has; only missing names and sizes are added.
+    """
+    from django.core.cache import cache
+
+    from inventory.business_kinds import BusinessKind
+
+    if not business or str(getattr(business, "kind", "")).lower() != str(BusinessKind.PHONES).lower():
+        return 0
+    if not cache.add(topup_cache_key(business), 1, 60 * 60 * 24):
+        return 0
+    from inventory.models_phone_products import ElectronicsCategory, PhoneProductCatalog
+
+    have = set(PhoneProductCatalog.objects.filter(business=business, category=ElectronicsCategory.PHONE)
+               .values_list("brand", "model_name", "ram_gb", "rom_gb"))
+    new = [PhoneProductCatalog(business=business, category=ElectronicsCategory.PHONE, brand=d["brand"],
+                               model_name=d["model"], ram_gb=d["ram"], rom_gb=d["rom"],
+                               variant_label=f"{d['ram']}+{d['rom']}", is_active=True, is_flagship=True,
+                               created_by=created_by)
+           for d in FLAGSHIP_PHONES if (d["brand"], d["model"], d["ram"], d["rom"]) not in have]
+    seen, unique = set(), []
+    for p in new:
+        k = (p.brand, p.model_name, p.ram_gb, p.rom_gb)
+        if k not in seen:
+            seen.add(k)
+            unique.append(p)
+    with transaction.atomic():
+        for p in unique:
+            p.save()
+    try:
+        from inventory.electronics_catalog_seed import seed_electronics_catalog
+
+        seed_electronics_catalog(business, created_by=created_by)
+    except Exception:  # pragma: no cover
+        import logging
+
+        logging.getLogger(__name__).exception("laptop/desktop starter catalog failed")
+    return len(unique)
     return 0
 
 
