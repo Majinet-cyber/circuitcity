@@ -469,6 +469,15 @@
   })();
   </script>
 
+<style>
+  /* Money in is green, money out is red: the same everywhere on this page */
+  .metric-card.money-in{border-left:4px solid #16a34a;background:linear-gradient(90deg,#f0fdf4,#fff 60%)}
+  .metric-card.money-in > p{color:#16a34a !important}
+  .metric-card.money-out{border-left:4px solid #dc2626;background:linear-gradient(90deg,#fef2f2,#fff 60%)}
+  .metric-card.money-out > p{color:#dc2626 !important}
+  .mi-tag,.mo-tag{display:inline-block;font-size:.62rem;font-weight:800;letter-spacing:.04em;text-transform:uppercase;border-radius:99px;padding:2px 7px;margin-right:6px;vertical-align:middle}
+  .mi-tag{background:#dcfce7;color:#166534}.mo-tag{background:#fee2e2;color:#991b1b}
+</style>
   <!-- Financial KPIs: Enhanced with cost breakdown -->
   {% if sales_without_cost %}
   <div class="msg msg-warning" role="status" style="margin-bottom:12px">
@@ -476,9 +485,9 @@
   </div>
   {% endif %}
   <section class="metrics-grid">
-    <article class="metric-card">
-      <h3>Revenue ({{ period_days }} days)</h3>
-      <p style="color:#16a34a">MK {{ revenue|floatformat:0|intcomma|default:"0" }}</p>
+    <article class="metric-card money-in">
+      <h3><span class="mi-tag">▲ Income</span>Revenue ({{ period_days }} days)</h3>
+      <p>MK {{ revenue|floatformat:0|intcomma|default:"0" }}</p>
       <small>Total sales revenue</small>
     </article>
     <article class="metric-card">
@@ -486,18 +495,18 @@
       <p>MK {{ total_stock_value|floatformat:2|intcomma|default:"0" }}</p>
       <small>What your stock cost you</small>
     </article>
-    <article class="metric-card">
-      <h3>Expenses ({{ period_days }} days)</h3>
+    <article class="metric-card money-out">
+      <h3><span class="mo-tag">▼ Expense</span>Expenses ({{ period_days }} days)</h3>
       <p>MK {{ admin_costs|floatformat:0|intcomma|default:"0" }}</p>
       <small>Rent, wages and other running costs</small>
     </article>
-    <article class="metric-card">
-      <h3>Cost of drinks sold ({{ period_days }} days)</h3>
-      <p style="color:#dc2626">MK {{ inventory_costs|floatformat:0|intcomma|default:"0" }}</p>
+    <article class="metric-card money-out">
+      <h3><span class="mo-tag">▼ Expense</span>Cost of drinks sold ({{ period_days }} days)</h3>
+      <p>MK {{ inventory_costs|floatformat:0|intcomma|default:"0" }}</p>
       <small>Stock bought in this period: MK {{ inventory_purchases_30d_mwk|floatformat:2|intcomma }}</small>
       <!-- LIQUOR_DASH_COGS_V3 -->
     </article>
-    <article class="metric-card" style="grid-column:span 1">
+    <article class="metric-card {% if net_profit < 0 %}money-out{% else %}money-in{% endif %}" style="grid-column:span 1">
       <h3>{% if net_profit >= 0 %}Net profit{% else %}Net loss{% endif %} ({{ period_days }} days)</h3>
       <p style="{% if net_profit < 0 %}color:#dc2626{% else %}color:#16a34a{% endif %}">MK {{ net_profit|floatformat:0|intcomma|default:"0" }}</p>
       <small>Revenue minus the cost of drinks sold and expenses</small>
@@ -623,9 +632,9 @@
       
       <!-- Quick Stats Grid -->
       <div class="metrics-grid" style="margin-bottom:24px">
-        <article class="metric-card">
-          <h3>Total Revenue</h3>
-          <p id="total-revenue" style="color:#16a34a">MK 0.00</p>
+        <article class="metric-card money-in">
+          <h3><span class="mi-tag">▲ Income</span>Total Revenue</h3>
+          <p id="total-revenue">MK 0.00</p>
           <small id="total-sales-count">0 sales</small>
         </article>
         <article class="metric-card">
@@ -911,10 +920,10 @@
     
     <div class="metrics-grid">
       {% for pm in payment_mix %}
-      <article class="metric-card">
-        <h3>{{ pm.method }}</h3>
+      <article class="metric-card money-in">
+        <h3><span class="mi-tag">▲ Income</span>{{ pm.method }}</h3>
         <p>MK {{ pm.amount|floatformat:0|intcomma }}</p>
-        <small style="color:#64748b">{{ pm.count }} transaction{{ pm.count|pluralize }}{% if pm.percent %} · {{ pm.percent }}%{% endif %}</small>
+        <small style="color:#64748b">{{ pm.count }} transaction{{ pm.count|pluralize }}{% if pm.percentage %} · {{ pm.percentage }}%{% endif %}</small>
       </article>
       {% endfor %}
     </div>

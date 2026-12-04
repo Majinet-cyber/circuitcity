@@ -43,7 +43,7 @@ def _get_vertical_scan_url(vertical: str) -> str:
         if vertical == CLOTHING:
             return reverse("inventory:scan_in")  # Clothing uses default scan-in
         elif vertical == LIQUOR:
-            return reverse("liquor:inventory_dashboard")  # Liquor Hub
+            return reverse("liquor:v3_stock_in")  # receive stock
         elif vertical == PHARMACY:
             return reverse("inventory:scan_in")  # Pharmacy uses default
         elif vertical == GYM:

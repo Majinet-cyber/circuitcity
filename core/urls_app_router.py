@@ -10,7 +10,19 @@ from inventory import views_analytics
 
 app_name = "app_router"
 
+from inventory import views_router
+
 urlpatterns = [
+    # Business-aware shortcuts: each reads the active business's vertical and
+    # redirects to that vertical's own page (so /app/sell/ never sends a
+    # clothing shop to the phones sell screen). Listed before the compat
+    # aliases so these names win in reverse().
+    path("home/", views_router.app_home, name="home"),
+    path("scan/", views_router.app_scan, name="scan"),
+    path("sell/", views_router.app_sell, name="sell"),
+    path("stock/", views_router.app_stock, name="stock"),
+    path("wallet/", views_router.app_wallet, name="wallet"),
+    path("sim/", views_router.app_sim, name="sim"),
     path("analytics/", views_analytics.analytics_dashboard, name="analytics"),
     # Analytics API endpoints
     path("analytics/api/kpis/", views_analytics.api_kpis, name="analytics_api_kpis"),
@@ -33,6 +45,9 @@ urlpatterns = [
 # ======================================================================================
 try:
     from cc.urls_compat import get_compat_urlpatterns
-    urlpatterns += get_compat_urlpatterns()
+    # reverse() uses the LAST pattern with a name, so drop aliases that the
+    # business-aware routes above replace.
+    _own = {getattr(p, "name", None) for p in urlpatterns}
+    urlpatterns += [p for p in get_compat_urlpatterns() if getattr(p, "name", None) not in _own]
 except ImportError:
     pass  # If cc.urls_compat not available, skip (shouldn't happen in normal operation)

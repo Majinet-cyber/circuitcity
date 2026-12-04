@@ -1,734 +1,335 @@
 {% extends "base.html" %}
-{% load static %}
-{% load money %}
+{% load static humanize %}
 
 {% block title %}Analytics - {{ business.name|default:"Dashboard" }}{% endblock %}
 
 {% block content %}
-<div class="cc-page">
-  <div class="cc-header">
-    <div class="topbar">
-      <h1>Analytics Dashboard</h1>
-      <div class="last-updated-badge" id="lastUpdatedBadge">
-        <span class="badge-text">Last updated: <span id="lastUpdatedTime">--:--:--</span></span>
-        <span class="refresh-indicator" id="refreshIndicator" style="display: none;">⟳</span>
+<div class="an" style="--acc: {{ accent|default:'#2563eb' }}" data-testid="analytics-dashboard">
+
+  <section class="an-hero" style="background: {{ gradient|default:'linear-gradient(135deg,#3b82f6,#1d4ed8)'|safe }}">
+    <div class="an-hero-top">
+      <div>
+        <span class="an-eyebrow"><i class="bi {{ v_icon|default:'bi-graph-up' }}"></i> {{ business.name }}</span>
+        <h1>Analytics Dashboard</h1>
+        <p>{{ date_params.range_label }}{% if story %} · compared with {{ story.prev_label }}{% endif %}</p>
       </div>
+      <a class="an-export" href="/app/analytics/api/export_csv/?{{ filter_qs }}"><i class="bi bi-download"></i> Export CSV</a>
     </div>
+    <nav class="an-range" aria-label="Date range">
+      {% with r=date_params.active_range %}
+      <a href="?range=today" class="{% if r == 'today' %}on{% endif %}">Today</a>
+      <a href="?range=yesterday" class="{% if r == 'yesterday' %}on{% endif %}">Yesterday</a>
+      <a href="?range=last_7" class="{% if r == 'last_7' %}on{% endif %}">7 days</a>
+      <a href="?" class="{% if not r %}on{% endif %}">30 days</a>
+      <a href="?range=this_month" class="{% if r == 'this_month' %}on{% endif %}">This month</a>
+      <a href="?range=last_month" class="{% if r == 'last_month' %}on{% endif %}">Last month</a>
+      <a href="?range=last_90" class="{% if r == 'last_90' %}on{% endif %}">90 days</a>
+      <button type="button" class="{% if r == 'custom' %}on{% endif %}" onclick="document.getElementById('an-filters').open=true;document.getElementById('an-start').focus()">Custom</button>
+      {% endwith %}
+    </nav>
+  </section>
+
+  <details class="an-card an-filters" id="an-filters" {% if selected_location or payment_method or search_query or date_params.active_range == 'custom' %}open{% endif %}>
+    <summary><i class="bi bi-funnel"></i> Filters{% if selected_location %} · {{ selected_location.name }}{% endif %}{% if payment_method %} · {{ payment_method|title }}{% endif %}{% if search_query %} · “{{ search_query }}”{% endif %}</summary>
+    <form method="get" class="an-filter-form">
+      <label>From<input type="date" id="an-start" name="start" value="{{ date_params.start_date|date:'Y-m-d' }}"></label>
+      <label>To<input type="date" name="end" value="{{ date_params.end_date|date:'Y-m-d' }}"></label>
+      <input type="hidden" name="range" value="custom">
+      {% if locations %}
+      <label>Location
+        <select name="location"><option value="">All locations</option>
+          {% for loc in locations %}<option value="{{ loc.id }}" {% if selected_location and selected_location.id == loc.id %}selected{% endif %}>{{ loc.name }}</option>{% endfor %}
+        </select>
+      </label>
+      {% endif %}
+      <label>Payment
+        <select name="payment_method">
+          <option value="">All methods</option>
+          <option value="CASH" {% if payment_method == 'CASH' %}selected{% endif %}>Cash</option>
+          <option value="BANK" {% if payment_method == 'BANK' %}selected{% endif %}>Bank</option>
+          <option value="MOBILE_MONEY" {% if payment_method == 'MOBILE_MONEY' %}selected{% endif %}>Mobile Money</option>
+          <option value="CREDIT" {% if payment_method == 'CREDIT' %}selected{% endif %}>Credit</option>
+        </select>
+      </label>
+      <label>Search<input type="text" name="q" value="{{ search_query }}" placeholder="Product, customer, IMEI…"></label>
+      <div class="an-filter-btns"><button type="submit">Apply</button><a href="?">Clear</a></div>
+    </form>
+  </details>
+
+  {% if story %}
+  <section class="an-tiles">
+    {% for t in story.tiles %}
+    <div class="an-tile {% if t.tone %}tone-{{ t.tone }}{% endif %}" data-testid="kpi-{{ t.key }}">
+      <small>{{ t.label }}</small>
+      <b>{{ t.value }}</b>
+      {% if t.change %}
+        {% if t.inverse %}
+          <span class="chg {% if t.change.up %}bad{% else %}good{% endif %}">{% if t.change.up %}▲{% else %}▼{% endif %} {{ t.change.abs }}%</span>
+        {% else %}
+          <span class="chg {% if t.change.up %}good{% else %}bad{% endif %}">{% if t.change.up %}▲{% else %}▼{% endif %} {{ t.change.abs }}{% if t.change.pts %} pts{% else %}%{% endif %}</span>
+        {% endif %}
+      {% else %}<span class="chg flat">no earlier data</span>{% endif %}
+    </div>
+    {% endfor %}
+  </section>
+
+  {% if story.insights %}
+  <section class="an-insights">
+    {% for i in story.insights %}
+    <div class="an-ins {% if i.tone %}ins-{{ i.tone }}{% endif %}"><i class="bi {{ i.icon }}"></i><span>{{ i.text }}</span></div>
+    {% endfor %}
+  </section>
+  {% endif %}
+
+  <section class="an-card an-trend">
+    <div class="an-card-h">
+      <h2><i class="bi bi-bar-chart-line"></i> Sales Trend</h2>
+      <span class="an-legend"><span class="lg-rev">Revenue</span><span class="lg-pro">Profit</span></span>
+    </div>
+    {% if story.trend and story.trend_max %}
+      <div class="an-chart-wrap"><svg id="an-trend" viewBox="0 0 900 260" role="img" aria-label="Daily revenue and profit"></svg>
+      <div class="an-tip" id="an-tip" hidden></div></div>
+      {{ story.trend|json_script:"an-trend-data" }}
+    {% elif story.trend %}
+      <div class="an-empty"><i class="bi bi-moon-stars"></i>No sales in this period.</div>
+    {% else %}
+      <div class="an-empty">Pick a range of 120 days or less to see the daily chart.</div>
+    {% endif %}
+  </section>
+
+  <div class="an-grid">
+    <section class="an-card">
+      <h2><i class="bi bi-star"></i> {% if vertical == 'gym' %}Top Plans{% else %}Top Products{% endif %}</h2>
+      {% if story.top %}
+        <ol class="an-rank">
+          {% for p in story.top %}
+          <li>
+            <span class="rk">{{ forloop.counter }}</span>
+            <div class="rk-body">
+              <div class="rk-top"><b>{{ p.name }}</b><span>MK {{ p.revenue|floatformat:0|intcomma }}</span></div>
+              <div class="rk-bar"><i style="width: {{ p.bar }}%"></i></div>
+              <small>{{ p.units }} sold · {{ p.share }}% of revenue</small>
+            </div>
+          </li>
+          {% endfor %}
+        </ol>
+      {% else %}<div class="an-empty">Nothing sold in this period yet.</div>{% endif %}
+    </section>
+
+    <section class="an-card">
+      <h2><i class="bi bi-people"></i> Top {% if vertical == 'gym' %}Trainers{% elif vertical == 'pharmacy' %}Cashiers{% else %}Agents{% endif %}</h2>
+      {% if story.team %}
+        <ol class="an-rank">
+          {% for a in story.team %}
+          <li>
+            <span class="rk {% if forloop.first %}gold{% endif %}">{% if forloop.first %}<i class="bi bi-trophy-fill"></i>{% else %}{{ forloop.counter }}{% endif %}</span>
+            <div class="rk-body">
+              <div class="rk-top"><b>{{ a.name }}</b><span>{% if a.revenue %}MK {{ a.revenue|floatformat:0|intcomma }}{% else %}{{ a.units }}{% endif %}</span></div>
+              <div class="rk-bar"><i style="width: {{ a.bar }}%"></i></div>
+              {% if a.units %}<small>{{ a.units }} {% if vertical == 'gym' %}check-ins{% else %}items{% endif %}</small>{% endif %}
+            </div>
+          </li>
+          {% endfor %}
+        </ol>
+      {% else %}<div class="an-empty">No team activity in this period.</div>{% endif %}
+    </section>
+
+    {% if story.mix %}
+    <section class="an-card">
+      <h2><i class="bi bi-pie-chart"></i> {{ story.mix_title }}</h2>
+      <div class="an-donut-row">
+        <div class="an-donut" style="background: conic-gradient({% for m in story.mix %}{{ m.color }} {{ m.from }}% {{ m.to }}%{% if not forloop.last %}, {% endif %}{% endfor %}, #e2e8f0 0)"><span>{{ story.mix|length }}<small>groups</small></span></div>
+        <ul class="an-keys">{% for m in story.mix %}<li><i style="background: {{ m.color }}"></i>{{ m.name }}<b>{{ m.share }}%</b></li>{% endfor %}</ul>
+      </div>
+    </section>
+    {% endif %}
+
+    <section class="an-card">
+      <h2><i class="bi bi-wallet2"></i> Payment Mix</h2>
+      {% if story.pay %}
+        <div class="an-stack">{% for p in story.pay %}<i style="width: {{ p.share }}%; background: {{ p.color }}" title="{{ p.name }} {{ p.share }}%"></i>{% endfor %}</div>
+        <ul class="an-keys an-keys-pay">{% for p in story.pay %}<li><i style="background: {{ p.color }}"></i>{{ p.name }}<b>MK {{ p.amount|floatformat:0|intcomma }}</b><em>{{ p.share }}%</em></li>{% endfor %}</ul>
+      {% else %}<div class="an-empty">No payments in this period.</div>{% endif %}
+    </section>
+
+    {% if story.weekdays %}
+    <section class="an-card">
+      <h2><i class="bi bi-calendar-week"></i> Best days of the week</h2>
+      <div class="an-week">
+        {% for w in story.weekdays %}
+        <div class="wk"><div class="wk-bar"><i style="height: {{ w.pct }}%"></i></div><small>{{ w.day }}</small></div>
+        {% endfor %}
+      </div>
+      <p class="an-note">Average revenue on each weekday in this period.</p>
+    </section>
+    {% endif %}
+
+    {% if story.stock %}
+    <section class="an-card">
+      <h2><i class="bi bi-box-seam"></i> Stock Overview</h2>
+      <div class="an-mini">
+        <div><small>At cost</small><b>MK {{ story.stock.cost|floatformat:0|intcomma }}</b></div>
+        {% if story.stock.retail %}<div><small>At selling price</small><b>MK {{ story.stock.retail|floatformat:0|intcomma }}</b></div>
+        <div><small>Profit waiting on shelves</small><b class="good">MK {{ story.stock.potential|floatformat:0|intcomma }}</b></div>{% endif %}
+        {% if story.stock.cover_days %}<div><small>Lasts about</small><b>{{ story.stock.cover_days }} days</b></div>{% endif %}
+      </div>
+      {% if story.stock.low %}
+        <h3 class="an-sub">Running low</h3>
+        <ul class="an-low">{% for l in story.stock.low %}<li><span>{{ l.name|default:l.product|default:"Item" }}</span><b>{{ l.quantity|default:l.qty|default:"" }}</b></li>{% endfor %}</ul>
+      {% else %}<p class="an-note"><i class="bi bi-check-circle"></i> Nothing running low.</p>{% endif %}
+    </section>
+    {% endif %}
+
+    {% if story.members %}
+    <section class="an-card">
+      <h2><i class="bi bi-heart-pulse"></i> Members</h2>
+      <div class="an-mini">
+        <div><small>Active Members</small><b>{{ story.members.active }}</b></div>
+        <div><small>Check-ins today</small><b>{{ story.members.checkins_today }}</b></div>
+        <div><small>Attendance</small><b>{{ story.members.attendance }}%</b></div>
+        <div><small>Expiring soon</small><b class="{% if story.members.expiring %}bad{% endif %}">{{ story.members.expiring }}</b></div>
+        <div><small>Missed 2+ days</small><b>{{ story.members.missed }}</b></div>
+      </div>
+      <p class="an-note">Payments and Revenue above come from membership payments.</p>
+    </section>
+    {% endif %}
   </div>
-
-  <main class="content">
-    <!-- Filters Bar -->
-    <div class="glass-card mb-4">
-      <form method="get" class="analytics-filters" id="analyticsFilters">
-        <!-- Date Range Presets -->
-        <div class="filter-group">
-          <label class="filter-label">Date Range</label>
-          <div class="filter-pills">
-            <button type="button" class="filter-pill" data-range="today">Today</button>
-            <button type="button" class="filter-pill" data-range="yesterday">Yesterday</button>
-            <button type="button" class="filter-pill" data-range="this_month">This Month</button>
-            <button type="button" class="filter-pill" data-range="last_month">Last Month</button>
-            <button type="button" class="filter-pill" data-range="custom">Custom</button>
-          </div>
-          <div id="customDateRange" style="display: none; margin-top: 8px;">
-            <input type="date" name="start" id="startDate" value="{{ date_params.start_date|date:'Y-m-d' }}" class="filter-date-input">
-            <span style="margin: 0 8px; color: #64748b;">to</span>
-            <input type="date" name="end" id="endDate" value="{{ date_params.end_date|date:'Y-m-d' }}" class="filter-date-input">
-            <button type="button" class="filter-pill" onclick="applyCustomRange()">Apply</button>
-          </div>
-        </div>
-        
-        <!-- Location Filter -->
-        {% if locations %}
-        <div class="filter-group">
-          <label class="filter-label">Location</label>
-          <select name="location" id="locationFilter" class="filter-select" onchange="applyFilters()">
-            <option value="">All locations</option>
-            {% for loc in locations %}
-            <option value="{{ loc.id }}" {% if selected_location and selected_location.id == loc.id %}selected{% endif %}>{{ loc.name }}</option>
-            {% endfor %}
-          </select>
-        </div>
-        {% endif %}
-        
-        <!-- Staff Filter -->
-        {% if staff_list %}
-        <div class="filter-group">
-          <label class="filter-label">{% if vertical == 'gym' %}Trainer{% elif vertical == 'pharmacy' %}Cashier{% else %}Agent{% endif %}</label>
-          <select name="agent" id="agentFilter" class="filter-select" onchange="applyFilters()">
-            <option value="">All staff</option>
-            {% for staff in staff_list %}
-            <option value="{{ staff.id }}" {% if selected_staff and selected_staff.id == staff.id %}selected{% endif %}>
-              {{ staff.user.get_full_name|default:staff.user.username }}
-            </option>
-            {% endfor %}
-          </select>
-        </div>
-        {% endif %}
-        
-        <!-- Payment Method Filter -->
-        <div class="filter-group">
-          <label class="filter-label">Payment Method</label>
-          <select name="payment_method" id="paymentMethodFilter" class="filter-select" onchange="applyFilters()">
-            <option value="">All methods</option>
-            <option value="CASH" {% if payment_method == 'CASH' %}selected{% endif %}>Cash</option>
-            <option value="BANK" {% if payment_method == 'BANK' %}selected{% endif %}>Bank</option>
-            <option value="MOBILE_MONEY" {% if payment_method == 'MOBILE_MONEY' %}selected{% endif %}>Mobile Money</option>
-            <option value="CREDIT" {% if payment_method == 'CREDIT' %}selected{% endif %}>Credit</option>
-          </select>
-        </div>
-        
-        <!-- Search Query -->
-        <div class="filter-group">
-          <label class="filter-label">Search</label>
-          <input type="text" name="q" id="searchQuery" value="{{ search_query }}" placeholder="Product, customer, IMEI..." class="filter-select" style="min-width: 200px;">
-        </div>
-        
-        <!-- Export Button -->
-        <div class="filter-group">
-          <label class="filter-label">&nbsp;</label>
-          <button type="button" onclick="exportCSV()" class="filter-pill" style="background: #10b981; color: white; border-color: #10b981;">
-            Export CSV
-          </button>
-        </div>
-      </form>
-    </div>
-
-    <!-- KPI Cards Row -->
-    <div class="kpi-row" id="kpiRow">
-      <div class="kpi-card skeleton-loader">
-        <div class="kpi-label">Revenue</div>
-        <div class="kpi-value">--</div>
-      </div>
-      <div class="kpi-card skeleton-loader">
-        <div class="kpi-label">Profit</div>
-        <div class="kpi-value">--</div>
-      </div>
-      <div class="kpi-card skeleton-loader">
-        <div class="kpi-label">Total Sales</div>
-        <div class="kpi-value">--</div>
-      </div>
-      <div class="kpi-card skeleton-loader">
-        <div class="kpi-label">Avg Order Value</div>
-        <div class="kpi-value">--</div>
-      </div>
-      <div class="kpi-card skeleton-loader">
-        <div class="kpi-label">Gross Margin</div>
-        <div class="kpi-value">--</div>
-      </div>
-      <div class="kpi-card skeleton-loader">
-        <div class="kpi-label">Costs</div>
-        <div class="kpi-value">--</div>
-      </div>
-    </div>
-
-    <!-- Charts Grid -->
-    <div class="charts-grid">
-      <!-- Sales Trend -->
-      <div class="chart-card">
-        <h3>Sales Trend</h3>
-        <canvas id="salesTrendChart"></canvas>
-      </div>
-
-      <!-- Profit Trend -->
-      <div class="chart-card">
-        <h3>Profit Trend</h3>
-        <canvas id="profitTrendChart"></canvas>
-      </div>
-
-      <!-- Payment Mix -->
-      <div class="chart-card">
-        <h3>Payment Mix</h3>
-        <canvas id="paymentMixChart"></canvas>
-      </div>
-
-      <!-- Top Products -->
-      <div class="chart-card">
-        <h3>Top Products</h3>
-        <canvas id="topProductsChart"></canvas>
-      </div>
-
-      <!-- Top Agents -->
-      <div class="chart-card">
-        <h3>Top {% if vertical == 'gym' %}Trainers{% elif vertical == 'pharmacy' %}Cashiers{% else %}Agents{% endif %}</h3>
-        <canvas id="topAgentsChart"></canvas>
-      </div>
-
-      <!-- Stock Overview -->
-      <div class="chart-card">
-        <h3>Stock Overview</h3>
-        <div id="stockOverviewContent">
-          <canvas id="stockOverviewChart"></canvas>
-          <div id="lowStockTable" style="margin-top: 16px;"></div>
-        </div>
-      </div>
-    </div>
-
-    <!-- Alerts Section -->
-    <div class="alerts-section" id="alertsSection">
-      <h3>Alerts</h3>
-      <div id="alertsList"></div>
-    </div>
-  </main>
+  {% else %}
+  <section class="an-card"><div class="an-empty">Analytics could not be loaded right now. Please refresh.</div></section>
+  {% endif %}
 </div>
 
 <style>
-.analytics-filters {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 16px;
-  align-items: flex-end;
-}
+.an{max-width:1240px;margin:0 auto;padding:1rem 1rem 3rem;color:#0f172a;font-variant-numeric:tabular-nums}
+.an-hero{color:#fff;border-radius:24px;padding:clamp(1rem,3vw,1.6rem);position:relative;overflow:hidden;box-shadow:0 18px 50px rgba(15,23,42,.14)}
+.an-hero::after{content:"";position:absolute;right:-80px;top:-80px;width:260px;height:260px;border-radius:50%;background:rgba(255,255,255,.1);pointer-events:none}
+.an-hero-top{display:flex;justify-content:space-between;gap:12px;align-items:flex-start;position:relative;z-index:1}
+.an-hero h1{color:#fff;font-size:clamp(1.4rem,3.2vw,2rem);font-weight:800;margin:.4rem 0 .15rem}
+.an-hero p{margin:0;opacity:.88}
+.an-eyebrow{display:inline-flex;gap:6px;align-items:center;background:rgba(255,255,255,.18);border-radius:999px;padding:4px 12px;font-size:.8rem;font-weight:650}
+.an-export{flex:0 0 auto;background:#fff;color:var(--acc);font-weight:700;border-radius:12px;padding:9px 14px;text-decoration:none;white-space:nowrap}
+.an-range{display:flex;gap:6px;flex-wrap:wrap;margin-top:1rem;position:relative;z-index:1}
+.an-range a,.an-range button{border:0;background:rgba(255,255,255,.16);color:#fff;border-radius:999px;padding:7px 13px;font-size:.85rem;font-weight:650;text-decoration:none;cursor:pointer}
+.an-range a:hover,.an-range button:hover{background:rgba(255,255,255,.28);color:#fff}
+.an-range .on{background:#fff;color:var(--acc)}
 
-.filter-group {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-}
+.an-card{background:#fff;border:1px solid #e8edf3;border-radius:20px;padding:1.1rem;box-shadow:0 10px 30px rgba(15,23,42,.05)}
+.an-card h2{font-size:1rem;font-weight:750;margin:0 0 .8rem;display:flex;gap:8px;align-items:center}
+.an-card h2 i{color:var(--acc)}
+.an-card-h{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+.an-card-h h2{margin:0}
+.an-filters{margin-top:1rem;padding:.8rem 1.1rem}
+.an-filters summary{cursor:pointer;font-weight:650;color:#334155}
+.an-filter-form{display:flex;flex-wrap:wrap;gap:12px;align-items:flex-end;margin-top:.8rem}
+.an-filter-form label{display:flex;flex-direction:column;gap:4px;font-size:.78rem;font-weight:650;color:#64748b}
+.an-filter-form input,.an-filter-form select{border:1px solid #cbd5e1;border-radius:10px;padding:8px 10px;font-size:.92rem;color:#0f172a;min-width:150px}
+.an-filter-btns{display:flex;gap:8px;align-items:center}
+.an-filter-btns button{border:0;background:var(--acc);color:#fff;border-radius:10px;padding:9px 16px;font-weight:700}
+.an-filter-btns a{color:#64748b;font-weight:600}
 
-.filter-label {
-  font-size: 12px;
-  font-weight: 600;
-  color: #64748b;
-  text-transform: uppercase;
-  letter-spacing: 0.5px;
-}
+.an-tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(185px,1fr));gap:12px;margin-top:1rem}
+.an-tile{background:#fff;border:1px solid #e8edf3;border-radius:18px;padding:14px 16px;box-shadow:0 6px 18px rgba(15,23,42,.04);position:relative;overflow:hidden}
+.an-tile small{color:#64748b;font-weight:650;font-size:.8rem}
+.an-tile b{display:block;font-size:clamp(1.05rem,1.5vw,1.3rem);font-weight:800;margin:.2rem 0;white-space:nowrap}
+.an-tile.tone-in{border-left:4px solid #16a34a}.an-tile.tone-in b{color:#15803d}
+.an-tile.tone-out{border-left:4px solid #dc2626}.an-tile.tone-out b{color:#b91c1c}
+.chg{font-size:.78rem;font-weight:700;border-radius:999px;padding:2px 8px}
+.chg.good{background:#dcfce7;color:#166534}.chg.bad{background:#fee2e2;color:#991b1b}.chg.flat{color:#94a3b8;padding-left:0}
 
-.filter-pills {
-  display: flex;
-  gap: 8px;
-  flex-wrap: wrap;
-}
+.an-insights{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:10px;margin:1rem 0}
+.an-ins{display:flex;gap:10px;align-items:flex-start;background:#0f172a;color:#e2e8f0;border-radius:16px;padding:12px 14px;font-size:.9rem;line-height:1.4}
+.an-ins i{color:#facc15;font-size:1.05rem}
+.an-ins.ins-good i{color:#4ade80}.an-ins.ins-bad i{color:#f87171}
 
-.filter-pill {
-  padding: 6px 12px;
-  border: 1px solid #e2e8f0;
-  background: white;
-  border-radius: 6px;
-  cursor: pointer;
-  font-size: 14px;
-  transition: all 0.2s;
-}
+.an-trend{margin-top:1rem}
+.an-legend{display:flex;gap:14px;font-size:.8rem;color:#475569}
+.an-legend span::before{content:"";display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+.lg-rev::before{background:var(--acc)}.lg-pro::before{background:#16a34a;height:3px !important;vertical-align:3px !important}
+.an-chart-wrap{position:relative;margin-top:.6rem}
+.an-chart-wrap svg{width:100%;height:auto;display:block}
+.an-tip{position:absolute;pointer-events:none;background:#0f172a;color:#fff;border-radius:10px;padding:7px 10px;font-size:.8rem;white-space:nowrap;transform:translate(-50%,-110%)}
+.an-empty{color:#64748b;text-align:center;padding:2rem 1rem;display:flex;flex-direction:column;gap:6px;align-items:center}
+.an-empty i{font-size:1.6rem;color:#cbd5e1}
 
-.filter-pill:hover {
-  background: #f1f5f9;
-  border-color: #cbd5e1;
-}
+.an-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(340px,1fr));gap:1rem;margin-top:1rem}
+@media (max-width:420px){.an-grid{grid-template-columns:1fr}.an-filter-form input,.an-filter-form select{min-width:0;width:100%}.an-filter-form label{flex:1 1 100%}}
+.an-rank{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:12px}
+.an-rank li{display:flex;gap:12px;align-items:flex-start}
+.rk{flex:0 0 auto;width:28px;height:28px;border-radius:9px;background:#f1f5f9;display:grid;place-items:center;font-weight:800;font-size:.82rem;color:#475569}
+.rk.gold{background:#fef3c7;color:#b45309}
+.rk-body{flex:1;min-width:0}
+.rk-top{display:flex;justify-content:space-between;gap:8px}
+.rk-top b{font-weight:650;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rk-top span{font-weight:700;white-space:nowrap}
+.rk-bar{height:7px;background:#f1f5f9;border-radius:999px;margin:5px 0 3px;overflow:hidden}
+.rk-bar i{display:block;height:100%;background:var(--acc);border-radius:999px}
+.rk-body small{color:#64748b;font-size:.78rem}
 
-.filter-pill.active {
-  background: #3b82f6;
-  color: white;
-  border-color: #3b82f6;
-}
+.an-donut-row{display:flex;gap:18px;align-items:center;flex-wrap:wrap}
+.an-donut{width:140px;height:140px;border-radius:50%;display:grid;place-items:center;flex:0 0 auto}
+.an-donut span{width:92px;height:92px;border-radius:50%;background:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;font-weight:800;font-size:1.3rem}
+.an-donut small{font-size:.7rem;color:#64748b;font-weight:600}
+.an-keys{list-style:none;margin:0;padding:0;flex:1;min-width:160px;display:flex;flex-direction:column;gap:7px}
+.an-keys li{display:flex;align-items:center;gap:8px;font-size:.9rem}
+.an-keys li i{width:10px;height:10px;border-radius:3px;flex:0 0 auto}
+.an-keys li b{margin-left:auto}
+.an-keys-pay em{font-style:normal;color:#64748b;font-size:.8rem;min-width:44px;text-align:right}
+.an-stack{display:flex;height:16px;border-radius:999px;overflow:hidden;background:#f1f5f9;margin-bottom:12px}
+.an-stack i{display:block;height:100%}
 
-.filter-select, .filter-date-input {
-  padding: 6px 12px;
-  border: 1px solid #e2e8f0;
-  border-radius: 6px;
-  font-size: 14px;
-  min-width: 150px;
-}
+.an-week{display:grid;grid-template-columns:repeat(7,1fr);gap:8px;align-items:end;height:150px}
+.wk{display:flex;flex-direction:column;align-items:center;gap:6px;height:100%}
+.wk-bar{flex:1;width:100%;max-width:38px;background:#f1f5f9;border-radius:10px;display:flex;align-items:flex-end;overflow:hidden}
+.wk-bar i{display:block;width:100%;background:var(--acc);border-radius:10px;min-height:4px}
+.wk small{color:#64748b;font-weight:650;font-size:.78rem}
+.an-note{color:#64748b;font-size:.82rem;margin:.6rem 0 0}
 
-.kpi-row {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 14px;
-  margin-bottom: 24px;
-}
-@media (max-width: 900px) { .kpi-row { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-@media (max-width: 420px) { .kpi-row { grid-template-columns: 1fr; } }
-
-.kpi-card {
-  border-radius: 14px;
-  padding: 16px 18px;
-  min-width: 0;
-}
-
-.kpi-label {
-  font-size: 12px;
-  font-weight: 700;
-  color: #64748b;
-  text-transform: uppercase;
-  letter-spacing: .06em;
-  margin-bottom: 8px;
-}
-
-.kpi-value {
-  font-size: 24px;
-  font-weight: 800;
-  color: #0f172a;
-  font-variant-numeric: tabular-nums;
-  overflow-wrap: anywhere;
-}
-
-.stock-tiles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin-bottom: 14px; }
-.stock-tile { background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 10px; padding: 10px 12px; min-width: 0; }
-.stock-tile span { display: block; font-size: 11px; font-weight: 700; color: #64748b; text-transform: uppercase; letter-spacing: .05em; }
-.stock-tile b { display: block; font-size: 16px; color: #0f172a; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
-.low-stock-list { list-style: none; margin: 0; padding: 0; }
-.low-stock-list li { display: flex; justify-content: space-between; gap: 10px; padding: 7px 0; border-top: 1px solid #f1f5f9; font-size: 14px; }
-.low-stock-list li b { color: #b45309; font-variant-numeric: tabular-nums; }
-.stock-empty { color: #64748b; font-size: 14px; margin: 4px 0 0; }
-
-.charts-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(400px, 100%), 1fr));
-  gap: 24px;
-  margin-bottom: 24px;
-}
-
-.chart-card {
-  background: white;
-  border: 1px solid #e2e8f0;
-  border-radius: 8px;
-  padding: 20px;
-  box-shadow: 0 1px 3px rgba(0,0,0,0.1);
-}
-
-.chart-card h3 {
-  margin: 0 0 16px 0;
-  font-size: 16px;
-  font-weight: 600;
-  color: #1e293b;
-}
-
-.last-updated-badge {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  font-size: 12px;
-  color: #64748b;
-}
-
-.refresh-indicator {
-  animation: spin 1s linear infinite;
-}
-
-@keyframes spin {
-  from { transform: rotate(0deg); }
-  to { transform: rotate(360deg); }
-}
-
-.skeleton-loader {
-  animation: pulse 1.5s ease-in-out infinite;
-}
-
-@keyframes pulse {
-  0%, 100% { opacity: 1; }
-  50% { opacity: 0.5; }
-}
-
-.alerts-section {
-  background: white;
-  border: 1px solid #e2e8f0;
-  border-radius: 8px;
-  padding: 20px;
-  margin-bottom: 24px;
-}
-
-.alert-item {
-  padding: 12px;
-  border-radius: 6px;
-  margin-bottom: 8px;
-  display: flex;
-  align-items: center;
-  gap: 12px;
-}
-
-.alert-item.error {
-  background: #fee2e2;
-  border-left: 4px solid #ef4444;
-  color: #991b1b;
-}
-
-.alert-item.warning {
-  background: #fef3c7;
-  border-left: 4px solid #f59e0b;
-  color: #92400e;
-}
+.an-mini{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px}
+.an-mini div{background:#f8fafc;border-radius:14px;padding:10px 12px}
+.an-mini small{color:#64748b;font-size:.78rem;font-weight:600}
+.an-mini b{display:block;font-size:1.1rem;font-weight:800}
+.an-mini b.good{color:#15803d}.an-mini b.bad{color:#b91c1c}
+.an-sub{font-size:.85rem;font-weight:700;margin:1rem 0 .4rem;color:#334155}
+.an-low{list-style:none;margin:0;padding:0}
+.an-low li{display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px solid #f1f5f9;font-size:.9rem}
+.an-low b{color:#b45309}
 </style>
 
-<script src="https://cdn.jsdelivr.net/npm/chart.js@3.9.1/dist/chart.min.js"></script>
 <script>
-// Global state
-let charts = {};
-
-// Every chart sits in a fixed-height frame (a doughnut or a single bar used to
-// grow to the full card width); slim bars, a thin ring, readable ticks.
-(function frameCharts() {
-  document.querySelectorAll('.chart-card canvas').forEach(function (c) {
-    if (c.parentElement && c.parentElement.classList.contains('chart-frame')) return;
-    if (c.id === 'stockOverviewChart') return;  // sized by its own panel
-    var w = document.createElement('div');
-    w.className = 'chart-frame';
-    w.style.cssText = 'position:relative;height:260px;width:100%';
-    c.parentNode.insertBefore(w, c);
-    w.appendChild(c);
-  });
-  if (window.Chart) {
-    Chart.defaults.maintainAspectRatio = false;
-    Chart.defaults.font.family = getComputedStyle(document.body).fontFamily;
-    Chart.defaults.color = '#64748b';
-    Chart.defaults.datasets.bar.maxBarThickness = 26;
-    Chart.defaults.datasets.bar.borderRadius = 6;
-    Chart.defaults.datasets.doughnut.cutout = '68%';
-    Chart.defaults.plugins.legend.labels.boxWidth = 10;
+(function () {
+  var el = document.getElementById('an-trend-data');
+  if (!el) return;
+  var data = JSON.parse(el.textContent), svg = document.getElementById('an-trend'), tip = document.getElementById('an-tip');
+  var W = 900, H = 260, L = 50, R = 10, T = 14, B = 28;
+  var acc = getComputedStyle(document.querySelector('.an')).getPropertyValue('--acc').trim() || '#2563eb';
+  var hi = Math.max.apply(null, data.map(function (d) { return Math.max(d.revenue, d.profit); })) || 1;
+  var lo = Math.min(0, Math.min.apply(null, data.map(function (d) { return d.profit; })));
+  var n = data.length, bw = (W - L - R) / n;
+  var y = function (v) { return T + (H - T - B) * (1 - (v - lo) / (hi - lo || 1)); };
+  var short = function (v) { var a = Math.abs(v); var s = a >= 1e6 ? (a / 1e6).toFixed(1) + 'M' : a >= 1e3 ? Math.round(a / 1e3) + 'k' : Math.round(a); return (v < 0 ? '−' : '') + s; };
+  var g = '';
+  for (var t = 0; t <= 4; t++) {
+    var v = lo + (hi - lo) * t / 4, yy = y(v);
+    g += '<line x1="' + L + '" x2="' + (W - R) + '" y1="' + yy + '" y2="' + yy + '" stroke="#eef2f7"/><text x="' + (L - 8) + '" y="' + (yy + 4) + '" font-size="11" text-anchor="end" fill="#94a3b8">' + short(v) + '</text>';
   }
+  var step = Math.max(1, Math.ceil(n / 8)), pts = [];
+  data.forEach(function (d, i) {
+    var x = L + i * bw, h = Math.max(0, y(lo < 0 ? 0 : lo) - y(d.revenue));
+    if (d.revenue > 0) g += '<rect x="' + (x + bw * 0.15) + '" y="' + y(d.revenue) + '" width="' + Math.max(1, bw * 0.7) + '" height="' + h + '" rx="' + Math.min(5, bw * 0.3) + '" fill="' + acc + '" opacity=".85"/>';
+    if (i % step === 0) g += '<text x="' + (x + bw / 2) + '" y="' + (H - 8) + '" font-size="11" text-anchor="middle" fill="#94a3b8">' + d.label + '</text>';
+    pts.push((x + bw / 2).toFixed(1) + ',' + y(d.profit).toFixed(1));
+    g += '<rect class="hit" data-i="' + i + '" x="' + x + '" y="' + T + '" width="' + bw + '" height="' + (H - T - B) + '" fill="transparent"/>';
+  });
+  if (n > 1) g += '<polyline points="' + pts.join(' ') + '" fill="none" stroke="#16a34a" stroke-width="2.5" stroke-linejoin="round"/>';
+  svg.innerHTML = g;
+  var fmt = function (v) { return 'MK ' + Math.round(v).toLocaleString('en-US'); };
+  svg.addEventListener('mousemove', function (e) {
+    var r = e.target.closest && e.target.closest('.hit'); if (!r) { tip.hidden = true; return; }
+    var d = data[+r.dataset.i], box = svg.getBoundingClientRect(), x = (L + (+r.dataset.i + 0.5) * bw) / W * box.width;
+    tip.innerHTML = '<b>' + d.label + '</b><br>Revenue ' + fmt(d.revenue) + '<br>Profit ' + fmt(d.profit) + '<br>' + d.count + ' sale' + (d.count === 1 ? '' : 's');
+    tip.style.left = x + 'px'; tip.style.top = (y(d.revenue) / H * box.height) + 'px'; tip.hidden = false;
+  });
+  svg.addEventListener('mouseleave', function () { tip.hidden = true; });
 })();
-let refreshInterval = null;
-let currentFilters = {};
-
-// Initialize on page load
-document.addEventListener('DOMContentLoaded', function() {
-  initializeFilters();
-  loadAllData();
-  startAutoRefresh();
-});
-
-// Filter management
-function initializeFilters() {
-  const urlParams = new URLSearchParams(window.location.search);
-  const range = urlParams.get('range') || urlParams.get('preset') || '';
-  
-  // Set active range pill
-  document.querySelectorAll('.filter-pill[data-range]').forEach(pill => {
-    if (pill.dataset.range === range) {
-      pill.classList.add('active');
-    }
-    pill.addEventListener('click', function() {
-      setRange(this.dataset.range);
-    });
-  });
-  
-  if (range === 'custom') {
-    document.getElementById('customDateRange').style.display = 'flex';
-  }
-  
-  // Store current filters
-  currentFilters = {
-    range: range,
-    start: urlParams.get('start') || '',
-    end: urlParams.get('end') || '',
-    location: urlParams.get('location') || '',
-    agent: urlParams.get('agent') || '',
-    payment_method: urlParams.get('payment_method') || '',
-    q: urlParams.get('q') || '',
-  };
-}
-
-function setRange(range) {
-  currentFilters.range = range;
-  if (range === 'custom') {
-    document.getElementById('customDateRange').style.display = 'flex';
-  } else {
-    document.getElementById('customDateRange').style.display = 'none';
-    applyFilters();
-  }
-}
-
-function applyCustomRange() {
-  currentFilters.start = document.getElementById('startDate').value;
-  currentFilters.end = document.getElementById('endDate').value;
-  currentFilters.range = 'custom';
-  applyFilters();
-}
-
-function applyFilters() {
-  currentFilters.location = document.getElementById('locationFilter')?.value || '';
-  currentFilters.agent = document.getElementById('agentFilter')?.value || '';
-  currentFilters.payment_method = document.getElementById('paymentMethodFilter')?.value || '';
-  currentFilters.q = document.getElementById('searchQuery')?.value || '';
-  
-  loadAllData();
-}
-
-function getFilterParams() {
-  const params = new URLSearchParams();
-  if (currentFilters.range) params.set('range', currentFilters.range);
-  if (currentFilters.start) params.set('start', currentFilters.start);
-  if (currentFilters.end) params.set('end', currentFilters.end);
-  if (currentFilters.location) params.set('location', currentFilters.location);
-  if (currentFilters.agent) params.set('agent', currentFilters.agent);
-  if (currentFilters.payment_method) params.set('payment_method', currentFilters.payment_method);
-  if (currentFilters.q) params.set('q', currentFilters.q);
-  return params.toString();
-}
-
-// Data loading
-async function loadAllData() {
-  showRefreshIndicator();
-  
-  try {
-    const params = getFilterParams();
-    const [kpis, salesTrend, profitTrend, paymentMix, topProducts, topAgents, stockOverview, alerts] = await Promise.all([
-      fetch(`/app/analytics/api/kpis/?${params}`).then(r => r.json()),
-      fetch(`/app/analytics/api/sales_trend/?${params}`).then(r => r.json()),
-      fetch(`/app/analytics/api/profit_trend/?${params}`).then(r => r.json()),
-      fetch(`/app/analytics/api/payment_mix/?${params}`).then(r => r.json()),
-      fetch(`/app/analytics/api/top_products/?${params}`).then(r => r.json()),
-      fetch(`/app/analytics/api/top_agents/?${params}`).then(r => r.json()),
-      fetch(`/app/analytics/api/stock_overview/?${params}`).then(r => r.json()),
-      fetch(`/app/analytics/api/alerts/?${params}`).then(r => r.json()),
-    ]);
-    
-    updateKPIs(kpis);
-    updateSalesTrendChart(salesTrend.sales_trend || []);
-    updateProfitTrendChart(profitTrend.profit_trend || []);
-    updatePaymentMixChart(paymentMix.payment_mix || []);
-    updateTopProductsChart(topProducts.top_products || []);
-    updateTopAgentsChart(topAgents.top_agents || []);
-    updateStockOverview(stockOverview.stock_overview || {});
-    updateAlerts(alerts.alerts || []);
-    
-    updateLastUpdated(kpis.last_updated || salesTrend.last_updated);
-  } catch (error) {
-    console.error('Error loading analytics data:', error);
-  } finally {
-    hideRefreshIndicator();
-  }
-}
-
-function updateKPIs(data) {
-  const kpiCards = document.querySelectorAll('.kpi-card');
-  kpiCards.forEach(card => card.classList.remove('skeleton-loader'));
-  
-  const kpis = [
-    { label: 'Revenue', value: data.revenue || 0, formatter: formatMoney },
-    { label: 'Profit', value: data.profit || 0, formatter: formatMoney },
-    { label: 'Total Sales', value: data.total_sales || 0, formatter: formatNumber },
-    { label: 'Avg Order Value', value: data.avg_order_value || 0, formatter: formatMoney },
-    { label: 'Gross Margin', value: data.gross_margin || 0, formatter: (v) => Number(v).toFixed(1) + '%' },
-    { label: 'Costs', value: data.costs || 0, formatter: formatMoney },
-  ];
-  
-  kpiCards.forEach((card, index) => {
-    if (kpis[index]) {
-      const labelEl = card.querySelector('.kpi-label');
-      const valueEl = card.querySelector('.kpi-value');
-      if (labelEl) labelEl.textContent = kpis[index].label;
-      if (valueEl) valueEl.textContent = kpis[index].formatter(kpis[index].value);
-    }
-  });
-}
-
-function updateSalesTrendChart(data) {
-  const ctx = document.getElementById('salesTrendChart').getContext('2d');
-  if (charts.salesTrend) charts.salesTrend.destroy();
-  
-  charts.salesTrend = new Chart(ctx, {
-    type: 'line',
-    data: {
-      labels: data.map(d => d.date_short || d.date),
-      datasets: [{
-        label: 'Revenue',
-        data: data.map(d => d.revenue || 0),
-        borderColor: '#3b82f6',
-        backgroundColor: 'rgba(59, 130, 246, 0.1)',
-        tension: 0.4,
-      }]
-    },
-    options: {
-      responsive: true,
-      maintainAspectRatio: false,
-      plugins: {
-        legend: { display: false }
-      },
-      scales: {
-        y: { beginAtZero: true }
-      }
-    }
-  });
-}
-
-function updateProfitTrendChart(data) {
-  const ctx = document.getElementById('profitTrendChart').getContext('2d');
-  if (charts.profitTrend) charts.profitTrend.destroy();
-  
-  charts.profitTrend = new Chart(ctx, {
-    type: 'line',
-    data: {
-      labels: data.map(d => d.date_short || d.date),
-      datasets: [{
-        label: 'Profit',
-        data: data.map(d => d.profit || 0),
-        borderColor: '#10b981',
-        backgroundColor: 'rgba(16, 185, 129, 0.1)',
-        tension: 0.4,
-      }]
-    },
-    options: {
-      responsive: true,
-      maintainAspectRatio: false,
-      plugins: {
-        legend: { display: false }
-      },
-      scales: {
-        y: { beginAtZero: true }
-      }
-    }
-  });
-}
-
-function updatePaymentMixChart(data) {
-  const ctx = document.getElementById('paymentMixChart').getContext('2d');
-  if (charts.paymentMix) charts.paymentMix.destroy();
-  
-  charts.paymentMix = new Chart(ctx, {
-    type: 'doughnut',
-    data: {
-      labels: data.map(d => d.method_display || d.method),
-      datasets: [{
-        data: data.map(d => d.amount || 0),
-        backgroundColor: ['#3b82f6', '#10b981', '#f59e0b', '#ef4444'],
-      }]
-    },
-    options: {
-      responsive: true,
-      maintainAspectRatio: false,
-    }
-  });
-}
-
-function updateTopProductsChart(data) {
-  const ctx = document.getElementById('topProductsChart').getContext('2d');
-  if (charts.topProducts) charts.topProducts.destroy();
-  
-  charts.topProducts = new Chart(ctx, {
-    type: 'bar',
-    data: {
-      labels: data.map(d => d.name || 'Unknown').slice(0, 10),
-      datasets: [{
-        label: 'Revenue',
-        data: data.map(d => d.revenue || 0).slice(0, 10),
-        backgroundColor: '#3b82f6',
-      }]
-    },
-    options: {
-      responsive: true,
-      maintainAspectRatio: false,
-      indexAxis: 'y',
-      plugins: {
-        legend: { display: false }
-      },
-      scales: {
-        x: { beginAtZero: true }
-      }
-    }
-  });
-}
-
-function updateTopAgentsChart(data) {
-  const ctx = document.getElementById('topAgentsChart').getContext('2d');
-  if (charts.topAgents) charts.topAgents.destroy();
-  
-  charts.topAgents = new Chart(ctx, {
-    type: 'bar',
-    data: {
-      labels: data.map(d => d.name || 'Unknown').slice(0, 10),
-      datasets: [{
-        label: 'Revenue',
-        data: data.map(d => d.revenue || 0).slice(0, 10),
-        backgroundColor: '#10b981',
-      }]
-    },
-    options: {
-      responsive: true,
-      maintainAspectRatio: false,
-      indexAxis: 'y',
-      plugins: {
-        legend: { display: false }
-      },
-      scales: {
-        x: { beginAtZero: true }
-      }
-    }
-  });
-}
-
-function updateStockOverview(data) {
-  // Stock value at cost vs at selling price, and the products running low.
-  const box = document.getElementById('stockOverviewContent');
-  if (!box) return;
-  const cost = Number(data.stock_value || 0), retail = Number(data.stock_retail_value || 0);
-  const low = data.low_stock || [];
-  const esc = (t) => String(t == null ? '' : t).replace(/[&<>"]/g, (c) => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-  let html = '<div class="stock-tiles">' +
-    '<div class="stock-tile"><span>At cost</span><b>' + formatMoney(cost) + '</b></div>' +
-    '<div class="stock-tile"><span>At selling price</span><b>' + formatMoney(retail) + '</b></div>' +
-    '<div class="stock-tile"><span>Potential profit</span><b>' + formatMoney(Math.max(0, retail - cost)) + '</b></div>' +
-    '</div>';
-  if (cost > 0 || retail > 0) html += '<div style="height:150px"><canvas id="stockOverviewChart"></canvas></div>';
-  else html += '<p class="stock-empty">No stock recorded yet. Receive stock to see its value here.</p>';
-  html += '<h4 style="font-size:13px;margin:14px 0 4px;color:#0f172a">Running low (' + (data.low_stock_count || low.length) + ')</h4>';
-  html += low.length
-    ? '<ul class="low-stock-list">' + low.slice(0, 8).map((r) => '<li><span>' + esc(r.name) + '</span><b>' + esc(r.quantity) + ' left</b></li>').join('') + '</ul>'
-    : '<p class="stock-empty">Nothing is running low.</p>';
-  box.innerHTML = html;
-  if (charts.stockOverview) charts.stockOverview.destroy();
-  const canvas = document.getElementById('stockOverviewChart');
-  if (canvas && window.Chart) {
-    charts.stockOverview = new Chart(canvas, {
-      type: 'bar',
-      data: { labels: ['At cost', 'At selling price'],
-              datasets: [{ data: [cost, retail], backgroundColor: ['#334155', '#047857'], borderRadius: 6 }] },
-      options: { indexAxis: 'y', responsive: true, maintainAspectRatio: false,
-                 plugins: { legend: { display: false } },
-                 scales: { x: { beginAtZero: true, ticks: { callback: (v) => formatMoney(v) } } } }
-    });
-  }
-}
-
-function updateAlerts(alerts) {
-  const alertsList = document.getElementById('alertsList');
-  if (!alertsList) return;
-  
-  if (alerts.length === 0) {
-    alertsList.innerHTML = '<p style="color: #64748b;">No alerts</p>';
-    return;
-  }
-  
-  alertsList.innerHTML = alerts.map(alert => `
-    <div class="alert-item ${alert.severity}">
-      <strong>${alert.message}</strong>
-    </div>
-  `).join('');
-}
-
-function updateLastUpdated(timestamp) {
-  if (!timestamp) return;
-  const date = new Date(timestamp);
-  const timeStr = date.toLocaleTimeString();
-  const timeEl = document.getElementById('lastUpdatedTime');
-  if (timeEl) timeEl.textContent = timeStr;
-}
-
-function showRefreshIndicator() {
-  const indicator = document.getElementById('refreshIndicator');
-  if (indicator) indicator.style.display = 'inline-block';
-}
-
-function hideRefreshIndicator() {
-  const indicator = document.getElementById('refreshIndicator');
-  if (indicator) indicator.style.display = 'none';
-}
-
-function startAutoRefresh() {
-  if (refreshInterval) clearInterval(refreshInterval);
-  refreshInterval = setInterval(loadAllData, 30000); // 30 seconds
-}
-
-function exportCSV() {
-  const params = getFilterParams();
-  window.location.href = `/app/analytics/api/export_csv/?${params}`;
-}
-
-function formatMoney(value) {
-  return 'MWK ' + parseFloat(value).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-}
-
-function formatNumber(value) {
-  return parseFloat(value).toLocaleString('en-US');
-}
 </script>
 {% endblock %}
-
