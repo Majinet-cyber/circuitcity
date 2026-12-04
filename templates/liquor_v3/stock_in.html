@@ -191,7 +191,7 @@
     lines.forEach(function (l, i) {
       var p = byId(l.product_id), u = p ? unitOf(p, l.unit) : null;
       var row = document.createElement('div'); row.className = 'dl-line';
-      row.innerHTML = '<b></b><button type="button" class="dl-x">Remove</button><div class="dl-edit"><input class="em-input num" inputmode="numeric" aria-label="Quantity"><input class="em-input num" inputmode="decimal" aria-label="Cost per unit"></div><small class="muted"></small>';
+      row.innerHTML = '<b></b><button type="button" class="dl-x">Remove</button><div class="dl-edit"><input class="em-input num" inputmode="numeric" aria-label="Quantity" placeholder="Qty"><input class="em-input num" inputmode="decimal" aria-label="Cost per unit" placeholder="Cost, MK"></div><small class="muted"></small>';
       row.querySelector('b').textContent = (p ? p.name : 'Product') ;
       var q = row.querySelectorAll('input')[0], c = row.querySelectorAll('input')[1], small = row.querySelector('small');
       q.value = l.quantity; c.value = l.cost_per_unit;
