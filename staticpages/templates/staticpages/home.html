@@ -2461,56 +2461,7 @@
       line-height: 1.65;
     }
 
-    /* ============================================================
-       PARTNERS / TRUST STRIP
-    ============================================================ */
-    .partners-strip {
-      padding: 2.5rem 0;
-      background: var(--bg-subtle);
-      border-top: 1px solid var(--border);
-      overflow: hidden;
-    }
-    .partners-strip-label {
-      font-size: 0.75rem;
-      font-weight: 700;
-      text-transform: uppercase;
-      letter-spacing: 0.12em;
-      color: var(--text-light);
-      text-align: center;
-      margin-bottom: 1.25rem;
-    }
-    .partners-marquee-wrapper {
-      overflow: hidden;
-      position: relative;
-      /* fade edges */
-      -webkit-mask-image: linear-gradient(to right, transparent 0%, #000 8%, #000 92%, transparent 100%);
-      mask-image: linear-gradient(to right, transparent 0%, #000 8%, #000 92%, transparent 100%);
-    }
-    .partners-marquee-track {
-      display: flex;
-      align-items: center;
-      gap: 0;
-      width: max-content;
-      animation: partnersMarquee 28s linear infinite;
-    }
-    .partners-marquee-track:hover {
-      animation-play-state: paused;
-    }
-    @keyframes partnersMarquee {
-      0%   { transform: translateX(0); }
-      100% { transform: translateX(-50%); }
-    }
-    @media (prefers-reduced-motion: reduce) {
-      .partners-marquee-track {
-        animation: none;
-        flex-wrap: wrap;
-        justify-content: center;
-        width: auto;
-        gap: 2rem;
-      }
-      .partners-marquee-track .partner-logo-set:last-child { display: none; }
-      .partners-marquee-wrapper { -webkit-mask-image: none; mask-image: none; }
-    }
+    /* partners strip removed: the Trusted Infrastructure section shows integrations */
     .partner-logo-set {
       display: flex;
       align-items: center;
@@ -3642,7 +3593,7 @@
                 <div class="dash-dot dash-dot--green"></div>
               </div>
               <div class="dash-mock-title">Emajinet &mdash; Command Center</div>
-              <div style="font-size:0.55rem;color:#10b981;font-weight:700;">● Live</div>
+              <div style="font-size:0.55rem;color:#64748b;font-weight:700;">Example</div>
             </div>
             <!-- Command-center layout: mini sidenav + main -->
             <div class="cmd-layout" style="flex:1;min-height:0;">
@@ -3676,7 +3627,7 @@
                 <div class="cmd-header">
                   <span class="cmd-title">HQ Overview &middot; April 2026</span>
                   <div class="cmd-live-pill">
-                    <span class="cmd-live-dot"></span>Real-time
+                    <span class="cmd-live-dot"></span>Sample figures
                   </div>
                 </div>
                 <!-- 4-col KPI strip -->
@@ -3799,14 +3750,14 @@
                 <div class="cmd-header">
                   <span class="cmd-title" style="color:#052e16;">Energy Output &middot; April 2026</span>
                   <div class="cmd-live-pill" style="background:#d1fae5;color:#065f46;">
-                    <span class="cmd-live-dot" style="background:#10b981;"></span>Live Monitoring
+                    <span class="cmd-live-dot" style="background:#10b981;"></span>Sample figures
                   </div>
                 </div>
                 <!-- 4-col KPI strip -->
                 <div class="cmd-kpi-strip">
                   <div class="cmd-kpi-item" style="border-top:2px solid #10b981;border-color:#bbf7d0 #bbf7d0 #bbf7d0;border-top-color:#10b981;">
                     <div class="cmd-kpi-val" style="color:#047857;">5.0 kW</div>
-                    <div class="cmd-kpi-lbl">Installed</div>
+                    <div class="cmd-kpi-lbl">Installed capacity</div>
                     <div class="cmd-kpi-delta up">3 sites</div>
                   </div>
                   <div class="cmd-kpi-item" style="border-top:2px solid #059669;border-color:#bbf7d0 #bbf7d0 #bbf7d0;border-top-color:#059669;">
@@ -3820,8 +3771,8 @@
                     <div class="cmd-kpi-delta up">Optimal</div>
                   </div>
                   <div class="cmd-kpi-item" style="border-top:2px solid #6ee7b7;border-color:#bbf7d0 #bbf7d0 #bbf7d0;border-top-color:#6ee7b7;">
-                    <div class="cmd-kpi-val" style="color:#047857;">185K</div>
-                    <div class="cmd-kpi-lbl">MWK Saved/mo</div>
+                    <div class="cmd-kpi-val" style="color:#047857;">185,000</div>
+                    <div class="cmd-kpi-lbl">MWK saved/mo</div>
                     <div class="cmd-kpi-delta up">↑ Est.</div>
                   </div>
                 </div>
@@ -3859,7 +3810,7 @@
                 <!-- Bottom row: alerts + simulation panel -->
                 <div class="cmd-bottom-row">
                   <div class="cmd-panel-mini" style="border-color:#bbf7d0;">
-                    <div class="cmd-panel-title" style="color:#047857;">Site Alerts</div>
+                    <div class="cmd-panel-title" style="color:#047857;">Site alerts · system status</div>
                     <div class="cmd-alert-row"><span class="cmd-dot amber"></span>Site B — maintenance due</div>
                     <div class="cmd-alert-row"><span class="cmd-dot red"></span>Blackout risk: 18:30–21:00</div>
                     <div class="cmd-alert-row"><span class="cmd-dot green"></span>Site A: Healthy · 4.2 kWh</div>
@@ -4103,7 +4054,7 @@
             <span class="trusted-infra-logo-name">PayChangu</span>
           </div>
           <h3 class="trusted-infra-card-headline">Seamless Local Payments</h3>
-          <p class="trusted-infra-card-body">Accept and process payments with reliable African payment infrastructure.</p>
+          <p class="trusted-infra-card-body">Accept and process payments with reliable African payment infrastructure, including Airtel Money and TNM Mpamba.</p>
         </div>
 
         {# Twilio #}
@@ -4226,7 +4177,7 @@
             </div>
           </div>
           <div style="font-size: 1.1rem; font-weight: 800; color: #059669; margin-bottom: 0.25rem;">Excellent</div>
-          <div style="font-size: 0.8rem; color: #64748b; text-align: center;">Overall Business Health</div>
+          <div style="font-size: 0.8rem; color: #64748b; text-align: center;">Overall Business Health · example</div>
         </div>
 
         <!-- Right: key indicators + CTA -->
@@ -4459,7 +4410,7 @@
        FLAGSHIP: RENEWABLE ENERGY DAILY SIMULATION DEMO
   ============================================================ -->
   <section id="energy-demo-simulation" aria-label="Renewable Energy Daily Simulation Demo" style="
-    background: #fffaf7;
+    background: #f0fdf9;
     border-top: 1px solid #ffd1b5;
     border-bottom: 1px solid #ffe2cf;
     padding: 4.5rem 0 4rem;
@@ -4585,7 +4536,7 @@
         <div style="position:relative;height:175px;background:#f8fafc;border:1.5px solid #e2e8f0;border-radius:12px;overflow:hidden;margin-bottom:1rem;">
           <canvas id="demoSimChart" aria-label="Energy flow chart" role="img" style="width:100%;height:100%;display:block;"></canvas>
           <div aria-hidden="true" style="position:absolute;bottom:4px;left:50%;transform:translateX(-50%);font-size:0.6rem;color:#94a3b8;white-space:nowrap;">
-            ☀ Solar (amber) · ⚡ Load (indigo) · 🔋 Battery % (green) · cursor (cyan)
+            ☀ Solar (amber) · ⚡ Load (indigo) · 🔋 Battery % (green) · Current Time Marker (cyan)
           </div>
         </div>
 
@@ -4998,7 +4949,7 @@
             <small>Expected monthly customer count</small>
           </div>
           <div class="sim-input-group">
-            <label for="sim-average-sale">Avg spend per customer (MWK)</label>
+            <label for="sim-average-sale">Average spend per customer (MWK)</label>
             <input type="number" id="sim-average-sale" value="10000" min="0" step="100">
             <small>Average ticket size per transaction</small>
           </div>
@@ -5046,7 +4997,7 @@
       Built for your industry.
     </h2>
     <p style="font-size: 0.9375rem; color: var(--text-secondary); max-width: 520px; margin: 0 auto;">
-      Purpose-built workflows. 13 verticals. One platform.
+      Purpose-built workflows. {{ verticals|length }} verticals. One platform.
     </p>
   </div>
 
@@ -5753,93 +5704,7 @@
   <!-- ============================================================
        PARTNERS
   ============================================================ -->
-  <div class="partners-strip" role="complementary" aria-label="Partners and integrations">
-    <div class="partners-strip-label">Partners &amp; Integrations</div>
-    <div class="partners-marquee-wrapper">
-      <div class="partners-marquee-track" aria-hidden="false">
-        {# First copy #}
-        <div class="partner-logo-set">
-          <a href="https://paychangu.com" target="_blank" rel="noopener" class="partner-logo partner-logo--paychangu" aria-label="PayChangu payments">
-            <span class="partner-logo-icon" style="background:#eff6ff;">
-              <img src="{% static 'img/partners/paychangu-logo.svg' %}" alt="" width="24" height="24" style="object-fit:contain;border-radius:5px;" onerror="this.style.display='none';this.nextElementSibling.style.display='flex';">
-              <span style="display:none;align-items:center;justify-content:center;width:24px;height:24px;background:#2563eb;border-radius:5px;"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><rect x="1" y="4" width="22" height="16" rx="2"/><line x1="1" y1="10" x2="23" y2="10"/></svg></span>
-            </span>
-            PayChangu
-          </a>
-          <div class="partner-sep" aria-hidden="true"></div>
-          <a href="https://www.airtel.mw/" target="_blank" rel="noopener noreferrer" class="partner-logo partner-logo--airtel" aria-label="Airtel Money">
-            <span class="partner-logo-icon" style="background:#fff0f3;">
-              <img src="{% static 'img/partners/airtel-logo.svg' %}" alt="" width="24" height="24" style="object-fit:contain;border-radius:5px;" onerror="this.style.display='none';this.nextElementSibling.style.display='flex';">
-              <span style="display:none;align-items:center;justify-content:center;width:24px;height:24px;background:#e11d48;border-radius:5px;"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/></svg></span>
-            </span>
-            Airtel Money
-          </a>
-          <div class="partner-sep" aria-hidden="true"></div>
-          <a href="https://www.tnmmpamba.co.mw/#/" target="_blank" rel="noopener noreferrer" class="partner-logo partner-logo--tnm" aria-label="TNM Mpamba">
-            <span class="partner-logo-icon" style="background:#e0f2fe;">
-              <img src="{% static 'img/partners/tnm-logo.svg' %}" alt="" width="24" height="24" style="object-fit:contain;border-radius:5px;" onerror="this.style.display='none';this.nextElementSibling.style.display='flex';">
-              <span style="display:none;align-items:center;justify-content:center;width:24px;height:24px;background:#0ea5e9;border-radius:5px;"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/><line x1="2" y1="12" x2="22" y2="12"/></svg></span>
-            </span>
-            TNM Mpamba
-          </a>
-          <div class="partner-sep" aria-hidden="true"></div>
-          <a href="https://www.twilio.com" target="_blank" rel="noopener noreferrer" class="partner-logo partner-logo--twilio" aria-label="Twilio SMS & messaging">
-            <span class="partner-logo-icon" style="background:#fff1f2;">
-              <svg width="24" height="24" viewBox="0 0 60 60" fill="none" xmlns="http://www.w3.org/2000/svg"><circle cx="30" cy="30" r="30" fill="#F22F46"/><circle cx="20" cy="20" r="6" fill="white"/><circle cx="40" cy="20" r="6" fill="white"/><circle cx="20" cy="40" r="6" fill="white"/><circle cx="40" cy="40" r="6" fill="white"/></svg>
-            </span>
-            Twilio
-          </a>
-          <div class="partner-sep" aria-hidden="true"></div>
-          <a href="https://sendgrid.com" target="_blank" rel="noopener noreferrer" class="partner-logo partner-logo--sendgrid" aria-label="SendGrid email delivery">
-            <span class="partner-logo-icon" style="background:#e0f2fe;">
-              <svg width="24" height="24" viewBox="0 0 60 60" fill="none" xmlns="http://www.w3.org/2000/svg"><rect width="60" height="60" rx="10" fill="#1A82E2"/><path d="M10 10h20v20H10zM30 30h20v20H30z" fill="white"/><path d="M30 10h20v20H30z" fill="rgba(255,255,255,0.4)"/><path d="M10 30h20v20H10z" fill="rgba(255,255,255,0.4)"/></svg>
-            </span>
-            SendGrid
-          </a>
-        </div>
-        {# Duplicate for seamless loop #}
-        <div class="partner-logo-set" aria-hidden="true">
-          <a href="https://paychangu.com" target="_blank" rel="noopener" class="partner-logo partner-logo--paychangu" tabindex="-1">
-            <span class="partner-logo-icon" style="background:#eff6ff;">
-              <img src="{% static 'img/partners/paychangu-logo.svg' %}" alt="" width="24" height="24" style="object-fit:contain;border-radius:5px;" onerror="this.style.display='none';this.nextElementSibling.style.display='flex';">
-              <span style="display:none;align-items:center;justify-content:center;width:24px;height:24px;background:#2563eb;border-radius:5px;"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><rect x="1" y="4" width="22" height="16" rx="2"/><line x1="1" y1="10" x2="23" y2="10"/></svg></span>
-            </span>
-            PayChangu
-          </a>
-          <div class="partner-sep" aria-hidden="true"></div>
-          <a href="https://www.airtel.mw/" target="_blank" rel="noopener noreferrer" class="partner-logo partner-logo--airtel" tabindex="-1">
-            <span class="partner-logo-icon" style="background:#fff0f3;">
-              <img src="{% static 'img/partners/airtel-logo.svg' %}" alt="" width="24" height="24" style="object-fit:contain;border-radius:5px;" onerror="this.style.display='none';this.nextElementSibling.style.display='flex';">
-              <span style="display:none;align-items:center;justify-content:center;width:24px;height:24px;background:#e11d48;border-radius:5px;"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/></svg></span>
-            </span>
-            Airtel Money
-          </a>
-          <div class="partner-sep" aria-hidden="true"></div>
-          <a href="https://www.tnmmpamba.co.mw/#/" target="_blank" rel="noopener noreferrer" class="partner-logo partner-logo--tnm" tabindex="-1">
-            <span class="partner-logo-icon" style="background:#e0f2fe;">
-              <img src="{% static 'img/partners/tnm-logo.svg' %}" alt="" width="24" height="24" style="object-fit:contain;border-radius:5px;" onerror="this.style.display='none';this.nextElementSibling.style.display='flex';">
-              <span style="display:none;align-items:center;justify-content:center;width:24px;height:24px;background:#0ea5e9;border-radius:5px;"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/><line x1="2" y1="12" x2="22" y2="12"/></svg></span>
-            </span>
-            TNM Mpamba
-          </a>
-          <div class="partner-sep" aria-hidden="true"></div>
-          <a href="https://www.twilio.com" target="_blank" rel="noopener noreferrer" class="partner-logo partner-logo--twilio" tabindex="-1">
-            <span class="partner-logo-icon" style="background:#fff1f2;">
-              <svg width="24" height="24" viewBox="0 0 60 60" fill="none" xmlns="http://www.w3.org/2000/svg"><circle cx="30" cy="30" r="30" fill="#F22F46"/><circle cx="20" cy="20" r="6" fill="white"/><circle cx="40" cy="20" r="6" fill="white"/><circle cx="20" cy="40" r="6" fill="white"/><circle cx="40" cy="40" r="6" fill="white"/></svg>
-            </span>
-            Twilio
-          </a>
-          <div class="partner-sep" aria-hidden="true"></div>
-          <a href="https://sendgrid.com" target="_blank" rel="noopener noreferrer" class="partner-logo partner-logo--sendgrid" tabindex="-1">
-            <span class="partner-logo-icon" style="background:#e0f2fe;">
-              <svg width="24" height="24" viewBox="0 0 60 60" fill="none" xmlns="http://www.w3.org/2000/svg"><rect width="60" height="60" rx="10" fill="#1A82E2"/><path d="M10 10h20v20H10zM30 30h20v20H30z" fill="white"/><path d="M30 10h20v20H30z" fill="rgba(255,255,255,0.4)"/><path d="M10 30h20v20H10z" fill="rgba(255,255,255,0.4)"/></svg>
-            </span>
-            SendGrid
-          </a>
-        </div>
-      </div>
-    </div>
-  </div>
+  {# partners strip replaced by the Trusted Infrastructure section; mobile money listed there #}
 
   <!-- ============================================================
        FOOTER
@@ -6017,7 +5882,7 @@
     // ============================================================
     // BUSINESS SIMULATOR
     // ============================================================
-    (function() {
+    (function initBusinessSimulator() {
       var custIn = document.getElementById('sim-customers');
       var avgIn = document.getElementById('sim-average-sale');
       var costIn = document.getElementById('sim-cost-percent');
@@ -6026,6 +5891,7 @@
       var profOut = document.getElementById('sim-profit');
       if (!custIn || !avgIn || !costIn) return;
 
+      function formatMoney(n) { return fmt(n); }
       function fmt(n) {
         var r = Math.round(n);
         if (typeof Intl !== 'undefined' && Intl.NumberFormat) {
@@ -6483,6 +6349,9 @@
           setMetricSpan('lm-revenue', fmtMwk(revenue));
           setDashKpi('dash-kpi-revenue', fmtMwk(revenue));
         }
+        var salesBox = document.getElementById('lm-sales');
+        salesBox = salesBox && salesBox.closest('.hero-counter');
+        if (salesBox) salesBox.style.display = (sales !== null && sales !== undefined && sales >= 5) ? '' : 'none';
         if (sales !== null && sales !== undefined) {
           setMetricSpan('lm-sales', Math.round(sales).toLocaleString('en-US'));
           setDashKpi('dash-kpi-sales', Math.round(sales).toLocaleString('en-US'));
@@ -6494,14 +6363,9 @@
       }
 
       function applyFallback() {
-        // No live data yet — show explicit numeric fallbacks so metric cards are never blank.
-        // These are conservative representative values; they will be replaced once real data is available.
-        setMetricSpan('lm-revenue', 'MWK\u00a024K');
-        setMetricSpan('lm-sales', '18');
-        setMetricSpan('lm-margin', '32.0%');
-        setDashKpi('dash-kpi-revenue', 'MWK\u00a024K');
-        setDashKpi('dash-kpi-sales', '18');
-        setDashKpi('dash-kpi-margin', '32.0%');
+        // No live data: hide the live-metrics card rather than show invented figures.
+        var card = document.querySelector('.hero-stat-card');
+        if (card) card.style.display = 'none';
       }
 
       function refreshLiveMetrics() {

@@ -258,14 +258,12 @@ def home(request):
     
     # Get centralized metrics (SSOT) from settings
     metrics = getattr(settings, 'PUBLIC_SITE_METRICS', {
-        "active_businesses": 34,
-        "registered_agents": 0,
         "show_counters": True,
         "min_threshold": 5,
     })
-    
-    # Extract values
-    marketing_businesses = metrics.get("active_businesses", 34)
+
+    # Extract values. No marketing floor: the page shows the real count or none.
+    marketing_businesses = 0
     min_threshold = metrics.get("min_threshold", 5)
     show_counters_setting = metrics.get("show_counters", True)
     
@@ -281,8 +279,8 @@ def home(request):
             db_merchants = cached_stats.get('total_merchants', 0)
             db_agents = cached_stats.get('total_agents', 0)
         else:
-            # Count all businesses (no is_active field exists)
-            db_merchants = Business.objects.count()
+            # Active businesses only (suspended/closed workspaces are not "active")
+            db_merchants = Business.objects.filter(status="ACTIVE").count()
             # Count distinct users with agent role (case-insensitive)
             db_agents = Membership.objects.filter(role__icontains='agent').values('user').distinct().count()
             
