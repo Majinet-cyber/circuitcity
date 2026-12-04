@@ -19,8 +19,10 @@ logger = logging.getLogger(__name__)
 # Graceful imports
 try:
     import requests  # type: ignore
+    from requests.exceptions import RequestException as _RequestException  # type: ignore
 except ImportError:
     requests = None  # type: ignore
+    _RequestException = OSError  # type: ignore
 
 
 # Access token caching (tokens typically valid for ~5 minutes)
@@ -87,7 +89,7 @@ def get_access_token(force_refresh: bool = False) -> Optional[str]:
         logger.info("Pesapal access token obtained and cached")
         return token
 
-    except requests.exceptions.RequestException as e:
+    except _RequestException as e:
         logger.error(f"Pesapal token request failed: {e}")
         return None
     except Exception as e:
@@ -206,7 +208,7 @@ def submit_order_request(
             "message": "Order submitted successfully",
         }
 
-    except requests.exceptions.RequestException as e:
+    except _RequestException as e:
         logger.error(f"Pesapal order submission failed: {e}")
         return {"status": "error", "message": f"Request failed: {e}"}
     except Exception as e:
@@ -285,7 +287,7 @@ def get_transaction_status(
             "confirmation_code": data.get("confirmation_code", ""),
         }
 
-    except requests.exceptions.RequestException as e:
+    except _RequestException as e:
         logger.error(f"Pesapal status check failed: {e}")
         return {"status": "ERROR", "error": f"Request failed: {e}"}
     except Exception as e:
@@ -363,7 +365,7 @@ def register_ipn_url(ipn_url: str, notification_type: str = "POST") -> Dict[str,
             "url": ipn_url,
         }
 
-    except requests.exceptions.RequestException as e:
+    except _RequestException as e:
         logger.error(f"Pesapal IPN registration failed: {e}")
         return {"status": "error", "message": f"Request failed: {e}"}
     except Exception as e:

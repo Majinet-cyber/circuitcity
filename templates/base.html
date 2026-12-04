@@ -1137,6 +1137,7 @@
   </div>
 </div>
 
+{% if request.user.is_authenticated %}
 <!-- Inbox Modal (fallback) -->
 <div class="modal fade" id="ccInbox" tabindex="-1" aria-hidden="true" style="display:none">
   <div class="modal-dialog modal-dialog-scrollable modal-xl">
@@ -1162,6 +1163,7 @@
     </div>
   </div>
 </div>
+{% endif %}
 
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js" defer></script>
 

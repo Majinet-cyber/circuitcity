@@ -1467,6 +1467,15 @@ def settings_unified(request):
         notif_pref.weekly_digest_enabled = request.POST.get("weekly_digest_enabled") == "on"
         notif_pref.high_sales_alerts = request.POST.get("high_sales_alerts") == "on"
         notif_pref.important_alerts_email = request.POST.get("important_alerts_email") == "on"
+        # HQ news is opt-in; record when consent was given or withdrawn.
+        news = request.POST.get("marketing_emails") == "on"
+        if news != bool(getattr(notif_pref, "marketing_emails", False)):
+            notif_pref.marketing_emails = news
+            if news:
+                notif_pref.marketing_consent_at = timezone.now()
+                notif_pref.marketing_unsubscribed_at = None
+            else:
+                notif_pref.marketing_unsubscribed_at = timezone.now()
         notif_pref.save()
         messages.success(request, "Notification settings saved.")
         return redirect("accounts:settings_unified")

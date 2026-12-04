@@ -275,6 +275,9 @@ if views_esignature is not None:
 # ======================================================================================
 try:
     from cc.urls_compat import get_compat_urlpatterns
-    urlpatterns += get_compat_urlpatterns()
+    # Never let an alias take a name a real HQ page already uses: "hq:wallet"
+    # was resolving to the agent wallet alias instead of the HQ wallet page.
+    _hq_names = {getattr(p, "name", None) for p in urlpatterns}
+    urlpatterns += [p for p in get_compat_urlpatterns() if getattr(p, "name", None) not in _hq_names]
 except ImportError:
     pass  # If cc.urls_compat not available, skip (shouldn't happen in normal operation)

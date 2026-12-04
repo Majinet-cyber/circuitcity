@@ -49,14 +49,15 @@ def create_checkout_session(
     Raises:
         RuntimeError: If Stripe is not configured or stripe module not installed
     """
-    if not stripe:
-        raise RuntimeError("Stripe package not installed. Run: pip install stripe")
-
     if not is_stripe_configured():
         raise RuntimeError("Stripe keys not configured in environment variables")
 
-    # Ensure we have a Stripe price ID
-    stripe_price_id = getattr(plan, "stripe_price_id", None) or plan.meta.get("stripe_price_id")
+    if not stripe:
+        raise RuntimeError("Stripe package not installed. Run: pip install stripe")
+
+    # Ensure we have a Stripe price ID (SubscriptionPlan has no `meta`; tolerate either shape)
+    meta = getattr(plan, "meta", None) or {}
+    stripe_price_id = getattr(plan, "stripe_price_id", None) or (meta.get("stripe_price_id") if isinstance(meta, dict) else None)
 
     if not stripe_price_id:
         # Fallback: create price on-the-fly (not recommended for production)

@@ -391,11 +391,12 @@
             {% csrf_token %}
             <input type="hidden" name="save_notifications" value="1">
             <div class="check-list">
-              <label class="check-row"><input type="checkbox" name="instant_sale_email" {% if notif_pref.instant_sale_email|default:True %}checked{% endif %}><span>Instant sale alerts</span></label>
-              <label class="check-row"><input type="checkbox" name="daily_summary_email" {% if notif_pref.daily_summary_email|default:True %}checked{% endif %}><span>Daily sales summary</span></label>
-              <label class="check-row"><input type="checkbox" name="weekly_digest_enabled" {% if notif_pref.weekly_digest_enabled|default:True %}checked{% endif %}><span>Weekly digest</span></label>
-              <label class="check-row"><input type="checkbox" name="high_sales_alerts" {% if notif_pref.high_sales_alerts|default:True %}checked{% endif %}><span>High sales spike alerts</span></label>
-              <label class="check-row"><input type="checkbox" name="important_alerts_email" {% if notif_pref.important_alerts_email|default:True %}checked{% endif %}><span>Important system alerts</span></label>
+              <label class="check-row"><input type="checkbox" name="instant_sale_email" {% if not notif_pref or notif_pref.instant_sale_email %}checked{% endif %}><span>Instant sale alerts</span></label>
+              <label class="check-row"><input type="checkbox" name="daily_summary_email" {% if not notif_pref or notif_pref.daily_summary_email %}checked{% endif %}><span>Daily sales summary</span></label>
+              <label class="check-row"><input type="checkbox" name="weekly_digest_enabled" {% if not notif_pref or notif_pref.weekly_digest_enabled %}checked{% endif %}><span>Weekly digest</span></label>
+              <label class="check-row"><input type="checkbox" name="high_sales_alerts" {% if not notif_pref or notif_pref.high_sales_alerts %}checked{% endif %}><span>High sales spike alerts</span></label>
+              <label class="check-row"><input type="checkbox" name="important_alerts_email" {% if not notif_pref or notif_pref.important_alerts_email %}checked{% endif %}><span>Important system alerts</span></label>
+              <label class="check-row"><input type="checkbox" name="marketing_emails" {% if notif_pref.marketing_emails %}checked{% endif %}><span>News and tips from Emajinet (optional)</span></label>
             </div>
             <div class="action-row">
               <button type="submit" class="pill-btn"><i class="bi bi-check2-circle"></i>Save notification settings</button>

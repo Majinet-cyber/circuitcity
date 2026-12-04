@@ -55,6 +55,9 @@
     <li class="{% if '/hq/agents' in request.path %}active{% endif %}">
       <a href="{{ url_hq_agents|default:'/hq/agents/' }}"><i class="bi bi-people"></i><span>Agents</span></a>
     </li>
+    <li class="{% if '/hq/stock-trends' in request.path %}active{% endif %}">
+      <a href="/hq/stock-trends/"><i class="bi bi-bar-chart-line"></i><span>Stock Trends</span></a>
+    </li>
     <li class="{% if '/hq/comms' in request.path %}active{% endif %}">
       <a href="/hq/comms/"><i class="bi bi-envelope-paper"></i><span>Communications</span></a>
     </li>
