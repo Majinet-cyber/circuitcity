@@ -83,7 +83,7 @@ class ElectronicsUnifiedScanInTestCase(TestCase):
         response = self.client.get(url)
         self.assertEqual(response.status_code, 200)
         self.assertIn(b"Laptops", response.content)
-        self.assertIn(b"Choose a model", response.content)
+        self.assertIn(b"Pick a model", response.content)
 
     def test_scan_in_desktops_category_renders_desktop_ui(self):
         """Selecting Desktops renders desktop stock-in UI."""

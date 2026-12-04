@@ -291,11 +291,14 @@ class BeerAdapterRegressionTest(TestCase):
 class MobileNavVerticalAwarenessTest(TestCase):
     """Mobile nav must show correct links per vertical."""
 
-    def _get_nav(self, vertical: str):
+    def _get_nav(self, vertical: str, manager: bool = True):
         """Build a minimal fake request with BUSINESS_VERTICAL set."""
         factory = RequestFactory()
         req = factory.get('/')
         req.session = {}
+        from types import SimpleNamespace
+        req.user = SimpleNamespace(is_authenticated=True, is_superuser=False, is_staff=False)
+        req.is_manager_plus = manager  # stock-in is shown to managers only
         # mobile_nav uses business_vertical() which reads from request
         # Simulate by setting META attribute used by helpers_core
         req.META['BUSINESS_VERTICAL'] = vertical
@@ -320,6 +323,11 @@ class MobileNavVerticalAwarenessTest(TestCase):
             any('liquor' in u for u in urls),
             f"Expected liquor URL in nav, got: {urls}"
         )
+
+    def test_liquor_nav_hides_stock_in_from_agents(self):
+        keys = [i['key'] for i in self._get_nav('liquor', manager=False)]
+        self.assertNotIn('stock_in', keys)
+        self.assertIn('sell', keys)
 
     def test_liquor_nav_does_not_have_phone_links(self):
         """Liquor vertical nav must not contain phone-specific links."""

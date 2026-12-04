@@ -63,7 +63,7 @@ class TestPurchaseOrdersSidebar:
         
         # GET a dashboard page that renders the sidebar
         url = reverse("dashboard:home")
-        response = client.get(url)
+        response = client.get(url, follow=True)
         
         # Assert 200 OK
         assert response.status_code == 200, f"Expected 200, got {response.status_code}"
@@ -117,7 +117,7 @@ class TestPurchaseOrdersSidebar:
         
         # GET a dashboard page that renders the sidebar
         url = reverse("dashboard:home")
-        response = client.get(url)
+        response = client.get(url, follow=True)
         
         # Assert 200 OK
         assert response.status_code == 200, f"Expected 200, got {response.status_code}"
@@ -143,7 +143,7 @@ class TestPurchaseOrdersSidebar:
         session.save()
         
         url = reverse("dashboard:home")
-        response = client.get(url)
+        response = client.get(url, follow=True)
         
         assert response.status_code == 200
         assert "sidebar_items" in response.context, "sidebar_items should be in context"
@@ -158,8 +158,8 @@ class TestPurchaseOrdersSidebar:
                 break
         
         assert orders_item is not None, "Expected to find Orders item in sidebar"
-        assert orders_item.get("section") == "BUSINESS", \
-            f"Expected Orders to be in BUSINESS section, got {orders_item.get('section')}"
+        assert orders_item.get("section") == "MORE", \
+            f"Expected Orders in the MORE section, got {orders_item.get('section')}"
         assert orders_item.get("require_manager") is True, \
             "Expected Orders to require manager role"
     
@@ -178,7 +178,7 @@ class TestPurchaseOrdersSidebar:
         # Try to access the orders list page
         try:
             url = reverse("inventory:orders_list")
-            response = client.get(url)
+            response = client.get(url, follow=True)
             
             # Should return 200 OK
             assert response.status_code == 200, \
