@@ -39,6 +39,22 @@ def _enable_db_for_all_tests(db):
     pass
 
 
+# --- Reset the tenant thread-local around every test ----------------------
+# Logging a user in (force_login) stores the active business id in a
+# thread-local. Without a reset it leaks into the next test, where models that
+# auto-fill business_id pick up a business that no longer exists.
+@pytest.fixture(autouse=True)
+def _reset_current_business():
+    try:
+        from tenants.models import set_current_business_id
+    except Exception:
+        yield
+        return
+    set_current_business_id(None)
+    yield
+    set_current_business_id(None)
+
+
 # --- Relax settings so Client() requests are resilient in tests --------------
 @pytest.fixture(autouse=True)
 def _relaxed_test_settings(settings):

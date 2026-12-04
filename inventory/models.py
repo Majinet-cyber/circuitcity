@@ -1613,6 +1613,17 @@ class InventoryAudit(models.Model):
             models.Index(fields=["action", "at"], name="invaudit_action_at_idx"),
         ]
 
+    def save(self, *args, **kwargs):
+        # The item's own business is the truth; never fall back to a
+        # request-level/thread-local tenant when the item says otherwise.
+        # (The tenant save-wrapper may already have filled business_id from the
+        # thread-local before this runs, so the item's value must win.)
+        if self.item_id:
+            item_biz = getattr(self.item, "business_id", None)
+            if item_biz:
+                self.business_id = item_biz
+        return super().save(*args, **kwargs)
+
     def __str__(self):
         who = self.by_user.username if self.by_user else "system"
         return f"{self.at:%Y-%m-%d %H:%M} {self.action} by {who} on item {self.item_id}"

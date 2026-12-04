@@ -29,6 +29,7 @@ from inventory.models_verticals import (
     LiquorCreditStatus,
 )
 from inventory.business_kinds import BusinessKind
+from inventory import liquor_rules as R
 
 logger = logging.getLogger(__name__)
 
