@@ -143,6 +143,10 @@ class TestDashboardPerformanceGuardrails:
         if not dashboard_url:
             pytest.skip(f"No dashboard URL for {vertical}")
         
+        # First visit to a new shop seeds its starter catalogue (one-time inserts);
+        # measure the everyday visit, which is what an N+1 would blow up.
+        client.get(dashboard_url, follow=True)
+
         # Count queries using CaptureQueriesContext (works without DEBUG=True)
         with CaptureQueriesContext(connection) as context:
             response = client.get(dashboard_url, follow=True)
