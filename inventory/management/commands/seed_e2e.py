@@ -130,6 +130,17 @@ class Command(BaseCommand):
             RetailProduct.objects.create(business=business, name=name, unit=unit, cost_price=D(cost),
                                          selling_price=D(price), stock_quantity=D(qty))
 
+    def _stock_welding(self, business, location, user):
+        from inventory.models_welding import WeldingMaterial
+
+        for code, name, category, unit, price, qty in (
+            ("ROD_6013", "Welding Rod 6013", "electrode", "kg", "5000", "50"),
+            ("STEEL_10MM", "Steel Bar 10mm", "flat_bar", "metre", "3000", "100"),
+        ):
+            WeldingMaterial.objects.get_or_create(business=business, code=code, defaults={
+                "name": name, "category": category, "unit": unit, "price_mwk": D(price),
+                "quantity_in_stock": D(qty), "is_active": True})
+
     def _stock_butchery(self, business, location, user):
         from inventory.models_butchery import ButcheryProduct
 

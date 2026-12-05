@@ -13,7 +13,7 @@ describe('General Store journey', () => {
 
   it('mixed cart with IMEI, quantity and weight items; split incl. credit', () => {
     cy.visitOk('/mixed-retail/sell/');
-    cy.get('#search').type('e2e-imei');
+    cy.get('#search').type('e2e-imei-1'); // a scanned serial is an exact match
     cy.get('#results button').contains('Itel A70').should('exist').then(($b) => {
       cy.wrap($b).click();
     });

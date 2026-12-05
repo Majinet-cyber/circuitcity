@@ -30,7 +30,7 @@ class TestAgentSidebarClicksPhones:
     def setup(self, page: Page, base_url: str):
         """Setup: Login as agent."""
         PlaywrightHelper.login(page, base_url, 'agent_phones', 'testpass123')
-        page.goto(f"{base_url}/inventory/verticals/phones/dashboard/")
+        page.goto(f"{base_url}/inventory/verticals/phones/")
         page.wait_for_load_state('networkidle')
         
         self.page = page
@@ -55,7 +55,7 @@ class TestAgentSidebarClicksPhones:
                     self.page, f"phones_agent_{safe_filename}_error.png"
                 )
             
-            self.page.goto(f"{self.base_url}/inventory/verticals/phones/dashboard/")
+            self.page.goto(f"{self.base_url}/inventory/verticals/phones/")
             self.page.wait_for_load_state('networkidle')
         
         assert len(errors) == 0, f"Agent sidebar link errors:\n" + "\n".join(errors)
@@ -69,16 +69,17 @@ class TestAgentSidebarClicksPhones:
         ]
         
         for url, label in manager_urls:
-            self.page.goto(f"{self.base_url}{url}")
+            response = self.page.goto(f"{self.base_url}{url}")
             self.page.wait_for_load_state('networkidle')
-            
-            # Should not show the page content or should redirect
             content = self.page.content()
-            
-            # Check if redirected to login or access denied
             current_url = self.page.url
-            assert '/login' in current_url or '403' in content or 'Access Denied' in content, \
-                f"Agent should not access {label} ({url})"
+
+            # Denied means a 401/403 response, a redirect to sign-in, or a redirect away
+            # from the manager page. A 200 on the manager page itself is a failure.
+            status = response.status if response else None
+            redirected_away = url not in current_url
+            assert status in (401, 403) or '/login' in current_url or redirected_away,                 f"Agent should not access {label} ({url}): status={status} url={current_url}"
+            assert 'Server Error (500)' not in content, f"{label} ({url}) raised a server error"
 
 
 class TestAgentSidebarClicksPharmacy:
@@ -164,7 +165,7 @@ class TestAgentSidebarClicksLiquor:
     def setup(self, page: Page, base_url: str):
         """Setup: Login as agent."""
         PlaywrightHelper.login(page, base_url, 'agent_liquor', 'testpass123')
-        page.goto(f"{self.base_url}/verticals/liquor/dashboard/")
+        page.goto(f"{base_url}/verticals/liquor/dashboard/")
         page.wait_for_load_state('networkidle')
         
         self.page = page
@@ -227,7 +228,7 @@ class TestAgentSidebarClicksGym:
                     self.page, f"gym_agent_{safe_filename}_error.png"
                 )
             
-            self.page.goto(f"{base_url}/verticals/gym/dashboard/")
+            self.page.goto(f"{self.base_url}/verticals/gym/dashboard/")
             self.page.wait_for_load_state('networkidle')
         
         assert len(errors) == 0, f"Agent sidebar link errors:\n" + "\n".join(errors)

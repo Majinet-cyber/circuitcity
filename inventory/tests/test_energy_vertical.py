@@ -771,8 +771,8 @@ class EnergyDashboardPlaceholderTest(TestCase):
         self.assertFalse(resp.context.get("is_new_workspace", True),
                          "is_new_workspace should be False when sites exist")
 
-    def test_dashboard_demo_values_in_empty_workspace(self):
-        """Sample estimate values must be injected in new workspace."""
+    def test_dashboard_shows_real_zeros_in_empty_workspace(self):
+        """A new workspace shows its real (zero) figures and the setup checklist, never sample numbers."""
         try:
             url = reverse("verticals:energy_dashboard")
         except NoReverseMatch:
@@ -781,11 +781,15 @@ class EnergyDashboardPlaceholderTest(TestCase):
         if resp.status_code != 200:
             self.skipTest("Dashboard returned non-200")
         stats = resp.context.get("stats", {})
-        # Demo values per the spec
-        self.assertEqual(stats.get("active_sites"), 1)
-        self.assertEqual(stats.get("total_assets"), 4)
-        self.assertEqual(float(stats.get("installed_capacity", 0)), 5.2)
-        self.assertEqual(float(stats.get("generation_this_month", 0)), 620)
+        self.assertEqual(stats.get("active_sites"), 0)
+        self.assertEqual(stats.get("total_assets"), 0)
+        self.assertEqual(float(stats.get("installed_capacity") or 0), 0)
+        self.assertEqual(float(stats.get("generation_this_month") or 0), 0)
+        self.assertFalse(resp.context.get("setup_done"))
+        self.assertTrue(resp.context.get("setup_steps"))
+        html = resp.content.decode()
+        self.assertIn('data-testid="energy-setup"', html)
+        self.assertNotIn("5.2 kW", html)
 
 
 # ---------------------------------------------------------------------------
@@ -1416,8 +1420,8 @@ class SizingCreateCostFieldRegressionTest(TestCase):
 
     # ── NEW: Tests for Task 2+3 demo data and wizard features ──────────────
 
-    def test_demo_alerts_injected_when_empty(self):
-        """demo_alerts must be non-empty list for new workspaces."""
+    def test_no_sample_alerts_when_empty(self):
+        """A new workspace gets no invented alerts: demo_alerts stays empty."""
         try:
             url = reverse("verticals:energy_dashboard")
         except NoReverseMatch:
@@ -1428,11 +1432,10 @@ class SizingCreateCostFieldRegressionTest(TestCase):
         is_new = resp.context.get("is_new_workspace", False)
         if not is_new:
             self.skipTest("Workspace is not new — demo alerts test not applicable")
-        demo_alerts = resp.context.get("demo_alerts", [])
-        self.assertGreater(len(demo_alerts), 0, "demo_alerts must be non-empty for new workspace")
+        self.assertEqual(list(resp.context.get("demo_alerts") or []), [], "demo_alerts must stay empty: no invented alerts")
 
-    def test_demo_risks_injected_when_empty(self):
-        """demo_risks must be non-empty list for new workspaces."""
+    def test_no_sample_risks_when_empty(self):
+        """A new workspace gets no invented risks: demo_risks stays empty."""
         try:
             url = reverse("verticals:energy_dashboard")
         except NoReverseMatch:
@@ -1443,11 +1446,10 @@ class SizingCreateCostFieldRegressionTest(TestCase):
         is_new = resp.context.get("is_new_workspace", False)
         if not is_new:
             self.skipTest("Workspace is not new — demo risks test not applicable")
-        demo_risks = resp.context.get("demo_risks", [])
-        self.assertGreater(len(demo_risks), 0, "demo_risks must be non-empty for new workspace")
+        self.assertEqual(list(resp.context.get("demo_risks") or []), [], "demo_risks must stay empty: no invented risks")
 
-    def test_demo_forecast_injected_when_empty(self):
-        """demo_forecast must be set for new workspaces."""
+    def test_no_sample_forecast_when_empty(self):
+        """A new workspace gets no invented forecast."""
         try:
             url = reverse("verticals:energy_dashboard")
         except NoReverseMatch:
@@ -1458,9 +1460,7 @@ class SizingCreateCostFieldRegressionTest(TestCase):
         is_new = resp.context.get("is_new_workspace", False)
         if not is_new:
             self.skipTest("Workspace is not new")
-        demo_forecast = resp.context.get("demo_forecast")
-        self.assertIsNotNone(demo_forecast, "demo_forecast must not be None for new workspace")
-        self.assertIn("next_7_day_demand_kwh", demo_forecast)
+        self.assertFalse(resp.context.get("demo_forecast"), "demo_forecast must stay empty: no invented forecast")
 
     def test_no_demo_data_when_site_exists(self):
         """demo_alerts and demo_risks must be empty once real data exists."""
@@ -1586,8 +1586,8 @@ class EnergyAlertsPageDemoTest(TestCase):
         self.assertNotEqual(resp.status_code, 500, "Alerts page returned 500")
         self.assertIn(resp.status_code, [200, 302])
 
-    def test_alerts_page_shows_demo_when_no_sites(self):
-        """Alerts page shows is_demo_alerts=True when no sites/assets exist."""
+    def test_alerts_page_shows_no_sample_alerts_when_no_sites(self):
+        """Alerts page shows no invented alerts when no sites/assets exist."""
         try:
             url = reverse("verticals:energy_alerts")
         except NoReverseMatch:
@@ -1595,12 +1595,8 @@ class EnergyAlertsPageDemoTest(TestCase):
         resp = self.client.get(url)
         if resp.status_code != 200:
             self.skipTest("Alerts page returned non-200")
-        self.assertTrue(
-            resp.context.get("is_demo_alerts", False),
-            "is_demo_alerts should be True for new workspace"
-        )
-        demo_alerts = resp.context.get("demo_alerts", [])
-        self.assertGreater(len(demo_alerts), 0, "demo_alerts must be non-empty for new workspace")
+        self.assertEqual(list(resp.context.get("demo_alerts") or []), [],
+                         "demo_alerts must stay empty: no invented alerts")
 
     def test_alerts_page_hides_demo_when_site_exists(self):
         """is_demo_alerts must be False once real sites exist."""

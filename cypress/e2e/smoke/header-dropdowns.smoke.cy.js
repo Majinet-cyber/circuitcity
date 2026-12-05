@@ -13,9 +13,9 @@
 describe('Header Dropdowns - Critical Regression Suite', () => {
   beforeEach(() => {
     // Login as manager to see the header
-    cy.login('manager');
+    cy.loginAs('phones', 'manager');
     // Visit PHONES dashboard specifically (where the issue was reported)
-    cy.visit('/inventory/verticals/phones/dashboard/', { failOnStatusCode: false });
+    cy.visit('/inventory/verticals/phones/', { failOnStatusCode: false });
     // Wait for page to fully load
     cy.get('.cc-header', { timeout: 10000 }).should('be.visible');
   });

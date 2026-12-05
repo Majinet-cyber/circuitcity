@@ -211,8 +211,11 @@ class ElectronicsUnifiedScanSellTestCase(TestCase):
         self.assertIn(b"updateMargin", response.content)
 
     def test_phones_flow_unchanged(self):
-        """Phones selection renders phone scan-sell (unchanged)."""
+        """Phones selection opens the current phones till (the old scan-sell page is retired)."""
         url = reverse("inventory:scan_sell") + "?category=phones"
         response = self.client.get(url)
-        self.assertEqual(response.status_code, 200)
-        self.assertIn(b"Phones", response.content)
+        self.assertEqual(response.status_code, 302)
+        self.assertEqual(response["Location"].split("?")[0], "/inventory/phones/sell/")
+        till = self.client.get(response["Location"])
+        self.assertEqual(till.status_code, 200)
+        self.assertIn(b"Phones", till.content)

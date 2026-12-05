@@ -105,3 +105,9 @@ Cypress.Commands.add('assertChartRendered', (selector = 'canvas') => {
 
 /** Seeded business id / slug for a vertical. */
 Cypress.Commands.add('seeded', (vertical) => account(vertical, 'manager').then(({ row }) => row));
+
+/** Run Python in `manage.py shell` on the (local) test database; yields stdout. */
+Cypress.Commands.add('djangoRunCommand', (command, code) => {
+  if (command !== 'shell') throw new Error(`djangoRunCommand supports "shell" only, got "${command}"`);
+  return cy.task('djangoShell', code, { log: false });
+});
