@@ -208,8 +208,10 @@ def business_users_qs(business):
 
 def scope_qs_to_user(qs: QuerySet, request: Any) -> QuerySet:
     """
-    Superusers: full queryset.
-    Others: restrict to active business via (in order):
+    Superusers with no active business: full queryset (platform view).
+    Everyone else, superusers inside a workspace included, is restricted to the
+    active business, so one business's wallet never shows another's money.
+    Restrict to the active business via (in order):
       1) direct FKs: business / business_id
       2) via store: store__business / store__business_id
       3) via agent FKs: agent__business / agent__profile__business
@@ -217,13 +219,10 @@ def scope_qs_to_user(qs: QuerySet, request: Any) -> QuerySet:
     If we can't determine a safe path, return qs.none() for non-superusers.
     """
     user = getattr(request, "user", None)
-    if getattr(user, "is_superuser", False):
-        return qs
-
     biz = get_active_business(request)
     biz_id = getattr(biz, "id", None)
     if not biz_id:
-        return qs.none()
+        return qs if getattr(user, "is_superuser", False) else qs.none()
 
     # 1â€“3: try common relational paths (validate lookups; ignore FieldError)
     for path in (
