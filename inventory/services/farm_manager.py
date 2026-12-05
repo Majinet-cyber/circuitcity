@@ -394,6 +394,15 @@ def compute_livestock_snapshot(
     
     # Mortality rate: deaths / (births + purchases + transfers_in)
     total_in = births_total + purchases_total + transfers_in
+    stored = int(batch.get("count_current") or 0)
+    if total_in == 0 and stored > 0:
+        # Batch recorded with a head count but no arrival event (imported, added
+        # before events existed, or created outside the batch form). Use the
+        # stored count instead of reporting zero animals, and treat what is
+        # left plus what has gone as the opening stock.
+        count_current = stored
+        if deaths_total or sales_total or transfers_out:  # no events at all: mortality stays unknown
+            total_in = stored + deaths_total + sales_total + transfers_out
     mortality_rate: Optional[Decimal] = None
     if total_in > 0:
         mortality_rate = Decimal(deaths_total) / Decimal(total_in) * 100
@@ -982,6 +991,12 @@ def compute_livestock_intelligence(
     count_current = max(0, births_total + purchases_total + transfers_in - deaths_total - sales_total - transfers_out)
 
     total_in = births_total + purchases_total + transfers_in
+    stored = int(batch.get("count_current") or 0)
+    if total_in == 0 and stored > 0:
+        # Same rule as compute_livestock_snapshot: no arrival events, use the stored count.
+        count_current = stored
+        if deaths_total or sales_total or transfers_out:  # no events at all: mortality stays unknown
+            total_in = stored + deaths_total + sales_total + transfers_out
     mortality_rate: Optional[Decimal] = None
     survival_rate: Optional[Decimal] = None
     if total_in > 0:

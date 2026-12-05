@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% load sale_game %}
 {% load static %}
 {% block title %}Sell · {{ business.name }}{% endblock %}
 {% block header_title %}Store{% endblock %}
@@ -22,6 +23,7 @@
     <div><h1>Sell</h1><p class="muted">{{ today|date:"d M Y" }}</p></div>
     <a class="em-btn" href="{% url 'mixed_retail:sales' %}">Sales history</a>
   </div>
+  {% sale_game_strip "#c2410c" %}
 
   {% for m in messages %}<div class="em-alert {% if m.tags == 'error' %}em-alert-error{% else %}em-alert-ok{% endif %}" role="status">{{ m }}</div>{% endfor %}
   <div class="em-alert em-alert-error" id="sell-error" role="alert" hidden></div>

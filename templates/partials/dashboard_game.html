@@ -1,6 +1,6 @@
 {% load humanize %}
 {% comment %}
-Game panel for the phones and liquor dashboards.
+Game panel for the vertical dashboards (see inventory.services.dashboard_game).
 Context: game (inventory.services.dashboard_game.game_summary), game_accent (optional CSS colour),
 IS_MANAGER. Every block renders something useful when there are no sales yet.
 {% endcomment %}
@@ -99,7 +99,7 @@ IS_MANAGER. Every block renders something useful when there are no sales yet.
   <article class="gm-card" data-testid="game-today">
     <p class="gm-k"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="2" y="3" width="12" height="11" rx="2"/><path d="M2 6.5h12M5 1.5v3M11 1.5v3"/></svg>Today</p>
     <p class="gm-v">MK {{ game.today.revenue|floatformat:0|intcomma }}</p>
-    <p class="gm-s">{{ game.today.units }} {% if game.vertical == "liquor" %}unit{{ game.today.units|pluralize }}{% else %}phone{{ game.today.units|pluralize }}{% endif %} sold
+    <p class="gm-s">{{ game.today.units }} {% if game.today.units == 1 %}{{ game.unit_word|default:"item" }}{% else %}{{ game.unit_plural|default:"items" }}{% endif %}{% if game.vertical == "farm" %} recorded{% else %} sold{% endif %}
       {% if game.today.vs_yesterday is not None %}
         <span class="gm-chip {% if game.today.vs_yesterday >= 0 %}up{% else %}down{% endif %}">{% if game.today.vs_yesterday >= 0 %}+{% endif %}{{ game.today.vs_yesterday }}% vs yesterday</span>
       {% elif game.today.revenue %}<span class="gm-chip up">No sales yesterday</span>{% endif %}

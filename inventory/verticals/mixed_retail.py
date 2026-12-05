@@ -179,7 +179,115 @@ def dashboard(request):
         "badges": badges,
         "insights": insights,
     }
+    ctx.update(_store_extras(request, business, today, products_qs, live_qs, month_qs, departments,
+                             month_sales, month_profit))
     return render(request, "verticals/mixed_retail/dashboard.html", ctx)
+
+
+def _store_extras(request, business, today, products_qs, live_qs, month_qs, departments,
+                  month_sales, month_profit) -> dict:
+    """Shop-shaped blocks for the dashboard, built only from this store's own records.
+
+    The store is "customised by what it sells": the department mix comes from the
+    departments that actually hold products or made sales, so a phone shop sees
+    Electronics first and a grocer sees Groceries first.
+    """
+    import logging
+
+    from inventory.services.dashboard_game import game_summary
+    from tenants.utils_roles import is_manager
+
+    pay_labels = dict(RetailPaymentMethod.choices)
+    since_30 = today - timedelta(days=29)
+
+    # Department mix: stock held and this month's takings per department.
+    stock_by_dept = {
+        row["department_id"]: row for row in products_qs.values("department_id").annotate(
+            n=Count("id"),
+            value=Coalesce(Sum(ExpressionWrapper(F("cost_price") * F("stock_quantity"), output_field=_DEC)),
+                           Value(0), output_field=_DEC),
+        )
+    }
+    sales_by_dept = {
+        row["product__department_id"]: row for row in month_qs.values("product__department_id").annotate(
+            revenue=Coalesce(Sum("total_amount"), Value(0), output_field=_DEC),
+            profit=Coalesce(Sum("profit"), Value(0), output_field=_DEC),
+        )
+    }
+    dept_meta = {d.pk: d for d in departments}
+    missing = [k for k in set(stock_by_dept) | set(sales_by_dept) if k and k not in dept_meta]
+    if missing:
+        dept_meta.update({d.pk: d for d in RetailDepartment.objects.filter(pk__in=missing)})
+    shop_mix = []
+    for key in set(stock_by_dept) | set(sales_by_dept):
+        dept = dept_meta.get(key)
+        stock = stock_by_dept.get(key, {})
+        sold = sales_by_dept.get(key, {})
+        shop_mix.append({
+            "id": key,
+            "name": dept.name if dept else "Unclassified",
+            "icon": (dept.icon if dept and dept.icon else "bi-bag"),
+            "products": stock.get("n", 0),
+            "stock_value": stock.get("value", Decimal("0")),
+            "revenue": sold.get("revenue", Decimal("0")),
+            "profit": sold.get("profit", Decimal("0")),
+        })
+    shop_mix.sort(key=lambda r: (r["revenue"], r["stock_value"]), reverse=True)
+    for row in shop_mix:
+        row["share"] = int(round(float(row["revenue"] / month_sales * 100))) if month_sales else 0
+        row["margin"] = int(round(float(row["profit"] / row["revenue"] * 100))) if row["revenue"] else None
+
+    # Restock list: the actual items, lowest first.
+    restock = list(products_qs.filter(stock_quantity__lte=F("reorder_level"))
+                   .select_related("department").order_by("stock_quantity", "name")[:8])
+
+    # Slow movers: stock on the shelf with no sale in 30 days (money tied up).
+    sold_recently = live_qs.filter(sold_at__date__gte=since_30).values("product_id")
+    slow_qs = (products_qs.filter(stock_quantity__gt=0).exclude(pk__in=sold_recently)
+               .annotate(value=ExpressionWrapper(F("cost_price") * F("stock_quantity"), output_field=_DEC)))
+    slow_value = slow_qs.aggregate(v=Coalesce(Sum("value"), Value(0), output_field=_DEC))["v"] or Decimal("0")
+    slow_movers = list(slow_qs.order_by("-value")[:5]) if live_qs.exists() else []
+
+    # Best sellers this month.
+    top_month = list(month_qs.values("product__name", "product__department__name").annotate(
+        revenue=Coalesce(Sum("total_amount"), Value(0), output_field=_DEC),
+        qty=Coalesce(Sum("quantity"), Value(0), output_field=_DEC),
+        profit=Coalesce(Sum("profit"), Value(0), output_field=_DEC),
+    ).order_by("-revenue")[:5])
+
+    has_stock_in = products_qs.filter(stock_quantity__gt=0).exists()
+    setup_steps = [
+        {"label": "Choose the departments you sell in", "done": bool(departments),
+         "url": "mixed_retail:departments"},
+        {"label": "Add your first product", "done": products_qs.exists(), "url": "mixed_retail:product_add"},
+        {"label": "Stock in what is on your shelves", "done": has_stock_in, "url": "mixed_retail:stock_in"},
+        {"label": "Record your first sale", "done": live_qs.exists(), "url": "mixed_retail:sell"},
+    ]
+
+    manager = is_manager(request.user, business)
+    try:
+        game = game_summary(business=business, vertical="mixed_retail",
+                            agent=None if manager else request.user, with_leaderboard=manager)
+    except Exception:  # the game panel must never break the dashboard
+        logging.getLogger(__name__).exception("general store game summary failed")
+        game = None
+
+    return {
+        "shop_mix": shop_mix[:8],
+        "restock": restock,
+        "slow_movers": slow_movers,
+        "slow_value": slow_value,
+        "top_month": top_month,
+        "month_margin": int(round(float(month_profit / month_sales * 100))) if month_sales else None,
+        "payment_mix_labeled": [{"label": pay_labels.get(p["payment_method"], p["payment_method"].replace("_", " ").title()),
+                                 "total": p["total"]} for p in month_qs.values("payment_method").annotate(
+                                     total=Coalesce(Sum("total_amount"), Value(0), output_field=_DEC)).order_by("-total")],
+        "setup_steps": setup_steps,
+        "setup_done": sum(1 for s in setup_steps if s["done"]),
+        "game": game,
+        "game_accent": "#c2410c",
+        "IS_MANAGER": manager,
+    }
 
 
 def _compute_badges(business, today, week_start, products_qs, live_qs) -> list[dict]:
@@ -193,7 +301,7 @@ def _compute_badges(business, today, week_start, products_qs, live_qs) -> list[d
             "name": "Stock Master",
             "icon": "bi-archive-fill",
             "color": "success",
-            "description": "All products in stock this week",
+            "description": "Every product is in stock",
         })
 
     # Profit Hunter: gross margin > 20% today

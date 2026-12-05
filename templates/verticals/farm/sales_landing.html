@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% load sale_game %}
 {% load ui_icons %}
 {% load humanize %}
 
@@ -143,6 +144,7 @@
 
 {% block content %}
 <div class="farm-sales-landing container-fluid py-3" data-testid="farm-sales-landing">
+    {% sale_game_strip "#15803d" %}
     <div class="d-flex justify-content-between align-items-start mb-4">
         <div>
             <h1 class="h3 mb-1"><span class="me-2">{% icon "cash-coin" %}</span>{{ hero_title }}</h1>

@@ -29,6 +29,7 @@ from inventory.models_farm import (
 )
 from tenants.utils import require_business
 from inventory.verticals import base
+from inventory.verticals.farm import _farm_error
 
 
 def ensure_farm_crops_seeded(business) -> None:
@@ -287,7 +288,7 @@ def sales_record(request: HttpRequest) -> HttpResponse:
         except ValueError:
             pass  # Error message already shown
         except Exception as e:
-            messages.error(request, f"Error recording sale: {e}")
+            _farm_error(request, "Could not record the sale", e)
     
     # Get crops/batches for dropdown fallback
     crops = FarmCrop.objects.filter(business=business, is_active=True)

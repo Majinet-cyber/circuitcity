@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% load sale_game %}
 {% load ui_icons %}
 {% load humanize %}
 
@@ -120,6 +121,7 @@
       <a href="{% url 'verticals:energy_dashboard' %}" class="btn-back">← Dashboard</a>
     </div>
   </div>
+  {% sale_game_strip "#1d4ed8" %}
 
   {% if messages %}
     {% for m in messages %}

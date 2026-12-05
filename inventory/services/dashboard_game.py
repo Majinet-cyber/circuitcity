@@ -1,11 +1,13 @@
 """
-Game layer for the phones and liquor dashboards.
+Game layer for the vertical dashboards (phones, liquor, farm, general store,
+energy, pharmacy, clothing, cement and grocery).
 
 One summary, computed from real sales, that the dashboards render as:
 target ring, today vs yesterday, selling streak, level, milestones,
 leaderboard and a 14-day strip. Nothing here is decorative: every number is
 derived from recorded sales (phones: InventoryItem marked SOLD; liquor:
-LiquorSale, not voided, not free).
+LiquorSale, not voided, not free; farm: sale entries in the farm ledger;
+the others: their own sale records, excluding voided or reversed ones).
 
 Scope: a manager sees the business; an agent sees their own sales (and the
 shared leaderboard, where they can find themselves).
@@ -41,6 +43,7 @@ class _Source:
     amount: str           # money field
     units: Optional[str]  # quantity field (None -> count rows)
     seller: str           # user FK of the seller
+    is_date: bool = False  # `when` is a DateField (farm ledger), not a DateTimeField
 
 
 def _source(business, vertical: str, agent=None) -> Optional[_Source]:
@@ -54,6 +57,42 @@ def _source(business, vertical: str, agent=None) -> Optional[_Source]:
 
         qs = LiquorSale.objects.filter(business=business, is_free=False)
         src = _Source(qs, "sold_at", "total_price", "quantity", "sold_by")
+    elif vertical == "farm":
+        from inventory.models_farm import FarmEntryType, FarmLedgerEntry
+
+        qs = FarmLedgerEntry.objects.filter(business=business, entry_type=FarmEntryType.SALE)
+        src = _Source(qs, "date", "amount_mwk", None, "created_by", is_date=True)
+    elif vertical == "mixed_retail":
+        from inventory.models_mixed_retail import RetailSale
+
+        qs = RetailSale.objects.filter(business=business, is_rolled_back=False)
+        src = _Source(qs, "sold_at", "total_amount", "quantity", "created_by")
+    elif vertical == "energy":
+        from inventory.models_energy import EnergyItemSale
+
+        qs = EnergyItemSale.objects.filter(business=business, is_reversed=False)
+        src = _Source(qs, "sold_at", "total_amount", "quantity", "sold_by")
+    elif vertical == "pharmacy":
+        from inventory.models_pharmacy import PharmacySale
+
+        qs = PharmacySale.objects.filter(business=business, is_deleted=False, is_reversed=False,
+                                         reversal_of__isnull=True)
+        src = _Source(qs, "sold_at", "total_amount", "quantity", "sold_by")
+    elif vertical == "clothing":
+        from inventory.models_verticals import ClothingSale
+
+        qs = ClothingSale.objects.filter(business=business, is_voided=False)
+        src = _Source(qs, "sold_at", "total_price", "quantity", "sold_by")
+    elif vertical == "cement":
+        from inventory.models_verticals import CementSale
+
+        qs = CementSale.objects.filter(business=business, is_void=False)
+        src = _Source(qs, "sold_at", "total_price", "quantity", "sold_by")
+    elif vertical == "grocery":
+        from inventory.models_verticals import GrocerySale
+
+        qs = GrocerySale.objects.filter(business=business, is_deleted=False)
+        src = _Source(qs, "sold_at", "total_amount", "quantity", "sold_by")
     else:
         return None
     if agent is not None:
@@ -61,17 +100,32 @@ def _source(business, vertical: str, agent=None) -> Optional[_Source]:
     return src
 
 
+def _dated(src: _Source):
+    """The sale records with `_d`, the local calendar day of the sale."""
+    if src.is_date:
+        return src.qs.annotate(_d=F(src.when))
+    return src.qs.annotate(_d=TruncDate(src.when, tzinfo=timezone.get_current_timezone()))
+
+
+# What "units" means on each dashboard ("3 phones sold", "2 sales recorded").
+UNIT_WORDS = {
+    "phones": ("phone", "phones"), "liquor": ("unit", "units"), "farm": ("sale", "sales"),
+    "mixed_retail": ("item", "items"), "energy": ("item", "items"), "pharmacy": ("unit", "units"),
+    "clothing": ("item", "items"), "cement": ("bag", "bags"), "grocery": ("item", "items"),
+}
+
+SUPPORTED = ("phones", "liquor", "farm", "mixed_retail", "energy", "pharmacy", "clothing", "cement", "grocery")
+
+
 def _totals(src: _Source, start: date, end: date) -> Dict:
     """Sales in [start, end] (local dates)."""
-    tz = timezone.get_current_timezone()
-    rows = src.qs.annotate(_d=TruncDate(src.when, tzinfo=tz)).filter(_d__gte=start, _d__lte=end)
+    rows = _dated(src).filter(_d__gte=start, _d__lte=end)
     agg = rows.aggregate(revenue=Sum(src.amount), units=Sum(src.units) if src.units else Count("id"))
     return {"revenue": agg["revenue"] or ZERO, "units": int(agg["units"] or 0)}
 
 
 def _daily(src: _Source, start: date, end: date) -> Dict[date, Dict]:
-    tz = timezone.get_current_timezone()
-    rows = (src.qs.annotate(_d=TruncDate(src.when, tzinfo=tz)).filter(_d__gte=start, _d__lte=end)
+    rows = (_dated(src).filter(_d__gte=start, _d__lte=end)
             .values("_d").annotate(revenue=Sum(src.amount),
                                    units=Sum(src.units) if src.units else Count("id")))
     return {r["_d"]: {"revenue": r["revenue"] or ZERO, "units": int(r["units"] or 0)} for r in rows}
@@ -168,8 +222,11 @@ def game_summary(*, business, vertical: str, agent=None, today: Optional[date] =
     t, y = day(today), day(yesterday)
     milestones = _milestones(t, month, target, streak, best_day, today)
 
+    unit_word, unit_plural = UNIT_WORDS.get(vertical, ("item", "items"))
     return {
         "vertical": vertical,
+        "unit_word": unit_word,
+        "unit_plural": unit_plural,
         "scope": "agent" if agent is not None else "business",
         "today": {**t, "vs_yesterday": _change(t["revenue"], y["revenue"]), "yesterday": y["revenue"]},
         "month": {**month, "label": today.strftime("%B")},
@@ -213,8 +270,7 @@ def leaderboard(*, business, vertical: str, start: date, end: date, limit: int =
     src = _source(business, vertical)
     if src is None:
         return []
-    tz = timezone.get_current_timezone()
-    rows = src.qs.annotate(_d=TruncDate(src.when, tzinfo=tz)).filter(_d__gte=start, _d__lte=end)
+    rows = _dated(src).filter(_d__gte=start, _d__lte=end)
     if vertical == "phones":
         # Older phone sales only recorded the assigned agent, not sold_by.
         rows = rows.annotate(_seller=Coalesce("sold_by", "assigned_agent"))

@@ -61,8 +61,9 @@ def mm_client(db, client_factory):
 
 @pytest.mark.django_db
 class TestFarmDemoDashboard:
-    def test_farm_dashboard_shows_demo_banner_when_empty(self, farm_client):
-        """Empty farm workspace shows demo-preview banner."""
+    def test_farm_dashboard_shows_setup_not_sample_figures_when_empty(self, farm_client):
+        """Empty farm workspace shows the setup list and real zeros, never sample
+        figures (owner rule, Dec 2026: no invented statistics)."""
         c, user, business = farm_client
         try:
             url = reverse("verticals:farm_dashboard")
@@ -71,7 +72,13 @@ class TestFarmDemoDashboard:
         response = c.get(url)
         assert response.status_code == 200
         ctx = response.context
-        assert ctx.get("is_demo") is True
+        assert ctx.get("is_demo") is False
+        assert ctx.get("is_new_farm") is True
+        assert ctx.get("profit_this_month") == 0
+        assert ctx.get("total_livestock_count") == 0
+        content = response.content.decode()
+        assert 'data-testid="farm-setup"' in content
+        assert "demo-preview-banner" not in content
 
     def test_farm_dashboard_demo_values_are_non_zero(self, farm_client):
         """Demo values show sensible non-zero numbers."""

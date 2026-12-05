@@ -26,6 +26,7 @@ from inventory.models_farm import (
 )
 from tenants.utils import require_business
 from inventory.verticals import base
+from inventory.verticals.farm import _farm_error
 
 
 @login_required
@@ -97,7 +98,7 @@ def expenses_record(request: HttpRequest) -> HttpResponse:
             messages.success(request, f"Expense of MWK {total_amount:,.2f} recorded successfully.")
             return redirect("verticals:farm_expenses")
         except Exception as e:
-            messages.error(request, f"Error recording expense: {e}")
+            _farm_error(request, "Could not record the expense", e)
     
     ctx.update({
         "active_tab": "expenses",
