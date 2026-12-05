@@ -128,6 +128,7 @@
 
             <span id="stockBadge" class="badge badge-warn" aria-live="polite">Enter 15 digits</span>
             <span id="lenChip" aria-hidden="true">0/15</span>
+            <div id="imeiCandidates" class="hstack" role="group" aria-label="IMEIs found in the pasted text"></div>
 
           <label class="hstack" style="margin-left:auto;font-weight:600;color:var(--cc-muted)">
             <input type="checkbox" id="autoSubmit"> Auto-submit after scan
@@ -207,6 +208,7 @@
   const formEl=document.getElementById('sellForm');
   const submitBtn=document.getElementById('submitBtn');
   const imeiInput=document.getElementById('id_imei');
+  const candidatesEl=document.getElementById('imeiCandidates');
   const priceEl=document.getElementById('id_price');
   const commEl=document.getElementById('id_commission_pct');
   const dateEl=document.getElementById('id_sold_at');

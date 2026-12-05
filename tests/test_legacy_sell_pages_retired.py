@@ -54,3 +54,14 @@ def test_sell_landing_category_chooser_stays(client):
     for name in ("inventory:laptop_sale_wizard", "inventory:desktop_sale_wizard"):
         assert reverse(name) in html, name
     assert "Laptops" in html and "Desktops" in html
+
+
+@pytest.mark.django_db
+def test_hardware_keeps_its_scan_sold_till(client):
+    """Hardware's sidebar Sell is scan-sold: it must still open there, not bounce to the dashboard."""
+    client.force_login(_manager("hardware"))
+    r = client.get("/inventory/scan-sold/")
+    assert r.status_code == 200
+    # ...while the other retired pages still send hardware to that till.
+    r = client.get("/inventory/sell/quick/")
+    assert r.status_code == 302 and r["Location"].split("?")[0] == "/inventory/scan-sold/"

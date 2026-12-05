@@ -323,35 +323,65 @@ _LEGACY_SELL_PATHS = ("/inventory/scan-sold", "/inventory/scan-sell", "/inventor
                       "/inventory/sell/quick")
 
 
+def _sidebar_sell_urls(request) -> tuple:
+    """(business kind, the Sell / POS addresses in this business's sidebar)."""
+    from inventory.utils_verticals import get_vertical_sidebar_items
+
+    business = getattr(request, "business", None)
+    if business is None:
+        from tenants.utils import get_active_business
+        business = get_active_business(request)
+    kind = (getattr(business, "business_kind", "") or "").lower()
+    urls = []
+    for item in get_vertical_sidebar_items(kind) if kind else []:
+        if item.get("key") in ("sell", "pos") and item.get("url"):
+            url = item["url"] if str(item["url"]).startswith("/") else _safe_reverse(item["url"])
+            if url:
+                urls.append(url)
+    return kind, urls
+
+
+def _is_legacy_sell(url: str) -> bool:
+    return url.split("?")[0].rstrip("/").endswith(_LEGACY_SELL_PATHS)
+
+
 def _current_sell_url(request) -> str:
     """The Sell screen this business uses today (the sidebar's Sell entry), else its dashboard."""
     try:
-        from inventory.utils_verticals import get_vertical_dashboard_url, get_vertical_sidebar_items
+        from inventory.utils_verticals import get_vertical_dashboard_url
 
-        business = getattr(request, "business", None)
-        if business is None:
-            from tenants.utils import get_active_business
-            business = get_active_business(request)
-        kind = (getattr(business, "business_kind", "") or "").lower()
-        for item in get_vertical_sidebar_items(kind) if kind else []:
-            if item.get("key") in ("sell", "pos") and item.get("url"):
-                url = item["url"] if str(item["url"]).startswith("/") else _safe_reverse(item["url"])
-                if url and not url.split("?")[0].rstrip("/").endswith(_LEGACY_SELL_PATHS):
-                    return url
+        kind, urls = _sidebar_sell_urls(request)
+        for url in urls:
+            if not _is_legacy_sell(url):
+                return url
+        if urls:  # the vertical still sells through a legacy page (served, not redirected)
+            return urls[0]
         return (get_vertical_dashboard_url(kind) if kind else None) or "/"
     except Exception:  # never strand the user on a legacy URL
         return _safe_reverse("inventory:phone_pos") or "/"
 
 
+def _sell_page_is_in_use(request) -> bool:
+    """True when this business's own Sell entry is the legacy page (hardware sells through scan-sold)."""
+    try:
+        _, urls = _sidebar_sell_urls(request)
+        here = request.path.rstrip("/")
+        return any(_is_legacy_sell(u) and u.split("?")[0].rstrip("/") == here for u in urls)
+    except Exception:
+        return False
+
+
 def _legacy_sell_page(view):
     """Retired sell pages (scan-sold, scan-sell, sell/quick).
 
-    Opening one sends the user to their vertical's current Sell screen. Form posts
+    Opening one sends the user to their vertical's current Sell screen, unless the
+    page is still that vertical's own Sell entry (hardware sells through scan-sold). Form posts
     from older clients still reach the original handler so no sale is lost. Laptop
     and desktop category links keep going to their sale wizards.
     """
     def _v(request, *args, **kwargs):
-        if request.method in ("GET", "HEAD") and request.GET.get("category") not in ("laptops", "desktops"):
+        if (request.method in ("GET", "HEAD") and request.GET.get("category") not in ("laptops", "desktops")
+                and not _sell_page_is_in_use(request)):
             return redirect(_current_sell_url(request))
         return view(request, *args, **kwargs)
 
