@@ -1,0 +1,382 @@
+{% extends "base.html" %}
+{% load static humanize %}
+{% block title %}Sell phones · {{ business.name }}{% endblock %}
+{% block header_title %}Sell{% endblock %}
+{% block extra_head %}
+<link rel="stylesheet" href="{% static 'css/em-ui.css' %}">
+<link rel="stylesheet" href="{% static 'css/imei-scanner-modal.css' %}">
+<style>
+  .pp{max-width:1180px;margin:0 auto}
+  .pp *{box-sizing:border-box}
+  .pp-hero{position:relative;overflow:hidden;border-radius:20px;padding:20px 22px;color:#fff;
+    background:linear-gradient(135deg,#1e3a8a 0%,#2563eb 55%,#7c3aed 100%);box-shadow:0 12px 30px rgba(37,99,235,.25);margin-bottom:16px}
+  .pp-hero h1{margin:0;font-size:1.5rem;font-weight:800;letter-spacing:-.01em;color:#fff}
+  .pp-hero p{margin:4px 0 0;opacity:.9}
+  .pp-hero::after{content:"";position:absolute;right:-40px;top:-40px;width:180px;height:180px;border-radius:50%;background:rgba(255,255,255,.08)}
+  .pp-game{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:14px;position:relative;z-index:1}
+  .pp-g{background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.18);border-radius:14px;padding:10px 12px;backdrop-filter:blur(4px)}
+  .pp-g b{display:block;font-size:1.45rem;line-height:1.1;font-variant-numeric:tabular-nums}
+  .pp-g span{font-size:.78rem;opacity:.9}
+  .pp-badge{margin-top:12px;display:inline-flex;gap:8px;align-items:center;background:#fff;color:#1e3a8a;font-weight:700;font-size:.85rem;padding:7px 12px;border-radius:999px;position:relative;z-index:1}
+
+  .pp-done{display:flex;gap:14px;align-items:center;background:#ecfdf5;border:1px solid #a7f3d0;border-radius:18px;padding:16px;margin-bottom:16px;position:relative;overflow:hidden;animation:pp-pop .5s ease-out}
+  .pp-done .tick{flex:0 0 52px;height:52px;border-radius:50%;background:#10b981;color:#fff;display:grid;place-items:center;font-size:1.6rem;box-shadow:0 0 0 6px rgba(16,185,129,.18)}
+  .pp-done .amt{font-size:1.4rem;font-weight:800;color:#065f46;margin:0}
+  .pp-done p{margin:2px 0;color:#065f46}
+  .pp-confetti i{position:absolute;top:-12px;width:8px;height:14px;border-radius:2px;opacity:.9;animation:pp-fall 1.8s ease-in forwards}
+  @keyframes pp-fall{to{transform:translateY(160px) rotate(540deg);opacity:0}}
+  @keyframes pp-pop{0%{transform:scale(.96);opacity:0}100%{transform:scale(1);opacity:1}}
+
+  .pp-layout{display:grid;grid-template-columns:minmax(0,1fr) 380px;gap:16px;align-items:start}
+  @media (max-width:980px){.pp-layout{grid-template-columns:minmax(0,1fr)}}
+  .pp-card{background:#fff;border-radius:18px;box-shadow:0 1px 2px rgba(15,23,42,.06),0 6px 20px rgba(15,23,42,.05);padding:16px;min-width:0}
+  .pp-card h2{font-size:1.05rem;margin:0 0 10px;font-weight:800}
+
+  .pp-scan{display:flex;gap:8px;align-items:stretch}
+  .pp-scan input{flex:1;min-width:0;font-size:1.15rem;letter-spacing:.06em;padding:14px 16px;border-radius:14px;border:2px solid #c7d2fe;outline:none;font-variant-numeric:tabular-nums}
+  .pp-scan input:focus{border-color:#2563eb;box-shadow:0 0 0 4px rgba(37,99,235,.15)}
+  .pp-scan button{border:0;border-radius:14px;padding:0 18px;background:#111827;color:#fff;font-weight:700;display:flex;align-items:center;gap:8px;cursor:pointer;white-space:nowrap}
+  .pp-scan .pp-scanbtn{width:58px;padding:0;justify-content:center;font-size:1.6rem;background:linear-gradient(135deg,#111827,#1e3a8a)}
+  .pp-scan .pp-scanbtn:active{transform:scale(.96)}
+  .pp-msg{min-height:22px;margin:8px 2px 0;font-size:.88rem}
+  .pp-msg.ok{color:#047857}.pp-msg.err{color:#b91c1c}
+
+  .pp-tools{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:14px 0 10px}
+  .pp-tools input{flex:1 1 200px;min-width:0}
+  .pp-chips{display:flex;gap:6px;overflow-x:auto;padding-bottom:4px;scrollbar-width:none}
+  .pp-chip{flex:0 0 auto;border:1px solid #e2e8f0;background:#fff;border-radius:999px;padding:6px 12px;font-weight:700;font-size:.82rem;white-space:nowrap;cursor:pointer;color:#334155}
+  .pp-chip[aria-pressed="true"]{background:#111827;color:#fff;border-color:#111827}
+
+  .pp-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(190px,100%),1fr));gap:10px}
+  .pp-tile{position:relative;border:0;text-align:left;background:#fff;border-radius:16px;padding:12px 12px 12px 16px;cursor:pointer;
+    box-shadow:0 1px 2px rgba(15,23,42,.06),0 4px 14px rgba(15,23,42,.06);transition:transform .15s,box-shadow .15s;min-width:0;overflow:hidden}
+  .pp-tile:hover{transform:translateY(-2px);box-shadow:0 10px 24px rgba(15,23,42,.10)}
+  .pp-tile::before{content:"";position:absolute;left:0;top:0;bottom:0;width:5px;background:var(--c)}
+  .pp-tile .b{font-size:.7rem;font-weight:800;letter-spacing:.08em;color:var(--c)}
+  .pp-tile .m{font-weight:800;font-size:1rem;color:#0f172a;margin:2px 0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .pp-tile .v{font-size:.8rem;color:#64748b}
+  .pp-tile .row{display:flex;justify-content:space-between;align-items:end;margin-top:10px;gap:6px}
+  .pp-tile .cnt{font-weight:800;font-size:.85rem;background:#eff6ff;color:#1d4ed8;padding:3px 8px;border-radius:999px}
+  .pp-tile .cnt.low{background:#fff7ed;color:#c2410c}
+  .pp-tile .pr{font-weight:700;font-size:.85rem;color:#0f172a}
+  .pp-tile .bh{display:flex;align-items:center;gap:8px;margin-bottom:8px;min-width:0}
+  .pp-tile .lg{width:34px;height:34px;flex:0 0 34px;padding:6px;border-radius:10px;object-fit:contain;background:#f8fafc;box-shadow:inset 0 0 0 1px #e2e8f0}
+  .pp-tile .bh .b{margin:0}
+  .pp-cats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:14px 0 4px}
+  .pp-cat{border:2px solid #e2e8f0;background:#fff;border-radius:16px;padding:10px 8px;cursor:pointer;text-align:center;font-weight:800;color:#0f172a;transition:transform .15s}
+  .pp-cat .e{display:block;font-size:1.5rem;line-height:1.2}
+  .pp-cat small{display:block;font-weight:700;color:#64748b;font-size:.75rem}
+  .pp-cat[aria-pressed="true"]{border-color:transparent;color:#fff;background:linear-gradient(135deg,#1e3a8a,#7c3aed);transform:translateY(-2px);box-shadow:0 8px 18px rgba(124,58,237,.25)}
+  .pp-cat[aria-pressed="true"] small{color:#e0e7ff}
+  .pp-chip img{height:16px;width:16px;vertical-align:-2px;margin-right:5px}
+  .pp-chip[aria-pressed="true"] img{filter:brightness(0) invert(1)}
+  .pp-tile .incart{position:absolute;top:8px;right:8px;background:#10b981;color:#fff;font-size:.72rem;font-weight:800;border-radius:999px;padding:2px 8px}
+
+  .pp-units{margin-top:12px;border-top:1px dashed #e2e8f0;padding-top:12px}
+  .pp-unit{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 10px;border-radius:12px;background:#f8fafc;margin-bottom:6px}
+  .pp-unit code{font-size:.9rem;color:#0f172a}
+  .pp-unit small{color:#64748b}
+
+  .pp-cart li{display:grid;grid-template-columns:minmax(0,1fr) 120px 32px;gap:8px;align-items:center;padding:10px 0;border-bottom:1px solid #f1f5f9;animation:pp-pop .3s ease-out}
+  .pp-cart .nm{font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .pp-cart small{color:#64748b}
+  .pp-cart input{width:100%;padding:8px;border:1px solid #e2e8f0;border-radius:10px;text-align:right;font-variant-numeric:tabular-nums}
+  .pp-x{border:0;background:#fef2f2;color:#b91c1c;border-radius:10px;height:32px;cursor:pointer;font-weight:800}
+  .pp-total{display:flex;justify-content:space-between;align-items:baseline;margin:12px 0;font-weight:800;font-size:1.25rem}
+  .pp-pay{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:8px}
+  .pp-pay label{display:block;cursor:pointer}
+  .pp-pay input{position:absolute;opacity:0;pointer-events:none}
+  .pp-pay span{display:flex;align-items:center;gap:8px;justify-content:center;border:2px solid #e2e8f0;border-radius:12px;padding:10px 8px;font-weight:700;font-size:.85rem;background:#fff}
+  .pp-pay input:checked + span{border-color:#2563eb;background:#eff6ff;color:#1d4ed8}
+  .pp-pay input:focus-visible + span{outline:3px solid #93c5fd}
+  .pp-pay img{width:22px;height:22px}
+  .pp-split{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
+  .pp-submit{width:100%;margin-top:14px;border:0;border-radius:14px;padding:15px;font-weight:800;font-size:1.05rem;color:#fff;background:linear-gradient(135deg,#16a34a,#059669);cursor:pointer;box-shadow:0 8px 20px rgba(5,150,105,.25)}
+  .pp-submit:disabled{opacity:.5;cursor:not-allowed;box-shadow:none}
+  .pp-sticky{position:sticky;top:76px}
+  @media (max-width:980px){.pp-sticky{position:static}}
+  @media (max-width:520px){.pp-game{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}.pp-g{padding:8px}.pp-g b{font-size:1.15rem}.pp-cart li{grid-template-columns:minmax(0,1fr) 100px 32px}}
+  .pp-empty{text-align:center;padding:30px 10px;color:#475569}
+  .pp-flash{animation:pp-flash .6s}
+  @keyframes pp-flash{0%{box-shadow:0 0 0 0 rgba(16,185,129,.6)}100%{box-shadow:0 0 0 14px rgba(16,185,129,0)}}
+</style>
+{% endblock %}
+{% block content %}
+<div class="pp" data-testid="phone-pos">
+  <section class="pp-hero">
+    <h1>{% if has_computers %}📱💻 Sell phones &amp; computers{% else %}📱 Sell phones{% endif %}</h1>
+    <p>{{ in_stock }} item{{ in_stock|pluralize }} in stock across {{ models_in_stock }} model{{ models_in_stock|pluralize }}{% if location %} · {{ location.name }}{% endif %}
+      · <a href="{% url 'verticals:phones_accessories_sell' %}" data-testid="pos-sell-accessories" style="color:inherit;font-weight:800;text-decoration:underline">🎧 Sell accessories</a></p>
+    <div class="pp-game" aria-label="Your selling stats">
+      <div class="pp-g"><b data-testid="game-today">{{ game.today }}</b><span>You sold today</span></div>
+      <div class="pp-g"><b>{{ game.best }}</b><span>Your best day</span></div>
+      <div class="pp-g"><b>{% if game.streak %}🔥 {{ game.streak }}{% else %}0{% endif %}</b><span>Day streak</span></div>
+    </div>
+    <div class="pp-badge" role="status">🏆 {{ game.badge }}</div>
+  </section>
+
+  {% if last_sale %}
+  <section class="pp-done" role="status" data-testid="sale-done">
+    <div class="pp-confetti" aria-hidden="true"></div>
+    <div class="tick" aria-hidden="true">✓</div>
+    <div>
+      <p class="amt">Sold! MK {{ last_sale.total|floatformat:0|intcomma }}</p>
+      <p>{{ last_sale.count }} item{{ last_sale.count|pluralize }} · {{ last_sale.method }}{% if last_sale.profit %} · Profit MK {{ last_sale.profit|floatformat:0|intcomma }}{% endif %}</p>
+      <p><small>{{ last_sale.names|join:", " }}</small></p>
+    </div>
+  </section>
+  {% endif %}
+
+  <div class="pp-layout">
+    <div>
+      <section class="pp-card">
+        <h2>Scan an IMEI or serial number</h2>
+        <div class="pp-scan">
+          <input id="imei" inputmode="numeric" autocomplete="off" placeholder="Scan IMEI or serial…" aria-label="IMEI or serial number" maxlength="60" autofocus>
+          <button type="button" class="pp-scanbtn" data-imei-scan-trigger="imei" title="Scan IMEI barcode" aria-label="Scan IMEI barcode"><i class="bi bi-upc-scan" aria-hidden="true"></i></button>
+        </div>
+        <p class="pp-msg" id="scan-msg" aria-live="polite"></p>
+
+        {% if groups %}
+        {% if has_computers %}
+        <div class="pp-cats" id="cats" role="group" aria-label="What are you selling?">
+          <button type="button" class="pp-cat" data-c="all" aria-pressed="true"><span class="e" aria-hidden="true">✨</span>All<small>{{ in_stock }}</small></button>
+          <button type="button" class="pp-cat" data-c="phones" aria-pressed="false"><span class="e" aria-hidden="true">📱</span>Phones<small>{{ cats.phones }}</small></button>
+          <button type="button" class="pp-cat" data-c="laptops" aria-pressed="false"><span class="e" aria-hidden="true">💻</span>Laptops<small>{{ cats.laptops }}</small></button>
+          <button type="button" class="pp-cat" data-c="desktops" aria-pressed="false"><span class="e" aria-hidden="true">🖥️</span>Desktops<small>{{ cats.desktops }}</small></button>
+        </div>
+        {% endif %}
+        <div class="pp-tools">
+          <input class="em-input" id="q" type="search" placeholder="Search model, e.g. Spark 40 or ThinkPad" aria-label="Search stock">
+        </div>
+        <div class="pp-chips" id="brands" role="group" aria-label="Brands"></div>
+        <div class="pp-grid" id="grid" style="margin-top:10px"></div>
+        <p class="em-empty" id="no-match" hidden>Nothing in stock matches. Clear the search.</p>
+        <div class="pp-units" id="units" hidden></div>
+        {% else %}
+        <div class="pp-empty">
+          <p style="font-size:2rem;margin:0">📦</p>
+          <p><b>Nothing in stock yet.</b></p>
+          <p><a class="em-btn em-btn-primary" href="{% url 'inventory:scan_in' %}">Scan phones in</a></p>
+        </div>
+        {% endif %}
+      </section>
+    </div>
+
+    <form method="post" class="pp-card pp-sticky" id="checkout" novalidate>
+      {% csrf_token %}
+      <input type="hidden" name="lines" id="lines">
+      <h2>Current sale <span class="muted" id="cart-count" style="font-weight:600"></span></h2>
+      <ul class="em-list pp-cart" id="cart" style="list-style:none;padding:0;margin:0"><li class="muted" id="cart-empty" style="display:block;border:0">Scan or tap a model to add it.</li></ul>
+      <div class="pp-total"><span>Total</span><span id="total">MK 0</span></div>
+
+      <div class="pp-pay" role="radiogroup" aria-label="Payment">
+        <label><input type="radio" name="payment_method" value="cash" checked><span>💵 Cash</span></label>
+        <label><input type="radio" name="payment_method" value="airtel_money"><span><img src="{% static 'img/partners/airtel-logo.svg' %}" alt="" loading="lazy">Airtel</span></label>
+        <label><input type="radio" name="payment_method" value="mpamba"><span><img src="{% static 'img/partners/tnm-logo.svg' %}" alt="" loading="lazy">Mpamba</span></label>
+        <label><input type="radio" name="payment_method" value="bank"><span>🏦 Bank</span></label>
+        <label><input type="radio" name="payment_method" value="split" id="split-radio"><span>⇄ Split</span></label>
+      </div>
+      <input type="hidden" name="split" id="split" value="0">
+      <div class="pp-split" id="split-fields" hidden>
+        <div class="em-field"><label class="em-label" for="pay_cash">Cash</label><input class="em-input num" id="pay_cash" name="pay_cash" inputmode="decimal"></div>
+        <div class="em-field"><label class="em-label" for="pay_airtel_money">Airtel Money</label><input class="em-input num" id="pay_airtel_money" name="pay_airtel_money" inputmode="decimal"></div>
+        <div class="em-field"><label class="em-label" for="pay_mpamba">TNM Mpamba</label><input class="em-input num" id="pay_mpamba" name="pay_mpamba" inputmode="decimal"></div>
+        <div class="em-field"><label class="em-label" for="pay_bank">Bank</label><input class="em-input num" id="pay_bank" name="pay_bank" inputmode="decimal"></div>
+        <p class="em-help" id="split-status" style="grid-column:1/-1;margin:0"></p>
+      </div>
+      <details style="margin-top:10px"><summary class="muted" style="cursor:pointer">Customer (optional)</summary>
+        <div class="em-row" style="margin-top:8px">
+          <div class="em-field"><label class="em-label" for="cn">Name</label><input class="em-input" id="cn" name="customer_name" maxlength="120"></div>
+          <div class="em-field"><label class="em-label" for="cp">Phone</label><input class="em-input" id="cp" name="customer_phone" inputmode="tel" maxlength="30"></div>
+        </div>
+      </details>
+      <p class="em-error" id="pos-error" role="alert" hidden></p>
+      <button class="pp-submit" id="pay" type="submit" disabled>Complete sale</button>
+      <p class="muted" style="font-size:.8rem;margin:10px 0 0">Prefer the step-by-step way? <a href="{% url 'inventory:phone_sale_wizard' %}">Use the sale wizard</a>.</p>
+    </form>
+  </div>
+</div>
+{{ groups|json_script:"stock-data" }}
+<script src="{% static 'js/phones-imei-scanner.js' %}"></script>
+<script>
+(function () {
+  'use strict';
+  var groups = JSON.parse(document.getElementById("stock-data").textContent) || [];
+  var byImei = {}, unitGroup = {};
+  groups.forEach(function (g) { g.units.forEach(function (u) { unitGroup[u.id] = g; if (u.imei) byImei[u.imei] = u; if (u.imei2) byImei[u.imei2] = u; }); });
+  var cart = [], brand = 'ALL', cat = 'all', openKey = null;
+  var byCode = {};
+  groups.forEach(function (g) { g.units.forEach(function (u) { if (u.imei) byCode[u.imei.trim().toUpperCase()] = u; }); });
+  var $ = function (id) { return document.getElementById(id); };
+  function mk(n) { return 'MK ' + Math.round(n).toLocaleString(); }
+  function money(v) { var n = parseFloat(String(v || '').replace(/,/g, '')); return isFinite(n) ? n : 0; }
+  function esc(s) { return String(s).replace(/[&<>"']/g, function (c) { return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); }
+  function inCart(id) { return cart.some(function (l) { return String(l.id) === String(id); }); }
+  function inCat(g) { return cat === 'all' || g.cat === cat; }
+  function tail(imei) { return imei ? '•••' + imei.slice(-5) : 'no IMEI'; }
+  function msg(text, ok) { var m = $('scan-msg'); m.textContent = text; m.className = 'pp-msg ' + (ok ? 'ok' : 'err'); }
+  function beep(ok) {
+    try { var a = new (window.AudioContext || window.webkitAudioContext)(), o = a.createOscillator(), g = a.createGain();
+      o.frequency.value = ok ? 880 : 220; g.gain.value = .06; o.connect(g); g.connect(a.destination); o.start(); o.stop(a.currentTime + (ok ? .12 : .25)); } catch (e) {}
+    if (navigator.vibrate) navigator.vibrate(ok ? 40 : [60, 40, 60]);
+  }
+
+  function add(u) {
+    if (!u) return false;
+    if (inCart(u.id)) { msg('That one is already in the sale.', false); beep(false); return false; }
+    var g = unitGroup[u.id];
+    cart.push({ id: u.id, name: g.brand + ' ' + g.model + (g.variant ? ' ' + g.variant : ''), imei: u.imei, price: money(u.price) });
+    msg('✓ Added ' + g.model + ' (' + tail(u.imei) + ')', true); beep(true);
+    renderCart(); renderGrid(); if (openKey) renderUnits(openKey);
+    return true;
+  }
+
+  // Scanner: keyboard wedge, typing, or the camera modal all land in #imei.
+  var imei = $('imei');
+  imei.addEventListener('input', function () {
+    var d = imei.value.replace(/\D/g, '');
+    if (d.length < 15) return;
+    d = d.slice(-15);
+    var u = byImei[d];
+    if (u) { add(u); imei.value = ''; }
+    else { msg('IMEI ' + d + ' is not in stock here. Scan it in first, or check the number.', false); beep(false); imei.select(); }
+  });
+  // Laptop / desktop serials (letters too): press Enter or let the scanner send it.
+  imei.addEventListener('keydown', function (e) {
+    if (e.key !== 'Enter') return;
+    e.preventDefault();
+    var code = imei.value.trim().toUpperCase(); if (!code) return;
+    var u = byCode[code] || byImei[code.replace(/\D/g, '').slice(-15)];
+    if (u) { add(u); imei.value = ''; }
+    else { msg(code + ' is not in stock here. Scan it in first, or check the number.', false); beep(false); imei.select(); }
+  });
+
+  function brands() {
+    var counts = {};
+    var logos = {};
+    groups.forEach(function (g) { if (!inCat(g)) return; counts[g.brand] = (counts[g.brand] || 0) + g.count; if (g.logo) logos[g.brand] = g.logo; });
+    if (brand !== 'ALL' && !counts[brand]) brand = 'ALL';
+    var html = '<button type="button" class="pp-chip" data-b="ALL" aria-pressed="' + (brand === 'ALL') + '">All</button>';
+    Object.keys(counts).sort().forEach(function (b) {
+      html += '<button type="button" class="pp-chip" data-b="' + esc(b) + '" aria-pressed="' + (brand === b) + '">' + (logos[b] ? '<img src="' + esc(logos[b]) + '" alt="">' : '') + esc(b) + ' · ' + counts[b] + '</button>';
+    });
+    $('brands').innerHTML = html;
+  }
+  function renderGrid() {
+    var grid = $('grid'); if (!grid) return;
+    var q = ($('q').value || '').trim().toLowerCase(), shown = 0, html = '';
+    groups.forEach(function (g) {
+      if (!inCat(g)) return;
+      if (brand !== 'ALL' && g.brand !== brand) return;
+      var label = (g.brand + ' ' + g.model + ' ' + g.variant).toLowerCase();
+      if (q && label.indexOf(q) === -1) return;
+      var left = g.units.filter(function (u) { return !inCart(u.id); }).length, taken = g.count - left;
+      shown++;
+      html += '<button type="button" class="pp-tile" style="--c:' + g.color + '" data-k="' + esc(g.key) + '" aria-label="' + esc(g.brand + ' ' + g.model + ', ' + left + ' in stock') + '">' +
+        (taken ? '<span class="incart">' + taken + ' in sale</span>' : '') +
+        '<div class="bh">' + (g.logo ? '<img class="lg" src="' + esc(g.logo) + '" alt="">' : '') + '<div class="b">' + esc(g.brand) + '</div></div>' +
+        '<div class="m">' + esc(g.model) + '</div><div class="v">' + esc(g.variant || '') + '</div>' +
+        '<div class="row"><span class="cnt' + (left <= 2 ? ' low' : '') + '">' + left + ' in stock</span>' +
+        (g.price ? '<span class="pr">' + mk(money(g.price)) + '</span>' : '') + '</div></button>';
+    });
+    grid.innerHTML = html; $('no-match').hidden = shown > 0;
+  }
+  function renderUnits(key) {
+    var g = groups.filter(function (x) { return x.key === key; })[0], box = $('units');
+    if (!g) { box.hidden = true; return; }
+    var free = g.units.filter(function (u) { return !inCart(u.id); });
+    var html = '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px"><b>' + esc(g.brand + ' ' + g.model + ' ' + (g.variant || '')) + '</b>' +
+      (free.length ? '<button type="button" class="em-btn em-btn-primary em-btn-sm" data-next="' + esc(key) + '">+ Add one</button>' : '') + '</div>';
+    if (!free.length) html += '<p class="muted">All of these are already in the sale.</p>';
+    free.forEach(function (u) {
+      html += '<div class="pp-unit"><div><code>' + esc(u.imei || 'No IMEI') + '</code><br><small>' + esc(u.shop) + (u.price ? ' · ' + mk(money(u.price)) : '') + '</small></div>' +
+        '<button type="button" class="em-btn em-btn-sm" data-add="' + esc(u.id) + '">Add</button></div>';
+    });
+    box.innerHTML = html; box.hidden = false;
+  }
+  function renderCart() {
+    var ul = $('cart'), total = 0;
+    ul.querySelectorAll('li[data-id]').forEach(function (li) { li.remove(); });
+    $('cart-empty').style.display = cart.length ? 'none' : 'block';
+    cart.forEach(function (l) {
+      total += l.price;
+      var li = document.createElement('li'); li.dataset.id = l.id;
+      li.innerHTML = '<div style="min-width:0"><div class="nm">' + esc(l.name) + '</div><small>' + esc(l.imei || '') + '</small></div>' +
+        '<input aria-label="Price for ' + esc(l.name) + '" inputmode="decimal" value="' + (l.price || '') + '" placeholder="Price">' +
+        '<button type="button" class="pp-x" aria-label="Remove ' + esc(l.name) + '">×</button>';
+      ul.appendChild(li);
+    });
+    $('total').textContent = mk(total);
+    $('cart-count').textContent = cart.length ? '· ' + cart.length + ' item' + (cart.length > 1 ? 's' : '') : '';
+    $('pay').disabled = !cart.length;
+    $('pay').textContent = cart.length ? 'Complete sale · ' + mk(total) : 'Complete sale';
+    updateSplit();
+  }
+  function total() { return cart.reduce(function (t, l) { return t + l.price; }, 0); }
+  function updateSplit() {
+    var on = $('split').value === '1', el = $('split-status');
+    if (!on) { el.textContent = ''; return true; }
+    var sum = ['pay_cash', 'pay_airtel_money', 'pay_mpamba', 'pay_bank'].reduce(function (t, id) { return t + money($(id).value); }, 0);
+    var left = Math.round((total() - sum) * 100) / 100;
+    el.textContent = left === 0 ? 'Payments match the total. ✓' : (left > 0 ? mk(left) + ' still to allocate' : mk(-left) + ' more than the total');
+    el.style.color = left === 0 ? '#047857' : '#b91c1c';
+    return left === 0;
+  }
+
+  if ($('grid')) {
+    brands(); renderGrid();
+    $('brands').addEventListener('click', function (e) { var b = e.target.closest('[data-b]'); if (!b) return; brand = b.dataset.b; brands(); renderGrid(); });
+    $('q').addEventListener('input', renderGrid);
+    if ($('cats')) $('cats').addEventListener('click', function (e) {
+      var c = e.target.closest('[data-c]'); if (!c) return; cat = c.dataset.c;
+      $('cats').querySelectorAll('[data-c]').forEach(function (b) { b.setAttribute('aria-pressed', String(b === c)); });
+      openKey = null; $('units').hidden = true; brands(); renderGrid();
+    });
+    $('grid').addEventListener('click', function (e) { var t = e.target.closest('[data-k]'); if (!t) return; openKey = t.dataset.k; renderUnits(openKey); $('units').scrollIntoView({ behavior: 'smooth', block: 'nearest' }); });
+    $('units').addEventListener('click', function (e) {
+      var a = e.target.closest('[data-add]'), n = e.target.closest('[data-next]');
+      var g = groups.filter(function (x) { return x.key === openKey; })[0];
+      if (a && g) add(g.units.filter(function (u) { return String(u.id) === a.dataset.add; })[0]);
+      if (n && g) add(g.units.filter(function (u) { return !inCart(u.id); })[0]);
+    });
+  }
+  $('cart').addEventListener('input', function (e) {
+    var li = e.target.closest('li[data-id]'); if (!li) return;
+    cart.forEach(function (l) { if (String(l.id) === li.dataset.id) l.price = money(e.target.value); });
+    $('total').textContent = mk(total()); $('pay').textContent = 'Complete sale · ' + mk(total()); updateSplit();
+  });
+  $('cart').addEventListener('click', function (e) {
+    var x = e.target.closest('.pp-x'); if (!x) return;
+    var id = x.closest('li').dataset.id;
+    cart = cart.filter(function (l) { return String(l.id) !== id; });
+    renderCart(); renderGrid(); if (openKey) renderUnits(openKey);
+  });
+  var form = $('checkout');
+  form.addEventListener('change', function (e) {
+    if (e.target.name === 'payment_method') {
+      var split = e.target.value === 'split';
+      $('split').value = split ? '1' : '0'; $('split-fields').hidden = !split; updateSplit();
+    }
+  });
+  form.addEventListener('input', function (e) { if (/^pay_/.test(e.target.id)) updateSplit(); });
+  form.addEventListener('submit', function (e) {
+    var err = $('pos-error'); err.hidden = true;
+    if (!cart.length) { e.preventDefault(); return; }
+    if (cart.some(function (l) { return !(l.price > 0); })) { e.preventDefault(); err.textContent = 'Enter a price for every item.'; err.hidden = false; return; }
+    if (!updateSplit()) { e.preventDefault(); err.textContent = 'The split amounts must add up to the total.'; err.hidden = false; return; }
+    if ($('split').value === '1') { var r = form.querySelector('input[value="split"]'); if (r) r.disabled = true; }
+    $('lines').value = JSON.stringify(cart.map(function (l) { return { id: l.id, price: String(l.price) }; }));
+    $('pay').disabled = true; $('pay').textContent = 'Saving…';
+  });
+
+  // A little celebration after a sale.
+  var conf = document.querySelector('.pp-confetti');
+  if (conf && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    var colors = ['#10b981', '#2563eb', '#f59e0b', '#ec4899', '#8b5cf6'];
+    for (var i = 0; i < 26; i++) { var c = document.createElement('i'); c.style.left = (Math.random() * 100) + '%'; c.style.background = colors[i % colors.length]; c.style.animationDelay = (Math.random() * .4) + 's'; conf.appendChild(c); }
+  }
+  renderCart();
+})();
+</script>
+{% endblock %}

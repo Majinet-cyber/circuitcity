@@ -196,12 +196,14 @@ table::-webkit-scrollbar-thumb:hover {
 
 /* ==================== PREVENT LAYOUT BREAKING ==================== */
 
-/* Ensure nothing causes horizontal scroll */
+/* Ensure nothing causes horizontal scroll.
+   The header top bar (.cc-page.topbar) is left out: clipping it hid the
+   notifications and account menus, which drop below the bar. */
 body,
 html,
 .container,
 .container-fluid,
-.cc-page,
+.cc-page:not(.topbar),
 main {
   max-width: 100vw;
   overflow-x: hidden;

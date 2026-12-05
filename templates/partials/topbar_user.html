@@ -1,3 +1,4 @@
+{% load static %}
 {# Requires urls: 'profile:settings' (or your current), 'feedback:form', 'logout' #}
 <div class="topbar-user relative">
   <button class="user-btn" id="userMenuBtn" aria-haspopup="menu" aria-expanded="false">
@@ -12,7 +13,7 @@
     </div>
     <div class="border-t border-slate-200"></div>
     <a href="{% url 'profile:settings' %}" class="block px-4 py-2 hover:bg-slate-50">Profile & Settings</a>
-    <a href="{% url 'feedback:form' %}" class="block px-4 py-2 hover:bg-slate-50">Feedback</a>
+    <a href="{% url 'staticpages:contact' %}" class="block px-4 py-2 hover:bg-slate-50">Feedback</a>
     <a href="{% url 'logout' %}" class="block px-4 py-2 text-red-600 hover:bg-red-50">Logout</a>
   </div>
 </div>

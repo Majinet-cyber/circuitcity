@@ -1,0 +1,324 @@
+/*
+ * Emajinet theme layer (2026-12).
+ *
+ * Loaded LAST in base.html. Replaces the accumulated glass / gradient /
+ * heavy-shadow styling of earlier layers with one restrained system:
+ * neutral surfaces, 1px borders, 8-10px radii, one brand accent, a fixed
+ * type scale and compact mobile chrome. Component pages (static/css/em-ui.css)
+ * use the same tokens.
+ */
+:root {
+  --em-bg: #f6f6f7;
+  --em-surface: #ffffff;
+  --em-border: #e4e4e7;
+  --em-border-strong: #d4d4d8;
+  --em-text: #18181b;
+  --em-muted: #6b6b76;
+  --em-brand: #e85d10;
+  --em-brand-hover: #cc500c;
+  --em-brand-soft: #fff4ed;
+  --em-info-soft: #f1f5fb;
+  --em-radius: 10px;
+  --em-radius-sm: 8px;
+  --em-shadow-sm: 0 1px 2px rgba(16, 24, 40, 0.05);
+  --em-font: Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+}
+
+/* ------------------------------------------------------------ base */
+html body {
+  font-family: var(--em-font) !important;
+  background: var(--em-bg) !important;
+  color: var(--em-text);
+  -webkit-font-smoothing: antialiased;
+  letter-spacing: 0;
+}
+body h1, body .h1 { font-size: 22px; font-weight: 650; letter-spacing: -0.01em; line-height: 1.25; }
+body h2, body .h2 { font-size: 18px; font-weight: 600; line-height: 1.3; }
+body h3, body .h3 { font-size: 15px; font-weight: 600; line-height: 1.35; }
+body h4, body .h4, body h5, body .h5 { font-size: 14px; font-weight: 600; }
+body .display-1, body .display-2, body .display-3, body .display-4, body .display-5, body .display-6 { font-size: 26px; font-weight: 650; }
+body .lead { font-size: 15px; }
+body small, body .small { font-size: 12.5px; }
+
+/* ------------------------------------------------ surfaces / cards */
+body .card, body .panel, body .glass, body .glass-card,
+body [class*="glass-card"], body [class*="glassmorphic"], body .liquor-glass-card, body .premium-card, body .cc-card, body .ui-card {
+  background: var(--em-surface) !important;
+  background-image: none !important;
+  border: 1px solid var(--em-border) !important;
+  border-radius: var(--em-radius) !important;
+  box-shadow: var(--em-shadow-sm) !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+body .card:hover, body [class*="glass-card"]:hover {
+  transform: none !important;
+  box-shadow: var(--em-shadow-sm) !important;
+}
+
+/* ------------------------------------------------ metric cards (app-wide)
+   Clean white, lightly glassmorphic cards with dark, always-visible text.
+   No coloured top lines, no multi-colour accents. (This rule used to force
+   cards white while some templates kept white text: blank statistics. Text
+   is now forced dark so every figure is readable.) */
+body .metric-card, body .kpi-card, body .stat-card, body .kpi-cmd {
+  background: rgba(255, 255, 255, .88) !important;
+  background-image: none !important;
+  -webkit-backdrop-filter: blur(10px) !important;
+  backdrop-filter: blur(10px) !important;
+  color: #0f172a !important;
+  border: 1px solid rgba(15, 23, 42, .06) !important;
+  border-radius: 16px !important;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, .04), 0 8px 24px rgba(15, 23, 42, .06) !important;
+  padding: 16px 18px !important;
+  min-width: 0;
+  position: relative;
+  transition: transform .15s ease, box-shadow .15s ease;
+}
+body .metric-card::before, body .metric-card::after, body .kpi-card::before, body .kpi-card::after,
+body .stat-card::before, body .stat-card::after, body .kpi-cmd::before, body .kpi-cmd::after { display: none !important; content: none !important; }
+body a.metric-card:hover, body a.kpi-card:hover, body a.stat-card:hover, body a.kpi-cmd:hover {
+  transform: translateY(-2px); box-shadow: 0 2px 4px rgba(15, 23, 42, .05), 0 14px 30px rgba(15, 23, 42, .10) !important; cursor: pointer;
+}
+body :is(.metric-card, .kpi-card, .stat-card, .kpi-cmd) :is(p, strong, b, .kpi-value, .kpi-val, .stat-value, .value) { color: #0f172a !important; }
+body :is(.metric-card, .kpi-card, .stat-card, .kpi-cmd) :is(h3, h4, h5, h6, small, span, .kpi-label, .stat-label, .label, .kpi-sub) { color: #64748b !important; }
+body :is(.metric-card, .kpi-card, .stat-card, .kpi-cmd) i { color: #94a3b8 !important; }
+body .metric-card h3, body .kpi-cmd .kpi-label { font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: .05em; margin: 0 0 6px; }
+body .metric-card p, body .kpi-cmd .kpi-val { font-size: 22px; font-weight: 750; font-variant-numeric: tabular-nums; margin: 0; line-height: 1.15; overflow-wrap: anywhere; }
+body .metric-card small { display: block; font-size: 12px; margin-top: 4px; }
+/* phones: cards full width, clean stacking */
+@media (max-width: 640px) {
+  body .cc-kpi-grid, body .metrics-grid, body .kpi-grid, body .kpi-row, body .kpi-grid-today, body .stats-grid {
+    display: grid !important; grid-template-columns: 1fr !important; gap: 10px !important;
+  }
+  body .metric-card, body .kpi-card, body .stat-card, body .kpi-cmd { width: 100% !important; padding: 14px 16px !important; }
+}
+
+
+/* no decorative motion */
+body .fade-in, body .animate__animated, body [class*="pulse"], body [class*="shimmer"], body [class*="glow"] {
+  animation: none !important;
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+}
+
+/* ------------------------------------------------------- buttons */
+body .btn {
+  border-radius: var(--em-radius-sm);
+  font-weight: 600;
+  font-size: 14px;
+  box-shadow: none !important;
+  background-image: none !important;
+  transform: none !important;
+  min-height: 40px;
+}
+body .btn-sm { min-height: 34px; font-size: 13px; }
+body .btn-lg { min-height: 46px; font-size: 15px; }
+body .btn-primary, body .btn-brand {
+  background-color: var(--em-brand) !important;
+  border-color: var(--em-brand) !important;
+  color: #fff !important;
+}
+body .btn-primary:hover, body .btn-brand:hover { background-color: var(--em-brand-hover) !important; border-color: var(--em-brand-hover) !important; }
+body .btn-outline-primary { color: var(--em-brand) !important; border-color: var(--em-border-strong) !important; background: #fff !important; }
+body .btn-outline-primary:hover { background: var(--em-brand-soft) !important; }
+body .btn-success { background-color: #15803d !important; border-color: #15803d !important; }
+
+/* ------------------------------------------------- badges / pills */
+body .badge, body .rounded-pill.badge {
+  font-weight: 600;
+  font-size: 11.5px;
+  letter-spacing: 0;
+  border-radius: 6px !important;
+  box-shadow: none !important;
+  background-image: none !important;
+}
+
+/* --------------------------------------------------------- forms */
+body .form-control, body .form-select, body input.input {
+  border-radius: var(--em-radius-sm);
+  border-color: var(--em-border-strong);
+  box-shadow: none;
+  min-height: 42px;
+  font-size: 16px; /* prevents iOS/Android zoom on focus */
+}
+body .form-control:focus, body .form-select:focus { border-color: var(--em-brand); box-shadow: 0 0 0 3px var(--em-brand-soft); }
+
+/* --------------------------------------------------------- tables */
+body .table { font-size: 14px; }
+body .table > thead th { font-size: 12px; text-transform: uppercase; letter-spacing: 0.03em; color: var(--em-muted); font-weight: 600; }
+
+/* ---------------------------------------------- messages / banners */
+body .msg, body .alert {
+  border-radius: var(--em-radius-sm) !important;
+  box-shadow: none !important;
+  background-image: none !important;
+  font-size: 14px;
+}
+body #subscription-actions {
+  background: var(--em-info-soft) !important;
+  border: 1px solid #dbe4f0 !important;
+  gap: 12px;
+  padding: 10px 14px !important;
+}
+@media (max-width: 767.98px) {
+  body #subscription-actions { flex-direction: column; align-items: stretch !important; }
+  body #subscription-actions > div:first-child { width: 100%; }
+  body #subscription-actions .d-flex { width: 100%; }
+  body #subscription-actions .btn { flex: 1 1 0; }
+}
+
+/* ------------------------------------------------- app chrome (mobile) */
+@media (max-width: 767.98px) {
+  /* Compact single-row top bar (was ~210px tall with 84px bottom padding). */
+  body .cc-header { padding: 0 !important; box-shadow: none !important; }
+  body .cc-header .topbar {
+    padding: 8px 12px 8px 64px !important;
+    min-height: 56px;
+    flex-wrap: nowrap !important;
+    align-items: center !important;
+    gap: 8px !important;
+    background: var(--em-surface) !important;
+    border: 1px solid var(--em-border) !important;
+    border-radius: var(--em-radius) !important;
+    box-shadow: none !important;
+  }
+  body .cc-header .topbar > h1 { font-size: 16px !important; margin: 0 !important; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  body .cc-header .topbar .cc-actions { flex-wrap: nowrap !important; gap: 6px !important; min-width: 0; height: auto !important; margin-left: auto; }
+  body .cc-header .topbar .cc-actions > * { flex-shrink: 1; min-width: 0; }
+
+  /* One scroll container: the page. Nested overflow:auto wrappers made the
+     content scroll inside a box and clipped full-page layouts. */
+  body .cc-main, body main#app-main { overflow: visible !important; height: auto !important; max-height: none !important; }
+}
+
+/* desktop top bar */
+@media (min-width: 768px) {
+  body .cc-header .topbar { box-shadow: none !important; border-bottom: 1px solid var(--em-border); }
+}
+
+/* Desktop top bar: it shares .cc-page with the page container, which reserves
+   ~80px at the bottom for the mobile dock; the header showed that as an empty
+   white band under the title. */
+@media (min-width: 768px) {
+  body .cc-header .topbar { padding-bottom: 18px !important; min-height: 0 !important; align-items: center; }
+}
+
+/* Phones: the floating top-left menu button duplicated the bottom bar's
+   "Menu" and covered page content. Hide it only where that bottom Menu
+   exists, and give the header its space back. */
+@media (max-width: 767.98px) {
+  body:has([data-cy="mobile-nav-menu"]) #sidebarOpen { display: none !important; }
+  body:has([data-cy="mobile-nav-menu"]) .cc-header .topbar { padding-left: 12px !important; }
+}
+
+/* ------------------------------------------------ app shell (phones)
+   One gutter only: 10px on <main>. Every wrapper between the viewport and the
+   cards (shell, main column, Bootstrap containers, page wrappers) adds no
+   horizontal padding, so cards use the full width. Grid/flex children may
+   shrink (min-width:0) so nothing is pushed off-screen. */
+@media (max-width: 640px) {
+  html body .cc-shell, html body .cc-main {
+    padding-left: 0 !important; padding-right: 0 !important;
+    margin-left: 0 !important; margin-right: 0 !important;
+    max-width: none !important; width: 100% !important;
+  }
+  html body main#app-main, html body main.cc-main {
+    padding-left: 10px !important; padding-right: 10px !important;
+    margin-left: 0 !important; margin-right: 0 !important;
+    width: 100% !important; max-width: 100% !important; box-sizing: border-box;
+  }
+  html body main#app-main .container, html body main#app-main .container-fluid,
+  html body main#app-main .container-sm, html body main#app-main .container-md, html body main#app-main .container-lg,
+  html body main#app-main .container-xl, html body main#app-main .container-xxl,
+  html body main#app-main .cc-page, html body main#app-main .vertical-page, html body main#app-main .em,
+  html body main#app-main .em-page, html body main#app-main .content-wrapper, html body main#app-main .page-content,
+  html body main#app-main .page-wrap, html body main#app-main .page-wrapper, html body main#app-main .wrap,
+  html body main#app-main .shell, html body main#app-main main {
+    padding-left: 0 !important; padding-right: 0 !important;
+    margin-left: 0 !important; margin-right: 0 !important; max-width: 100% !important;
+  }
+  html body main#app-main { --em-pad: 12px; }
+  /* Page wrappers (whatever each page calls them: .inventory-page, .sell-page,
+     .mr-wrap, .vp, .stock-container, .pharmacy-dashboard ...) are layout, not
+     cards: the 10px main gutter is the only outer gutter. */
+  html body main#app-main > :is(div, section, form, article):not([class*="card"]):not(.hc):not(.alert):not([class*="banner"]):not([class*="hero"]),
+  html body main#app-main > * > :is(div, form):is([class*="page"], [class*="wrap"], [class*="container"], [class*="dashboard"], .vp, .shell):not([class*="card"]),
+  html body main#app-main > :is(div, section) > div[style*="margin:0 auto"]:not([class*="card"]),
+  html body main#app-main > :is(div, section) > div[style*="margin: 0 auto"]:not([class*="card"]) {
+    padding-left: 0 !important; padding-right: 0 !important; margin-left: 0 !important; margin-right: 0 !important;
+    max-width: 100% !important;
+  }
+  html body main#app-main .row { --bs-gutter-x: .75rem; margin-left: calc(var(--bs-gutter-x) * -.5) !important; margin-right: calc(var(--bs-gutter-x) * -.5) !important; }
+  html body main#app-main *, html body main#app-main *::before, html body main#app-main *::after { box-sizing: border-box; }
+  html body main#app-main .row > *, html body main#app-main .d-flex > *, html body main#app-main .d-grid > *,
+  html body main#app-main [class*="grid"] > *, html body main#app-main [class*="flex"] > * { min-width: 0; }
+  html body main#app-main .card, html body main#app-main .em-card, html body main#app-main .panel,
+  html body main#app-main .cc-card, html body main#app-main .glass-card, html body main#app-main .liquor-glass-card,
+  html body main#app-main .chart-card, html body main#app-main .metric-card, html body main#app-main .hc-card,
+  html body main#app-main .recent-block {
+    max-width: 100%; margin-left: 0 !important; margin-right: 0 !important; border-radius: 14px !important;
+  }
+  html body main#app-main .card > .card, html body main#app-main .em-card .em-card, html body main#app-main .panel .panel {
+    box-shadow: none !important; border: 0 !important; padding: 0 !important;
+  }
+  /* Desktop two-column banners/headers stack on phones. */
+  html body main#app-main .d-flex.justify-content-between, html body main#app-main .em-head,
+  html body main#app-main .page-header, html body main#app-main .hero, html body main#app-main [class*="banner"] {
+    flex-wrap: wrap; row-gap: 10px;
+  }
+  html body main#app-main [class*="banner"] > *, html body main#app-main .hero > * { max-width: 100%; }
+  /* Chip rows (categories, payment methods, tabs) scroll sideways on their own. */
+  html body main#app-main .em-seg, html body main#app-main .nav-tabs, html body main#app-main .nav-pills,
+  html body main#app-main .pos-cats, html body main#app-main #cats, html body main#app-main .chips,
+  html body main#app-main [class*="pay-methods"], html body main#app-main [class*="payment-methods"] {
+    display: flex; flex-wrap: nowrap !important; overflow-x: auto; overscroll-behavior-x: contain;
+    -webkit-overflow-scrolling: touch; scrollbar-width: none; max-width: 100%;
+  }
+  html body main#app-main .em-seg > *, html body main#app-main .nav-tabs > *, html body main#app-main .nav-pills > *,
+  html body main#app-main #cats > *, html body main#app-main .chips > * { flex: 0 0 auto; }
+  /* Empty states: short, not a whole screen. */
+  html body main#app-main .empty-state, html body main#app-main .em-empty, html body main#app-main [class*="empty-state"] {
+    min-height: 0 !important; padding: 18px 14px !important;
+  }
+  html body main#app-main .empty-state i.bi, html body main#app-main [class*="empty-state"] i.bi { font-size: 1.6rem !important; }
+  html body main#app-main img, html body main#app-main canvas, html body main#app-main svg, html body main#app-main video { max-width: 100%; }
+  html body main#app-main table { max-width: none; }
+  html body h1, html body .em-head h1 { font-size: 1.35rem !important; line-height: 1.2; }
+  html body h2 { font-size: 1.1rem !important; }
+}
+
+/* No coloured accent strips above cards anywhere. */
+html body .card::before, html body .kpi-card::before, html body .metric-card::before, html body .stat-card::before,
+html body .kpi-cmd::before, html body .kpi-cmd-card::before, html body .em-card::before { display: none !important; }
+
+/* consistent controls and tasteful motion everywhere */
+body .btn, body .em-btn, body button.pos-unit, body .pos-cat { border-radius: 12px; }
+body .btn:active, body .em-btn:active, body a.metric-card:active, body a.kpi-cmd:active, body .pos-tile:active { transform: scale(.98); }
+@keyframes em-pop { 0% { transform: scale(.96); opacity: .6 } 60% { transform: scale(1.02); opacity: 1 } 100% { transform: scale(1) } }
+body .em-alert-ok, body .alert-success, body .messages .success { animation: em-pop .35s ease-out; }
+@media (prefers-reduced-motion: reduce) { body *, body *::before, body *::after { animation: none !important; transition: none !important; } }
+
+/* Category choosers (phones/electronics stock-in & sell): three compact tiles in a row on phones. */
+@media (max-width: 640px) {
+  html body main#app-main .cat-chooser { grid-template-columns: repeat(3, minmax(0, 1fr)) !important; gap: 8px !important; margin-bottom: 16px !important; }
+  html body main#app-main .cat-card { padding: 12px 6px !important; border-radius: 14px !important; }
+  html body main#app-main .cat-card .cat-icon { font-size: 1.6rem !important; margin-bottom: 4px !important; }
+  html body main#app-main .cat-card .cat-name { font-size: .85rem !important; }
+  html body main#app-main .cat-card .cat-sub { display: none; }
+}
+
+/* Stat/KPI grids: two per row on phones, not one tall card per figure. */
+@media (max-width: 640px) {
+  html body main#app-main :is(.stats-grid, .stat-grid, .kpi-grid, .kpis-grid, .metrics-grid, .metric-grid, .summary-grid, .kpi-row) {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important; gap: 10px !important;
+  }
+}
+
+/* Phones: the topbar has no room for the page title next to the business
+   switcher (it was squeezed to a single clipped letter); each page shows its
+   own heading below. */
+@media (max-width: 640px) {
+  html body .cc-header .topbar > h1 { display: none !important; }
+}

@@ -8,10 +8,10 @@
 
   <!-- Bootstrap + Icons -->
   <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
-  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css" rel="stylesheet">
+  <link rel="stylesheet" href="{% static 'vendor/bootstrap-icons/bootstrap-icons.min.css' %}">
 
   <!-- Chart.js -->
-  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
   <!-- jsPDF (for PDF export) -->
   <script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"></script>
 
@@ -57,7 +57,7 @@
     .btn-outline-light{ --bs-border-color:#243146; --bs-btn-color:#e5e7eb }
     .filters .quick button{ border-radius:9999px }
 
-    .kpi-grid{ display:grid; grid-template-columns: repeat(auto-fit, minmax(260px,1fr)); gap:12px; }
+    .kpi-grid{ display:grid; grid-template-columns: repeat(auto-fit, minmax(min(260px, 100%),1fr)); gap:12px; }
     .kpi{ background:var(--card); border:1px solid var(--border); border-radius:14px; padding:16px }
     .kpi .label{ font-size:12px; color:var(--muted) }
     .kpi .value{ font-weight:800; font-size:28px }
@@ -159,12 +159,12 @@
       </div>
       <div class="kpi">
         <div class="label">Sell-through (%)</div>
-        <div class="value">{{ sell_through_pct|floatformat:0 }}%</div>
+        <div class="value">{{ sell_through_pct|floatformat:0|intcomma }}%</div>
         <div class="text-muted small">Out ÷ In (all time)</div>
       </div>
       <div class="kpi">
         <div class="label">Avg Daily Out (Period)</div>
-        <div class="value">{{ avg_daily_out|floatformat:2 }}</div>
+        <div class="value">{{ avg_daily_out|floatformat:2|intcomma }}</div>
         <div class="text-muted small">Mean daily sales in selected range</div>
       </div>
       <div class="kpi">

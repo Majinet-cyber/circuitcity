@@ -1,0 +1,199 @@
+{% extends "base.html" %}
+{% load static %}
+{% block title %}Sell · {{ business.name }}{% endblock %}
+{% block header_title %}Clothing{% endblock %}
+{% block extra_head %}<link rel="stylesheet" href="{% static 'css/em-ui.css' %}">
+<style>
+  #results { margin-top: 8px; max-height: 300px; overflow-y: auto; }
+  #results button { display: flex; width: 100%; justify-content: space-between; gap: 12px; text-align: left; padding: 10px 12px; border: 0; border-bottom: 1px solid var(--em-border); background: var(--em-surface); font: inherit; cursor: pointer; min-height: 44px; }
+  #results button:hover, #results button:focus-visible { background: var(--em-bg); }
+  #results small, .cart-meta { color: var(--em-muted); font-size: 12.5px; }
+  .cart-line { border-bottom: 1px solid var(--em-border); padding: 12px 0; }
+  .cart-line .top { display: flex; justify-content: space-between; gap: 8px; }
+  .cart-line .inputs { display: grid; grid-template-columns: 1fr 1fr auto; gap: 8px; margin-top: 8px; align-items: end; }
+  .cart-total { display: flex; justify-content: space-between; padding-top: 12px; font-size: 18px; font-weight: 600; }
+  .wrapanywhere { overflow-wrap: anywhere; }
+  .scan-row { display: flex; gap: 8px; }
+  .scan-row input { flex: 1; min-width: 0; }
+</style>{% endblock %}
+{% block content %}
+<div class="em">
+  <div class="em-head">
+    <div><h1>Sell</h1><p class="muted">{{ today|date:"d M Y" }}</p></div>
+    <a class="em-btn" href="{% url 'verticals:clothing_sales_history' %}">Sales history</a>
+  </div>
+  {% for m in messages %}<div class="em-alert {% if m.tags == 'error' %}em-alert-error{% else %}em-alert-ok{% endif %}" role="status">{{ m }}</div>{% endfor %}
+  <div class="em-alert em-alert-error" id="sell-error" role="alert" hidden></div>
+
+  {% if not catalogue %}
+  <div class="em-card"><h2>Nothing in stock</h2><p class="muted">Add products and receive stock before selling.</p>
+    <p><a class="em-btn em-btn-primary" href="{% url 'inventory:clothing_wizard' %}">Add product</a> <a class="em-btn" href="{% url 'verticals:clothing_scan_in' %}">Receive stock</a></p></div>
+  {% else %}
+  <div class="em-grid em-grid-2">
+    <section class="em-card">
+      <form id="scanForm" class="em-field" autocomplete="off">
+        <label class="em-label" for="scan">Scan or type a barcode</label>
+        <div class="scan-row"><input class="em-input" id="scan" inputmode="text" placeholder="Barcode or SKU" data-testid="scan-input"><button class="em-btn" type="submit">Add</button></div>
+      </form>
+      <label class="em-label" for="search">Or find by name, size or colour</label>
+      <input class="em-input" id="search" placeholder="e.g. shirt M black" data-testid="search-input">
+      <div id="results" role="list"></div>
+    </section>
+
+    <form method="post" id="sellForm" class="em-card" novalidate>
+      {% csrf_token %}
+      <input type="hidden" name="receipt_ref" value="{{ receipt_ref }}">
+      <input type="hidden" name="lines" id="lines">
+      <h2>Current sale</h2>
+      <div id="cart"></div>
+      <div class="cart-total"><span>Total</span><span class="num" id="total" data-testid="cart-total">MK 0</span></div>
+      <p class="muted num" id="discount-note"></p>
+
+      <div class="em-field" style="margin-top:12px">
+        <span class="em-label" id="pay-label">Payment</span>
+        <div class="em-seg" role="radiogroup" aria-labelledby="pay-label">
+          <label><input type="radio" name="payment_method" value="cash" checked><span>Cash</span></label>
+          <label><input type="radio" name="payment_method" value="airtel_money"><span>Airtel Money</span></label>
+          <label><input type="radio" name="payment_method" value="mpamba"><span>Mpamba</span></label>
+          <label><input type="radio" name="payment_method" value="bank"><span>Bank</span></label>
+          <label><input type="radio" name="payment_method" value="credit"><span>Credit</span></label>
+          <label><input type="radio" name="split" value="1" id="split"><span>Split</span></label>
+        </div>
+      </div>
+      <div id="split-fields" hidden>
+        <div class="em-row">
+          <div class="em-field"><label class="em-label" for="pc">Cash</label><div class="em-input-affix"><span>MK</span><input class="em-input num" id="pc" name="pay_cash" inputmode="decimal"></div></div>
+          <div class="em-field"><label class="em-label" for="pb">Bank transfer</label><div class="em-input-affix"><span>MK</span><input class="em-input num" id="pb" name="pay_bank" inputmode="decimal"></div></div>
+          <div class="em-field"><label class="em-label" for="pa">Airtel Money</label><div class="em-input-affix"><span>MK</span><input class="em-input num" id="pa" name="pay_airtel" inputmode="decimal"></div></div>
+          <div class="em-field"><label class="em-label" for="pm">TNM Mpamba</label><div class="em-input-affix"><span>MK</span><input class="em-input num" id="pm" name="pay_mpamba" inputmode="decimal"></div></div>
+          <div class="em-field"><label class="em-label" for="pcr">On credit</label><div class="em-input-affix"><span>MK</span><input class="em-input num" id="pcr" name="pay_credit" inputmode="decimal"></div></div>
+        </div>
+        <p class="em-help num" id="split-status" aria-live="polite"></p>
+      </div>
+      <div class="em-row">
+        <div class="em-field"><label class="em-label" for="cn">Customer name <span class="muted" id="cn-hint">(optional)</span></label><input class="em-input" id="cn" name="customer_name" autocomplete="off"></div>
+        <div class="em-field"><label class="em-label" for="cp">Phone (optional)</label><input class="em-input" id="cp" name="customer_phone" inputmode="tel"></div>
+      </div>
+      <button type="submit" class="em-btn em-btn-primary" id="submit" style="width:100%" data-testid="record-sale">Record sale</button>
+    </form>
+  </div>
+  {% endif %}
+</div>
+{{ catalogue|json_script:"catalogue-data" }}
+<script>
+(function () {
+  var form = document.getElementById('sellForm');
+  if (!form) return;
+  var items = JSON.parse(document.getElementById('catalogue-data').textContent);
+  var cart = [];
+  function money(v) { var n = parseFloat(String(v || '').replace(/,/g, '')); return isFinite(n) ? n : 0; }
+  function fmt(n) { return 'MK ' + Math.round(n).toLocaleString(); }
+  function el(tag, attrs, text) { var e = document.createElement(tag); for (var k in (attrs || {})) e.setAttribute(k, attrs[k]); if (text != null) e.textContent = text; return e; }
+  function showError(msg) { var e = document.getElementById('sell-error'); e.textContent = msg; e.hidden = !msg; }
+
+  var search = document.getElementById('search'), results = document.getElementById('results');
+  function renderResults() {
+    var words = search.value.trim().toLowerCase().split(/\s+/).filter(Boolean); results.innerHTML = '';
+    items.filter(function (it) {
+      var hay = [it.label, it.brand, it.code].join(' ').toLowerCase();
+      return words.every(function (w) { return hay.indexOf(w) >= 0; });
+    }).slice(0, 40).forEach(function (it) {
+      var b = el('button', {type: 'button', role: 'listitem', 'data-key': it.key});
+      var left = el('span', {'class': 'wrapanywhere'}); left.appendChild(el('span', {}, it.label)); left.appendChild(el('br'));
+      left.appendChild(el('small', {}, (it.barcode ? 'Item ' + it.barcode : it.available + ' in stock') + (it.brand ? ' · ' + it.brand : '')));
+      b.appendChild(left); b.appendChild(el('span', {'class': 'num'}, fmt(money(it.price))));
+      b.addEventListener('click', function () { add(it); });
+      results.appendChild(b);
+    });
+    if (!results.children.length) results.appendChild(el('p', {'class': 'muted'}, 'Nothing in stock matches.'));
+  }
+  search.addEventListener('input', renderResults);
+
+  function add(it) {
+    showError('');
+    var line = cart.filter(function (l) { return l.it.key === it.key; })[0];
+    if (line) {
+      if (it.barcode) { showError(it.label + ' (' + it.barcode + ') is already in this sale.'); return; }
+      if (line.qty + 1 > it.available) { showError('Only ' + it.available + ' of ' + it.label + ' in stock.'); return; }
+      line.qty += 1;
+    } else { cart.push({it: it, qty: 1, price: ''}); }
+    renderCart();
+  }
+  document.getElementById('scanForm').addEventListener('submit', function (e) {
+    e.preventDefault();
+    var input = document.getElementById('scan'), code = input.value.trim(); if (!code) return;
+    fetch('{% url "verticals:clothing_resolve_code_api" %}?code=' + encodeURIComponent(code), {credentials: 'same-origin'})
+      .then(function (r) { return r.json(); }).then(function (d) {
+        input.value = ''; input.focus();
+        if (!d.ok) { showError(d.error); return; }
+        var x = d.item, key = x.kind === 'unit' ? null : (x.kind === 'variant' ? 'v' + x.variant_id : 'p' + x.product_id);
+        var found = items.filter(function (it) { return (x.barcode && it.barcode === x.barcode) || it.key === key; })[0];
+        if (x.kind === 'choose_variant') { search.value = x.label; renderResults(); showError('Choose the size / colour of ' + x.label + '.'); return; }
+        if (!found) { showError(x.label + ' is out of stock.'); return; }
+        add(found);
+      }).catch(function () { showError('Could not look up that code. Check the connection and try again.'); });
+  });
+
+  function lineTotal(l) { return l.qty * (money(l.price) || money(l.it.price)); }
+  function total() { return Math.round(cart.reduce(function (t, l) { return t + lineTotal(l); }, 0) * 100) / 100; }
+  function renderCart() {
+    var box = document.getElementById('cart'); box.innerHTML = '';
+    if (!cart.length) box.appendChild(el('p', {'class': 'muted'}, 'No items yet.'));
+    var discount = 0;
+    cart.forEach(function (l, i) {
+      var d = el('div', {'class': 'cart-line', 'data-testid': 'cart-line'}), top = el('div', {'class': 'top'});
+      var name = el('div', {'class': 'wrapanywhere'}); name.appendChild(el('div', {}, l.it.label));
+      name.appendChild(el('div', {'class': 'cart-meta'}, l.it.barcode ? 'Item ' + l.it.barcode : l.it.available + ' in stock'));
+      top.appendChild(name); top.appendChild(el('strong', {'class': 'num'}, fmt(lineTotal(l)))); d.appendChild(top);
+      var inputs = el('div', {'class': 'inputs'});
+      var qf = el('div', {'class': 'em-field'}); qf.appendChild(el('label', {'class': 'em-label', 'for': 'q' + i}, 'Qty'));
+      var qi = el('input', {'class': 'em-input num', id: 'q' + i, inputmode: 'numeric', value: l.qty});
+      if (l.it.barcode) qi.setAttribute('readonly', 'readonly');
+      qi.addEventListener('change', function () { l.qty = Math.max(1, parseInt(qi.value, 10) || 1); renderCart(); }); qf.appendChild(qi);
+      var pf = el('div', {'class': 'em-field'}); pf.appendChild(el('label', {'class': 'em-label', 'for': 'p' + i}, 'Price each'));
+      var pi = el('input', {'class': 'em-input num', id: 'p' + i, inputmode: 'decimal', value: l.price, placeholder: Math.round(money(l.it.price)).toLocaleString()});
+      pi.addEventListener('change', function () { l.price = pi.value; renderCart(); }); pf.appendChild(pi);
+      var rm = el('button', {type: 'button', 'class': 'em-btn em-btn-ghost', 'aria-label': 'Remove ' + l.it.label}, 'Remove');
+      rm.addEventListener('click', function () { cart.splice(i, 1); renderCart(); });
+      inputs.appendChild(qf); inputs.appendChild(pf); inputs.appendChild(rm); d.appendChild(inputs); box.appendChild(d);
+      if (money(l.price) && money(l.price) < money(l.it.price)) discount += (money(l.it.price) - money(l.price)) * l.qty;
+    });
+    document.getElementById('discount-note').textContent = discount > 0 ? 'Includes ' + fmt(discount) + ' discount.' : '';
+    update();
+  }
+  function parts() { return ['pc', 'pb', 'pa', 'pm', 'pcr'].reduce(function (s, id) { return s + money(document.getElementById(id).value); }, 0); }
+  function isCredit() { var c = form.querySelector('input[name="payment_method"][value="credit"]'); return !!(c && c.checked); }
+  function update() {
+    var t = total(), split = document.getElementById('split').checked;
+    document.getElementById('total').textContent = fmt(t);
+    document.getElementById('split-fields').hidden = !split;
+    var needsName = isCredit() || (split && money(document.getElementById('pcr').value) > 0);
+    document.getElementById('cn-hint').textContent = needsName ? '(required for credit)' : '(optional)';
+    if (split) { var left = Math.round((t - parts()) * 100) / 100;
+      document.getElementById('split-status').textContent = left === 0 ? 'Payments match the total.' : (left > 0 ? fmt(left) + ' still to allocate.' : fmt(-left) + ' more than the total.'); }
+  }
+  form.addEventListener('change', function (e) {
+    if (e.target.name === 'payment_method') document.getElementById('split').checked = false;
+    if (e.target.id === 'split') form.querySelectorAll('input[name="payment_method"]').forEach(function (r) { r.checked = false; });
+    update();
+  });
+  form.addEventListener('input', update);
+  form.addEventListener('submit', function (e) {
+    var t = total(), msg = '', split = document.getElementById('split').checked;
+    var over = cart.filter(function (l) { return l.qty > l.it.available; })[0];
+    if (!cart.length || t <= 0) msg = 'Add at least one item.';
+    else if (over) msg = 'Only ' + over.it.available + ' of ' + over.it.label + ' in stock.';
+    else if (split && Math.abs(t - parts()) > 0.009) msg = 'Split payments must add up to ' + fmt(t) + '.';
+    else if ((isCredit() || (split && money(document.getElementById('pcr').value) > 0)) && !document.getElementById('cn').value.trim()) msg = 'Enter the customer name for a credit sale.';
+    if (msg) { e.preventDefault(); showError(msg); document.getElementById('sell-error').scrollIntoView({block: 'center'}); return; }
+    document.getElementById('lines').value = JSON.stringify(cart.map(function (l) {
+      var it = l.it, line = {quantity: l.qty, unit_price: l.price};
+      if (it.barcode) line.barcode = it.barcode; else if (it.variant_id) line.variant_id = it.variant_id; else line.product_id = it.product_id;
+      return line;
+    }));
+    document.getElementById('submit').disabled = true;
+  });
+  renderResults(); renderCart();
+})();
+</script>
+{% endblock %}

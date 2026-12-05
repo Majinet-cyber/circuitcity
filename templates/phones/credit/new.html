@@ -1,0 +1,194 @@
+{% extends "base.html" %}
+{% load humanize %}
+{% block title %}Give phones on credit · {{ business.name }}{% endblock %}
+{% block header_title %}Give phones on credit{% endblock %}
+{% block extra_css %}{% include "phones/credit/_style.html" %}
+<style>
+  .pc-result { display: flex; align-items: center; gap: .6rem; padding: .6rem .2rem; border-bottom: 1px solid #f1f5f9; }
+  .pc-result:last-child { border-bottom: 0; }
+  .pc-add { width: 40px; height: 40px; border-radius: 12px; border: 0; background: #4f46e5; color: #fff; font-size: 1.4rem; font-weight: 900; cursor: pointer; flex-shrink: 0; }
+  .pc-add:active { transform: scale(.92); }
+  .pc-add.added { background: #22c55e; }
+  .pc-line { display: flex; align-items: center; gap: .6rem; padding: .65rem 0; border-bottom: 1px solid #f1f5f9; }
+  .pc-line:last-child { border-bottom: 0; }
+  .pc-line .price { width: 120px; flex-shrink: 0; }
+  .pc-line .price input { padding: .5rem .55rem; font-weight: 800; text-align: right; font-variant-numeric: tabular-nums; }
+  .pc-x { border: 0; background: #fef2f2; color: #b91c1c; width: 34px; height: 34px; border-radius: 10px; font-weight: 900; cursor: pointer; flex-shrink: 0; }
+  .pc-due { display: flex; gap: .4rem; flex-wrap: wrap; margin-bottom: .5rem; }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="pc">
+  <div class="pc-top">
+    <div>
+      <h1>📦 Give phones on credit</h1>
+      <p class="sub">The dealer takes the phones now and pays you later.</p>
+    </div>
+    <a class="pc-link" href="{% url 'inventory:phone_credit' %}"><i class="bi bi-arrow-left"></i> Credit book</a>
+  </div>
+
+  <form method="post" id="pcForm" autocomplete="off">
+    {% csrf_token %}
+    <input type="hidden" name="lines" id="pcLines" value="{{ keep_lines }}">
+
+    <div class="pc-card">
+      <div class="pc-step"><span class="n">1</span> Who is taking the phones?</div>
+      <div class="pc-chips" id="pcDealers" style="margin-bottom:.7rem"></div>
+      <div class="pc-field">
+        <label for="pcName">Dealer name</label>
+        <input class="pc-input" id="pcName" name="dealer_name" required maxlength="120" placeholder="e.g. Chisomo Phones" value="{{ keep.dealer_name|default:'' }}">
+      </div>
+      <div class="pc-grid2">
+        <div class="pc-field"><label for="pcPhone">Phone number</label>
+          <input class="pc-input" id="pcPhone" name="dealer_phone" inputmode="tel" maxlength="30" placeholder="0999 …" value="{{ keep.dealer_phone|default:'' }}"></div>
+        <div class="pc-field"><label for="pcShop">Shop / market</label>
+          <input class="pc-input" id="pcShop" name="dealer_shop" maxlength="120" placeholder="e.g. Limbe market" value="{{ keep.dealer_shop|default:'' }}"></div>
+      </div>
+    </div>
+
+    <div class="pc-card">
+      <div class="pc-step"><span class="n">2</span> Which phones?</div>
+      <input class="pc-input" id="pcSearch" type="search" placeholder="🔍 Scan IMEI or type brand / model" inputmode="search">
+      <div id="pcResults" style="margin-top:.4rem"></div>
+      <div id="pcPicked" style="margin-top:.8rem"></div>
+    </div>
+
+    <div class="pc-card">
+      <div class="pc-step"><span class="n">3</span> When will they pay?</div>
+      <div class="pc-due">
+        <button type="button" class="pc-chip" data-days="7">1 week</button>
+        <button type="button" class="pc-chip on" data-days="14">2 weeks</button>
+        <button type="button" class="pc-chip" data-days="30">1 month</button>
+      </div>
+      <div class="pc-field"><input class="pc-input" type="date" id="pcDue" name="due_date" value="{{ keep.due_date|default:due_default }}"></div>
+      <div class="pc-field" style="margin-bottom:0"><label for="pcNotes">Note <span class="pc-muted">(optional)</span></label>
+        <input class="pc-input" id="pcNotes" name="notes" maxlength="300" placeholder="e.g. Pays every Friday" value="{{ keep.notes|default:'' }}"></div>
+    </div>
+  </form>
+</div>
+
+<div class="pc-sticky">
+  <div class="in">
+    <div class="tot"><b id="pcTotal">MK 0</b><span id="pcCount">No phones yet</span></div>
+    <button type="submit" form="pcForm" class="pc-cta" id="pcSubmit" disabled>Give on credit</button>
+  </div>
+</div>
+
+<script>
+(function () {
+  var dealers = {{ dealers_json|safe }};
+  var stockUrl = "{% url 'inventory:phone_credit_stock' %}";
+  var picked = [];
+  try { picked = JSON.parse(document.getElementById('pcLines').value || '[]') || []; } catch (e) { picked = []; }
+
+  var $ = function (id) { return document.getElementById(id); };
+  function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); }
+  function money(n) { return 'MK ' + Math.round(parseFloat(n) || 0).toLocaleString('en-US'); }
+  function toast(msg) {
+    var t = document.createElement('div'); t.className = 'pc-toast'; t.textContent = msg; document.body.appendChild(t);
+    setTimeout(function () { t.style.transition = 'opacity .3s'; t.style.opacity = '0'; setTimeout(function () { t.remove(); }, 320); }, 1600);
+  }
+
+  // Dealers seen before: one tap fills the form
+  var box = $('pcDealers');
+  dealers.slice(0, 8).forEach(function (d) {
+    var b = document.createElement('button'); b.type = 'button'; b.className = 'pc-chip'; b.textContent = d.name;
+    b.addEventListener('click', function () {
+      box.querySelectorAll('.pc-chip').forEach(function (x) { x.classList.remove('on'); });
+      b.classList.add('on'); $('pcName').value = d.name; $('pcPhone').value = d.phone || ''; $('pcShop').value = d.shop || ''; render();
+    });
+    box.appendChild(b);
+  });
+  if (!dealers.length) box.style.display = 'none';
+
+  // Due date quick picks
+  document.querySelectorAll('[data-days]').forEach(function (b) {
+    b.addEventListener('click', function () {
+      document.querySelectorAll('[data-days]').forEach(function (x) { x.classList.remove('on'); });
+      b.classList.add('on');
+      var d = new Date(); d.setDate(d.getDate() + parseInt(b.getAttribute('data-days'), 10));
+      $('pcDue').value = d.toISOString().slice(0, 10);
+    });
+  });
+
+  function isPicked(id) { return picked.some(function (p) { return String(p.item_id) === String(id); }); }
+
+  var results = [];
+  function showResults() {
+    var html = results.map(function (it) {
+      var on = isPicked(it.id);
+      return '<div class="pc-result"><div class="pc-main"><div class="t">' + esc(it.name) + '</div><div class="s">IMEI ' + esc(it.imei || '—') +
+        (it.price ? ' · ' + money(it.price) : '') + '</div></div><button type="button" class="pc-add' + (on ? ' added' : '') + '" data-id="' + it.id + '">' + (on ? '✓' : '+') + '</button></div>';
+    }).join('');
+    $('pcResults').innerHTML = html || '<div class="pc-muted" style="padding:.6rem .2rem">No phones in stock match that.</div>';
+  }
+  $('pcResults').addEventListener('click', function (e) {
+    var b = e.target.closest('.pc-add'); if (!b) return;
+    var it = results.find(function (r) { return String(r.id) === b.getAttribute('data-id'); });
+    if (!it || isPicked(it.id)) return;
+    picked.push({ item_id: it.id, name: it.name, imei: it.imei, price: it.price ? Math.round(parseFloat(it.price)) : '' });
+    b.classList.add('added'); b.textContent = '✓';
+    toast('➕ ' + it.name + ' added');
+    render(true);
+    if (results.length === 1) { $('pcSearch').value = ''; $('pcSearch').focus(); }
+  });
+
+  var timer;
+  function search() {
+    var q = $('pcSearch').value.trim();
+    fetch(stockUrl + '?q=' + encodeURIComponent(q), { credentials: 'same-origin', headers: { 'Accept': 'application/json' } })
+      .then(function (r) { return r.json(); })
+      .then(function (d) {
+        results = d.items || [];
+        showResults();
+        // Scanned a full IMEI that matches exactly one phone: add it straight away
+        var digits = q.replace(/\D/g, '');
+        if (digits.length >= 15 && results.length === 1 && !isPicked(results[0].id)) {
+          $('pcResults').querySelector('.pc-add').click();
+        }
+      }).catch(function () { $('pcResults').innerHTML = '<div class="pc-muted">Could not load stock. Check your connection.</div>'; });
+  }
+  $('pcSearch').addEventListener('input', function () { clearTimeout(timer); timer = setTimeout(search, 250); });
+  $('pcSearch').addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); clearTimeout(timer); search(); } });
+
+  function render(pulse) {
+    var total = 0;
+    var html = picked.map(function (p, i) {
+      total += parseFloat(p.price) || 0;
+      return '<div class="pc-line' + (pulse && i === picked.length - 1 ? ' pc-pulse' : '') + '"><div class="pc-main"><div class="t">' + esc(p.name) + '</div><div class="s">IMEI ' + esc(p.imei || '—') + '</div></div>' +
+        '<div class="price"><input class="pc-input" type="number" min="1" step="1" inputmode="numeric" placeholder="Price" data-i="' + i + '" value="' + esc(p.price) + '"></div>' +
+        '<button type="button" class="pc-x" data-x="' + i + '" aria-label="Remove">×</button></div>';
+    }).join('');
+    $('pcPicked').innerHTML = picked.length ? '<div class="pc-muted" style="font-weight:800;margin-bottom:.2rem">Going to the dealer · set each price</div>' + html : '';
+    $('pcTotal').textContent = money(total);
+    $('pcCount').textContent = picked.length ? picked.length + ' phone' + (picked.length === 1 ? '' : 's') + ' · to collect' : 'No phones yet';
+    var priced = picked.every(function (p) { return parseFloat(p.price) > 0; });
+    $('pcSubmit').disabled = !(picked.length && priced && $('pcName').value.trim());
+    $('pcLines').value = JSON.stringify(picked.map(function (p) { return { item_id: p.item_id, price: p.price, name: p.name, imei: p.imei }; }));
+  }
+  $('pcPicked').addEventListener('input', function (e) {
+    var i = e.target.getAttribute('data-i'); if (i === null) return;
+    picked[+i].price = e.target.value;
+    var total = picked.reduce(function (s, p) { return s + (parseFloat(p.price) || 0); }, 0);
+    $('pcTotal').textContent = money(total);
+    var priced = picked.every(function (p) { return parseFloat(p.price) > 0; });
+    $('pcSubmit').disabled = !(picked.length && priced && $('pcName').value.trim());
+    $('pcLines').value = JSON.stringify(picked);
+  });
+  $('pcPicked').addEventListener('click', function (e) {
+    var x = e.target.getAttribute('data-x'); if (x === null) return;
+    picked.splice(+x, 1); render(); showResults();
+  });
+  $('pcName').addEventListener('input', function () { render(); });
+  $('pcForm').addEventListener('submit', function (e) {
+    var n = picked.length, total = $('pcTotal').textContent;
+    if (!confirm('Give ' + n + ' phone' + (n === 1 ? '' : 's') + ' to ' + $('pcName').value.trim() + ' on credit for ' + total + '?')) { e.preventDefault(); return; }
+    $('pcSubmit').disabled = true; $('pcSubmit').textContent = 'Saving…';
+  });
+
+  search();
+  render();
+})();
+</script>
+{% endblock %}

@@ -9,7 +9,7 @@
   /* Panels & layout */
   .cc-panel{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px}
   .cc-header{display:flex;justify-content:space-between;align-items:center;gap:.8rem;flex-wrap:wrap;margin-bottom:.8rem}
-  .cc-kpis{display:grid;grid-template-columns:repeat(3,1fr);gap:.8rem;margin-bottom:.8rem}
+  .cc-kpis{display:grid;grid-template-columns:repeat(3, minmax(0, 1fr));gap:.8rem;margin-bottom:.8rem}
   .cc-kpi{background:color-mix(in oklab, var(--card) 86%, transparent);border:1px solid var(--line);border-radius:12px;padding:.8rem}
   .cc-kpi .label{opacity:.75;font-weight:800}
   .cc-kpi .val{font-size:1.25rem;font-weight:900}
@@ -101,7 +101,7 @@
               {% else %}
                 <a href="{% url 'layby:admin_customer' %}?name={{ o.customer_name|urlencode }}" class="text-decoration-none">
               {% endif %}
-                  <span class="pill" style="background: {{ color_for(o.customer_name) }}">{{ o.customer_name }}</span>
+                  <span class="pill" style="background: {{ o.customer_name|color_for }}">{{ o.customer_name }}</span>
                 </a>
             </td>
             <td>

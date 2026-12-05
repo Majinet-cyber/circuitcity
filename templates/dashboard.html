@@ -2,7 +2,7 @@
 {% load static %}
 {% load humanize %}
 
-{% block title %}Dashboard � Emajinet{% endblock %}
+{% block title %}Dashboard — Emajinet{% endblock %}
 {% block header_title %}Dashboard{% endblock %}
 
 {% block extra_css %}
@@ -33,7 +33,7 @@
     display:grid; gap:12px; grid-template-columns:1fr 1fr; margin-bottom:12px;
   }
   @media (min-width: 992px){
-    .kpi-row{ grid-template-columns:repeat(4,1fr); }
+    .kpi-row{ grid-template-columns:repeat(4, minmax(0, 1fr)); }
   }
   .kpi .label{ color:var(--cc-muted); font-weight:800 }
   .kpi .value{ font-size:clamp(1.2rem, 3.4vw, 1.6rem); font-weight:900 }
@@ -133,7 +133,7 @@
     </div>
   </section>
 
-  {# ? Financial Overview (AI-CFO) � managers/admins only #}
+  {# ? Financial Overview (AI-CFO) — managers/admins only #}
   {% if request.user.is_staff or request.user.is_superuser or request.user.profile.is_manager %}
   <section class="cfo-band">
     <div class="panel">
@@ -157,7 +157,7 @@
             <option value="7d">Last 7 days</option>
             <option value="month" selected>This month</option>
             <option value="all">All time</option>
-            <option value="date">Choose date�</option>
+            <option value="date">Choose date…</option>
           </select>
           <input type="date" id="trendDate" class="form-control" style="width:auto; display:none;">
           <label class="visually-hidden" for="trendMetric">Trend metric</label>
@@ -180,7 +180,7 @@
         <div>
           AI-Driven Insights
           {% if not request.user.is_staff and not request.user.is_superuser and not request.user.profile.is_manager %}
-            <span class="small text-muted">� for your stock &amp; sales</span>
+            <span class="small text-muted">— for your stock &amp; sales</span>
           {% endif %}
         </div>
         <button id="ai-recs-refresh" type="button" class="btn icon tap" onclick="window.buzz&&buzz(8)"><i class="bi bi-arrow-clockwise"></i> Refresh</button>
@@ -211,7 +211,7 @@
             <option value="today">Today</option>
             <option value="7d" selected>Last 7 days</option>
             <option value="all">All time</option>
-            <option value="date">Choose date�</option>
+            <option value="date">Choose date…</option>
           </select>
           <input type="date" id="vtDate" class="form-control" style="width:auto; display:none;">
         </div>
@@ -235,7 +235,7 @@
             <select id="topPeriod" class="form-select" style="width:auto">
               <option value="today">Today</option>
               <option value="month" selected>This month</option>
-              <option value="date">Choose date�</option>
+              <option value="date">Choose date…</option>
             </select>
             <input type="date" id="topDate" class="form-control" style="width:auto; display:none;">
           </div>
@@ -252,13 +252,13 @@
       <div class="panel card h-100" id="alertCard">
         <h5 class="m-0 mb-2">Stock Alerts</h5>
         <ul id="alertsList" class="list-group list-group-flush">
-          <li class="list-group-item" style="color:var(--cc-muted)">Loading�</li>
+          <li class="list-group-item" style="color:var(--cc-muted)">Loading…</li>
         </ul>
       </div>
     </div>
   </section>
 
-  {# ? Simulation & Scenarios � managers/admins only (agents don�t see this) #}
+  {# ? Simulation & Scenarios — managers/admins only (agents don’t see this) #}
   {% if request.user.is_staff or request.user.is_superuser or request.user.profile.is_manager %}
   <section class="mb-3">
     <div class="panel card">
@@ -271,15 +271,9 @@
           <a class="btn btn-outline-primary tap" href="/simulator/new/" onclick="window.buzz&&buzz(8)">
             <i class="bi bi-magic me-1"></i> New Scenario
           </a>
-          <a class="btn btn-primary tap" href="/simulator/" onclick="window.buzz&&buzz(8)">
+          <a class="btn btn-primary tap" href="{% url 'simulator:business_home' %}" onclick="window.buzz&&buzz(8)">
             <i class="bi bi-graph-up me-1"></i> Open Simulator
           </a>
-          <a class="btn btn-outline-secondary tap" href="/simulator/compare/?id=1&id=2" onclick="window.buzz&&buzz(8)">
-            <i class="bi bi-bar-chart-line me-1"></i> Compare (sample)
-          </a>
-        </div>
-        <div class="small mt-2 muted-note">
-          Tip: Use �Compare� like <code>/simulator/compare/?id=12&amp;id=15</code> to overlay Net Profit curves across scenarios.
         </div>
       </div>
     </div>
@@ -294,7 +288,7 @@
 {% endblock %}
 
 {% block extra_js %}
-<script src="https://cdn.jsdelivr.net/npm/chart.js@4"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
 <script>
   const nf = new Intl.NumberFormat();
   const CURRENT_MODEL = {{ model_id|default:"null" }};
@@ -339,7 +333,7 @@
     catch(e){ for(const alt of legacy){ try{ return await tryOnce(alt); }catch(_){} } throw e; }
   }
 
-  // ---- date toggles (show input when "Choose date�" is picked) ----
+  // ---- date toggles (show input when "Choose date…" is picked) ----
   function bindDateToggle(selectId, inputId){
     const sel=$id(selectId), input=$id(inputId);
     if(!sel || !input) return;
@@ -478,7 +472,7 @@
 
   async function loadAI(){
     const viewport=$id('ai-viewport'); const overallEl=$id('ai-recs-overall'); if(!viewport) return;
-    hide('errAI'); viewport.innerHTML='<span class="text-muted">Loading�</span>'; if(overallEl) overallEl.textContent='';
+    hide('errAI'); viewport.innerHTML='<span class="text-muted">Loading…</span>'; if(overallEl) overallEl.textContent='';
     try{
       const data=await fetchJSON(`/inventory/api/predictions/?_=${Date.now()}${MODEL_QS}`,
         { legacy:[`/inventory/api/predictions?_=${Date.now()}${MODEL_QS}`, `/inventory/api-predictions/?_=${Date.now()}${MODEL_QS}`, `/inventory/api_predictions/?_=${Date.now()}${MODEL_QS}`] });
@@ -489,7 +483,7 @@
             <span class="badge text-bg-danger">Risk</span>
             <div><b>${x.product}</b> likely stockout by ${x.stockout_date}. On-hand ${x.on_hand}. Restock <b>${x.suggested_restock}</b>.</div>
           </div>`)
-        : [`<div class="ai-item"><span class="badge text-bg-success">OK</span><div>All good � no stockouts predicted.</div></div>`];
+        : [`<div class="ai-item"><span class="badge text-bg-success">OK</span><div>All good — no stockouts predicted.</div></div>`];
 
       aiIdx=0; renderAISlide(aiIdx); startAIRotation();
 
@@ -497,7 +491,7 @@
         const total=(data.overall||[]).reduce((s,x)=>s+(x.predicted_units||0),0);
         const rev=(data.overall||[]).reduce((s,x)=>s+(+x.predicted_revenue||0),0);
         const sign=data?.currency?.sign||'MK';
-        overallEl.innerHTML = `Next 7 days: <b>${nf.format(total)}</b> units � <b>${sign} ${nf.format(Math.round(rev))}</b>`;
+        overallEl.innerHTML = `Next 7 days: <b>${nf.format(total)}</b> units · <b>${sign} ${nf.format(Math.round(rev))}</b>`;
       }
     }catch(e){
       show('errAI'); $id('errAI').textContent=`Insights error: ${e.message}`;
