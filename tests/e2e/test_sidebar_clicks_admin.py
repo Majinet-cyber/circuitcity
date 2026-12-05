@@ -18,8 +18,10 @@ from playwright.sync_api import Page
 from tests.e2e.helpers import PlaywrightHelper
 
 
-# Mark all tests in this module as requiring the Django DB and being E2E tests
-pytestmark = [pytest.mark.django_db, pytest.mark.e2e]
+# These tests drive the running server over HTTP and never touch the test database.
+# (A django_db mark opened a test-DB connection inside Playwright's event loop that
+# was never closed, so pytest could not drop the test database and exited 1.)
+pytestmark = [pytest.mark.e2e]
 
 
 class TestAdminSidebarClicksPhones:
