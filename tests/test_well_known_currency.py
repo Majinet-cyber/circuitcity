@@ -107,7 +107,9 @@ class CurrencySystemTest(TestCase):
         self.assertEqual(result, "USD 2.00")
         
         # Test fallback to MWK when rate is None
-        result = format_money(Decimal("1000"), "USD", None, False)
+        from unittest.mock import patch
+        with patch("core.utils.money.get_mwk_per_usd", return_value=None):  # no saved rate
+            result = format_money(Decimal("1000"), "USD", None, False)
         self.assertIn("MWK", result)
         self.assertNotIn("USD", result)
     

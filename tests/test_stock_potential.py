@@ -250,7 +250,7 @@ class TestStockPotentialNeverNegative(TestCase):
         
         for idx, (cost, selling, expected_contribution) in enumerate(test_cases):
             # Clear existing stock
-            InventoryItem.objects.filter(business=self.business).delete()
+            InventoryItem.objects.filter(business=self.business).update(is_active=False)  # hard delete is refused
             
             # Create single item
             InventoryItem.objects.create(

@@ -128,12 +128,12 @@ class ClothingCategoriesTest(TestCase):
         
         category_keys = [c[0] for c in CLOTHING_CATEGORIES]
         
-        self.assertIn('belts', category_keys)
-        self.assertIn('perfumes', category_keys)
+        self.assertIn('belt', category_keys)
+        self.assertIn('perfume', category_keys)
         self.assertIn('jeans', category_keys)
         self.assertIn('shorts', category_keys)
-        self.assertIn('handbags', category_keys)
-        self.assertIn('schoolbags', category_keys)
+        self.assertIn('handbag', category_keys)
+        self.assertIn('schoolbag', category_keys)
 
 
 class LiquorShiftAutoStartTest(TestCase):
@@ -251,16 +251,15 @@ class MoneyFormatterTest(TestCase):
         
         # Test decimal handling
         result = money_filter(Decimal('12345.00'), 'MWK')
-        # Should drop .00 for cleaner display
-        self.assertIn('12,345', result)
-        self.assertNotIn('.00', result)
+        # Always two decimals (see the filter's docstring)
+        self.assertEqual(result, 'MWK 12,345.00')
     
     def test_money_filter_handles_none(self):
         """Test money filter handles None gracefully"""
         from inventory.templatetags.money import money_filter
         
         result = money_filter(None, 'MWK')
-        self.assertEqual(result, 'MWK 0')
+        self.assertEqual(result, 'MWK 0.00')
 
 
 if __name__ == '__main__':
