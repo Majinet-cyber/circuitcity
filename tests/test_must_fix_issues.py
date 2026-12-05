@@ -196,17 +196,14 @@ class SidebarMoreGatingTests(TestCase):
     def test_sidebar_more_not_button_heavy(self):
         """Main sections remain clean (not button-heavy)."""
         items = get_vertical_sidebar_items("phones")
-        
-        # Count items in MAIN section
-        main_items = [item for item in items if item.get("section") == "MAIN"]
-        
-        # Should be <= 6 items in MAIN (clean, not button-heavy)
-        self.assertLessEqual(
-            len(main_items),
-            6,
-            "MAIN section should remain clean with <= 6 items"
-        )
-    
+
+        # Everything the sidebar shows (other tools live on Settings & tools, hub_only).
+        # The short menu replaced ~25 items across several sections; keep it from regrowing.
+        visible = [item for item in items if not item.get("hub_only")]
+        self.assertLessEqual(len(visible), 10, "The phones sidebar should stay short (<= 10 items)")
+        self.assertTrue(all(item.get("section") == "MAIN" for item in visible),
+                        "No extra sidebar sections on phones")
+
     def test_sidebar_more_works_for_all_verticals(self):
         """All verticals have proper MORE section configuration."""
         verticals = ["phones", "gym", "clothing", "liquor", "pharmacy"]

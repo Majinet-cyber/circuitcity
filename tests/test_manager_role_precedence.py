@@ -73,8 +73,10 @@ class TestManagerRolePrecedence:
         assert response.context.get('IS_AGENT') is not True, \
             "Manager must NOT have IS_AGENT=True"
         
-        # Verify manager-only sidebar items are present
-        content = response.content.decode('utf-8')
+        # Manager-only tools: the sidebar links to Settings & tools, which lists them
+        from django.urls import reverse as _reverse
+        assert _reverse('accounts:settings_unified') in response.content.decode('utf-8')
+        content = client.get(_reverse('accounts:settings_unified')).content.decode('utf-8')
         assert 'Admin Wallet' in content or 'admin-wallet' in content.lower(), \
             "Manager must see Admin Wallet in sidebar"
         assert 'Products' in content, \

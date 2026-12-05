@@ -100,7 +100,8 @@ class UtilsVerticalsSyntaxTest(TestCase):
             
             # Verify the structure of the Data Correction item
             correction_item = correction_items[0]
-            self.assertEqual(correction_item.get('label'), 'Data Correction')
+            # Phones (and liquor) use the plainer "Fix a mistake" on the short sidebar
+            self.assertIn(correction_item.get('label'), ('Data Correction', 'Fix a mistake'))
             self.assertEqual(correction_item.get('icon'), 'bi-pencil-square')
             self.assertTrue(correction_item.get('require_manager'), 
                           "Data Correction should require manager role")
