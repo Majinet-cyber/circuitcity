@@ -68,7 +68,10 @@ class TestPurchaseOrdersSidebar:
         # Assert 200 OK
         assert response.status_code == 200, f"Expected 200, got {response.status_code}"
         
-        # Check that the response contains the Orders link
+        # Orders lives on Settings & tools, which the sidebar links to
+        assert reverse("accounts:settings_unified") in response.content.decode("utf-8")
+        response = client.get(reverse("accounts:settings_unified"))
+        assert response.status_code == 200
         content = response.content.decode("utf-8")
         
         # Assert "Orders" appears in the sidebar (for phones vertical)
@@ -148,8 +151,10 @@ class TestPurchaseOrdersSidebar:
         assert response.status_code == 200
         assert "sidebar_items" in response.context, "sidebar_items should be in context"
         
-        sidebar_items = response.context["sidebar_items"]
-        
+        # The sidebar shows the main items; Orders is in the full list and shown on Settings & tools
+        from inventory.utils_verticals import get_vertical_sidebar_items
+        sidebar_items = get_vertical_sidebar_items("phones")
+
         # Find Orders item
         orders_item = None
         for item in sidebar_items:
@@ -158,6 +163,7 @@ class TestPurchaseOrdersSidebar:
                 break
         
         assert orders_item is not None, "Expected to find Orders item in sidebar"
+        assert orders_item.get("hub_only") is True, "Orders is listed on Settings & tools"
         assert orders_item.get("section") == "MORE", \
             f"Expected Orders in the MORE section, got {orders_item.get('section')}"
         assert orders_item.get("require_manager") is True, \

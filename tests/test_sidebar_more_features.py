@@ -229,5 +229,7 @@ class TestSidebarIntegration(TestCase):
         response = self.client.get(reverse('inventory:inventory_dashboard'), follow=True)  # forwards to the vertical dashboard
         
         self.assertEqual(response.status_code, 200)
-        self.assertContains(response, 'id="sidebarMore"')  # collapsible "More" section
+        # Phones keeps a short sidebar; the other tools are one tap away on Settings & tools
+        self.assertContains(response, 'data-cy="nav-settings_tools"')
+        self.assertContains(response, reverse('accounts:settings_unified'))
 

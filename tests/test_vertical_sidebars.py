@@ -114,12 +114,12 @@ def test_get_vertical_sidebar_items_phones():
     # Should have phones-specific items
     assert "Dashboard" in labels
     assert "Stock" in labels
-    assert "Scan IN" in labels
-    assert "Scan & Sell" in labels
-    
-    # Should have Layby section
-    sections = set(item["section"] for item in items)
-    assert "LAYBY" in sections
+    assert "Stock In" in labels
+    assert "Sell" in labels
+
+    # Layby stays on the main menu
+    visible = [i for i in items if not i.get("hub_only")]
+    assert "layby" in {i.get("key") for i in visible}
 
 
 def test_get_vertical_sidebar_items_gym():

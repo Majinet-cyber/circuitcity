@@ -92,7 +92,7 @@ class TestPhonesInventoryRouting(TestCase):
         # Note: "Inventory Dashboard" removed for phones - replaced by "Analytics"
         self.assertIn("Analytics", labels)
         self.assertIn("Stock", labels)
-        self.assertIn("Scan IN", labels)
+        self.assertIn("Stock In", labels)
         
         # Should NOT have gym-specific items
         self.assertNotIn("Gym Hub", labels)

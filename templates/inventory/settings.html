@@ -489,6 +489,7 @@
         </section>
       </main>
 
+      {% if hub.is_manager %}{# business shortcuts are manager tools; agents see only their own #}
       <aside class="settings-stack">
         <section class="glass-card" id="storefront">
           <div class="tile-icon"><i class="bi bi-shop"></i></div>
@@ -525,6 +526,7 @@
           </a>
         </section>
       </aside>
+      {% endif %}
     </div>
   </div>
 </div>

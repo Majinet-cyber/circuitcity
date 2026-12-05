@@ -141,7 +141,7 @@ class HardwareSidebarTestCase(TestCase):
 
         # Phones should also have inventory actions
         self.assertIn("Stock", labels, "Phones sidebar must still have Stock")
-        self.assertIn("Scan IN", labels, "Phones sidebar must still have Scan IN")
+        self.assertIn("Stock In", labels, "Phones sidebar must still have Stock In")
         # Note: Phones uses "Scan & Sell" not just "Sell"
         self.assertTrue("Scan & Sell" in labels or "Sell" in labels, "Phones sidebar must have a Sell action")
 
