@@ -23,6 +23,7 @@
       <h5 class="mb-3">New Wallet Transaction</h5>
       <form method="post" action="{% url 'wallet:admin_issue' %}" class="row g-3">
         {% csrf_token %}
+        <input type="hidden" name="issue_token" value="{{ issue_token }}">
 
         <!-- Select {% if BUSINESS_VERTICAL == "gym" %}Trainer{% else %}Agent{% endif %} -->
         <div class="col-12 col-md-6">

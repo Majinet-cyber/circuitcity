@@ -296,6 +296,11 @@ def _agent_belongs_to_business(agent: Any, business: Any) -> bool:
     if business is None:
         return False
     try:
+        # Staff belong to a business through an active membership (the normal case).
+        from tenants.models import Membership
+
+        if Membership.objects.filter(user=agent, business=business, status="ACTIVE").exists():
+            return True
         if getattr(agent, "business_id", None) == business.id:
             return True
         prof = getattr(agent, "profile", None)
@@ -1406,39 +1411,68 @@ class AdminIssueTxnView(LoginRequiredMixin, TemplateView):
             return redirect("wallet:agent_wallet")
         return super().dispatch(request, *args, **kwargs)
 
+    def get_context_data(self, **kwargs):
+        ctx = super().get_context_data(**kwargs)
+        import uuid
+
+        ctx["issue_token"] = uuid.uuid4().hex  # one per form: a resubmit cannot post twice
+        return ctx
+
     def post(self, request):
+        from decimal import InvalidOperation
+
+        from django.db import transaction as _tx
+
         U = get_user_model()
         agent = get_object_or_404(U, id=request.POST.get("agent_id"))
         biz = get_active_business(request)
-        # Ensure manager can only issue to agents in their business
-        if not request.user.is_superuser and not _agent_belongs_to_business(agent, biz):
+        # Only agents of the active business (superusers too, once inside a workspace)
+        if (biz is not None or not request.user.is_superuser) and not _agent_belongs_to_business(agent, biz):
             return HttpResponse("Not allowed for this agent.", status=403)
 
-        amount = Decimal(request.POST.get("amount", "0"))
+        try:
+            amount = Decimal(str(request.POST.get("amount", "")).replace(",", "").strip())
+        except (InvalidOperation, ValueError):
+            amount = None
         ttype = request.POST.get("type")
-        note = request.POST.get("note", "")
+        note = (request.POST.get("note") or "").strip()[:200]
+        if amount is None or not amount.is_finite() or amount == 0 or amount.as_tuple().exponent < -2:
+            messages.error(request, "Enter an amount in kwacha, up to 2 decimal places (not zero).")
+            return redirect("wallet:admin_issue")
+        if ttype not in TxnType.values:
+            messages.error(request, "Choose a transaction type.")
+            return redirect("wallet:admin_issue")
 
-        # Agent wallet (signed amount)
-        add_txn(
-            agent=agent,
-            amount=amount,
-            type=ttype,
-            note=note,
-            created_by=request.user,
-            ledger=Ledger.AGENT,
-            business=biz,
-        )
+        token = "".join(ch for ch in (request.POST.get("issue_token") or "") if ch.isalnum())[:32]
+        reference = f"ISSUE-{token}" if token else ""
+        with _tx.atomic():
+            U.objects.select_for_update().filter(pk=agent.pk).exists()  # one issue per agent at a time
+            if reference and WalletTransaction.objects.filter(business=biz, reference=reference).exists():
+                messages.info(request, "That transaction was already recorded; it was not added again.")
+                return redirect("wallet:admin_agent", agent_id=agent.id)
 
-        # Mirror to company ledger for a full business trail
-        WalletTransaction.objects.create(
-            ledger=Ledger.COMPANY,
-            agent=agent,
-            amount=-amount,
-            type=ttype,
-            note=f"[Agent {agent.id}] {note}",
-            created_by=request.user,
-            business=biz,
-        )
+            # Agent wallet (signed amount)
+            add_txn(
+                agent=agent,
+                amount=amount,
+                type=ttype,
+                note=note,
+                created_by=request.user,
+                ledger=Ledger.AGENT,
+                business=biz,
+            )
+
+            # Mirror to company ledger for a full business trail (carries the form's reference)
+            WalletTransaction.objects.create(
+                ledger=Ledger.COMPANY,
+                agent=agent,
+                amount=-amount,
+                type=ttype,
+                note=f"[Agent {agent.id}] {note}",
+                created_by=request.user,
+                business=biz,
+                reference=reference,
+            )
         return redirect("wallet:admin_agent", agent_id=agent.id)
 
 

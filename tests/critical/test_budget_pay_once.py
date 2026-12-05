@@ -58,3 +58,25 @@ def test_paid_budget_cannot_be_rejected_afterwards(client, setup):
     _post(client, b, "reject")
     b.refresh_from_db()
     assert b.status == BudgetRequest.Status.PAID
+
+
+def _issue(client, agent, **over):
+    data = {"agent_id": agent.pk, "type": "adjustment", "amount": "5000", "note": "Float top-up",
+            "issue_token": "abc123token"}
+    data.update(over)
+    return client.post(reverse("wallet:admin_issue"), data)
+
+
+def test_manual_issue_resubmit_posts_once(client, setup):
+    biz, agent = setup
+    _issue(client, agent)
+    _issue(client, agent)                                  # same form submitted twice
+    assert WalletTransaction.objects.filter(agent=agent, type="adjustment").count() == 2  # agent + company
+
+
+def test_manual_issue_rejects_bad_amounts_without_error(client, setup):
+    biz, agent = setup
+    for bad in ("abc", "0", "12.345", ""):
+        r = _issue(client, agent, amount=bad, issue_token=f"t{len(bad)}x")
+        assert r.status_code == 302, bad
+    assert not WalletTransaction.objects.filter(agent=agent).exists()
