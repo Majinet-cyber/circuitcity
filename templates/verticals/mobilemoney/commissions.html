@@ -172,7 +172,7 @@
               <div style="font-size:0.78rem;color:#64748b;margin-top:2px;">
                 {{ rule.get_rule_type_display }}:
                 {% if rule.rule_type == 'percentage' %}
-                  {{ rule.percentage_rate|floatformat:4 }}% ({{ rule.percentage_rate|floatformat:2 }}%)
+                  {{ rule.percentage_display|floatformat:"-2" }}%
                 {% elif rule.rule_type == 'fixed' %}
                   MWK {{ rule.fixed_amount|floatformat:0|intcomma }}
                 {% else %}

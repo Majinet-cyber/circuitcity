@@ -8,7 +8,8 @@ Real operational tool for Airtel Money and TNM Mpamba agents in Malawi.
 from __future__ import annotations
 
 from datetime import date as dt_date, timedelta
-from decimal import Decimal
+import logging
+from decimal import Decimal, InvalidOperation
 
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
@@ -38,6 +39,42 @@ from tenants.utils import require_business
 
 _DEC = DecimalField(max_digits=12, decimal_places=2)
 _ZERO = Decimal("0.00")
+_MAX_MONEY = Decimal("9999999999.99")  # max_digits=12, decimal_places=2
+
+logger = logging.getLogger(__name__)
+_SAVE_FAILED = "Could not save that. Nothing was recorded; please try again."
+
+
+class _InputError(ValueError):
+    """A customer-safe message about what was typed."""
+
+
+def _money(request, name: str, label: str, *, default: str = "0", allow_blank: bool = True,
+           places: str = "0.01") -> Decimal | None:
+    """Read an amount typed by the user: commas allowed; garbage, NaN, infinity or negatives refused."""
+    raw = (request.POST.get(name) or "").replace(",", "").strip()
+    if not raw:
+        if not allow_blank:
+            return None
+        raw = default
+    try:
+        value = Decimal(raw)
+    except (InvalidOperation, ValueError):
+        raise _InputError(f"{label} must be a number.")
+    if not value.is_finite():
+        raise _InputError(f"{label} must be a number.")
+    if value < 0:
+        raise _InputError(f"{label} cannot be negative.")
+    if value > _MAX_MONEY:
+        raise _InputError(f"{label} is too large.")
+    return value.quantize(Decimal(places))
+
+
+def _choice(request, name: str, choices, default: str, label: str) -> str:
+    value = request.POST.get(name) or default
+    if value not in {c[0] for c in choices}:
+        raise _InputError(f"Choose a valid {label}.")
+    return value
 
 
 def _coalesce_sum(qs, field: str, filter_q=None) -> Decimal:
@@ -271,26 +308,22 @@ def transactions(request):
 
     if request.method == "POST":
         try:
-            tx_type = request.POST.get("tx_type", "cash_in")
-            network = request.POST.get("network", "airtel")
-            amount_raw = request.POST.get("amount", "0").replace(",", "")
-            amount = Decimal(amount_raw)
+            tx_type = _choice(request, "tx_type", MobileMoneyTxType.choices, "cash_in", "transaction type")
+            network = _choice(request, "network", MobileMoneyNetwork.choices, "airtel", "network")
+            amount = _money(request, "amount", "Amount")
             customer_name = request.POST.get("customer_name", "").strip()
             customer_phone = request.POST.get("customer_phone", "").strip()
             reference_number = request.POST.get("reference_number", "").strip()
             notes = request.POST.get("notes", "").strip()
-            charges_raw = request.POST.get("charges", "0").replace(",", "")
-            charges = Decimal(charges_raw or "0")
+            charges = _money(request, "charges", "Charges")
 
             if amount <= 0:
                 messages.error(request, "Amount must be greater than 0.")
                 return redirect("mobilemoney:transactions")
 
             # Commission: use submitted value, or auto-calculate if blank/zero
-            commission_raw = request.POST.get("commission", "").strip().replace(",", "")
-            if commission_raw:
-                commission = Decimal(commission_raw)
-            else:
+            commission = _money(request, "commission", "Commission", allow_blank=False)
+            if commission is None:
                 commission = _auto_commission(business, network, tx_type, amount)
 
             # Movements
@@ -339,10 +372,11 @@ def transactions(request):
                 f"MWK {amount:,.0f}{net_effect}"
             )
             return redirect("mobilemoney:transactions")
-        except (ValueError, TypeError) as exc:
-            messages.error(request, f"Invalid input: {exc}")
-        except Exception as exc:
-            messages.error(request, f"Error recording transaction: {exc}")
+        except _InputError as exc:
+            messages.error(request, str(exc))
+        except Exception:
+            logger.exception("mobilemoney: recording a transaction failed (business=%s)", business.pk)
+            messages.error(request, _SAVE_FAILED)
 
     tx_list = MobileMoneyTransaction.objects.filter(business=business).order_by("-created_at")[:60]
     float_balance = _get_float_balance(business)
@@ -384,11 +418,10 @@ def credits(request):
 
         if action == "create":
             try:
-                credit_type = request.POST.get("credit_type", CreditType.CUSTOMER_CREDIT)
+                credit_type = _choice(request, "credit_type", CreditType.choices, CreditType.CUSTOMER_CREDIT, "type")
                 customer_name = request.POST.get("customer_name", "").strip()
                 customer_phone = request.POST.get("customer_phone", "").strip()
-                amount_str = request.POST.get("amount_credited", "0").replace(",", "")
-                amount_credited = Decimal(amount_str)
+                amount_credited = _money(request, "amount_credited", "Amount")
                 due_date_str = request.POST.get("due_date", "").strip()
                 reason = request.POST.get("reason", "").strip()
                 notes = request.POST.get("notes", "").strip()
@@ -405,7 +438,7 @@ def credits(request):
                     try:
                         due_date = dt_date.fromisoformat(due_date_str)
                     except ValueError:
-                        pass
+                        raise _InputError("Enter the due date as a date.")
 
                 MobileMoneyCredit.objects.create(
                     business=business,
@@ -423,10 +456,11 @@ def credits(request):
                     request,
                     f"{type_label} recorded for {customer_name}: MWK {amount_credited:,.0f}"
                 )
-            except (ValueError, TypeError) as exc:
-                messages.error(request, f"Invalid input: {exc}")
-            except Exception as exc:
-                messages.error(request, f"Error: {exc}")
+            except _InputError as exc:
+                messages.error(request, str(exc))
+            except Exception:
+                logger.exception("mobilemoney: recording a credit failed (business=%s)", business.pk)
+                messages.error(request, _SAVE_FAILED)
         return redirect("mobilemoney:credits")
 
     open_statuses = [MobileMoneyCredit.STATUS_PENDING, MobileMoneyCredit.STATUS_PARTIAL, MobileMoneyCredit.STATUS_OVERDUE]
@@ -470,21 +504,33 @@ def credit_repayment(request, credit_id):
 
     if request.method == "POST":
         try:
-            amount_raw = request.POST.get("amount", "0").replace(",", "")
-            amount = Decimal(amount_raw)
+            amount = _money(request, "amount", "Repayment amount")
             if amount <= 0:
                 messages.error(request, "Repayment amount must be greater than 0.")
                 return redirect("mobilemoney:credits")
-            credit.amount_repaid += amount
-            credit.update_status()
-            credit.save()
+            with db_transaction.atomic():
+                # Lock the row: two quick taps (or two staff) must not both add to the balance.
+                credit = MobileMoneyCredit.objects.select_for_update().get(pk=credit.pk, business=business)
+                outstanding = credit.amount_credited - credit.amount_repaid
+                if outstanding <= 0:
+                    messages.error(request, f"{credit.customer_name} has already paid in full. Nothing was recorded.")
+                    return redirect("mobilemoney:credits")
+                recorded = min(amount, outstanding)
+                credit.amount_repaid += recorded
+                credit.update_status()
+                credit.save()
+            note = (f" Only MWK {recorded:,.0f} was owed, so the extra MWK {amount - recorded:,.0f} "
+                    f"was not recorded." if recorded < amount else "")
             messages.success(
                 request,
-                f"Repayment of MWK {amount:,.0f} recorded for {credit.customer_name}. "
-                f"Balance remaining: MWK {credit.balance:,.0f}"
+                f"Repayment of MWK {recorded:,.0f} recorded for {credit.customer_name}. "
+                f"Balance remaining: MWK {credit.balance:,.0f}.{note}"
             )
-        except Exception as exc:
-            messages.error(request, f"Error: {exc}")
+        except _InputError as exc:
+            messages.error(request, str(exc))
+        except Exception:
+            logger.exception("mobilemoney: recording a repayment failed (credit=%s)", credit.pk)
+            messages.error(request, _SAVE_FAILED)
     return redirect("mobilemoney:credits")
 
 
@@ -502,15 +548,19 @@ def commissions(request):
         action = request.POST.get("action", "")
         if action == "add_rule":
             try:
-                network = request.POST.get("network", "airtel")
-                tx_type = request.POST.get("tx_type", "cash_in")
-                rule_type = request.POST.get("rule_type", "percentage")
-                fixed_amount = Decimal(request.POST.get("fixed_amount", "0") or "0")
-                pct_raw = request.POST.get("percentage_rate", "0") or "0"
-                percentage_rate = Decimal(pct_raw)
-                min_amount = Decimal(request.POST.get("min_amount", "0") or "0")
-                max_amount_raw = request.POST.get("max_amount", "").strip()
-                max_amount = Decimal(max_amount_raw) if max_amount_raw else None
+                network = _choice(request, "network", MobileMoneyNetwork.choices, "airtel", "network")
+                tx_type = _choice(request, "tx_type", MobileMoneyTxType.choices, "cash_in", "transaction type")
+                rule_type = _choice(request, "rule_type", CommissionRule._meta.get_field("rule_type").choices,
+                                    "percentage", "rule type")
+                fixed_amount = _money(request, "fixed_amount", "Fixed amount")
+                # Stored as a fraction: 0.0150 is 1.5%.
+                percentage_rate = _money(request, "percentage_rate", "Percentage rate", places="0.0001")
+                if percentage_rate > 1:
+                    raise _InputError("Enter the rate as a fraction: 0.0150 means 1.5%.")
+                min_amount = _money(request, "min_amount", "Minimum amount")
+                max_amount = _money(request, "max_amount", "Maximum amount", allow_blank=False)
+                if max_amount is not None and max_amount < min_amount:
+                    raise _InputError("Maximum amount must be more than the minimum.")
 
                 CommissionRule.objects.create(
                     business=business,
@@ -523,11 +573,16 @@ def commissions(request):
                     max_amount=max_amount,
                 )
                 messages.success(request, "Commission rule added.")
-            except Exception as exc:
-                messages.error(request, f"Error adding rule: {exc}")
+            except _InputError as exc:
+                messages.error(request, str(exc))
+            except Exception:
+                logger.exception("mobilemoney: adding a commission rule failed (business=%s)", business.pk)
+                messages.error(request, _SAVE_FAILED)
         elif action == "deactivate_rule":
             rule_id = request.POST.get("rule_id")
             try:
+                if not str(rule_id or "").isdigit():
+                    raise CommissionRule.DoesNotExist
                 rule = CommissionRule.objects.get(pk=rule_id, business=business)
                 rule.is_active = False
                 rule.save(update_fields=["is_active"])
@@ -594,12 +649,16 @@ def reconciliation(request):
 
     if request.method == "POST":
         try:
-            recon_date_str = request.POST.get("date", str(today))
-            recon_date = dt_date.fromisoformat(recon_date_str)
+            try:
+                recon_date = dt_date.fromisoformat(request.POST.get("date") or str(today))
+            except ValueError:
+                raise _InputError("Enter the reconciliation date as a date.")
+            if recon_date > today:
+                raise _InputError("You cannot reconcile a day that has not happened yet.")
 
-            opening_cash = Decimal(request.POST.get("opening_cash", "0").replace(",", "") or "0")
-            opening_float = Decimal(request.POST.get("opening_float", "0").replace(",", "") or "0")
-            actual_closing_cash = Decimal(request.POST.get("actual_closing_cash", "0").replace(",", "") or "0")
+            opening_cash = _money(request, "opening_cash", "Opening cash")
+            opening_float = _money(request, "opening_float", "Opening float")
+            actual_closing_cash = _money(request, "actual_closing_cash", "Cash counted")
             notes = request.POST.get("notes", "").strip()
 
             # Auto-aggregate from transactions on this date
@@ -639,8 +698,11 @@ def reconciliation(request):
 
             messages.success(request, f"Reconciliation for {recon_date} saved. {status_msg}.")
             return redirect("mobilemoney:reconciliation")
-        except Exception as exc:
-            messages.error(request, f"Error saving reconciliation: {exc}")
+        except _InputError as exc:
+            messages.error(request, str(exc))
+        except Exception:
+            logger.exception("mobilemoney: saving a reconciliation failed (business=%s)", business.pk)
+            messages.error(request, _SAVE_FAILED)
 
     recons = MobileMoneyReconciliation.objects.filter(business=business).order_by("-date")[:30]
     # Pre-fill today's aggregates for the form
@@ -681,12 +743,13 @@ def settlements(request):
         action = request.POST.get("action", "create")
         if action == "create":
             try:
-                settlement_type = request.POST.get("settlement_type", AgentSettlementType.BORROWED_FLOAT)
+                settlement_type = _choice(request, "settlement_type", AgentSettlementType.choices,
+                                          AgentSettlementType.BORROWED_FLOAT, "settlement type")
                 agent_name = request.POST.get("agent_name", "").strip()
                 agent_phone = request.POST.get("agent_phone", "").strip()
-                amount_raw = request.POST.get("amount", "0").replace(",", "")
-                amount = Decimal(amount_raw)
-                direction = request.POST.get("direction", AgentSettlement.DIRECTION_RECEIVED)
+                amount = _money(request, "amount", "Amount")
+                direction = _choice(request, "direction", AgentSettlement.DIRECTION_CHOICES,
+                                    AgentSettlement.DIRECTION_RECEIVED, "direction")
                 notes = request.POST.get("notes", "").strip()
 
                 if not agent_name:
@@ -708,19 +771,24 @@ def settlements(request):
                 )
                 type_label = dict(AgentSettlementType.choices).get(settlement_type, settlement_type)
                 messages.success(request, f"{type_label} with {agent_name}: MWK {amount:,.0f} recorded.")
-            except Exception as exc:
-                messages.error(request, f"Error: {exc}")
+            except _InputError as exc:
+                messages.error(request, str(exc))
+            except Exception:
+                logger.exception("mobilemoney: recording a settlement failed (business=%s)", business.pk)
+                messages.error(request, _SAVE_FAILED)
 
         elif action == "mark_settled":
-            settlement_id = request.POST.get("settlement_id")
-            try:
-                s = AgentSettlement.objects.get(pk=settlement_id, business=business)
-                s.is_settled = True
-                s.settled_at = timezone.now()
-                s.save(update_fields=["is_settled", "settled_at"])
-                messages.success(request, f"Settlement with {s.agent_name} marked as settled.")
-            except AgentSettlement.DoesNotExist:
+            settlement_id = str(request.POST.get("settlement_id") or "")
+            s = (AgentSettlement.objects.filter(pk=settlement_id, business=business).first()
+                 if settlement_id.isdigit() else None)
+            if s is None:
                 messages.error(request, "Settlement not found.")
+            # Only an open settlement changes: a second tap never moves its settled date.
+            elif AgentSettlement.objects.filter(pk=s.pk, is_settled=False).update(
+                    is_settled=True, settled_at=timezone.now()):
+                messages.success(request, f"Settlement with {s.agent_name} marked as settled.")
+            else:
+                messages.info(request, f"Settlement with {s.agent_name} was already settled.")
         return redirect("mobilemoney:settlements")
 
     all_settlements = AgentSettlement.objects.filter(business=business).order_by("-created_at")

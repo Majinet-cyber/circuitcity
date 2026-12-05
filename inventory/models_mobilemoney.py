@@ -274,6 +274,11 @@ class CommissionRule(models.Model):
     def __str__(self):
         return f"{self.get_network_display()} {self.get_tx_type_display()} — {self.get_rule_type_display()}"
 
+    @property
+    def percentage_display(self) -> Decimal:
+        """The stored fraction as a percent people read: 0.0150 -> 1.5."""
+        return (self.percentage_rate * 100).normalize()
+
     def calculate(self, amount: Decimal) -> Decimal:
         """Calculate commission for a given transaction amount."""
         if self.rule_type == CommissionRuleType.FIXED:
