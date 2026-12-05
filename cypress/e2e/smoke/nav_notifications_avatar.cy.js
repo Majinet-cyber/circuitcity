@@ -15,42 +15,10 @@
  */
 
 describe('Navbar: Notifications & Avatar Dropdown', () => {
-  before(() => {
-    // Use existing manager credentials or create a new user
-    // For this test, we'll use the test login helper
-    cy.fixture('users').then((users) => {
-      const manager = users.managers?.phones;
-      
-      if (manager?.email && manager?.password) {
-        // Use existing manager
-        cy.visit('/accounts/login/');
-        cy.get('[data-testid="login-email"], input[name="username"], input[name="email"]', { timeout: 20000 })
-          .first()
-          .clear()
-          .type(manager.email);
-        
-        cy.get('[data-testid="login-password"], input[name="password"]')
-          .first()
-          .clear()
-          .type(manager.password);
-        
-        cy.get('[data-testid="login-submit"], button[type="submit"]')
-          .first()
-          .click();
-        
-        cy.stepWait('Login submitted');
-        cy.url({ timeout: 60000 }).should('include', '/');
-      } else {
-        // Fallback: Create a new user via signup
-        cy.signupManagerAndCreateBusiness('phones');
-      }
-    });
-  });
-
   beforeEach(() => {
+    cy.loginAs('phones', 'manager');
     // Visit phones dashboard (or any authenticated page)
-    cy.visit('/inventory/verticals/phones/dashboard/', { failOnStatusCode: false });
-    cy.stepWait('Dashboard loaded');
+    cy.visit('/inventory/verticals/phones/', { failOnStatusCode: false });
     cy.assertNoServerError();
   });
 
@@ -153,7 +121,7 @@ describe('Navbar: Notifications & Avatar Dropdown', () => {
     
     // Verify avatar menu is visible
     cy.get('[data-testid="avatar-menu"]')
-      .should('have.class', 'open')
+      .should('have.class', 'show')
       .and('be.visible');
     
     // Verify aria-expanded is true
@@ -193,7 +161,7 @@ describe('Navbar: Notifications & Avatar Dropdown', () => {
     
     // Verify menu is open
     cy.get('[data-testid="avatar-menu"]')
-      .should('have.class', 'open')
+      .should('have.class', 'show')
       .and('be.visible');
     
     // Press ESC key
@@ -202,7 +170,7 @@ describe('Navbar: Notifications & Avatar Dropdown', () => {
     
     // Verify menu is closed
     cy.get('[data-testid="avatar-menu"]')
-      .should('not.have.class', 'open')
+      .should('not.have.class', 'show')
       .and('not.be.visible');
     
     // Verify aria-expanded is false
@@ -227,7 +195,7 @@ describe('Navbar: Notifications & Avatar Dropdown', () => {
     
     // Verify menu is closed
     cy.get('[data-testid="avatar-menu"]')
-      .should('not.have.class', 'open')
+      .should('not.have.class', 'show')
       .and('not.be.visible');
   });
 
@@ -255,16 +223,13 @@ describe('Navbar: Notifications & Avatar Dropdown', () => {
     cy.get('[data-testid="avatar-settings"]')
       .should('be.visible')
       .click();
-    
-    cy.stepWait('Navigated to settings');
     cy.assertNoServerError();
     
     // Verify we're on the settings page
     cy.url().should('include', 'settings');
     
     // Go back to dashboard
-    cy.visit('/inventory/verticals/phones/dashboard/', { failOnStatusCode: false });
-    cy.stepWait('Back to dashboard');
+    cy.visit('/inventory/verticals/phones/', { failOnStatusCode: false });
     
     // Verify navbar is still present and functional
     cy.get('[data-testid="nav-avatar"]').should('be.visible');
@@ -284,9 +249,9 @@ describe('Navbar: Notifications & Avatar Dropdown', () => {
     // Menu should be in a stable state (either open or closed)
     cy.get('[data-testid="avatar-menu"]').then(($menu) => {
       const isVisible = $menu.is(':visible');
-      const hasOpenClass = $menu.hasClass('open');
+      const hasOpenClass = $menu.hasClass('show');
       
-      // If visible, should have "open" class
+      // If visible, should have Bootstrap's "show" class
       if (isVisible) {
         expect(hasOpenClass).to.be.true;
       }

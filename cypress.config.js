@@ -89,6 +89,26 @@ module.exports = defineConfig({
           });
         },
 
+        /**
+         * Run Python in `manage.py shell` against the test server's database, for
+         * test setup that has no UI (e.g. a quote already in a given state).
+         * Refuses unless DATABASE_URL points at this machine, so it can never
+         * touch a shared or production database. Returns stdout.
+         */
+        djangoShell(code) {
+          const { execFileSync } = require('child_process');
+          const db = process.env.DATABASE_URL || '';
+          if (!/@(localhost|127\.0\.0\.1)(:\d+)?\//.test(db)) {
+            throw new Error('djangoShell only runs against a local DATABASE_URL');
+          }
+          const lines = String(code).replace(/^\n+/, '').split('\n');
+          const indent = Math.min(...lines.filter((l) => l.trim()).map((l) => l.match(/^ */)[0].length));
+          const script = lines.map((l) => l.slice(indent)).join('\n');
+          return execFileSync(process.env.PYTHON || 'python', ['manage.py', 'shell', '-c', script], {
+            encoding: 'utf8', timeout: 60000,
+          });
+        },
+
         log(message) {
           console.log(message);
           return null;

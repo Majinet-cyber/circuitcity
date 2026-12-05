@@ -23,78 +23,17 @@
  */
 
 describe('Welding Quotation Creation Flow', () => {
-  let testBusiness;
-  let testUser;
-  
   beforeEach(() => {
-    // Reset database and create test business
-    cy.djangoCreateBusiness({
-      name: 'E2E Welding Test Shop',
-      kind: 'welding'
-    }).then((business) => {
-      testBusiness = business;
-      
-      // Create test user as manager
-      cy.djangoCreateUser({
-        username: 'welding_e2e_user',
-        email: 'welding_e2e@test.com',
-        password: 'testpass123',
-        businessId: business.id,
-        role: 'manager'
-      }).then((user) => {
-        testUser = user;
-        
-        // Create test materials
-        cy.djangoRunCommand(
-          'shell',
-          `
-          from inventory.models_welding import WeldingMaterial
-          from tenants.models import Business
-          from decimal import Decimal
-          
-          business = Business.objects.get(id=${business.id})
-          
-          WeldingMaterial.objects.create(
-            business=business,
-            code='ROD_6013',
-            name='Welding Rod 6013',
-            category='electrodes',
-            unit='kg',
-            price_mwk=Decimal('5000.00'),
-            quantity_in_stock=Decimal('50'),
-            is_active=True
-          )
-          
-          WeldingMaterial.objects.create(
-            business=business,
-            code='STEEL_10MM',
-            name='Steel Bar 10mm',
-            category='steel_bars',
-            unit='m',
-            price_mwk=Decimal('3000.00'),
-            quantity_in_stock=Decimal('100'),
-            is_active=True
-          )
-          
-          print('Materials created')
-          `
-        );
-      });
-    });
-    
-    // Login
-    cy.login(testUser.username, 'testpass123', testBusiness.id);
+    // Seeded welding shop (python manage.py seed_e2e) with two materials:
+    // ROD_6013 "Welding Rod 6013" MWK 5,000/kg and STEEL_10MM "Steel Bar 10mm" MWK 3,000/m;
+    // the business slug is e2e-welding.
+    cy.loginAs('welding', 'manager');
   });
-  
-  afterEach(() => {
-    // Cleanup
-    cy.djangoCleanup();
-  });
-  
+
   it('should create quotation and add materials via modal', () => {
     // Navigate to welding quotes page
-    cy.visit('/verticals/welding/quotes/');
-    cy.contains('Quotes').should('be.visible');
+    cy.visitOk('/verticals/welding/quotes/');
+    cy.location('pathname').should('eq', '/verticals/welding/quotes/');
     
     // Click "Create Quote" button
     cy.contains('Create Quote').click();
@@ -109,7 +48,9 @@ describe('Welding Quotation Creation Flow', () => {
     
     // Should redirect to quote detail page
     cy.url().should('include', '/verticals/welding/quotes/');
-    cy.contains('John Doe E2E Test').should('be.visible');
+    cy.location('pathname').should('match', /\/verticals\/welding\/quotes\/\d+\/$/);
+    // The customer's name is shown in the editable customer form on the detail page.
+    cy.get('input[name="customer_name"]').should('have.value', 'John Doe E2E Test');
     
     // ========================================================================
     // CRITICAL TEST: Add Material Button Opens Modal
@@ -123,17 +64,22 @@ describe('Welding Quotation Creation Flow', () => {
     cy.get('#materialPickerModal').should('be.visible');
     cy.contains('Pick Material').should('be.visible');
     
-    // Search for material
+    // Search for material: only the matching card stays visible
     cy.get('#materialSearch').type('Welding Rod');
-    
-    // Click on material card
-    cy.get('[data-testid="material-card-1"]').should('be.visible').click();
-    
-    // Fill prompt for quantity (Cypress can't handle native prompts, so we'll test via API)
-    // Instead, we'll close modal and verify it opened
-    cy.get('.btn-close').click();
-    cy.get('#materialPickerModal').should('not.be.visible');
-    
+    cy.get('#materialGrid .material-item:visible').should('have.length', 1);
+
+    // Pick it: the quantity modal opens with the catalogue price filled in
+    cy.contains('#materialGrid .pick-material-card', 'Welding Rod 6013').click();
+    cy.get('#materialQtyModal').should('be.visible');
+    cy.get('#materialQtySummary').should('contain', 'Welding Rod 6013');
+    cy.get('#mqPrice').should('have.value', '5000');
+    cy.get('#mqQty').clear().type('4');
+    cy.get('#mqSubmitBtn').click();
+
+    // The page reloads with the line: 4 x MWK 5,000 = MWK 20,000
+    cy.get('#summaryMaterials', { timeout: 20000 }).should('contain', 'MWK 20,000');
+    cy.contains('td', 'Welding Rod 6013').should('be.visible');
+
     cy.log('✓ Add Material button works - modal opened successfully');
   });
   
@@ -145,7 +91,7 @@ describe('Welding Quotation Creation Flow', () => {
       from inventory.models_welding import WeldingQuote
       from tenants.models import Business
       
-      business = Business.objects.get(id=${testBusiness.id})
+      business = Business.objects.get(slug='e2e-welding')
       quote = WeldingQuote.objects.create(
         business=business,
         customer_name='API Test Customer',
@@ -159,33 +105,35 @@ describe('Welding Quotation Creation Flow', () => {
       // Visit quote detail page
       cy.visit(`/verticals/welding/quotes/${quoteId}/`);
       
-      // Add material via API
-      cy.request({
-        method: 'POST',
-        url: `/verticals/welding/quotes/${quoteId}/add-line-item/`,
-        body: {
-          material_id: 1,
-          quantity: 10,
-          unit_price: 5000
-        },
-        headers: {
-          'X-CSRFToken': Cypress.env('csrfToken')
-        }
-      }).then((response) => {
-        expect(response.status).to.eq(200);
-        expect(response.body.success).to.be.true;
-        expect(response.body.line_item.material_name).to.include('Welding Rod');
+      // Add material through the same endpoint the modal uses (form post with the CSRF cookie).
+      cy.djangoRunCommand('shell', `
+        from inventory.models_welding import WeldingMaterial
+        print(WeldingMaterial.objects.get(business__slug='e2e-welding', code='ROD_6013').id)
+      `).then((out) => {
+        const materialId = out.trim().split('\n').pop();
+        cy.getCookie('cc_csrftoken') // CSRF_COOKIE_NAME in cc/settings.py.then((csrf) => {
+          cy.request({
+            method: 'POST',
+            url: `/verticals/welding/quotes/${quoteId}/add-line-item/`,
+            form: true,
+            body: { material_id: materialId, quantity: 10, unit_price: 5000 },
+            headers: { 'X-CSRFToken': csrf && csrf.value, Referer: `${Cypress.config('baseUrl')}/verticals/welding/quotes/${quoteId}/` },
+          }).then((response) => {
+            expect(response.status).to.eq(200);
+            expect(response.body.success).to.be.true;
+            expect(response.body.line_item.material_name).to.include('Welding Rod');
+          });
+        });
       });
-      
+
       // Reload page to see changes
       cy.reload();
       
       // Verify material appears in table
       cy.contains('Welding Rod 6013').should('be.visible');
-      cy.contains('MWK 50,000').should('be.visible'); // 10 * 5000
-      
-      // Verify materials total
-      cy.contains('Materials Subtotal').parent().should('contain', 'MWK 50,000');
+      // Verify materials total: 10 * 5,000
+      cy.contains('Materials Subtotal').parents('tr').should('contain', 'MWK 50,000');
+      cy.get('#summaryMaterials').should('contain', 'MWK 50,000');
     });
   });
   
@@ -197,7 +145,7 @@ describe('Welding Quotation Creation Flow', () => {
       from inventory.models_welding import WeldingQuote
       from tenants.models import Business
       
-      business = Business.objects.get(id=${testBusiness.id})
+      business = Business.objects.get(slug='e2e-welding')
       quote = WeldingQuote.objects.create(
         business=business,
         customer_name='Labour Test Customer',
@@ -224,9 +172,9 @@ describe('Welding Quotation Creation Flow', () => {
       cy.contains('Add Cost').should('be.visible');
       
       // Fill form
-      cy.get('[name="cost_type"]').select('labour');
-      cy.get('[name="description"]').type('Welding work - E2E test');
-      cy.get('[name="amount"]').type('25000');
+      cy.get('#costForm [name="cost_type"]').select('labour');
+      cy.get('#costForm [name="description"]').type('Welding work - E2E test');
+      cy.get('#costForm [name="amount"]').type('25000');
       
       // Submit form
       cy.get('[data-testid="welding-save-cost"]').click();
@@ -234,9 +182,9 @@ describe('Welding Quotation Creation Flow', () => {
       // Modal should close and page should reload
       cy.get('#costPickerModal', { timeout: 10000 }).should('not.be.visible');
       
-      // Verify cost appears on page
-      cy.contains('Labour').should('be.visible');
-      cy.contains('MWK 25,000').should('be.visible');
+      // Verify the cost reaches the summary
+      cy.get('#summaryLabour').should('contain', 'MWK 25,000');
+      cy.get('#summaryGrandTotal').should('contain', 'MWK 25,000');
       
       cy.log('✓ Add Cost button works - labour added successfully');
     });
@@ -251,7 +199,7 @@ describe('Welding Quotation Creation Flow', () => {
       from tenants.models import Business
       from decimal import Decimal
       
-      business = Business.objects.get(id=${testBusiness.id})
+      business = Business.objects.get(slug='e2e-welding')
       
       # Create quote
       quote = WeldingQuote.objects.create(
@@ -300,13 +248,13 @@ describe('Welding Quotation Creation Flow', () => {
       cy.visit(`/verticals/welding/quotes/${quoteId}/`);
       
       // Verify materials total: (10 * 5000) + (20 * 3000) = 110,000
-      cy.contains('Materials').parent().should('contain', 'MWK 110,000');
+      cy.get('#summaryMaterials').should('contain', 'MWK 110,000');
       
       // Verify labour total: 25,000
-      cy.contains('Labour').parent().should('contain', 'MWK 25,000');
+      cy.get('#summaryLabour').should('contain', 'MWK 25,000');
       
       // Verify grand total: 110,000 + 25,000 = 135,000
-      cy.contains('TOTAL').parent().should('contain', 'MWK 135,000');
+      cy.get('#summaryGrandTotal').should('contain', 'MWK 135,000');
       
       cy.log('✓ Grand total calculated correctly');
     });
@@ -320,7 +268,7 @@ describe('Welding Quotation Creation Flow', () => {
       from inventory.models_welding import WeldingQuote, WeldingQuoteStatus
       from tenants.models import Business
       
-      business = Business.objects.get(id=${testBusiness.id})
+      business = Business.objects.get(slug='e2e-welding')
       quote = WeldingQuote.objects.create(
         business=business,
         customer_name='Locked Quote Test',
@@ -355,7 +303,7 @@ describe('Welding Quotation Creation Flow', () => {
       from inventory.models_welding import WeldingQuote
       from tenants.models import Business
       
-      business = Business.objects.get(id=${testBusiness.id})
+      business = Business.objects.get(slug='e2e-welding')
       quote = WeldingQuote.objects.create(
         business=business,
         customer_name='No Blink Test',
@@ -369,10 +317,9 @@ describe('Welding Quotation Creation Flow', () => {
       // Visit quote detail page
       cy.visit(`/verticals/welding/quotes/${quoteId}/`);
       
-      // Set up spy for page reloads
-      cy.window().then((win) => {
-        cy.spy(win.location, 'reload').as('pageReload');
-      });
+      // Mark this window; a reload or navigation would replace it and lose the mark.
+      // (window.location.reload cannot be stubbed in Chrome.)
+      cy.window().then((win) => { win.__noReloadMarker = true; });
       
       // Click "Add Material" button
       cy.get('[data-testid="welding-add-materials"]').first().click();
@@ -381,13 +328,13 @@ describe('Welding Quotation Creation Flow', () => {
       cy.wait(500);
       
       // Verify page did NOT reload (the spy was not called)
-      cy.get('@pageReload').should('not.have.been.called');
+      cy.window().its('__noReloadMarker').should('eq', true);
       
       // Verify modal opened instead
       cy.get('#materialPickerModal').should('be.visible');
       
       // Close modal
-      cy.get('.btn-close').click();
+      cy.get('#materialPickerModal .btn-close').click();
       
       // Test "Add Cost" button
       cy.get('[data-testid="welding-add-cost"]').first().click();
@@ -396,7 +343,7 @@ describe('Welding Quotation Creation Flow', () => {
       cy.wait(500);
       
       // Verify page still did NOT reload
-      cy.get('@pageReload').should('not.have.been.called');
+      cy.window().its('__noReloadMarker').should('eq', true);
       
       // Verify modal opened
       cy.get('#costPickerModal').should('be.visible');

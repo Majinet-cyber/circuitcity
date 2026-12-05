@@ -21,7 +21,7 @@ describe('Welding Quote Detail - Modal Buttons Regression', () => {
   
   beforeEach(() => {
     // Login as manager for welding vertical
-    cy.loginAsManager(VERTICAL);
+    cy.loginAs(VERTICAL, 'manager');
     
     // Create a quote to work with
     cy.visit('/verticals/welding/quotes/create/', { failOnStatusCode: false });
@@ -32,7 +32,7 @@ describe('Welding Quote Detail - Modal Buttons Regression', () => {
     cy.get('input[name="customer_phone"]').type('0999123456', { force: true });
     
     // Submit form
-    cy.get('button[type="submit"]').click({ force: true });
+    cy.get('input[name="customer_name"]').closest('form').find('button[type="submit"]').first().click();
     cy.wait(1000);
     
     // We should now be on the quote detail page
@@ -79,12 +79,8 @@ describe('Welding Quote Detail - Modal Buttons Regression', () => {
     // Wait for page to be fully loaded
     cy.wait(1000);
     
-    // Scroll to make button visible (mobile has bottom nav)
-    cy.scrollTo('top');
-    cy.wait(300);
-    
-    // Find and click "Add Material" button
-    cy.get('button[data-bs-target="#materialPickerModal"]').first().should('be.visible');
+    // Bring the button into view (the page scrolls inside body; mobile has a bottom nav)
+    cy.get('button[data-bs-target="#materialPickerModal"]').first().scrollIntoView().should('be.visible');
     cy.get('button[data-bs-target="#materialPickerModal"]').first().click({ force: true });
     
     // Modal should be visible and interactive (no backdrop z-index issues)
@@ -128,7 +124,7 @@ describe('Welding Quote Detail - Modal Buttons Regression', () => {
     
     // Page should reload with the new cost
     cy.wait(2000);
-    cy.get('body').should('contain', 'Labour').or('contain', 'MWK 15,000');
+    cy.get('body').should('contain', 'Labour').and('contain', '15,000');
     
     cy.log('✅ Cost modal submission test passed');
   });
@@ -183,29 +179,17 @@ describe('Welding Quote Detail - Modal Buttons Regression', () => {
     cy.log('✅ Modal portal test passed');
   });
 
-  it('should verify console logs show successful modal initialization', () => {
-    // This test verifies the explicit modal initialization script runs
+  it('quote page loads and opens its modals without console errors', () => {
+    // Replaces a check for debug console.log lines (the spy was attached after the
+    // page had loaded, so it could never see them). What matters to the user is
+    // that the page raises no errors and the modal actually opens.
     cy.viewport(1280, 720);
-    
-    cy.log('📋 Checking for modal initialization logs');
-    
-    // Listen for console logs
-    cy.window().then((win) => {
-      cy.spy(win.console, 'log').as('consoleLog');
+    cy.url().then((url) => {
+      cy.visit(url, { onBeforeLoad(win) { cy.spy(win.console, 'error').as('consoleError'); } });
     });
-    
-    // Wait for initialization
-    cy.wait(1000);
-    
-    // Check if initialization log exists
-    cy.get('@consoleLog').should('be.called');
-    cy.get('@consoleLog').should((spy) => {
-      const calls = spy.getCalls().map(call => call.args.join(' '));
-      const initLog = calls.some(call => call.includes('Welding Quote') && call.includes('Modal'));
-      expect(initLog).to.be.true;
-    });
-    
-    cy.log('✅ Console log verification passed');
+    cy.get('button[data-bs-target="#materialPickerModal"]').first().click();
+    cy.get('#materialPickerModal').should('be.visible');
+    cy.get('@consoleError').should('not.have.been.called');
   });
 });
 

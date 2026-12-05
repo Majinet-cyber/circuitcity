@@ -26,17 +26,19 @@
 
 describe('Vertical Navigation BFCache Regression', () => {
   beforeEach(() => {
-    // Login as manager (has access to all verticals)
-    cy.login('manager');
+    // Seeded phones manager (python manage.py seed_e2e). A manager works in one
+    // business at a time, so the hops below go between that business's own pages:
+    // dashboard, till, stock list, sales history.
+    cy.loginAs('phones', 'manager');
   });
 
-  it('should handle Phones → Clothing navigation without refresh', () => {
+  it('should handle dashboard → till → stock → back without refresh', () => {
     // Step 1: Start in Phones vertical
-    cy.visit('/inventory/dashboard/');
+    cy.visit('/inventory/verticals/phones/');
     
     // Verify Phones dashboard loaded correctly
     cy.get('body').should('be.visible');
-    cy.url().should('include', '/inventory/dashboard');
+    cy.url().should('include', '/inventory/verticals/phones');
     
     // Verify initial UI is functional
     cy.get('[data-testid="nav-notifications"]', { timeout: 10000 }).should('be.visible');
@@ -48,11 +50,11 @@ describe('Vertical Navigation BFCache Regression', () => {
     cy.get('[data-testid="nav-notifications"]').click(); // Close it
     
     // Step 2: Navigate to Clothing vertical
-    cy.visit('/verticals/clothing/dashboard/');
+    cy.visit('/inventory/phones/sell/');
     
     // Wait for page load
     cy.get('body').should('be.visible');
-    cy.url().should('include', '/verticals/clothing/dashboard');
+    cy.url().should('include', '/inventory/phones/sell');
     
     // CRITICAL: Verify NO farm-only banner appears in Clothing
     cy.get('body').should('not.contain', 'This page is only available for farm businesses');
@@ -64,7 +66,7 @@ describe('Vertical Navigation BFCache Regression', () => {
     cy.get('[data-testid="notifications-panel"]', { timeout: 5000 }).should('be.visible');
     
     // Close notification dropdown
-    cy.get('body').click(0, 0); // Click outside to close
+    cy.get('main.cc-page').click({ force: true }); // Click outside (main content) to close
     cy.get('[data-testid="notifications-panel"]').should('not.be.visible');
     
     // Test avatar dropdown also works
@@ -75,26 +77,26 @@ describe('Vertical Navigation BFCache Regression', () => {
     cy.get('[data-testid="avatar-settings"]').should('be.visible');
     
     // Close avatar dropdown
-    cy.get('body').click(0, 0); // Click outside to close
+    cy.get('main.cc-page').click({ force: true }); // Click outside (main content) to close
     cy.get('[data-testid="avatar-menu"]').should('not.be.visible');
     
     // Step 3: Navigate to a third vertical (Farm) to test multi-hop navigation
-    cy.visit('/verticals/farm/dashboard/');
+    cy.visit('/inventory/list/');
     
     // Wait for page load
     cy.get('body').should('be.visible');
-    cy.url().should('include', '/verticals/farm/dashboard');
+    cy.url().should('include', '/inventory/list');
     
     // Verify dropdowns still work
     cy.get('[data-testid="nav-notifications"]', { timeout: 10000 }).should('be.visible').click();
     cy.get('[data-testid="notifications-panel"]', { timeout: 5000 }).should('be.visible');
-    cy.get('body').click(0, 0); // Close
+    cy.get('main.cc-page').click({ force: true }); // Close
     
     // Step 4: Use browser back button to return to Clothing (triggers BFCache)
     cy.go('back');
     
     // Wait for BFCache restore
-    cy.url().should('include', '/verticals/clothing/dashboard');
+    cy.url().should('include', '/inventory/phones/sell');
     
     // CRITICAL: After BFCache restore, verify dropdowns STILL work (no refresh needed)
     cy.get('[data-testid="nav-notifications"]', { timeout: 10000 }).should('be.visible').click();
@@ -106,38 +108,38 @@ describe('Vertical Navigation BFCache Regression', () => {
     // Success: Navigation works without refresh!
   });
 
-  it('should handle Gym → Liquor → Welding navigation chain', () => {
+  it('should handle sales → till → stock navigation chain', () => {
     // Test multiple vertical hops to ensure UI initialization is robust
     
     // Gym
-    cy.visit('/verticals/gym/dashboard/');
+    cy.visit('/sales/');
     cy.get('body').should('be.visible');
     cy.get('[data-testid="nav-notifications"]', { timeout: 10000 }).should('be.visible').click();
     cy.get('[data-testid="notifications-panel"]').should('be.visible');
-    cy.get('body').click(0, 0); // Close
+    cy.get('main.cc-page').click({ force: true }); // Close
     
     // Liquor
-    cy.visit('/verticals/liquor/dashboard/');
+    cy.visit('/inventory/phones/sell/');
     cy.get('body').should('be.visible');
     cy.get('[data-testid="nav-avatar"]', { timeout: 10000 }).should('be.visible').click();
     cy.get('[data-testid="avatar-menu"]').should('be.visible');
-    cy.get('body').click(0, 0); // Close
+    cy.get('main.cc-page').click({ force: true }); // Close
     
     // Welding
-    cy.visit('/verticals/welding/dashboard/');
+    cy.visit('/inventory/list/');
     cy.get('body').should('be.visible');
     cy.get('[data-testid="nav-notifications"]', { timeout: 10000 }).should('be.visible').click();
     cy.get('[data-testid="notifications-panel"]').should('be.visible');
-    cy.get('body').click(0, 0); // Close
+    cy.get('main.cc-page').click({ force: true }); // Close
     
-    // Go back twice (Welding → Liquor → Gym)
+    // Go back twice (stock → till → sales)
     cy.go('back');
-    cy.url().should('include', '/verticals/liquor/dashboard');
+    cy.url().should('include', '/inventory/phones/sell');
     cy.get('[data-testid="nav-notifications"]', { timeout: 10000 }).should('be.visible').click();
     cy.get('[data-testid="notifications-panel"]').should('be.visible');
     
     cy.go('back');
-    cy.url().should('include', '/verticals/gym/dashboard');
+    cy.url().should('include', '/sales');
     cy.get('[data-testid="nav-avatar"]', { timeout: 10000 }).should('be.visible').click();
     cy.get('[data-testid="avatar-menu"]').should('be.visible');
     
@@ -147,7 +149,7 @@ describe('Vertical Navigation BFCache Regression', () => {
   it('should NOT show stale modals/overlays after navigation', () => {
     // Ensure no leftover UI state from previous pages
     
-    cy.visit('/inventory/dashboard/');
+    cy.visit('/inventory/verticals/phones/');
     cy.get('body').should('be.visible');
     
     // Open notification dropdown
@@ -155,7 +157,7 @@ describe('Vertical Navigation BFCache Regression', () => {
     cy.get('[data-testid="notifications-panel"]').should('be.visible');
     
     // Navigate away WITHOUT closing dropdown
-    cy.visit('/verticals/clothing/dashboard/');
+    cy.visit('/inventory/phones/sell/');
     cy.get('body').should('be.visible');
     
     // CRITICAL: Notification panel should NOT be visible on new page
@@ -174,10 +176,10 @@ describe('Vertical Navigation BFCache Regression', () => {
     // Rapid back-and-forth navigation to catch race conditions
     
     const verticals = [
-      '/inventory/dashboard/',
-      '/verticals/clothing/dashboard/',
-      '/verticals/gym/dashboard/',
-      '/verticals/liquor/dashboard/',
+      '/inventory/verticals/phones/',
+      '/inventory/phones/sell/',
+      '/sales/',
+      '/inventory/phones/sell/',
     ];
     
     // Navigate forward through all verticals rapidly
@@ -187,10 +189,10 @@ describe('Vertical Navigation BFCache Regression', () => {
       cy.get('[data-testid="nav-notifications"]').should('be.visible');
     });
     
-    // Navigate backward rapidly
-    for (let i = 0; i < verticals.length - 1; i++) {
+    // Navigate backward rapidly (each step waits until the previous page is back)
+    for (let i = verticals.length - 2; i >= 0; i--) {
       cy.go('back');
-      cy.get('body', { timeout: 10000 }).should('be.visible');
+      cy.location('pathname').should('eq', verticals[i]);
       cy.get('[data-testid="nav-notifications"]').should('be.visible');
     }
     
@@ -202,7 +204,7 @@ describe('Vertical Navigation BFCache Regression', () => {
   it('should initialize EmajinetUI system on every page load', () => {
     // Verify the EmajinetUI global is available and initialized
     
-    cy.visit('/inventory/dashboard/');
+    cy.visit('/inventory/verticals/phones/');
     cy.get('body').should('be.visible');
     
     // Check EmajinetUI is loaded
@@ -214,7 +216,7 @@ describe('Vertical Navigation BFCache Regression', () => {
     cy.window().its('EmajinetUI.init').should('be.a', 'function');
     
     // Navigate to another vertical
-    cy.visit('/verticals/clothing/dashboard/');
+    cy.visit('/inventory/phones/sell/');
     cy.get('body').should('be.visible');
     
     // Verify EmajinetUI is still initialized
@@ -236,14 +238,14 @@ describe('Vertical Navigation BFCache Regression', () => {
   it('should work on mobile viewport (375x667)', () => {
     cy.viewport(375, 667);
     
-    cy.visit('/inventory/dashboard/');
+    cy.visit('/inventory/verticals/phones/');
     cy.get('body').should('be.visible');
     
     // Mobile should have bottom nav
     cy.get('.mobile-tabbar').should('be.visible');
     
     // Navigate to Clothing
-    cy.visit('/verticals/clothing/dashboard/');
+    cy.visit('/inventory/phones/sell/');
     cy.get('body').should('be.visible');
     
     // Dropdowns should work on mobile too
@@ -252,7 +254,7 @@ describe('Vertical Navigation BFCache Regression', () => {
     
     // Go back
     cy.go('back');
-    cy.url().should('include', '/inventory/dashboard');
+    cy.url().should('include', '/inventory/verticals/phones');
     cy.get('[data-testid="nav-notifications"]', { timeout: 10000 }).should('be.visible');
   });
 });

@@ -1,75 +1,39 @@
 /**
- * Phones Vertical - Full User Journey
- * CircuitCity / Emajinet - Clean Suite Reboot (Jan 2026)
+ * Phones journey on the seeded shop (python manage.py seed_e2e): three Tecno
+ * Spark 20 handsets (IMEI 350000000000001..3), cost MWK 150,000, price MWK 200,000.
  *
- * FLOW:
- * 1. Manager signs up and creates a phones business
- * 2. Dashboard loads correctly
- * 3. Capture baseline KPIs
- * 4. Stock in a phone (IMEI)
- * 5. Verify KPIs updated
- * 6. Make a sale
- * 7. Verify KPIs updated again
+ * Financial outcome checked: scanning one IMEI puts MWK 200,000 on the till,
+ * the confirmation shows the amount, and the same IMEI cannot be sold twice.
  */
+const IMEI = '350000000000001';
 
-describe('Phones Vertical - Full User Journey', () => {
-  const VERTICAL = 'phones';
+describe('Phones journey', () => {
+  it('manager scans an IMEI and sells it for MWK 200,000; it cannot be sold again', () => {
+    cy.loginAs('phones', 'manager');
+    cy.visitOk('/inventory/phones/sell/');
+    cy.get('#imei').type(IMEI);
+    cy.get('#scan-msg').should('contain', 'Added');
+    cy.get('#cart li').not('#cart-empty').should('have.length', 1);
+    cy.get('#total').invoke('text').should('match', /MK 200,000/);
+    cy.get('#pay').should('not.be.disabled').click();
+    cy.get('[data-testid="sale-done"]').should('contain', 'MK 200,000');
 
-  it('should complete full manager journey: signup → stock-in → sale → verify KPIs', () => {
-    // Step 1: Sign up manager and create business
-    cy.signupManagerAndCreateBusiness(VERTICAL).then((creds) => {
-      cy.log(`✅ Signed up: ${creds.email}`);
+    cy.get('#imei').type(IMEI);
+    cy.get('#scan-msg').should('contain', 'not in stock');
+    cy.get('#pay').should('be.disabled');
+  });
 
-      // Step 2: Assert dashboard is ready
-      cy.assertPageReady('dashboard-heading', { urlContains: '/inventory' });
-      cy.stepWait('Dashboard verified');
-
-      // Step 3: Capture baseline KPIs
-      cy.captureKPIs().as('beforeStockIn');
-
-      // Step 4: Stock in a phone
-      cy.stockInForVertical(VERTICAL);
-      cy.stepWait('Stock in completed');
-
-      // Step 5: Return to dashboard and verify KPIs changed
-      cy.fixture('verticals').then((verticals) => {
-        const dashboardPath = verticals[VERTICAL].dashboardPath;
-        cy.visit(dashboardPath, { failOnStatusCode: false });
-        cy.assertPageReady('dashboard-heading');
-        cy.stepWait('Back on dashboard after stock-in');
-
-        cy.captureKPIs().as('afterStockIn');
-        cy.get('@beforeStockIn').then((before) => {
-          cy.get('@afterStockIn').then((after) => {
-            // In stock should increase
-            if (before.instock !== undefined && after.instock !== undefined) {
-              expect(after.instock).to.be.greaterThan(before.instock);
-            }
-            cy.log(`📊 Stock increased: ${before.instock || 0} → ${after.instock || 0}`);
-          });
-        });
-
-        // Step 6: Make a sale
-        cy.makeSaleForVertical(VERTICAL);
-        cy.stepWait('Sale completed');
-
-        // Step 7: Return to dashboard and verify final KPIs
-        cy.visit(dashboardPath, { failOnStatusCode: false });
-        cy.assertPageReady('dashboard-heading');
-        cy.stepWait('Back on dashboard after sale');
-
-        cy.captureKPIs().as('afterSale');
-        cy.get('@afterStockIn').then((afterStockIn) => {
-          cy.get('@afterSale').then((afterSale) => {
-            // Sold should increase
-            if (afterStockIn.sold !== undefined && afterSale.sold !== undefined) {
-              expect(afterSale.sold).to.be.greaterThan(afterStockIn.sold);
-            }
-            cy.log(`📊 Sold increased: ${afterStockIn.sold || 0} → ${afterSale.sold || 0}`);
-          });
-        });
-      });
+  it('agent can open the till but not the manager pages', () => {
+    cy.loginAs('phones', 'agent');
+    cy.visitOk('/inventory/phones/sell/');
+    ['/wallet/admin/payslips/', '/tenants/manager/agents/'].forEach((url) => {
+      cy.request({ url, failOnStatusCode: false, followRedirect: false })
+        .its('status').should('be.oneOf', [302, 403]);
     });
   });
-});
 
+  it('till works at phone widths', () => {
+    cy.loginAs('phones', 'manager');
+    cy.assertResponsive('/inventory/phones/sell/');
+  });
+});
