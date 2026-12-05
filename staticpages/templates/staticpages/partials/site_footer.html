@@ -1,0 +1,45 @@
+{% load static %}
+<footer class="sf" role="contentinfo">
+  <div class="sf-in">
+    <div class="sf-grid">
+      <div class="sf-brand">
+        <a href="{% url 'staticpages:home' %}" class="sn-logo" aria-label="Emajinet home"><img src="{% static 'img/majn.png' %}" alt="" width="28" height="28">Emajinet</a>
+        <p>Sales, stock, money and your team in one place. Built in Malawi.</p>
+      </div>
+      <div><h2>Product</h2><ul>
+        <li><a href="{% url 'staticpages:product' %}">How it works</a></li>
+        <li><a href="{% url 'staticpages:product' %}#business-health">Business Health Score</a></li>
+        <li><a href="{% url 'staticpages:simulator' %}">Business Simulator</a></li>
+        <li><a href="{% url 'staticpages:demo' %}">Demo video</a></li>
+        <li><a href="{% url 'staticpages:pricing' %}">Pricing</a></li>
+      </ul></div>
+      <div><h2>Solutions</h2><ul>
+        <li><a href="{% url 'staticpages:solutions' %}">Industries</a></li>
+        <li><a href="{% url 'staticpages:energy' %}">Renewable energy</a></li>
+        <li><a href="{% url 'marketplace:home' %}">Marketplace</a></li>
+      </ul></div>
+      <div><h2>Resources</h2><ul>
+        <li><a href="{% url 'staticpages:stories' %}">Customer stories</a></li>
+        <li><a href="{% url 'staticpages:developers' %}">Developers</a></li>
+        <li><a href="{% url 'staticpages:contact' %}">Help &amp; support</a></li>
+        <li><a href="mailto:support@emajinet.africa">support@emajinet.africa</a></li>
+      </ul></div>
+      <div><h2>Company</h2><ul>
+        <li><a href="{% url 'staticpages:about' %}">About</a></li>
+        <li><a href="{% url 'staticpages:team' %}">Team</a></li>
+        <li><a href="{% url 'staticpages:join_team' %}">Join the Team</a></li>
+        <li><a href="{% url 'staticpages:contact' %}">Contact</a></li>
+      </ul></div>
+      <div><h2>Legal</h2><ul>
+        <li><a href="{% url 'staticpages:terms' %}">Terms of Service</a></li>
+        <li><a href="{% url 'staticpages:privacy' %}">Privacy Policy</a></li>
+        <li><a href="{% url 'staticpages:terms' %}#refund-policy">Refund Policy</a></li>
+        <li><a href="{% url 'staticpages:data_deletion' %}">Data Deletion</a></li>
+      </ul></div>
+    </div>
+    <div class="sf-base">
+      <span>&copy; {% now "Y" %} Emajinet. All rights reserved.</span>
+      <span>Built in Malawi</span>
+    </div>
+  </div>
+</footer>
