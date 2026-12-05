@@ -2,139 +2,172 @@
 {% load humanize static %}
 
 {% block title %}Layby · Emajinet{% endblock %}
+{% block header_title %}Layby{% endblock %}
 
 {% block content %}
 <style>
-  .layby-page{display:flex;flex-direction:column;gap:18px;padding:18px}
-  .layby-hero{background:linear-gradient(120deg,#8b5cf6,#7c3aed);padding:24px;border-radius:20px;color:#fff;display:flex;flex-wrap:wrap;gap:18px;align-items:center;justify-content:space-between;box-shadow:0 20px 50px rgba(139,92,246,0.3)}
-  .layby-hero h1{margin:0;font-size:clamp(28px,3.5vw,36px);font-weight:900}
-  .layby-hero p{margin:4px 0 0;opacity:.95}
-  .hero-actions{display:flex;gap:12px;flex-wrap:wrap}
-  .hero-actions a{border-radius:999px;padding:12px 20px;font-weight:700;text-decoration:none;transition:all 0.2s}
-  .hero-actions .primary{background:#fff;color:#8b5cf6}
-  .hero-actions .primary:hover{background:#faf5ff;transform:translateY(-2px);box-shadow:0 8px 20px rgba(255,255,255,0.3)}
-  
-  .metrics-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(200px, 100%),1fr));gap:18px}
-  .metric-card{background:linear-gradient(135deg,#ffffff,#f8fafc);border-radius:20px;padding:20px;box-shadow:0 10px 30px rgba(15,23,42,.1);border:1px solid rgba(148,163,184,0.1);transition:all 0.3s}
-  .metric-card:hover{transform:translateY(-4px);box-shadow:0 20px 50px rgba(15,23,42,.15)}
-  .metric-card h3{margin:0;font-size:.95rem;text-transform:uppercase;color:#64748b;letter-spacing:0.05em;font-weight:600}
-  .metric-card p{margin:8px 0 0;font-size:2rem;font-weight:900;color:#0f172a}
-  
-  .layby-table{background:#fff;border-radius:20px;padding:20px;box-shadow:0 10px 30px rgba(15,23,42,.1);overflow-x:auto}
-  .layby-table table{width:100%;display:table;min-width:900px}
-  .layby-table thead tr{border-bottom:2px solid #e2e8f0}
-  .layby-table th{padding:12px 16px;text-align:left;font-weight:700;color:#64748b;text-transform:uppercase;font-size:.85rem;letter-spacing:.05em}
-  .layby-table td{padding:14px 16px;border-bottom:1px solid #f1f5f9}
-  .layby-table tbody tr:hover{background:#f8fafc}
-  
-  .status-badge{display:inline-flex;align-items:center;padding:4px 12px;border-radius:999px;font-size:.85rem;font-weight:700}
-  .status-badge.active{background:#d1fae5;color:#065f46}
-  .status-badge.completed{background:#dbeafe;color:#1e40af}
-  .status-badge.cancelled{background:#fee2e2;color:#991b1b}
-  
-  .progress-bar{width:100%;height:8px;background:#e5e7eb;border-radius:999px;overflow:hidden}
-  .progress-fill{height:100%;background:linear-gradient(90deg,#8b5cf6,#a78bfa);transition:width 0.3s}
-  
-  .btn{display:inline-flex;align-items:center;gap:6px;padding:8px 16px;border-radius:12px;font-weight:600;text-decoration:none;transition:all 0.2s;border:none;cursor:pointer}
-  .btn-view{background:#f1f5f9;color:#0f172a}
-  .btn-view:hover{background:#e2e8f0;transform:translateX(2px)}
+  .lb{display:flex;flex-direction:column;gap:18px;padding:6px 0 90px;--ink:#0f172a;--muted:#64748b;--line:#e2e8f0;--v:#7c3aed}
+  .lb-hero{position:relative;overflow:hidden;background:linear-gradient(130deg,#1e1b4b 0%,#4c1d95 55%,#7c3aed 100%);color:#fff;border-radius:22px;padding:22px;box-shadow:0 18px 40px rgba(76,29,149,.25)}
+  .lb-hero__top{display:flex;flex-wrap:wrap;gap:14px;align-items:flex-end;justify-content:space-between}
+  .lb-eyebrow{margin:0;text-transform:uppercase;letter-spacing:.14em;font-size:.72rem;font-weight:800;color:#c4b5fd}
+  .lb-hero h1{margin:.15rem 0 .25rem;font-size:clamp(1.4rem,2.6vw,1.9rem);font-weight:800;color:#fff}
+  .lb-hero p{margin:0;color:#ddd6fe;font-size:.92rem}
+  .lb-new{display:inline-flex;align-items:center;gap:.5rem;min-height:44px;padding:0 18px;border-radius:12px;background:#fff;color:#4c1d95;font-weight:800;text-decoration:none;box-shadow:0 8px 20px rgba(0,0,0,.15)}
+  .lb-new:hover{color:#4c1d95;transform:translateY(-1px)}
+  .lb-stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-top:18px}
+  .lb-stat{background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.14);border-radius:14px;padding:12px 14px}
+  .lb-stat span{display:block;font-size:.72rem;text-transform:uppercase;letter-spacing:.08em;color:#c4b5fd;font-weight:700}
+  .lb-stat b{display:block;font-size:1.3rem;margin-top:2px;font-variant-numeric:tabular-nums}
+  .lb-rate{display:flex;align-items:center;gap:12px;margin-top:14px;font-size:.9rem;color:#ede9fe}
+  .lb-rate__bar{flex:1;height:10px;border-radius:999px;background:rgba(255,255,255,.15);overflow:hidden}
+  .lb-rate__bar i{display:block;height:100%;border-radius:999px;background:linear-gradient(90deg,#a78bfa,#34d399)}
+
+  .lb-card{background:#fff;border:1px solid var(--line);border-radius:18px;padding:18px;box-shadow:0 6px 18px rgba(15,23,42,.05)}
+  .lb-card h2{margin:0 0 12px;font-size:1.05rem;font-weight:800;color:var(--ink);display:flex;align-items:center;gap:8px}
+  .lb-near{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:10px}
+  .lb-near a{display:block;text-decoration:none;color:var(--ink);border:1px solid #ddd6fe;background:linear-gradient(135deg,#faf5ff,#fff);border-radius:14px;padding:12px}
+  .lb-near a:hover{border-color:var(--v)}
+  .lb-near b{display:block}
+  .lb-near small{color:var(--muted)}
+  .lb-near .left{display:inline-block;margin-top:6px;font-weight:800;color:var(--v)}
+
+  .lb-tools{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;margin-bottom:12px}
+  .lb-tabs{display:flex;flex-wrap:wrap;gap:6px}
+  .lb-tab{border:1px solid var(--line);background:#fff;border-radius:999px;padding:6px 14px;font-weight:700;color:var(--muted);cursor:pointer}
+  .lb-tab[aria-pressed="true"]{background:var(--ink);border-color:var(--ink);color:#fff}
+  .lb-search{flex:1 1 220px;max-width:320px;min-height:40px;border:1px solid var(--line);border-radius:12px;padding:0 12px}
+
+  .lb-list{display:flex;flex-direction:column;gap:10px}
+  .lb-row{display:grid;grid-template-columns:64px minmax(0,1.4fr) minmax(0,1fr) auto;gap:14px;align-items:center;padding:12px;border:1px solid var(--line);border-radius:16px;text-decoration:none;color:var(--ink);transition:border-color .15s,box-shadow .15s}
+  .lb-row:hover{border-color:#c4b5fd;box-shadow:0 8px 20px rgba(124,58,237,.08);color:var(--ink)}
+  .lb-ring{--p:0;width:56px;height:56px;border-radius:50%;display:grid;place-items:center;background:conic-gradient(var(--rc,#7c3aed) calc(var(--p)*1%),#ede9fe 0)}
+  .lb-ring b{display:grid;place-items:center;width:44px;height:44px;border-radius:50%;background:#fff;font-size:.8rem}
+  .lb-row .who b{display:block}
+  .lb-row .who small,.lb-row .money small{color:var(--muted)}
+  .lb-row .money b{display:block;font-variant-numeric:tabular-nums}
+  .lb-badge{display:inline-flex;align-items:center;gap:4px;padding:4px 10px;border-radius:999px;font-size:.78rem;font-weight:800;white-space:nowrap}
+  .ms-start{background:#f1f5f9;color:#475569}.ms-quarter{background:#e0f2fe;color:#075985}
+  .ms-half{background:#fef3c7;color:#92400e}.ms-near{background:#ede9fe;color:#5b21b6}
+  .ms-done{background:#d1fae5;color:#065f46}.ms-cancelled{background:#fee2e2;color:#991b1b}
+  .lb-row[hidden]{display:none}
+  .lb-empty{text-align:center;padding:48px 16px;color:var(--muted)}
+  @media (max-width:640px){
+    .lb-hero{padding:18px;border-radius:18px}
+    .lb-row{grid-template-columns:56px minmax(0,1fr);row-gap:6px}
+    .lb-row .money,.lb-row .tag{grid-column:2}
+    .lb-new{width:100%;justify-content:center}
+  }
 </style>
 
-<div class="layby-page">
-  <header class="layby-hero">
-    <div>
-      <p style="margin:0;opacity:.9;text-transform:uppercase;letter-spacing:.08em;font-size:.85rem">Layby Management</p>
-      <h1><i class="bi bi-journal-check"></i> Layby</h1>
-      <p>Manage customer layby plans, track payments, and monitor outstanding balances.</p>
+<div class="lb" data-testid="layby-dashboard">
+  <header class="lb-hero">
+    <div class="lb-hero__top">
+      <div>
+        <p class="lb-eyebrow">Layby</p>
+        <h1>Help customers pay it off</h1>
+        <p>Every payment moves a customer closer to taking their item home.</p>
+      </div>
+      <a class="lb-new" href="{% url 'layby:new' %}" data-testid="layby-new"><i class="bi bi-plus-circle" aria-hidden="true"></i> New layby</a>
     </div>
-    <div class="hero-actions">
-      <a class="primary" href="{% url 'layby:new' %}"><i class="bi bi-plus-circle"></i> New Layby Sale</a>
+    <div class="lb-stats">
+      <div class="lb-stat"><span>Active</span><b data-testid="layby-active">{{ count_active|intcomma }}</b></div>
+      <div class="lb-stat"><span>Still to collect</span><b>MK {{ total_balance|floatformat:0|intcomma }}</b></div>
+      <div class="lb-stat"><span>Collected this week</span><b>MK {{ collected_week|floatformat:0|intcomma }}</b></div>
+      <div class="lb-stat"><span>Paid off this month</span><b>{% if completed_month %}🎉 {% endif %}{{ completed_month }}</b></div>
     </div>
-  </header>
-
-  <div class="metrics-grid">
-    <div class="metric-card">
-      <h3>Active Laybys</h3>
-      <p>{{ count_active|intcomma }}</p>
-    </div>
-    <div class="metric-card">
-      <h3>Total Value</h3>
-      <p>K{{ total_value|floatformat:2|intcomma }}</p>
-    </div>
-    <div class="metric-card">
-      <h3>Total Paid</h3>
-      <p>K{{ total_paid|floatformat:2|intcomma }}</p>
-    </div>
-    <div class="metric-card">
-      <h3>Outstanding Balance</h3>
-      <p>K{{ total_balance|floatformat:2|intcomma }}</p>
-    </div>
-  </div>
-
-  <div class="layby-table">
-    <h2 style="margin:0 0 16px;font-size:1.4rem;font-weight:800;color:#0f172a">
-      <i class="bi bi-list-ul"></i> Layby Orders
-    </h2>
-    
-    {% if orders %}
-    <table>
-      <thead>
-        <tr>
-          <th>Ref</th>
-          <th>Customer</th>
-          <th>Item</th>
-          <th>Total Price</th>
-          <th>Paid</th>
-          <th>Balance</th>
-          <th>Progress</th>
-          <th>Status</th>
-          <th>Actions</th>
-        </tr>
-      </thead>
-      <tbody>
-        {% for order in orders %}
-        <tr>
-          <td><strong>{{ order.ref|default:order.id }}</strong></td>
-          <td>{{ order.customer_name }}<br><small style="color:#64748b">{{ order.customer_phone }}</small></td>
-          <td>{{ order.product|truncatewords:5 }}</td>
-          <td><strong>K{{ order.total|floatformat:2|intcomma }}</strong></td>
-          <td>K{{ order.amount_paid|floatformat:2|intcomma }}</td>
-          <td>K{{ order.balance|floatformat:2|intcomma }}</td>
-          <td>
-            <div class="progress-bar">
-              <div class="progress-fill" style="width:{{ order.percentage_paid|floatformat:0 }}%"></div>
-            </div>
-            <small style="color:#64748b;margin-top:4px;display:block">{{ order.percentage_paid|floatformat:0 }}%</small>
-          </td>
-          <td>
-            {% if order.status == "active" %}
-              <span class="status-badge active">Active</span>
-            {% elif order.status == "completed" %}
-              <span class="status-badge completed">Completed</span>
-            {% else %}
-              <span class="status-badge cancelled">{{ order.status|title }}</span>
-            {% endif %}
-          </td>
-          <td>
-            <a href="{% url 'layby:detail' order.id %}" class="btn btn-view">
-              <i class="bi bi-eye"></i> View
-            </a>
-          </td>
-        </tr>
-        {% endfor %}
-      </tbody>
-    </table>
-    {% else %}
-    <div style="text-align:center;padding:60px 20px;color:#64748b">
-      <i class="bi bi-inbox" style="font-size:4rem;opacity:.3"></i>
-      <p style="margin:16px 0 0;font-size:1.1rem;font-weight:600">No layby orders yet</p>
-      <p style="margin:8px 0 20px">Create your first layby sale to get started.</p>
-      <a class="primary" href="{% url 'layby:new' %}" style="display:inline-flex;align-items:center;gap:8px;background:#8b5cf6;color:#fff;padding:12px 24px;border-radius:999px;text-decoration:none;font-weight:700">
-        <i class="bi bi-plus-circle"></i> New Layby Sale
-      </a>
+    {% if total_value %}
+    <div class="lb-rate" aria-label="Collected {{ collection_rate }}% of all layby value">
+      <span>Collected</span>
+      <div class="lb-rate__bar"><i style="width:{{ collection_rate }}%"></i></div>
+      <b>{{ collection_rate }}%</b>
+      <span>of MK {{ total_value|floatformat:0|intcomma }}</span>
     </div>
     {% endif %}
-  </div>
-</div>
-{% endblock %}
+  </header>
 
+  {% if nearly_there %}
+  <section class="lb-card" aria-labelledby="lb-near-h">
+    <h2 id="lb-near-h">🏁 Nearly there: one more payment could finish these</h2>
+    <div class="lb-near">
+      {% for o in nearly_there %}
+      <a href="{% url 'layby:detail' o.id %}">
+        <b>{{ o.customer_name }}</b>
+        <small>{{ o.product|truncatechars:40 }}</small>
+        <span class="left">MK {{ o.balance|floatformat:0|intcomma }} to go</span>
+      </a>
+      {% endfor %}
+    </div>
+  </section>
+  {% endif %}
+
+  <section class="lb-card" aria-labelledby="lb-list-h">
+    <div class="lb-tools">
+      <h2 id="lb-list-h" style="margin:0">Layby orders</h2>
+      {% if orders %}
+      <div class="lb-tabs" role="group" aria-label="Show">
+        <button type="button" class="lb-tab" data-f="active" aria-pressed="true">Active ({{ count_active }})</button>
+        <button type="button" class="lb-tab" data-f="near" aria-pressed="false">Nearly there ({{ nearly_there|length }})</button>
+        <button type="button" class="lb-tab" data-f="completed" aria-pressed="false">Paid off ({{ count_completed }})</button>
+        <button type="button" class="lb-tab" data-f="all" aria-pressed="false">All ({{ orders|length }})</button>
+      </div>
+      <input class="lb-search" id="lb-q" type="search" placeholder="Search customer, phone or item" aria-label="Search layby orders">
+      {% endif %}
+    </div>
+
+    {% if orders %}
+    <div class="lb-list" id="lb-list">
+      {% for o in orders %}
+      <a class="lb-row" href="{% url 'layby:detail' o.id %}"
+         data-status="{{ o.status|lower }}" data-ms="{{ o.milestone_key }}"
+         data-text="{{ o.customer_name|lower }} {{ o.customer_phone }} {{ o.product|lower }} {{ o.ref|lower }}">
+        <span class="lb-ring" style="--p:{{ o.percentage_paid|floatformat:0 }};{% if o.status == 'completed' %}--rc:#10b981{% endif %}"><b>{{ o.percentage_paid|floatformat:0 }}%</b></span>
+        <span class="who"><b>{{ o.customer_name }}</b><small>{{ o.product|truncatechars:48 }}{% if o.ref %} · {{ o.ref }}{% endif %}</small></span>
+        <span class="money"><b>MK {{ o.amount_paid|floatformat:0|intcomma }} <small>of {{ o.total|floatformat:0|intcomma }}</small></b>
+          {% if o.status == 'active' %}<small>MK {{ o.balance|floatformat:0|intcomma }} left</small>{% endif %}</span>
+        <span class="tag">
+          {% if o.status == 'cancelled' %}<span class="lb-badge ms-cancelled">Cancelled</span>
+          {% elif o.status == 'completed' %}<span class="lb-badge ms-done">✓ Paid off</span>
+          {% else %}<span class="lb-badge ms-{{ o.milestone_key }}">{{ o.milestone }}</span>{% endif %}
+        </span>
+      </a>
+      {% endfor %}
+    </div>
+    <p class="lb-empty" id="lb-none" hidden>No layby orders match.</p>
+    {% else %}
+    <div class="lb-empty">
+      <p style="font-size:2.4rem;margin:0" aria-hidden="true">🧾</p>
+      <p style="margin:10px 0 4px;font-weight:700;color:#0f172a">No layby orders yet</p>
+      <p style="margin:0 0 16px">Let a customer reserve an item and pay for it over a few months.</p>
+      <a class="lb-new" style="background:#7c3aed;color:#fff" href="{% url 'layby:new' %}">Start the first layby</a>
+    </div>
+    {% endif %}
+  </section>
+</div>
+
+<script>
+(function () {
+  var list = document.getElementById('lb-list'); if (!list) return;
+  var f = 'active', q = document.getElementById('lb-q');
+  function apply() {
+    var term = (q.value || '').trim().toLowerCase(), shown = 0;
+    list.querySelectorAll('.lb-row').forEach(function (r) {
+      var st = r.dataset.status, ok =
+        f === 'all' || (f === 'active' && st === 'active') || (f === 'completed' && st === 'completed') ||
+        (f === 'near' && st === 'active' && r.dataset.ms === 'near');
+      if (ok && term) ok = r.dataset.text.indexOf(term) !== -1;
+      r.hidden = !ok; if (ok) shown++;
+    });
+    document.getElementById('lb-none').hidden = shown > 0;
+  }
+  document.querySelectorAll('.lb-tab').forEach(function (b) {
+    b.addEventListener('click', function () {
+      f = b.dataset.f;
+      document.querySelectorAll('.lb-tab').forEach(function (x) { x.setAttribute('aria-pressed', String(x === b)); });
+      apply();
+    });
+  });
+  q.addEventListener('input', apply);
+  apply();
+})();
+</script>
+{% endblock %}

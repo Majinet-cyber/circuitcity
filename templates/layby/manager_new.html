@@ -115,31 +115,25 @@
     </div>
 
     <div class="form-section">
-      <h2><i class="bi bi-box"></i> Product Information</h2>
+      <h2><i class="bi bi-box"></i> Item from your stock</h2>
       <div class="form-grid">
-        <div class="form-group">
-          <label for="{{ form.item_name.id_for_label }}">Item Name *</label>
-          {{ form.item_name }}
-          {{ form.item_name.errors }}
-        </div>
-        <div class="form-group">
-          <label for="{{ form.sku.id_for_label }}">SKU / IMEI *</label>
-          {{ form.sku }}
-          {{ form.sku.errors }}
+        <div class="form-group" style="grid-column:1/-1">
+          <label for="{{ form.product.id_for_label }}">Item *</label>
+          {{ form.product }}
+          <span class="help-text">Phones show their IMEI, laptops and desktops their serial number.</span>
+          {{ form.product.errors }}
         </div>
       </div>
+      {{ form.item_name }}{{ form.sku }}{{ form.total_price }}
+      {{ form.item_name.errors }}{{ form.sku.errors }}{{ form.total_price.errors }}
+      <p id="lb-price" style="margin:10px 0 0;font-weight:800;color:#4c1d95" hidden></p>
     </div>
 
     <div class="form-section">
       <h2><i class="bi bi-cash-stack"></i> Payment Terms</h2>
       <div class="form-grid">
         <div class="form-group">
-          <label for="{{ form.total_price.id_for_label }}">Total Price (K) *</label>
-          {{ form.total_price }}
-          {{ form.total_price.errors }}
-        </div>
-        <div class="form-group">
-          <label for="{{ form.deposit_amount.id_for_label }}">Deposit Amount (K) *</label>
+          <label for="{{ form.deposit_amount.id_for_label }}">Deposit (MK) *</label>
           {{ form.deposit_amount }}
           <span class="help-text">Initial payment from customer</span>
           {{ form.deposit_amount.errors }}
@@ -167,6 +161,24 @@
 <script>
 // Add form enhancement: calculate balance automatically
 document.addEventListener('DOMContentLoaded', function() {
+  // Choosing an item fills its name, IMEI/serial and price (option value: sku|name|price).
+  const pick = document.querySelector('select[name="product"]');
+  if (pick) {
+    const fill = () => {
+      const parts = (pick.value || '').split('|');
+      const out = document.getElementById('lb-price');
+      if (parts.length !== 3) { out.hidden = true; return; }
+      document.querySelector('input[name="sku"]').value = parts[0];
+      document.querySelector('input[name="item_name"]').value = parts[1];
+      document.querySelector('input[name="total_price"]').value = parts[2];
+      out.textContent = 'Layby price: MK ' + Math.round(parseFloat(parts[2]) || 0).toLocaleString();
+      out.hidden = false;
+      const dep = document.querySelector('input[name="deposit_amount"]');
+      if (dep) dep.dispatchEvent(new Event('input'));
+    };
+    pick.addEventListener('change', fill);
+    fill();
+  }
   const totalInput = document.querySelector('input[name="total_price"]');
   const depositInput = document.querySelector('input[name="deposit_amount"]');
   
@@ -184,7 +196,7 @@ document.addEventListener('DOMContentLoaded', function() {
           msg.style.cssText = 'margin-top:12px;padding:12px;background:#f0fdf4;border:1px solid #86efac;border-radius:8px;color:#166534;font-weight:600';
           depositInput.closest('.form-group').appendChild(msg);
         }
-        msg.innerHTML = `<i class="bi bi-info-circle"></i> Balance to pay: K${balance.toFixed(2)}`;
+        msg.innerHTML = `<i class="bi bi-info-circle"></i> Balance to pay: MK ${Math.round(balance).toLocaleString()}`;
       }
     };
     
