@@ -186,14 +186,26 @@ jobs:
       - name: Install Node deps
         run: npm ci
 
+      # Start Django here and wait with curl. The action's own start/wait-on
+      # gave up at once under the Node 24 runtime ("Socket closed before the
+      # connection was established") instead of retrying while Django booted.
+      - name: Start Django
+        run: |
+          python manage.py runserver 127.0.0.1:8000 > runserver.log 2>&1 &
+          for i in $(seq 1 60); do
+            if curl -sf http://127.0.0.1:8000/healthz/ > /dev/null; then echo "Django is up"; break; fi
+            sleep 2
+          done
+          curl -sf http://127.0.0.1:8000/healthz/ > /dev/null || { cat runserver.log; exit 1; }
+
       - name: Cypress run
         uses: cypress-io/github-action@v6
         with:
-          # Start Django, wait for it, then run Cypress
-          start: python manage.py runserver 127.0.0.1:8000
-          wait-on: http://127.0.0.1:8000/healthz/
-          wait-on-timeout: 120
           browser: chrome
+
+      - name: Django log on failure
+        if: failure()
+        run: tail -n 200 runserver.log || true
           # If you want to be extra explicit about baseUrl:
           # command: npx cypress run --config baseUrl=http://localhost:8000
 
