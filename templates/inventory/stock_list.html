@@ -267,11 +267,58 @@
       }
     }
   }
+
+  /* ===== Phone shop stock page (phones, laptops, desktops, accessories) ===== */
+  .is-phone-shop{--ps-ink:#0f172a;--ps-muted:#64748b;--ps-line:#e2e8f0;--ps-brand:#ea580c;--ps-green:#059669}
+  .ps-hero{background:linear-gradient(135deg,#0f172a 0%,#1e293b 55%,#7c2d12 130%);color:#fff;border-radius:22px;padding:22px;margin:4px 0 18px;box-shadow:0 18px 40px rgba(15,23,42,.18)}
+  .ps-hero__top{display:flex;flex-wrap:wrap;gap:16px;align-items:flex-end;justify-content:space-between}
+  .ps-eyebrow{margin:0;text-transform:uppercase;letter-spacing:.14em;font-size:.72rem;font-weight:800;color:#fdba74}
+  .ps-title{margin:.15rem 0 .2rem;font-size:clamp(1.35rem,2.4vw,1.85rem);font-weight:800;color:#fff;letter-spacing:-.01em}
+  .ps-sub{margin:0;color:#cbd5e1;font-size:.92rem}
+  .ps-actions{display:flex;flex-wrap:wrap;gap:8px}
+  .ps-btn{display:inline-flex;align-items:center;gap:.45rem;min-height:42px;padding:0 14px;border-radius:12px;font-weight:700;font-size:.9rem;text-decoration:none;color:#fff;background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.18);transition:background .15s,transform .15s}
+  .ps-btn:hover{background:rgba(255,255,255,.18);color:#fff;transform:translateY(-1px)}
+  .ps-btn--primary{background:var(--ps-brand);border-color:var(--ps-brand)}
+  .ps-btn--primary:hover{background:#c2410c}
+  .ps-btn--sell{background:var(--ps-green);border-color:var(--ps-green)}
+  .ps-btn--sell:hover{background:#047857}
+  .ps-cats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:20px 0 14px}
+  .ps-cat{display:flex;align-items:center;gap:10px;padding:12px 14px;border-radius:16px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.12);color:#e2e8f0;text-decoration:none;transition:background .15s,border-color .15s}
+  .ps-cat:hover{background:rgba(255,255,255,.12);color:#fff}
+  .ps-cat.is-active{background:#fff;color:var(--ps-ink);border-color:#fff}
+  .ps-cat__icon{display:grid;place-items:center;width:36px;height:36px;border-radius:10px;background:rgba(234,88,12,.18);color:#fdba74;font-size:1.05rem;flex:none}
+  .ps-cat.is-active .ps-cat__icon{background:#fff7ed;color:var(--ps-brand)}
+  .ps-cat__label{font-weight:700;flex:1;min-width:0}
+  .ps-cat__n{font-size:1.15rem;font-variant-numeric:tabular-nums}
+  .ps-kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+  .ps-kpi{background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.1);border-radius:14px;padding:12px 14px;color:#fff;text-decoration:none}
+  .ps-kpi span{display:block;font-size:.74rem;text-transform:uppercase;letter-spacing:.08em;color:#94a3b8;font-weight:700}
+  .ps-kpi b{display:block;font-size:1.3rem;margin-top:2px;font-variant-numeric:tabular-nums}
+  .ps-kpi--accent b{color:#6ee7b7}
+  .ps-kpi--warn{background:rgba(220,38,38,.2);border-color:rgba(248,113,113,.4)}
+  .ps-kpi--warn b{color:#fecaca}
+  .is-phone-shop .filters-wrap > button[data-bs-target="#filtersPanel"]{display:none}
+  .is-phone-shop .filters-wrap{background:#fff;border:1px solid var(--ps-line);border-radius:16px;padding:12px;margin-bottom:12px}
+  .is-phone-shop #filtersPanel{margin-top:0 !important}
+  .is-phone-shop .filters-row input[type="text"]{flex:1 1 260px;min-height:42px;border-radius:12px}
+  .is-phone-shop .filters-row select,.is-phone-shop .filters-row input[type="number"]{min-height:42px;border-radius:12px}
+  .is-phone-shop #stockTableWrap > div:first-child{display:none !important}
+  .is-phone-shop #stockTable{border-collapse:separate;border-spacing:0;width:100%;background:#fff;border:1px solid var(--ps-line);border-radius:16px;overflow:hidden}
+  .is-phone-shop #stockTable thead th{background:#f8fafc;color:var(--ps-muted);font-size:.74rem;text-transform:uppercase;letter-spacing:.06em;font-weight:800;padding:12px 14px;border-bottom:1px solid var(--ps-line)}
+  .is-phone-shop #stockTable tbody td{padding:12px 14px;border-bottom:1px solid #f1f5f9;vertical-align:middle}
+  .is-phone-shop #stockTable tbody tr:hover td{background:#fff7ed}
+  .is-phone-shop #stockTable tbody td:first-child{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.88rem}
+  @media (max-width: 768px){
+    .ps-hero{padding:18px;border-radius:18px}
+    .ps-cats{grid-template-columns:repeat(2,minmax(0,1fr))}
+    .ps-actions{width:100%}
+    .ps-btn{flex:1 1 calc(50% - 8px);justify-content:center}
+  }
 </style>
 {% endblock %}
 
 {% block content %}
-<section aria-labelledby="stock">
+<section aria-labelledby="stock" class="{% if is_phone_shop %}is-phone-shop{% endif %}">
   {# Safe URL resolutions #}
   {% url 'inventory:stock_list'   as stock_url %}
   {% url 'inventory:export_csv'   as export_csv_url %}
@@ -285,6 +332,59 @@
   {% url 'settings' as settings_url %}
   {% url 'inventory:settings' as settings_url2 %}
 
+  {% if is_phone_shop %}
+  {% url 'inventory:electronics_stock_list' as estock_url %}
+  {% url 'inventory:electronics_stock_in' as estock_in_url %}
+  {% url 'inventory:phone_pos' as pos_url %}
+  {% url 'verticals:phones_accessories_dashboard' as acc_url %}
+  {% url 'verticals:phones_accessories_stock_in' as acc_in_url %}
+  <header class="ps-hero" data-testid="phone-stock-hero">
+    <div class="ps-hero__top">
+      <div>
+        <p class="ps-eyebrow">Stock</p>
+        <h2 id="stock" class="ps-title">Everything you have to sell</h2>
+        <p class="ps-sub">Phones by IMEI, laptops and desktops by serial, accessories by quantity.</p>
+      </div>
+      <div class="ps-actions">
+        <a class="ps-btn ps-btn--primary" href="{{ scan_in_url|default:'/inventory/scan-in/' }}"><i class="bi bi-upc-scan" aria-hidden="true"></i> Stock in phones</a>
+        {% if estock_in_url %}<a class="ps-btn" href="{{ estock_in_url }}"><i class="bi bi-laptop" aria-hidden="true"></i> Stock in computers</a>{% endif %}
+        {% if acc_in_url %}<a class="ps-btn" href="{{ acc_in_url }}"><i class="bi bi-headphones" aria-hidden="true"></i> Stock in accessories</a>{% endif %}
+        {% if pos_url %}<a class="ps-btn ps-btn--sell" href="{{ pos_url }}"><i class="bi bi-bag-check" aria-hidden="true"></i> Sell</a>{% endif %}
+      </div>
+    </div>
+
+    <nav class="ps-cats" aria-label="Stock by type">
+      <a class="ps-cat is-active" href="{{ stock_url|default:'/inventory/list/' }}" aria-current="page" data-testid="stock-cat-phones">
+        <span class="ps-cat__icon" aria-hidden="true"><i class="bi bi-phone"></i></span>
+        <span class="ps-cat__label">Phones</span><b class="ps-cat__n">{{ device_counts.phones|default:0 }}</b>
+      </a>
+      <a class="ps-cat" href="{{ estock_url|default:'/inventory/electronics/stock/' }}?category=laptops" data-testid="stock-cat-laptops">
+        <span class="ps-cat__icon" aria-hidden="true"><i class="bi bi-laptop"></i></span>
+        <span class="ps-cat__label">Laptops</span><b class="ps-cat__n">{{ device_counts.laptops|default:0 }}</b>
+      </a>
+      <a class="ps-cat" href="{{ estock_url|default:'/inventory/electronics/stock/' }}?category=desktops" data-testid="stock-cat-desktops">
+        <span class="ps-cat__icon" aria-hidden="true"><i class="bi bi-pc-display"></i></span>
+        <span class="ps-cat__label">Desktops</span><b class="ps-cat__n">{{ device_counts.desktops|default:0 }}</b>
+      </a>
+      <a class="ps-cat" href="{{ acc_url|default:'#' }}" data-testid="stock-cat-accessories">
+        <span class="ps-cat__icon" aria-hidden="true"><i class="bi bi-headphones"></i></span>
+        <span class="ps-cat__label">Accessories</span><b class="ps-cat__n">{{ device_counts.accessories|default:0 }}</b>
+      </a>
+    </nav>
+
+    <div class="ps-kpis">
+      <div class="ps-kpi" id="kpiInStock"><span>Phones in stock</span><b data-target="{{ in_stock|default:0 }}" data-type="count">{{ in_stock|default:0 }}</b></div>
+      <div class="ps-kpi" id="kpiSold"><span>Phones sold</span><b data-target="{{ sold_count|default:0 }}" data-type="count">{{ sold_count|default:0 }}</b></div>
+      {% if IS_MANAGER or is_manager %}
+      <div class="ps-kpi" id="kpiOrder"><span>Cost of stock</span><b data-target="{{ sum_order|default:0|floatformat:0 }}" data-type="money">MK {{ sum_order|default:0|floatformat:0 }}</b></div>
+      {% endif %}
+      <div class="ps-kpi ps-kpi--accent" id="kpiSelling"><span>Selling value</span><b data-target="{{ sum_selling|default:0|floatformat:0 }}" data-type="money">MK {{ sum_selling|default:0|floatformat:0 }}</b></div>
+      {% if IS_MANAGER and suspicious_count > 0 %}
+      <a class="ps-kpi ps-kpi--warn" href="{% url 'inventory:phones_suspicious_prices' %}"><span>Prices to check</span><b>{{ suspicious_count }}</b></a>
+      {% endif %}
+    </div>
+  </header>
+  {% else %}
   <!-- Top: simplified header with scanner -->
   <div class="hero-row">
     <button class="glass-btn tap is-primary btn-sm" type="button" data-bs-toggle="offcanvas" data-bs-target="#ccMenu" aria-label="Menu" onclick="window.buzz&&buzz(8)">
@@ -322,6 +422,7 @@
   </div>
 
   <h2 id="stock" style="margin:.25rem 0 0;color:var(--cc-text)">Stock List</h2>
+  {% endif %}
 
   <!-- Filters -->
   <div class="filters-wrap">
@@ -369,7 +470,7 @@
   </div>
 
   <!-- ========== Ticker / Preview ========== -->
-  <div id="ticker" class="ticker" role="region" aria-live="polite" aria-label="Rotating stock">
+  <div id="ticker" class="ticker" {% if is_phone_shop %}hidden{% endif %} role="region" aria-live="polite" aria-label="Rotating stock">
     <div class="ticker-row" id="tickerRow">
       <div>IMEI</div><div>Product</div><div>Status</div><div>Order Price</div><div>Selling Price</div><div>Location</div><div>{% if BUSINESS_VERTICAL == "gym" %}Trainer{% else %}Agent{% endif %}</div>
     </div>
@@ -385,10 +486,10 @@
   </div>
 
   <!-- ========== Full Table ========== -->
-  <div id="stockTableWrap" {% if view_mode == 'all' %}{% else %}hidden{% endif %} class="mt-2">
+  <div id="stockTableWrap" {% if view_mode == 'all' or is_phone_shop %}{% else %}hidden{% endif %} class="mt-2">
     <div style="display:flex;justify-content:space-between;align-items:center;margin:.5rem 0 .75rem">
       <div style="font-weight:700;color:var(--cc-muted)">All stock</div>
-      <a class="btn-deep tap is-primary" href="{{ request.path }}" onclick="window.buzz&&buzz(6)">Hide table</a>
+      {% if not is_phone_shop %}<a class="btn-deep tap is-primary" href="{{ request.path }}" onclick="window.buzz&&buzz(6)">Hide table</a>{% endif %}
     </div>
 
     <!-- Mobile: Card view (NO ELLIPSIS ON IMEI OR PRODUCT) -->

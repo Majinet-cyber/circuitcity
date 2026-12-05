@@ -62,7 +62,9 @@
   .pp-tile .bh{display:flex;align-items:center;gap:8px;margin-bottom:8px;min-width:0}
   .pp-tile .lg{width:34px;height:34px;flex:0 0 34px;padding:6px;border-radius:10px;object-fit:contain;background:#f8fafc;box-shadow:inset 0 0 0 1px #e2e8f0}
   .pp-tile .bh .b{margin:0}
-  .pp-cats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:14px 0 4px}
+  .pp-cats{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;margin:14px 0 4px}
+  a.pp-cat{text-decoration:none;border-style:dashed}
+  @media (max-width:640px){.pp-cats{grid-template-columns:repeat(3,minmax(0,1fr))}}
   .pp-cat{border:2px solid #e2e8f0;background:#fff;border-radius:16px;padding:10px 8px;cursor:pointer;text-align:center;font-weight:800;color:#0f172a;transition:transform .15s}
   .pp-cat .e{display:block;font-size:1.5rem;line-height:1.2}
   .pp-cat small{display:block;font-weight:700;color:#64748b;font-size:.75rem}
@@ -104,7 +106,7 @@
 {% block content %}
 <div class="pp" data-testid="phone-pos">
   <section class="pp-hero">
-    <h1>{% if has_computers %}📱💻 Sell phones &amp; computers{% else %}📱 Sell phones{% endif %}</h1>
+    <h1>📱💻 Sell phones, laptops &amp; desktops</h1>
     <p>{{ in_stock }} item{{ in_stock|pluralize }} in stock across {{ models_in_stock }} model{{ models_in_stock|pluralize }}{% if location %} · {{ location.name }}{% endif %}
       · <a href="{% url 'verticals:phones_accessories_sell' %}" data-testid="pos-sell-accessories" style="color:inherit;font-weight:800;text-decoration:underline">🎧 Sell accessories</a></p>
     <div class="pp-game" aria-label="Your selling stats">
@@ -132,20 +134,19 @@
       <section class="pp-card">
         <h2>Scan an IMEI or serial number</h2>
         <div class="pp-scan">
-          <input id="imei" inputmode="numeric" autocomplete="off" placeholder="Scan IMEI or serial…" aria-label="IMEI or serial number" maxlength="60" autofocus>
+          <input id="imei" inputmode="text" autocapitalize="characters" spellcheck="false" autocomplete="off" placeholder="Scan IMEI or serial…" aria-label="IMEI or serial number" maxlength="60" autofocus>
           <button type="button" class="pp-scanbtn" data-imei-scan-trigger="imei" title="Scan IMEI barcode" aria-label="Scan IMEI barcode"><i class="bi bi-upc-scan" aria-hidden="true"></i></button>
         </div>
         <p class="pp-msg" id="scan-msg" aria-live="polite"></p>
 
         {% if groups %}
-        {% if has_computers %}
         <div class="pp-cats" id="cats" role="group" aria-label="What are you selling?">
           <button type="button" class="pp-cat" data-c="all" aria-pressed="true"><span class="e" aria-hidden="true">✨</span>All<small>{{ in_stock }}</small></button>
           <button type="button" class="pp-cat" data-c="phones" aria-pressed="false"><span class="e" aria-hidden="true">📱</span>Phones<small>{{ cats.phones }}</small></button>
           <button type="button" class="pp-cat" data-c="laptops" aria-pressed="false"><span class="e" aria-hidden="true">💻</span>Laptops<small>{{ cats.laptops }}</small></button>
           <button type="button" class="pp-cat" data-c="desktops" aria-pressed="false"><span class="e" aria-hidden="true">🖥️</span>Desktops<small>{{ cats.desktops }}</small></button>
+          <a class="pp-cat" href="{% url 'verticals:phones_accessories_sell' %}" data-testid="pos-cat-accessories"><span class="e" aria-hidden="true">🎧</span>Accessories<small>Sell by quantity</small></a>
         </div>
-        {% endif %}
         <div class="pp-tools">
           <input class="em-input" id="q" type="search" placeholder="Search model, e.g. Spark 40 or ThinkPad" aria-label="Search stock">
         </div>
@@ -157,7 +158,11 @@
         <div class="pp-empty">
           <p style="font-size:2rem;margin:0">📦</p>
           <p><b>Nothing in stock yet.</b></p>
-          <p><a class="em-btn em-btn-primary" href="{% url 'inventory:scan_in' %}">Scan phones in</a></p>
+          <p style="display:flex;flex-wrap:wrap;gap:8px;justify-content:center">
+            <a class="em-btn em-btn-primary" href="{% url 'inventory:scan_in' %}">Scan phones in</a>
+            <a class="em-btn" href="{% url 'inventory:electronics_stock_in' %}">Stock in laptops &amp; desktops</a>
+            <a class="em-btn" href="{% url 'verticals:phones_accessories_sell' %}">Sell accessories</a>
+          </p>
         </div>
         {% endif %}
       </section>
@@ -281,6 +286,12 @@
         (g.price ? '<span class="pr">' + mk(money(g.price)) + '</span>' : '') + '</div></button>';
     });
     grid.innerHTML = html; $('no-match').hidden = shown > 0;
+    if (!shown) {
+      var none = (cat === 'laptops' || cat === 'desktops') && !q && brand === 'ALL';
+      $('no-match').innerHTML = none
+        ? 'No ' + cat + ' in stock yet. <a href="{% url 'inventory:electronics_stock_in' %}">Stock in ' + cat + '</a> and they show up here.'
+        : 'Nothing in stock matches. Clear the search.';
+    }
   }
   function renderUnits(key) {
     var g = groups.filter(function (x) { return x.key === key; })[0], box = $('units');

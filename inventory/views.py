@@ -1724,7 +1724,19 @@ def stock_list(request: HttpRequest, *args, **kwargs) -> HttpResponse:
         except Exception:
             pass
 
+    # Phone shops: one stock page for phones, laptops, desktops and accessories.
+    is_phone_shop = str(getattr(biz, "business_kind", "") or "").lower() == "phones"
+    device_counts = {}
+    if is_phone_shop:
+        try:
+            from inventory.views_phone_pos import stock_counts
+
+            device_counts = stock_counts(biz)
+        except Exception:
+            logger.exception("device counts failed for business %s", getattr(biz, "pk", None))
     ctx = {
+        "is_phone_shop": is_phone_shop,
+        "device_counts": device_counts,
         "items": items,
         "rows": items,
         "count": total,
