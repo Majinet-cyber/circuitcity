@@ -357,9 +357,10 @@ def home(request):
 EXPLORE_PAGES = {
     "product": {
         "show": ["problem", "features", "how-it-works", "business-health", "smart-recommendations",
-                 "business-simulator", "trusted-infrastructure", "developers"],
+                 "business-simulator", "developers"],
         "page_eyebrow": "Product",
         "page_title": "How Emajinet works",
+        "meta_description": "See how Emajinet tracks stock, sales, profit and staff for businesses in Malawi, with alerts, a business simulator and integrations.",
         "page_intro": "Record stock and sales, see your real profit, and know what needs attention, "
                       "from one connected platform.",
     },
@@ -367,30 +368,35 @@ EXPLORE_PAGES = {
         "show": ["renewable-energy", "energy-demo-simulation"],
         "page_eyebrow": "Solutions",
         "page_title": "Renewable energy",
+        "meta_description": "Software for solar installers and off-grid operators in Malawi: system sizing, maintenance scheduling, load forecasting and energy economics.",
         "page_intro": None,
     },
     "solutions": {
         "show": ["industry-solutions"],
         "page_eyebrow": "Solutions",
         "page_title": "Industry solutions",
+        "meta_description": "Emajinet workflows for shops, pharmacies, gyms, farms, clothing stores, car dealers, solar companies and more.",
         "page_intro": None,
     },
     "stories": {
         "show": ["impact-stories"],
         "page_eyebrow": "Resources",
         "page_title": "Customer stories",
+        "meta_description": "How a gym and a pharmacy in Malawi moved from paper records to Emajinet.",
         "page_intro": None,
     },
     "team": {
         "show": ["mission-section", "team", "quote-section"],
         "page_eyebrow": "Company",
         "page_title": "The team behind Emajinet",
+        "meta_description": "Meet the Malawian team building Emajinet, business management software for African businesses.",
         "page_intro": None,
     },
     "demo": {
         "show": ["product-demo"],
         "page_eyebrow": "Demo",
         "page_title": "See Emajinet in action",
+        "meta_description": "Watch a walkthrough of Emajinet: account setup, recording sales and stock, and live dashboards.",
         "page_intro": None,
     },
 }
@@ -663,6 +669,7 @@ def join_team(request):
             ]
         )
         linkedin_portfolio = forms.URLField(
+            assume_scheme='https',
             required=False,
             widget=forms.URLInput(attrs={'placeholder': 'https://'})
         )
@@ -1105,8 +1112,15 @@ def sitemap_xml(request):
     
     # Define public pages with their priorities and change frequencies
     public_pages = [
-        {'loc': '/', 'priority': '1.0', 'changefreq': 'daily'},
         {'loc': '/landing/', 'priority': '1.0', 'changefreq': 'daily'},
+        {'loc': '/landing/product/', 'priority': '0.9', 'changefreq': 'monthly'},
+        {'loc': '/landing/energy/', 'priority': '0.8', 'changefreq': 'monthly'},
+        {'loc': '/landing/solutions/', 'priority': '0.8', 'changefreq': 'monthly'},
+        {'loc': '/landing/demo/', 'priority': '0.7', 'changefreq': 'monthly'},
+        {'loc': '/landing/stories/', 'priority': '0.6', 'changefreq': 'monthly'},
+        {'loc': '/landing/team/', 'priority': '0.6', 'changefreq': 'monthly'},
+        {'loc': '/landing/developers/', 'priority': '0.6', 'changefreq': 'monthly'},
+        {'loc': '/marketplace/', 'priority': '0.9', 'changefreq': 'daily'},
         {'loc': '/landing/pricing/', 'priority': '0.9', 'changefreq': 'weekly'},
         {'loc': '/landing/about/', 'priority': '0.8', 'changefreq': 'monthly'},
         {'loc': '/landing/contact/', 'priority': '0.8', 'changefreq': 'monthly'},

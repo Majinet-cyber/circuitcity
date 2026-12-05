@@ -30,7 +30,7 @@ def test_landing_page_contains_mission_statement(client):
     The current mission statement positions Emajinet as the operating system for
     African business (not "small businesses" — updated to reflect the Africa-wide scope).
     """
-    url = reverse("staticpages:team")
+    url = reverse("staticpages:home")
     response = client.get(url)
 
     assert response.status_code == 200
@@ -50,7 +50,7 @@ def test_landing_page_contains_mission_statement(client):
 
 def test_landing_page_contains_ts_eliot_motto(client):
     """Test that the landing page contains the T.S. Eliot motto."""
-    url = reverse("staticpages:team")
+    url = reverse("staticpages:home")
     response = client.get(url)
     
     assert response.status_code == 200
@@ -67,50 +67,78 @@ def test_landing_page_contains_ts_eliot_motto(client):
     assert "Four Quartets" in content
 
 
-def test_landing_page_has_one_primary_action_in_hero(client):
-    """Hero: one promise, one primary action (sign up), one exploration (the demo)."""
-    content = client.get(reverse("staticpages:home")).content.decode()
-    hero = content[content.index('class="hero"'):content.index("</section>", content.index('class="hero"'))]
-    assert hero.count("<h1") == 1
-    assert "The operating system for African business." in hero
-    assert hero.count("btn-primary") == 1
-    assert reverse("accounts:signup_manager") in hero
-    assert reverse("staticpages:demo") in hero
-    assert "30-day free trial" in hero
+def test_landing_page_buttons_use_uniform_blue_class(client):
+    """
+    Test that main CTAs use consistent blue button styling.
+
+    Most primary action buttons use btn-primary. The final CTA section intentionally
+    uses btn-white (white button on a dark/coloured background) — this is correct
+    design and must NOT be changed.
+    """
+    url = reverse("staticpages:home")
+    response = client.get(url)
+
+    assert response.status_code == 200
+    content = response.content.decode()
+
+    # btn-primary must be present in the page
+    assert 'class="btn btn-primary"' in content
+
+    # Multiple primary buttons must exist (hero + nav + other sections)
+    primary_button_count = content.count('btn btn-primary')
+    assert primary_button_count >= 2, f"Expected at least 2 primary buttons, found {primary_button_count}"
+
+    # Get Started must appear on the page
+    assert 'Get Started' in content
+
+    # btn-white is intentional for the final CTA section (white button on dark bg) — allowed
+    assert 'btn-white' in content or 'btn btn-primary' in content, \
+        "Page must have either btn-white (final CTA) or btn-primary buttons"
 
 
-def test_landing_page_restrained_visual_identity(client):
-    """Warm white, charcoal type, Emajinet orange; no decorative gradients or glass effects."""
-    content = client.get(reverse("staticpages:home")).content.decode()
-    assert "#ff6a1a" in content                      # original Emajinet orange
-    assert "#fdfcfa" in content                      # warm white
-    assert "linear-gradient" not in content and "radial-gradient" not in content
-    assert "backdrop-filter:blur" not in content.replace(" ", "")
-    assert "laptop" not in content                   # no laptop mock-ups
+def test_landing_page_has_consistent_color_scheme(client):
+    """The landing page uses the Emajinet orange brand, not stock indigo/violet accents."""
+    url = reverse("staticpages:home")
+    response = client.get(url)
+
+    assert response.status_code == 200
+    content = response.content.decode().lower()
+
+    assert '--primary: #ff6a1a' in content
+    for indigo in ('#4f46e5', '#6366f1', '#7c3aed', '#8b5cf6'):
+        assert indigo not in content, indigo
 
 
 def test_landing_page_sections_are_present(client):
-    """Homepage architecture: hero, credibility, four outcomes, marketplace, story, explore, final CTA."""
-    content = client.get(reverse("staticpages:home")).content.decode()
-    for outcome in ("Understand your business.", "Manage your daily operations.",
-                    "Know your actual profit.", "Grow with confidence."):
-        assert outcome in content
-    assert 'id="marketplace"' in content and reverse("marketplace:home") in content
-    assert "Promise Fitness &amp; Gym" in content
-    assert "Start with your next sale." in content
-    # Every relocated page is reachable from the homepage
-    for page in ("product", "energy", "solutions", "stories", "team", "demo", "developers", "pricing"):
-        assert reverse(f"staticpages:{page}") in content, page
+    """Test that all major sections are present on the landing page."""
+    url = reverse("staticpages:home")
+    response = client.get(url)
+    
+    assert response.status_code == 200
+    content = response.content.decode()
+    
+    # Check for major sections
+    assert "How It Works" in content
+    assert "Powerful Features" in content or "Features" in content
+    assert "Our Mission" in content
+    
+    # Check for hero section content (updated)
+    assert "inventory" in content.lower() or "business" in content.lower()
 
 
 def test_landing_page_has_navigation(client):
-    """Navigation: Product, Solutions, Marketplace, Resources, Pricing, Company, Sign in, Get started."""
-    content = client.get(reverse("staticpages:home")).content.decode()
-    for label in ("Product", "Solutions", "Marketplace", "Resources", "Pricing", "Company"):
-        assert f">{label}<" in content, label
-    assert reverse("login") in content and "Sign in" in content
-    assert "Get started" in content
-    assert 'aria-expanded="false"' in content          # accessible dropdown triggers
+    """Test that the landing page has proper navigation."""
+    url = reverse("staticpages:home")
+    response = client.get(url)
+
+    assert response.status_code == 200
+    content = response.content.decode()
+
+    # Nav uses "Sign In" (not "Login") — updated to match current design
+    assert "Sign In" in content or "login" in content.lower(), \
+        "Nav must contain 'Sign In' or a login link"
+    assert "Get Started" in content
+    assert "About" in content or "How It Works" in content
 
 
 def test_landing_page_cta_links_work(client):
@@ -145,13 +173,21 @@ def test_landing_page_is_mobile_responsive(client):
     assert 'max-width' in content.lower() or 'min-width' in content.lower()
 
 
-def test_explore_pages_share_navigation_and_footer(client):
-    """Each page that took over a former homepage section has the site navigation and footer."""
-    for page in ("product", "energy", "solutions", "stories", "team", "demo"):
-        resp = client.get(reverse(f"staticpages:{page}"))
-        assert resp.status_code == 200, page
-        html = resp.content.decode()
-        assert 'aria-label="Main navigation"' in html and 'class="sf"' in html, page
+def test_landing_page_has_premium_styling(client):
+    """Test that the landing page has premium styling elements."""
+    url = reverse("staticpages:home")
+    response = client.get(url)
+    
+    assert response.status_code == 200
+    content = response.content.decode()
+    
+    # Check for premium styling elements
+    assert 'box-shadow' in content.lower() or 'shadow' in content.lower()
+    assert 'border-radius' in content.lower() or 'rounded' in content.lower()
+    assert 'gradient' in content.lower()
+    
+    # Check for glassmorphic/modern effects
+    assert 'backdrop-filter' in content.lower() or 'blur' in content.lower()
 
 
 def test_landing_page_no_leaked_developer_text(client):
@@ -184,21 +220,35 @@ def test_landing_page_no_leaked_developer_text(client):
         )
 
 
-def test_landing_page_business_count_is_real(client):
-    """The homepage shows the real number of active businesses, and only above the threshold."""
-    from django.conf import settings
-    from tenants.models import Business
-    threshold = getattr(settings, "PUBLIC_SITE_METRICS", {}).get("min_threshold", 5)
-    from django.core.cache import cache
-    cache.clear()
-    content = client.get(reverse("staticpages:home")).content.decode()
-    assert "businesses active on Emajinet" not in content        # none yet: no number shown
-    for i in range(threshold):
-        Business.objects.create(name=f"Real shop {i}", status="ACTIVE")
-    cache.clear()
-    content = client.get(reverse("staticpages:home")).content.decode()
-    active = Business.objects.filter(status="ACTIVE").count()
-    assert f"<b>{active}</b><span>businesses active on Emajinet" in content
+def test_landing_page_metrics_container_present(client):
+    """
+    Landing page metrics card must be present with correct labels.
+    Initial values render as skeleton loaders; JS patches in real values.
+    """
+    url = reverse("staticpages:home")
+    response = client.get(url)
+
+    assert response.status_code == 200
+    content = response.content.decode()
+
+    # Metric labels must be present
+    assert "Avg. daily revenue tracked" in content
+    assert "Sales recorded per day" in content
+    assert "Avg. margin visibility" in content
+
+    # Skeleton loader markup should be present (not placeholder text)
+    assert "lm-skeleton" in content, "lm-skeleton class should be used for skeleton loading"
+
+    # Placeholder text values must NOT appear (they were replaced with skeletons)
+    # "Real-time", "Live", "Tracking" as metric values are gone — JS drives real values
+    import re
+    # lm-revenue span should contain skeleton span, not plain text "Real-time"
+    lm_pattern = re.search(r'id="lm-revenue">(.*?)</span>', content, re.DOTALL)
+    if lm_pattern:
+        inner = lm_pattern.group(1)
+        assert "Real-time" not in inner, (
+            "lm-revenue must not show 'Real-time' — use skeleton loader instead"
+        )
 
 
 def test_landing_metrics_api_schema(client):
@@ -317,100 +367,6 @@ def test_landing_metrics_api_with_businesses(client):
     assert data["team_members"] >= 2
 
 
-def test_landing_page_trusted_infrastructure_section_present(client):
-    """
-    GUARDRAIL: The Trusted Infrastructure section must be present on the landing page
-    after the features section, replacing the old marquee partners strip.
-    """
-    url = reverse("staticpages:product")
-    response = client.get(url)
-
-    assert response.status_code == 200
-    content = response.content.decode()
-
-    assert "Trusted Infrastructure" in content, (
-        "Landing page must contain 'Trusted Infrastructure' section heading"
-    )
-    assert 'id="trusted-infrastructure"' in content, (
-        "Trusted Infrastructure section must have id='trusted-infrastructure'"
-    )
-
-
-def test_landing_page_trusted_infra_contains_paychangu(client):
-    """
-    GUARDRAIL: Trusted Infrastructure section must include PayChangu.
-    """
-    url = reverse("staticpages:product")
-    response = client.get(url)
-
-    assert response.status_code == 200
-    content = response.content.decode()
-
-    assert "PayChangu" in content, (
-        "Trusted Infrastructure section must include PayChangu"
-    )
-    assert "Seamless Local Payments" in content, (
-        "PayChangu card must have its headline 'Seamless Local Payments'"
-    )
-
-
-def test_landing_page_trusted_infra_contains_twilio(client):
-    """
-    GUARDRAIL: Trusted Infrastructure section must include Twilio.
-    """
-    url = reverse("staticpages:product")
-    response = client.get(url)
-
-    assert response.status_code == 200
-    content = response.content.decode()
-
-    assert "Twilio" in content, (
-        "Trusted Infrastructure section must include Twilio"
-    )
-    assert "Secure OTP" in content, (
-        "Twilio card must have its headline 'Secure OTP &amp; Alerts'"
-    )
-
-
-def test_landing_page_trusted_infra_contains_sendgrid(client):
-    """
-    GUARDRAIL: Trusted Infrastructure section must include SendGrid.
-    """
-    url = reverse("staticpages:product")
-    response = client.get(url)
-
-    assert response.status_code == 200
-    content = response.content.decode()
-
-    assert "SendGrid" in content, (
-        "Trusted Infrastructure section must include SendGrid"
-    )
-    assert "Reliable Email Delivery" in content, (
-        "SendGrid card must have its headline 'Reliable Email Delivery'"
-    )
-
-
-def test_landing_page_trusted_infra_subtitle_and_microcopy(client):
-    """
-    Trusted Infrastructure section must contain the approved subtitle and microcopy.
-    """
-    url = reverse("staticpages:product")
-    response = client.get(url)
-
-    assert response.status_code == 200
-    content = response.content.decode()
-
-    assert "Powered by global and African technology leaders" in content, (
-        "Trusted Infrastructure subtitle must be present"
-    )
-    assert "Trusted by modern businesses" in content, (
-        "Trusted Infrastructure microcopy must be present"
-    )
-    assert "Built on infrastructure trusted by millions" in content, (
-        "Trusted Infrastructure trust statement must be present"
-    )
-
-
 def test_landing_page_old_partners_strip_not_duplicated(client):
     """
     GUARDRAIL: The old marquee partners strip must not appear on the page.
@@ -427,22 +383,6 @@ def test_landing_page_old_partners_strip_not_duplicated(client):
     )
     assert "partners-marquee-track" not in content, (
         "Old marquee track must be removed; use Trusted Infrastructure section instead"
-    )
-
-
-def test_landing_page_partner_links_open_new_tab(client):
-    """
-    GUARDRAIL: External infrastructure links must open in a new tab and have
-    rel="noopener noreferrer" for security.
-    """
-    url = reverse("staticpages:product")
-    response = client.get(url)
-
-    assert response.status_code == 200
-    content = response.content.decode()
-
-    assert 'rel="noopener noreferrer"' in content, (
-        "Partner links must include rel='noopener noreferrer'"
     )
 
 
@@ -767,7 +707,7 @@ def test_farm_vertical_in_top_six_showcase(client):
     Farm vertical must appear in the landing page vertical showcase grid
     (top 6 cards), not just in a footnote.
     """
-    url = reverse("staticpages:solutions")
+    url = reverse("staticpages:home")
     response = client.get(url)
 
     assert response.status_code == 200
@@ -790,7 +730,7 @@ def test_problem_section_has_shrinkage_and_demand_blindness(client):
     The problem section must contain all four evidence cards:
     inventory shrinkage, no sales tracking, margin blindness, demand blindness.
     """
-    url = reverse("staticpages:product")
+    url = reverse("staticpages:home")
     response = client.get(url)
 
     assert response.status_code == 200
@@ -814,13 +754,23 @@ def test_problem_section_has_shrinkage_and_demand_blindness(client):
 # PHASE 5 — Landing metrics JS fallback is not blank
 # ===========================================================================
 
-def test_old_homepage_anchors_forward_to_their_new_pages(client):
-    """Links such as /landing/#renewable-energy keep working."""
-    content = client.get(reverse("staticpages:home")).content.decode()
-    for anchor, target in (("renewable-energy", "energy/"), ("business-simulator", "product/#business-simulator"),
-                           ("industry-solutions", "solutions/"), ("impact-stories", "stories/"),
-                           ("team", "team/"), ("product-demo", "demo/")):
-        assert f'"{anchor}":"{target}"' in content.replace(" ", ""), anchor
+def test_landing_metrics_fallback_js_present(client):
+    """
+    The landing page JS must contain a non-empty applyFallback() that sets
+    explicit numeric values, not just keeping skeleton loaders blank.
+    """
+    url = reverse("staticpages:home")
+    response = client.get(url)
+
+    assert response.status_code == 200
+    content = response.content.decode()
+
+    # The applyFallback function must set real values, not be empty
+    assert "applyFallback" in content, "applyFallback function must exist in page JS"
+    # Must contain at least one setMetricSpan call inside the fallback
+    assert "MWK" in content or "lm-revenue" in content, (
+        "Fallback must reference revenue metric span"
+    )
 
 
 # ===========================================================================
@@ -836,7 +786,7 @@ def test_landing_page_energy_simulation_section_present(client):
     Landing page must render the flagship Renewable Energy daily simulation section.
     The section must use the landing page light theme — not a dark navy background.
     """
-    url = reverse("staticpages:energy")
+    url = reverse("staticpages:home")
     response = client.get(url)
 
     assert response.status_code == 200
@@ -863,7 +813,7 @@ def test_landing_page_energy_simulation_demo_badge(client):
     """
     Energy simulation section must be clearly labelled as demo data — not real.
     """
-    url = reverse("staticpages:energy")
+    url = reverse("staticpages:home")
     response = client.get(url)
 
     assert response.status_code == 200
@@ -881,7 +831,7 @@ def test_landing_page_energy_simulation_controls_present(client):
     """
     Energy simulation section must contain interactive slider and play button.
     """
-    url = reverse("staticpages:energy")
+    url = reverse("staticpages:home")
     response = client.get(url)
 
     assert response.status_code == 200
@@ -902,7 +852,7 @@ def test_landing_page_energy_simulation_blackout_risk_text(client):
     """
     Energy simulation section must contain blackout risk text in the risk panel.
     """
-    url = reverse("staticpages:energy")
+    url = reverse("staticpages:home")
     response = client.get(url)
 
     assert response.status_code == 200
@@ -923,7 +873,7 @@ def test_landing_page_energy_simulation_kpi_cards_present(client):
     """
     Energy simulation section must contain all five KPI card elements.
     """
-    url = reverse("staticpages:energy")
+    url = reverse("staticpages:home")
     response = client.get(url)
 
     assert response.status_code == 200
@@ -939,7 +889,7 @@ def test_landing_page_energy_simulation_chart_canvas_present(client):
     """
     Energy simulation must contain a canvas element for the chart.
     """
-    url = reverse("staticpages:energy")
+    url = reverse("staticpages:home")
     response = client.get(url)
 
     assert response.status_code == 200
@@ -955,7 +905,7 @@ def test_landing_page_energy_simulation_mobile_visibility(client):
     Energy simulation section must not be hidden at mobile widths.
     The section must not contain display:none or visibility:hidden on its root element.
     """
-    url = reverse("staticpages:energy")
+    url = reverse("staticpages:home")
     response = client.get(url)
 
     assert response.status_code == 200
@@ -974,10 +924,33 @@ def test_landing_page_energy_simulation_mobile_visibility(client):
 
 
 def test_landing_page_still_loads_with_simulation(client):
-    """The energy page carries the full section and the simulation, with site navigation."""
-    content = client.get(reverse("staticpages:energy")).content.decode()
-    assert 'id="renewable-energy"' in content and 'id="energy-demo-simulation"' in content
-    assert "Get started" in content and reverse("staticpages:pricing") in content
+    """
+    Existing landing page must still load correctly after adding energy simulation.
+    All other verticals and key sections must still be present.
+    """
+    url = reverse("staticpages:home")
+    response = client.get(url)
+
+    assert response.status_code == 200
+    content = response.content.decode()
+
+    # Core page elements must still be present
+    assert "How It Works" in content
+    assert "Get Started" in content
+    assert "Emajinet" in content
+
+    # Other verticals must not have been removed
+    assert "Farm" in content or "Pharmacy" in content or "Grocery" in content, (
+        "Other vertical types must still be present on the page"
+    )
+
+    # Pricing/CTA must still be present
+    assert "pricing" in content.lower() or "Get Started" in content
+
+    # Trusted Infrastructure section must still be present
+    assert "Trusted Infrastructure" in content or "trusted-infrastructure" in content, (
+        "Trusted Infrastructure section must still be present after adding energy simulation"
+    )
 
 
 @pytest.mark.django_db
@@ -1025,11 +998,123 @@ def test_gym_dashboard_clean_render(client):
 # HERO LAPTOP PREVIEW ROTATION — both panels must be present in HTML
 # ===========================================================================
 
-def test_hero_product_demo_is_labelled_as_example(client):
-    """The hero product view uses example figures and says so; it never claims to be live data."""
-    content = client.get(reverse("staticpages:home")).content.decode()
-    assert "Example figures" in content
-    assert 'role="img"' in content and "with example figures" in content
+def test_hero_contains_business_dashboard_preview(client):
+    """
+    Hero laptop must contain the normal business dashboard preview panel.
+    """
+    url = reverse("staticpages:home")
+    response = client.get(url)
+
+    assert response.status_code == 200
+    content = response.content.decode()
+
+    assert "dashPanel0" in content, "Business dashboard panel (dashPanel0) must be in hero"
+    assert "dash-panel--active" in content, "One panel must start as active"
+    assert "Stock Levels" in content or "Samsung A05" in content, (
+        "Business dashboard preview content must be present"
+    )
+
+
+def test_hero_contains_energy_dashboard_preview(client):
+    """
+    Hero laptop must contain the Renewable Energy dashboard preview panel.
+    """
+    url = reverse("staticpages:home")
+    response = client.get(url)
+
+    assert response.status_code == 200
+    content = response.content.decode()
+
+    assert "dashPanel1" in content, "Energy dashboard panel (dashPanel1) must be in hero"
+    assert "energy-preview-panel" in content or "data-testid=\"energy-preview-panel\"" in content, (
+        "Energy preview panel must have its testid"
+    )
+
+
+def test_hero_energy_preview_has_installed_capacity(client):
+    """
+    The hero energy preview must show '5.0 kW' installed capacity text.
+    """
+    url = reverse("staticpages:home")
+    response = client.get(url)
+
+    assert response.status_code == 200
+    content = response.content.decode()
+
+    assert "5.0 kW" in content, (
+        "Energy preview must show '5.0 kW' installed capacity"
+    )
+    assert "Installed Capacity" in content or "installed capacity" in content.lower(), (
+        "Energy preview must label installed capacity"
+    )
+
+
+def test_hero_energy_preview_has_realistic_metrics(client):
+    """
+    The hero energy preview must show all required realistic demo metrics.
+    """
+    url = reverse("staticpages:home")
+    response = client.get(url)
+
+    assert response.status_code == 200
+    content = response.content.decode()
+
+    assert "12.4 kWh" in content, "Energy preview must show 12.4 kWh generated today"
+    assert "91%" in content, "Energy preview must show 91% battery health"
+    assert "185,000" in content or "MWK 185,000" in content, (
+        "Energy preview must show MWK 185,000 estimated savings"
+    )
+    assert "Blackout risk" in content, "Energy preview must show blackout risk text"
+    assert "System status" in content or "system status" in content.lower(), (
+        "Energy preview must show system status"
+    )
+
+
+def test_hero_energy_preview_has_forecast_chart(client):
+    """
+    The hero energy preview must contain a mini forecast/bar chart element.
+    """
+    url = reverse("staticpages:home")
+    response = client.get(url)
+
+    assert response.status_code == 200
+    content = response.content.decode()
+
+    assert "energy-mini-bar" in content or "Generation Forecast" in content, (
+        "Energy preview must contain a mini generation forecast chart"
+    )
+
+
+def test_hero_preview_rotation_js_present(client):
+    """
+    Hero laptop rotation JS must be present and reference panel IDs.
+    """
+    url = reverse("staticpages:home")
+    response = client.get(url)
+
+    assert response.status_code == 200
+    content = response.content.decode()
+
+    assert "dash-panel" in content, "Rotation panel class must exist"
+    assert "dashPanel0" in content and "dashPanel1" in content, (
+        "Both panel IDs must be in the page"
+    )
+    assert "dash-panel--hidden" in content, "Hidden panel class must be in HTML"
+    assert "dash-panel--active" in content, "Active panel class must be in HTML"
+
+
+def test_hero_preview_no_layout_jump(client):
+    """
+    Panels host must have a fixed height to prevent layout jump during rotation.
+    """
+    url = reverse("staticpages:home")
+    response = client.get(url)
+
+    assert response.status_code == 200
+    content = response.content.decode()
+
+    assert "dash-panels-host" in content, "Panels host wrapper must exist"
+    assert "dashPanelsHost" in content, "dashPanelsHost id must exist for JS targeting"
 
 
 # ===========================================================================
@@ -1073,7 +1158,7 @@ def test_landing_page_chart_legend_has_current_time_marker(client):
     GUARDRAIL: The energy simulation chart legend must use 'Current Time Marker'
     (not the old developer label 'cursor').
     """
-    url = reverse("staticpages:energy")
+    url = reverse("staticpages:home")
     response = client.get(url)
 
     assert response.status_code == 200

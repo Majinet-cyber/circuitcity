@@ -46,7 +46,7 @@ def test_landing_page_contains_developers_heading(client):
 
 def test_landing_page_contains_iot_text(client):
     """Landing page Developers section must mention IoT."""
-    url = reverse("staticpages:product")
+    url = reverse("staticpages:home")
     response = client.get(url)
     content = response.content.decode()
     assert "IoT" in content, "Landing page must contain 'IoT' in Developers section"
@@ -62,7 +62,7 @@ def test_landing_page_contains_webhooks_text(client):
 
 def test_landing_page_contains_credit_intelligence_text(client):
     """Landing page Developers section must mention Credit Intelligence."""
-    url = reverse("staticpages:product")
+    url = reverse("staticpages:home")
     response = client.get(url)
     content = response.content.decode()
     assert "Credit" in content, "Landing page must contain 'Credit' in Developers section"
@@ -70,7 +70,7 @@ def test_landing_page_contains_credit_intelligence_text(client):
 
 def test_landing_page_has_explore_developer_tools_cta(client):
     """Landing page must have a 'Explore Developer Tools' CTA linking to /developers/."""
-    url = reverse("staticpages:product")
+    url = reverse("staticpages:home")
     response = client.get(url)
     content = response.content.decode()
     assert "Explore Developer Tools" in content, "'Explore Developer Tools' CTA must be on landing page"
@@ -89,7 +89,7 @@ def test_landing_page_navbar_has_developers_link(client):
 
 def test_landing_page_developers_section_id_present(client):
     """Landing page must have #developers section anchor."""
-    url = reverse("staticpages:product")
+    url = reverse("staticpages:home")
     response = client.get(url)
     content = response.content.decode()
     assert 'id="developers"' in content, "Developers section must have id='developers'"
@@ -97,12 +97,12 @@ def test_landing_page_developers_section_id_present(client):
 
 def test_landing_page_no_regression_existing_sections(client):
     """Existing landing page sections must still be present after new additions."""
-    url = reverse("staticpages:product")
+    url = reverse("staticpages:home")
     response = client.get(url)
     assert response.status_code == 200
     content = response.content.decode()
     assert "How It Works" in content
-    assert "get started" in content.lower()
+    assert "Get Started" in content
     assert "Emajinet" in content
 
 

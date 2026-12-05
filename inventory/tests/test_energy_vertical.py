@@ -1292,19 +1292,13 @@ class LandingPageContentTest(TestCase):
             "Generic 'for every type of African business' phrase should have been replaced"
         )
 
-    def test_partners_include_twilio(self):
-        """Partners section should include Twilio."""
+    def test_partner_logo_section_removed_from_homepage(self):
+        """The owner removed the Trusted Infrastructure partner strip (Dec 2026)."""
         content = self._get_home_content()
         if content is None:
             self.skipTest("Landing page not accessible")
-        self.assertIn("Twilio", content, "Twilio should be in the partners section")
-
-    def test_partners_include_sendgrid(self):
-        """Partners section should include SendGrid."""
-        content = self._get_home_content()
-        if content is None:
-            self.skipTest("Landing page not accessible")
-        self.assertIn("SendGrid", content, "SendGrid should be in the partners section")
+        self.assertNotIn('id="trusted-infrastructure"', content)
+        self.assertNotIn("PayChangu", content)
 
     def test_daily_reporting_section_not_visible(self):
         """Daily Reporting section should be hidden or removed."""

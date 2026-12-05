@@ -5,7 +5,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>{{ page_title|default:'Emajinet' }} · Emajinet</title>
-  <meta name="description" content="African businesses don't fail for lack of effort. They operate blind. Emajinet gives you real-time visibility over inventory, sales, and profit — so every decision is informed.">
+  <meta name="description" content="{{ meta_description|default:'Track stock, sales, profit and staff in one place. Business management software built in Malawi for shops, pharmacies, gyms, farms and solar companies. Try it free for 30 days.' }}">
 
   <link rel="canonical" href="https://www.emajinet.africa{{ request.path }}">
   <meta name="robots" content="index,follow">
@@ -19,10 +19,10 @@
   <!-- Open Graph -->
   <meta property="og:type" content="website">
   <meta property="og:url" content="https://www.emajinet.africa{{ request.path }}">
-  <meta property="og:title" content="Emajinet — The Operating System for African Business">
+  <meta property="og:title" content="{{ page_title|default:"Emajinet" }} · Emajinet">
   <meta property="og:description" content="African businesses don't fail for lack of effort. They operate blind. Emajinet gives you real-time visibility over inventory, sales, and profit.">
   <meta property="og:site_name" content="Emajinet">
-  <meta property="og:image" content="https://www.emajinet.africa{% static 'img/majn.png' %}">
+  <meta property="og:image" content="https://www.emajinet.africa{% static 'img/og-emajinet.png' %}\">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
   <meta property="og:image:alt" content="Emajinet — Business Management Software">
@@ -158,8 +158,8 @@
       50%      { transform: translateY(-6px); }
     }
     @keyframes counter-glow {
-      0%, 100% { text-shadow: 0 0 8px rgba(79,70,229,0.2); }
-      50%      { text-shadow: 0 0 20px rgba(79,70,229,0.4); }
+      0%, 100% { text-shadow: 0 0 8px rgba(255, 106, 26,0.2); }
+      50%      { text-shadow: 0 0 20px rgba(255, 106, 26,0.4); }
     }
     @keyframes shimmer {
       0%   { background-position: -200% 0; }
@@ -492,10 +492,7 @@
       letter-spacing: -0.025em;
     }
     .hero-title .highlight {
-      background: linear-gradient(135deg, var(--primary) 0%, var(--secondary) 100%);
-      -webkit-background-clip: text;
-      -webkit-text-fill-color: transparent;
-      background-clip: text;
+      color: #ff6a1a;
     }
     .hero-subtitle {
       font-size: 1.25rem;
@@ -571,7 +568,7 @@
     .laptop-screen {
       background: #13132a;
       border-radius: 14px 14px 0 0;
-      border: 4px solid #252540;
+      border: 4px solid #26272b;
       border-bottom: 2px solid #1e1e38;
       overflow: hidden;
       box-shadow:
@@ -608,7 +605,7 @@
     }
     .laptop-base {
       height: 22px;
-      background: linear-gradient(180deg, #2e2e48 0%, #1e1e34 60%, #18182e 100%);
+      background: linear-gradient(180deg, #2f3034 0%, #222326 60%, #1b1c1f 100%);
       border-radius: 0 0 12px 12px;
       position: relative;
       margin: 0 -8px;
@@ -632,7 +629,7 @@
     }
     .laptop-hinge {
       height: 5px;
-      background: linear-gradient(180deg, #252540, #1a1a30);
+      background: linear-gradient(180deg, #26272b, #1d1e21);
       margin: 0 28px;
       border-radius: 0 0 10px 10px;
       box-shadow: 0 4px 14px rgba(0,0,0,0.2), inset 0 -1px 0 rgba(0,0,0,0.4);
@@ -944,7 +941,7 @@
     .cmd-kpi-item.kpi-green { border-top: 2px solid #10b981; }
     .cmd-kpi-item.kpi-blue  { border-top: 2px solid #3b82f6; }
     .cmd-kpi-item.kpi-amber { border-top: 2px solid #f59e0b; }
-    .cmd-kpi-item.kpi-indigo{ border-top: 2px solid #6366f1; }
+    .cmd-kpi-item.kpi-indigo{ border-top: 2px solid #3a3631; }
     .cmd-kpi-val { font-size: 0.72rem; font-weight: 800; color: #0f172a; line-height: 1; }
     .cmd-kpi-lbl { font-size: 0.48rem; color: #94a3b8; text-transform: uppercase; letter-spacing: 0.06em; margin-top: 0.15rem; }
     .cmd-kpi-delta { font-size: 0.48rem; margin-top: 0.1rem; }
@@ -2049,19 +2046,19 @@
     .video-wrap {
       border-radius: var(--radius-xl);
       overflow: hidden;
-      border: 2px solid rgba(79,70,229,0.1);
+      border: 2px solid rgba(255, 106, 26,0.1);
       box-shadow:
         var(--shadow-lg),
-        0 0 0 1px rgba(79,70,229,0.05),
-        0 0 60px -15px rgba(79,70,229,0.1);
+        0 0 0 1px rgba(255, 106, 26,0.05),
+        0 0 60px -15px rgba(255, 106, 26,0.1);
       background: #000;
       transition: box-shadow var(--transition-base), transform var(--transition-base);
     }
     .video-wrap:hover {
       box-shadow:
         var(--shadow-lg),
-        0 0 0 1px rgba(79,70,229,0.1),
-        0 0 80px -10px rgba(79,70,229,0.15);
+        0 0 0 1px rgba(255, 106, 26,0.1),
+        0 0 80px -10px rgba(255, 106, 26,0.15);
       transform: translateY(-2px);
     }
     .video-wrap video {
@@ -2586,7 +2583,7 @@
     .smart-rec-card:hover {
       transform: translateY(-5px);
       box-shadow: var(--shadow-md);
-      border-color: rgba(79,70,229,0.18);
+      border-color: rgba(255, 106, 26,0.18);
     }
     .smart-rec-card--energy {
       border-color: rgba(16,185,129,0.2);
@@ -2640,9 +2637,9 @@
       box-shadow: 0 4px 12px rgba(239,68,68,0.12);
     }
     .smart-rec-icon--brand {
-      background: linear-gradient(135deg, rgba(79,70,229,0.12) 0%, rgba(79,70,229,0.06) 100%);
+      background: linear-gradient(135deg, rgba(255, 106, 26,0.12) 0%, rgba(255, 106, 26,0.06) 100%);
       color: var(--brand);
-      box-shadow: 0 4px 12px rgba(79,70,229,0.12);
+      box-shadow: 0 4px 12px rgba(255, 106, 26,0.12);
     }
     .smart-rec-icon--green {
       background: linear-gradient(135deg, rgba(16,185,129,0.12) 0%, rgba(16,185,129,0.06) 100%);
@@ -3064,10 +3061,10 @@
     }
     /* Vertical accent colours */
     .sc-metrics--gym .sc-metric-chip {
-      border-color: rgba(139, 92, 246, 0.18);
+      border-color: rgba(255, 106, 26, 0.18);
     }
     .sc-metrics--gym .sc-metric-chip:first-child .sc-metric-value {
-      color: #7c3aed;
+      color: #c2410c;
     }
     .sc-metrics--gym .sc-metric-chip.metric--positive .sc-metric-value { color: #16a34a; }
     .sc-metrics--gym .sc-metric-chip.metric--warning  .sc-metric-value { color: #d97706; }
@@ -3272,8 +3269,8 @@
       text-transform: uppercase;
       letter-spacing: 0.12em;
       color: var(--brand);
-      background: rgba(79, 70, 229, 0.07);
-      border: 1px solid rgba(79, 70, 229, 0.15);
+      background: rgba(255, 106, 26, 0.07);
+      border: 1px solid rgba(255, 106, 26, 0.15);
       padding: 0.35rem 0.9rem;
       border-radius: 2rem;
       margin-bottom: 1.1rem;
@@ -3446,9 +3443,96 @@
         grid-template-columns: repeat(2, 1fr);
       }
     }
+    /* ================================================================
+       DESIGN LAYER (Dec 2026, owner direction): flat, confident, one
+       warm neutral palette. No gradient buttons, glows, tinted icon
+       tiles or card shadows. Type does the work.
+    ================================================================ */
+    :root {
+      --ink: #17150f; --ink-2: #47423b; --ink-3: #7a736a; --line: #e7e2da; --paper-2: #f6f4f0;
+      --orange: #f2661b; --orange-ink: #c4500e;
+      --text: var(--ink); --text-primary: var(--ink); --text-secondary: var(--ink-2); --text-muted: var(--ink-3);
+      --border: var(--line); --bg-subtle: var(--paper-2); --bg-warm: var(--paper-2); --bg-section: var(--paper-2);
+      --shadow-sm: none; --shadow: none; --shadow-md: none; --shadow-brand: none; --brand-glow: transparent;
+      --gradient-brand: linear-gradient(var(--orange), var(--orange)); --gradient-hero: none; --gradient-card: none;
+      --ink-band: #141311; --warm-band: var(--paper-2);
+    }
+    body, button, input, select, textarea, .btn { font-family: "Schibsted Grotesk", -apple-system, "Segoe UI", Roboto, sans-serif; }
+    body { color: var(--ink-2); -webkit-font-smoothing: antialiased; text-rendering: optimizeLegibility; }
+    h1, h2, h3, h4, .section-title { color: var(--ink); letter-spacing: -0.03em; }
+    .section-title { font-weight: 700; font-size: clamp(2rem, 3.6vw, 3rem) !important; line-height: 1.06; }
+    p { line-height: 1.6; }
+
+    /* Hero */
+    .hero { background: #fff !important; }
+    .hero::before, .hero::after { display: none !important; }
+    .hero-tag { background: none !important; border: 0 !important; padding: 0 !important; box-shadow: none !important;
+      color: var(--ink-3) !important; font-size: 1rem !important; font-weight: 500 !important; letter-spacing: 0 !important; text-transform: none !important; }
+    .hero-tag::before, .hero-tag::after { display: none !important; }
+    .hero-title { font-weight: 800; font-size: clamp(2.6rem, 5.4vw, 4.5rem) !important; line-height: 1.0; letter-spacing: -0.05em; color: var(--ink); }
+    .hero-title .highlight { color: var(--orange); }
+    .hero-subtitle { color: var(--ink-2); font-size: 1.2rem; line-height: 1.55; }
+
+    /* Buttons: flat, solid */
+    .btn { box-shadow: none !important; border-radius: 10px; font-weight: 600; letter-spacing: -0.01em; transform: none !important; }
+    .btn-primary, .energy-sim-cta-btn { background: var(--orange) !important; border: 1px solid var(--orange) !important; color: #fff !important; box-shadow: none !important; }
+    .btn-primary:hover, .energy-sim-cta-btn:hover { background: var(--orange-ink) !important; border-color: var(--orange-ink) !important; }
+    .btn-secondary, .btn-outline { background: #fff !important; color: var(--ink) !important; border: 1px solid #d9d3ca !important; }
+    .btn-secondary:hover, .btn-outline:hover { border-color: var(--ink) !important; }
+    .hero-buttons .btn svg, .hero-buttons .btn i { display: none !important; }
+
+    /* Labels above headings: quiet, sentence case */
+    .eyebrow { background: none !important; border: 0 !important; padding: 0 !important; box-shadow: none !important;
+      color: var(--orange-ink) !important; font-size: 0.95rem !important; font-weight: 600 !important; letter-spacing: 0 !important; text-transform: none !important; }
+    .eyebrow::before, .eyebrow::after { display: none !important; }
+
+    /* Cards: hairline borders, no shadows, no lift */
+    .feature-item, .problem-card, .step-card, .team-member-card, .quote-card, .hero-stat-card, .simulator-card,
+    .platform-growth-metrics, #energy-capability-grid > * {
+      box-shadow: none !important; border: 1px solid var(--line) !important; border-radius: 14px !important; transform: none !important; background-image: none !important;
+    }
+    .feature-item:hover, .problem-card:hover, .step-card:hover, .team-member-card:hover, #energy-capability-grid > *:hover { border-color: #cfc7bc !important; }
+    .feature-icon, .problem-icon, .problem-card [class*="icon"], #energy-capability-grid [class*="icon"] {
+      background: none !important; box-shadow: none !important; border: 0 !important; color: var(--orange) !important; width: auto !important; height: auto !important; padding: 0 !important; justify-content: flex-start !important;
+    }
+    .step-number { background: none !important; box-shadow: none !important; border: 0 !important; color: var(--orange) !important;
+      width: auto !important; height: auto !important; font-size: 1rem !important; font-weight: 700 !important; justify-content: flex-start !important; font-variant-numeric: tabular-nums; }
+    .step-number::before { content: "0"; }
+    .sim-result-card { background: #fff !important; border: 1px solid var(--line) !important; box-shadow: none !important; }
+    .sim-result-card, .sim-result-card * { color: var(--ink) !important; }
+    .sim-result-card:first-child [class*="value"] { color: var(--orange) !important; }
+
+    /* Bands: plain charcoal, no glows; one warm neutral */
+    .video-section, #renewable-energy { background: var(--ink-band) !important; }
+    #problem, .section--light:not(#renewable-energy), #pricing-snapshot, #how-it-works { background: var(--paper-2) !important; }
+    .cta-section { background: var(--ink-band) !important; }
+    .cta-section .btn-primary { background: var(--orange) !important; }
+
+    /* Open, ruled columns instead of boxed card grids */
+    .feature-item, .problem-card { background: transparent !important; border: 0 !important; border-top: 1px solid #d6cfc5 !important; border-radius: 0 !important; padding: 1.5rem 0 0 !important; }
+    .feature-item:hover, .problem-card:hover { border-top-color: var(--orange) !important; }
+    .features-grid, .problem-grid { column-gap: 2.5rem !important; row-gap: 2.75rem !important; }
+    .feature-item h3, .problem-card h3 { font-size: 1.15rem !important; margin-top: 0.85rem !important; }
+    .hero-title { text-wrap: balance; font-size: clamp(2.6rem, 4.9vw, 4.1rem) !important; }
+    .section-title, .hero-subtitle { text-wrap: balance; }
+
+    /* Lower page: charcoal developers band, light closing call to action */
+    .dev-section { background: var(--ink-band) !important; padding: 72px 0 !important; }
+    .dev-section .dev-cta { background: var(--orange) !important; border-radius: 10px !important; font-weight: 600 !important; }
+    .dev-section .dev-cta:hover { background: var(--orange-ink) !important; }
+    .cta-section { background: #fff !important; border-top: 1px solid var(--line); padding: 6.5rem 0 !important; }
+    .cta-section::before, .cta-section::after { display: none !important; }
+    .cta-section .cta-title { color: var(--ink) !important; font-size: clamp(2rem, 4vw, 3.2rem) !important; letter-spacing: -0.04em; text-wrap: balance; }
+    .cta-section .cta-subtitle { color: var(--ink-2) !important; }
+    .cta-section .cta-note { color: var(--ink-3) !important; }
+    .cta-section .btn { background: var(--orange) !important; color: #fff !important; border: 1px solid var(--orange) !important; }
+    .mission-section { background: var(--paper-2) !important; border-top: 0 !important; }
+    .simulator-card { border-top: 1px solid var(--line) !important; }
 </style>
 {% include "staticpages/partials/site_chrome_css.html" %}
 <style>.explore-head{padding:7.5rem 0 2.5rem;border-bottom:1px solid #ece8e3;background:#fdfcfa}.explore-eyebrow{font:600 .8rem/1 Inter,system-ui,sans-serif;letter-spacing:.08em;text-transform:uppercase;color:#d9520b;margin:0 0 .9rem}.explore-head h1{font:600 clamp(2rem,4vw,3rem)/1.1 Inter,system-ui,sans-serif;letter-spacing:-.025em;color:#17150f;margin:0;max-width:22ch}.explore-intro{color:#57534e;font-size:1.125rem;line-height:1.6;max-width:60ch;margin:1rem 0 0}</style>
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 </head>
 <body>
 
@@ -3688,7 +3772,7 @@
             <div class="cmd-layout" style="flex:1;min-height:0;">
               <!-- Energy mini sidenav -->
               <div class="cmd-sidenav" style="background:#052e16;" aria-hidden="true">
-                <div class="cmd-nav-brand" style="color:#34d399;">⚡ NRG</div>
+                <div class="cmd-nav-brand" style="color:#34d399;">NRG</div>
                 <div class="cmd-nav-item active" style="color:#34d399;background:rgba(52,211,153,0.15);">
                   <svg viewBox="0 0 16 16" fill="currentColor"><rect x="1" y="1" width="6" height="6" rx="1"/><rect x="9" y="1" width="6" height="6" rx="1"/><rect x="1" y="9" width="6" height="6" rx="1"/><rect x="9" y="9" width="6" height="6" rx="1"/></svg>
                   Overview
@@ -3782,7 +3866,7 @@
                     <div class="cmd-alert-row"><span class="cmd-dot green"></span>Site A: Healthy · 4.2 kWh</div>
                   </div>
                   <div class="nrg-sim-panel">
-                    <div class="nrg-sim-title">⚡ Simulation</div>
+                    <div class="nrg-sim-title">Simulation</div>
                     <div class="nrg-sim-row"><span>Add 2 kW panel</span><span class="nrg-sim-val">+41% output</span></div>
                     <div class="nrg-sim-row"><span>Peak shift</span><span class="nrg-sim-val">−MWK 22K/mo</span></div>
                     <!-- Sparkline trend -->
@@ -4178,13 +4262,13 @@
             <!-- Credit Exposure -->
             <div style="padding: 0.875rem 1rem; background: #f8fafc; border-radius: 12px; border: 1px solid #e2e8f0;">
               <div style="display: flex; align-items: center; gap: 0.5rem; margin-bottom: 0.4rem;">
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#7c3aed" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#c2410c" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
                 <span style="font-size: 0.75rem; font-weight: 700; color: #1e293b;">Credit Exposure</span>
               </div>
               <div style="height: 5px; background: #e2e8f0; border-radius: 99px; overflow: hidden; margin-bottom: 0.3rem;">
-                <div style="width: 90%; height: 100%; background: #7c3aed; border-radius: 99px;"></div>
+                <div style="width: 90%; height: 100%; background: #c2410c; border-radius: 99px;"></div>
               </div>
-              <div style="font-size: 0.72rem; color: #7c3aed; font-weight: 700;">Low Exposure — 90/100</div>
+              <div style="font-size: 0.72rem; color: #c2410c; font-weight: 700;">Low Exposure — 90/100</div>
             </div>
           </div>
 
@@ -4434,20 +4518,17 @@
         {# KPI cards row #}
         <div style="display:grid;grid-template-columns:repeat(5,1fr);gap:0.625rem;margin-bottom:1rem;" class="demo-sim-kpi-grid">
 
-          <div style="background:#fffbeb;border:1px solid #fde68a;border-radius:12px;padding:0.7rem 0.5rem;text-align:center;">
-            <div id="demoSimSolarIcon" style="font-size:1.1rem;margin-bottom:0.15rem;">🌙</div>
+          <div style="background:#fff;border:1px solid #e9e4dd;border-radius:12px;padding:0.8rem 0.5rem;text-align:center;">
             <div id="demoSimSolar" style="font-size:1.2rem;font-weight:800;color:#d97706;letter-spacing:-.01em;">0 W</div>
             <div style="font-size:0.6rem;color:#78716c;text-transform:uppercase;letter-spacing:0.05em;margin-top:0.15rem;">Solar Output</div>
           </div>
 
-          <div style="background:#eff6ff;border:1px solid #bfdbfe;border-radius:12px;padding:0.7rem 0.5rem;text-align:center;">
-            <div style="font-size:1.1rem;margin-bottom:0.15rem;">⚡</div>
-            <div id="demoSimLoad" style="font-size:1.2rem;font-weight:800;color:#4f46e5;letter-spacing:-.01em;">0 W</div>
+          <div style="background:#fff;border:1px solid #e9e4dd;border-radius:12px;padding:0.8rem 0.5rem;text-align:center;">
+            <div id="demoSimLoad" style="font-size:1.2rem;font-weight:800;color:#26231f;letter-spacing:-.01em;">0 W</div>
             <div style="font-size:0.6rem;color:#64748b;text-transform:uppercase;letter-spacing:0.05em;margin-top:0.15rem;">Load Demand</div>
           </div>
 
-          <div style="background:#ecfdf5;border:1px solid #a7f3d0;border-radius:12px;padding:0.7rem 0.5rem;text-align:center;">
-            <div id="demoSimBatIcon" style="font-size:1.1rem;margin-bottom:0.15rem;">🔋</div>
+          <div style="background:#fff;border:1px solid #e9e4dd;border-radius:12px;padding:0.8rem 0.5rem;text-align:center;">
             <div id="demoSimBattery" style="font-size:1.2rem;font-weight:800;color:#059669;letter-spacing:-.01em;">70%</div>
             <div style="font-size:0.6rem;color:#64748b;text-transform:uppercase;letter-spacing:0.05em;margin-top:0.15rem;">Battery State</div>
             <div style="height:4px;border-radius:2px;background:#e2e8f0;margin-top:0.3rem;overflow:hidden;">
@@ -4455,14 +4536,12 @@
             </div>
           </div>
 
-          <div style="background:#e0f2fe;border:1px solid #bae6fd;border-radius:12px;padding:0.7rem 0.5rem;text-align:center;">
-            <div style="font-size:1.1rem;margin-bottom:0.15rem;">🔁</div>
-            <div id="demoSimNet" style="font-size:1.2rem;font-weight:800;color:#0891b2;letter-spacing:-.01em;">0 W</div>
+          <div style="background:#fff;border:1px solid #e9e4dd;border-radius:12px;padding:0.8rem 0.5rem;text-align:center;">
+            <div id="demoSimNet" style="font-size:1.2rem;font-weight:800;color:#26231f;letter-spacing:-.01em;">0 W</div>
             <div style="font-size:0.6rem;color:#64748b;text-transform:uppercase;letter-spacing:0.05em;margin-top:0.15rem;">Net Power</div>
           </div>
 
-          <div style="background:#fef2f2;border:1px solid #fecaca;border-radius:12px;padding:0.7rem 0.5rem;text-align:center;">
-            <div style="font-size:1.1rem;margin-bottom:0.15rem;">🛡️</div>
+          <div style="background:#fff;border:1px solid #e9e4dd;border-radius:12px;padding:0.8rem 0.5rem;text-align:center;">
             <div id="demoSimStatus" style="font-size:0.82rem;font-weight:700;color:#059669;line-height:1.25;">Normal</div>
             <div style="font-size:0.6rem;color:#64748b;text-transform:uppercase;letter-spacing:0.05em;margin-top:0.15rem;">System State</div>
           </div>
@@ -4471,15 +4550,15 @@
 
         {# Energy balance strip #}
         <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:0.5rem;margin-bottom:1rem;font-size:0.78rem;text-align:center;">
-          <div style="background:#ecfdf5;border:1px solid #a7f3d0;border-radius:9px;padding:0.45rem 0.25rem;">
+          <div style="background:#faf8f5;border:1px solid #eee9e2;border-radius:9px;padding:0.45rem 0.25rem;">
             <span id="demoSimServed" style="font-weight:800;color:#059669;">0</span>
             <span style="color:#6b7280;"> kWh served</span>
           </div>
-          <div style="background:#fef2f2;border:1px solid #fecaca;border-radius:9px;padding:0.45rem 0.25rem;">
+          <div style="background:#faf8f5;border:1px solid #eee9e2;border-radius:9px;padding:0.45rem 0.25rem;">
             <span id="demoSimShortfall" style="font-weight:800;color:#dc2626;">0</span>
             <span style="color:#6b7280;"> kWh shortfall</span>
           </div>
-          <div style="background:#fffbeb;border:1px solid #fde68a;border-radius:9px;padding:0.45rem 0.25rem;">
+          <div style="background:#faf8f5;border:1px solid #eee9e2;border-radius:9px;padding:0.45rem 0.25rem;">
             <span id="demoSimSavedMWK" style="font-weight:800;color:#d97706;">MWK —</span>
             <span style="color:#6b7280;"> saved</span>
           </div>
@@ -4489,7 +4568,7 @@
         <div style="position:relative;height:175px;background:#f8fafc;border:1.5px solid #e2e8f0;border-radius:12px;overflow:hidden;margin-bottom:1rem;">
           <canvas id="demoSimChart" aria-label="Energy flow chart" role="img" style="width:100%;height:100%;display:block;"></canvas>
           <div aria-hidden="true" style="position:absolute;bottom:4px;left:50%;transform:translateX(-50%);font-size:0.6rem;color:#94a3b8;white-space:nowrap;">
-            ☀ Solar (amber) · ⚡ Load (indigo) · 🔋 Battery % (green) · Current Time Marker (cyan)
+            Solar (amber) · Load (charcoal) · Battery % (green) · Current Time Marker (orange)
           </div>
         </div>
 
@@ -4504,19 +4583,19 @@
           margin-bottom:0.875rem;
         ">
           <div style="font-size:0.72rem;font-weight:700;text-transform:uppercase;letter-spacing:0.07em;color:#991b1b;margin-bottom:0.5rem;">
-            ⚠ Predicted Risk Events — Today's Simulation
+            Predicted risk events — Today's Simulation
           </div>
           <ul style="margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:0.35rem;">
             <li style="font-size:0.8rem;color:#7f1d1d;display:flex;align-items:flex-start;gap:0.5rem;">
-              <span aria-hidden="true" style="flex-shrink:0;margin-top:1px;">🔴</span>
+              <span aria-hidden="true" style="flex-shrink:0;margin-top:6px;width:7px;height:7px;border-radius:50%;background:#dc2626;"></span>
               <span><strong>Blackout risk begins around 22:30</strong> — battery depletes if loads are not reduced after evening peak.</span>
             </li>
             <li style="font-size:0.8rem;color:#7f1d1d;display:flex;align-items:flex-start;gap:0.5rem;">
-              <span aria-hidden="true" style="flex-shrink:0;margin-top:1px;">🟠</span>
+              <span aria-hidden="true" style="flex-shrink:0;margin-top:6px;width:7px;height:7px;border-radius:50%;background:#ff6a1a;"></span>
               <span><strong>Battery drops below safe level after evening peak</strong> — high load from 17:00–21:00 drains reserve built during solar hours.</span>
             </li>
             <li style="font-size:0.8rem;color:#065f46;display:flex;align-items:flex-start;gap:0.5rem;">
-              <span aria-hidden="true" style="flex-shrink:0;margin-top:1px;">💡</span>
+              <span aria-hidden="true" style="flex-shrink:0;margin-top:6px;width:7px;height:7px;border-radius:50%;background:#059669;"></span>
               <span><strong>Shift ironing/pumping to solar hours</strong> to improve battery autonomy and reduce blackout probability by up to 60%.</span>
             </li>
           </ul>
@@ -4722,7 +4801,7 @@
       // Load line
       ctx.beginPath();
       steps.forEach(function (p, i) { i === 0 ? ctx.moveTo(xP(p.t), yPow(p.l)) : ctx.lineTo(xP(p.t), yPow(p.l)); });
-      ctx.strokeStyle = '#6366f1'; ctx.lineWidth = 2; ctx.stroke();
+      ctx.strokeStyle = '#3a3631'; ctx.lineWidth = 2; ctx.stroke();
 
       // Battery % (dashed green)
       ctx.beginPath();
@@ -4733,7 +4812,7 @@
       // Time cursor
       var cx = xP(currentMin);
       ctx.beginPath(); ctx.moveTo(cx, 0); ctx.lineTo(cx, H);
-      ctx.strokeStyle = '#0891b2'; ctx.lineWidth = 1.5; ctx.setLineDash([4, 3]); ctx.stroke();
+      ctx.strokeStyle = '#ff6a1a'; ctx.lineWidth = 1.5; ctx.setLineDash([4, 3]); ctx.stroke();
       ctx.setLineDash([]);
 
       // Hour labels
@@ -4757,9 +4836,6 @@
       var net    = solar - load;
 
       // Solar icon
-      if (simSolarIcon) {
-        simSolarIcon.textContent = (h >= 6.5 && h <= 18.5) ? (solar > PEAK_W * 0.3 ? '☀️' : '⛅') : '🌙';
-      }
 
       // Numeric values
       simSolar.textContent = solar >= 1000 ? (solar / 1000).toFixed(1) + ' kW' : Math.round(solar) + ' W';
@@ -4773,33 +4849,32 @@
       simBatt.style.color = batColor;
       simBatFill.style.width      = batPct + '%';
       simBatFill.style.background = batColor;
-      simBatIcon.textContent = batPct >= 70 ? '🔋' : batPct >= 40 ? '🪫' : '⚡';
 
       // Status and warnings
       var warnings = [], recs = [];
-      var status = '✅ Normal', statColor = '#059669';
+      var status = 'Normal', statColor = '#059669';
 
       if (batWh <= 50 && solar < load) {
-        status    = '🔴 Blackout Risk';
+        status    = 'Blackout Risk';
         statColor = '#dc2626';
-        warnings.push('<strong>⚠ Battery depleted — blackout risk at ' + simTime.textContent + '!</strong> Unless grid/generator backup is active, loads will be interrupted.');
+        warnings.push('<strong>Battery depleted — blackout risk at ' + simTime.textContent + '!</strong> Unless grid/generator backup is active, loads will be interrupted.');
       } else if (batPct < 20) {
-        status    = '🟠 Low Battery';
+        status    = 'Low Battery';
         statColor = '#ea580c';
-        warnings.push('🪫 Battery below 20% at ' + simTime.textContent + '. Evening loads may cause blackout. Reduce non-critical loads or activate backup.');
+        warnings.push('Battery below 20% at ' + simTime.textContent + '. Evening loads may cause blackout. Reduce non-critical loads or activate backup.');
       } else if (load > INV_KW * 1000 * 0.88) {
-        status    = '🟡 Inverter Stressed';
+        status    = 'Inverter Stressed';
         statColor = '#d97706';
-        warnings.push('⚠ Load approaching inverter comfort zone. Peak demand may cause tripping.');
+        warnings.push('Load approaching inverter comfort zone. Peak demand may cause tripping.');
       } else if (solar > load * 1.4 && batPct > 95) {
-        status    = '⚡ Surplus';
-        statColor = '#4f46e5';
-        recs.push('☀️ Solar surplus! Run water heater or other resistive loads during peak sun hours.');
+        status    = 'Surplus';
+        statColor = '#3a3631';
+        recs.push('Solar surplus! Run water heater or other resistive loads during peak sun hours.');
       } else if (h >= 6.5 && h <= 18.5 && solar < load * 0.3) {
-        status    = '⛅ Low Generation';
+        status    = 'Low Generation';
         statColor = '#d97706';
       } else if (h >= 6.5 && h <= 18.5) {
-        status    = '🔆 Charging';
+        status    = 'Charging';
         statColor = '#059669';
       }
 
@@ -4812,16 +4887,16 @@
           var fpct = Math.round((batTrace[Math.min(Math.floor(fwd/15), batTrace.length-1)] / (BAT_USABLE*1000)) * 100);
           if (fpct <= 0 && fwd > m + 60) {
             var dh = Math.floor(fwd/60), dm = fwd % 60;
-            recs.push('📉 Battery projected to reach 0% at ' + (dh<10?'0'+dh:dh) + ':' + (dm<10?'0'+dm:dm) + '. Reduce loads or activate backup before then.');
+            recs.push('Battery projected to reach 0% at ' + (dh<10?'0'+dh:dh) + ':' + (dm<10?'0'+dm:dm) + '. Reduce loads or activate backup before then.');
             break;
           }
         }
       }
       if (h >= 10 && h <= 15 && solar > load) {
-        recs.push('🌞 Solar covers daytime demand. Ideal window for washing, ironing, and water heating.');
+        recs.push('Solar covers daytime demand. Ideal window for washing, ironing, and water heating.');
       }
       if (h >= 17 && h <= 21) {
-        recs.push('🌆 Evening peak — solar dropping. Battery supplying the deficit. Shed non-critical loads to extend runtime.');
+        recs.push('Evening peak — solar dropping. Battery supplying the deficit. Shed non-critical loads to extend runtime.');
       }
 
       // Render warnings (light-mode colours)
@@ -4852,7 +4927,7 @@
         playBtn.style.background = '#10b981';
       } else {
         playBtn.textContent = '⏸ Pause';
-        playBtn.style.background = '#6366f1';
+        playBtn.style.background = '#3a3631';
         playInterval = setInterval(function () {
           var v = parseInt(slider.value, 10) + 15;
           if (v > 1440) v = 0;
@@ -5328,11 +5403,9 @@
         <!-- Tab selector -->
         <div class="sc-tabs">
           <button class="sc-tab sc-tab--active" data-story="0">
-            <span class="sc-tab-icon">🏋️</span>
             <span class="sc-tab-label">Fitness &amp; Gym</span>
           </button>
           <button class="sc-tab" data-story="1">
-            <span class="sc-tab-icon">💊</span>
             <span class="sc-tab-label">Pharmacy &amp; Retail</span>
           </button>
         </div>
@@ -5876,7 +5949,7 @@
             data: {
               labels: mobile ? ['Internet', 'Comp. Records'] : ['Internet for Business', 'Computerized Records'],
               datasets: [
-                { label: 'Using', data: [2, 9], backgroundColor: 'rgba(79,70,229,0.85)', borderColor: 'rgba(79,70,229,1)', borderWidth: 2, borderRadius: 6 },
+                { label: 'Using', data: [2, 9], backgroundColor: 'rgba(255, 106, 26,0.85)', borderColor: 'rgba(255, 106, 26,1)', borderWidth: 2, borderRadius: 6 },
                 { label: 'Not Using', data: [98, 91], backgroundColor: 'rgba(148,163,184,0.5)', borderColor: 'rgba(148,163,184,0.8)', borderWidth: 2, borderRadius: 6 }
               ]
             },
@@ -5897,7 +5970,7 @@
             type: 'doughnut',
             data: {
               labels: ['Informal', 'Registered'],
-              datasets: [{ data: [89, 11], backgroundColor: ['rgba(148,163,184,0.6)', 'rgba(79,70,229,0.9)'], borderColor: ['rgba(148,163,184,1)', 'rgba(79,70,229,1)'], borderWidth: 3 }]
+              datasets: [{ data: [89, 11], backgroundColor: ['rgba(148,163,184,0.6)', 'rgba(255, 106, 26,0.9)'], borderColor: ['rgba(148,163,184,1)', 'rgba(255, 106, 26,1)'], borderWidth: 3 }]
             },
             options: Object.assign({}, common, { cutout: '65%', plugins: { legend: {display:false}, tooltip: common.plugins.tooltip } }),
             plugins: [{
@@ -5908,7 +5981,7 @@
                 var cy = chart.chartArea.top + (chart.chartArea.bottom - chart.chartArea.top) / 2;
                 ctx.save();
                 ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-                ctx.fillStyle = '#4f46e5'; ctx.font = (mobile ? 'bold 20px' : 'bold 24px') + ' sans-serif';
+                ctx.fillStyle = '#ff6a1a'; ctx.font = (mobile ? 'bold 20px' : 'bold 24px') + ' sans-serif';
                 ctx.fillText('89%', cx, cy - 8);
                 ctx.fillStyle = '#64748b'; ctx.font = (mobile ? '10px' : '12px') + ' sans-serif';
                 ctx.fillText('Informal', cx, cy + 12);
@@ -5924,7 +5997,7 @@
             type: 'bar',
             data: {
               labels: mobile ? ['Total', 'Theft', 'Other'] : ['Total Shrink', 'Theft-Related', 'Other Causes'],
-              datasets: [{ label: '% of Sales', data: [1.6, 1.07, 0.53], backgroundColor: ['rgba(139,92,246,0.8)', 'rgba(79,70,229,0.85)', 'rgba(168,85,247,0.75)'], borderColor: ['rgba(139,92,246,1)', 'rgba(79,70,229,1)', 'rgba(168,85,247,1)'], borderWidth: 2, borderRadius: 6 }]
+              datasets: [{ label: '% of Sales', data: [1.6, 1.07, 0.53], backgroundColor: ['rgba(255, 106, 26,0.8)', 'rgba(255, 106, 26,0.85)', 'rgba(168,85,247,0.75)'], borderColor: ['rgba(255, 106, 26,1)', 'rgba(255, 106, 26,1)', 'rgba(168,85,247,1)'], borderWidth: 2, borderRadius: 6 }]
             },
             options: Object.assign({}, common, {
               scales: {
@@ -6080,7 +6153,7 @@
             type: 'bar', data: {
               labels: mobile ? ['Internet', 'Comp. Records'] : ['Internet for Business', 'Computerized Records'],
               datasets: [
-                { label: 'Using', data: [2, 9], backgroundColor: 'rgba(79,70,229,0.85)', borderColor: 'rgba(79,70,229,1)', borderWidth: 2, borderRadius: 6 },
+                { label: 'Using', data: [2, 9], backgroundColor: 'rgba(255, 106, 26,0.85)', borderColor: 'rgba(255, 106, 26,1)', borderWidth: 2, borderRadius: 6 },
                 { label: 'Not Using', data: [98, 91], backgroundColor: 'rgba(148,163,184,0.5)', borderColor: 'rgba(148,163,184,0.8)', borderWidth: 2, borderRadius: 6 }
               ]
             },
@@ -6093,7 +6166,7 @@
           charts.b = new Chart(ctxB, {
             type: 'doughnut', data: {
               labels: ['Informal', 'Registered'],
-              datasets: [{ data: [89, 11], backgroundColor: ['rgba(148,163,184,0.6)', 'rgba(79,70,229,0.9)'], borderColor: ['rgba(148,163,184,1)', 'rgba(79,70,229,1)'], borderWidth: 3 }]
+              datasets: [{ data: [89, 11], backgroundColor: ['rgba(148,163,184,0.6)', 'rgba(255, 106, 26,0.9)'], borderColor: ['rgba(148,163,184,1)', 'rgba(255, 106, 26,1)'], borderWidth: 3 }]
             },
             options: Object.assign({}, common, { cutout: '65%', plugins: { legend: {display:false}, tooltip: common.plugins.tooltip } }),
             plugins: [{ id: 'centerText', beforeDraw: function(chart) {
@@ -6101,7 +6174,7 @@
               var cx = chart.chartArea.left + (chart.chartArea.right - chart.chartArea.left) / 2;
               var cy = chart.chartArea.top + (chart.chartArea.bottom - chart.chartArea.top) / 2;
               ctx.save(); ctx.textAlign='center'; ctx.textBaseline='middle';
-              ctx.fillStyle='#4f46e5'; ctx.font = mobile ? 'bold 20px sans-serif' : 'bold 24px sans-serif';
+              ctx.fillStyle='#ff6a1a'; ctx.font = mobile ? 'bold 20px sans-serif' : 'bold 24px sans-serif';
               ctx.fillText('89%', cx, cy - 8);
               ctx.fillStyle='#64748b'; ctx.font = mobile ? '10px sans-serif' : '12px sans-serif';
               ctx.fillText('Informal', cx, cy + 12);
@@ -6115,7 +6188,7 @@
           charts.c = new Chart(ctxC, {
             type: 'bar', data: {
               labels: mobile ? ['Total', 'Theft', 'Other'] : ['Total Shrink', 'Theft-Related', 'Other Causes'],
-              datasets: [{ label: '% of Sales', data: [1.6, 1.07, 0.53], backgroundColor: ['rgba(139,92,246,0.8)', 'rgba(79,70,229,0.85)', 'rgba(168,85,247,0.75)'], borderColor: ['rgba(139,92,246,1)', 'rgba(79,70,229,1)', 'rgba(168,85,247,1)'], borderWidth: 2, borderRadius: 6 }]
+              datasets: [{ label: '% of Sales', data: [1.6, 1.07, 0.53], backgroundColor: ['rgba(255, 106, 26,0.8)', 'rgba(255, 106, 26,0.85)', 'rgba(168,85,247,0.75)'], borderColor: ['rgba(255, 106, 26,1)', 'rgba(255, 106, 26,1)', 'rgba(168,85,247,1)'], borderWidth: 2, borderRadius: 6 }]
             },
             options: Object.assign({}, common, { scales: { y: { beginAtZero: true, max: 2, ticks: { font:{size:9}, callback: function(v){return v+'%';} }, grid: {color:'rgba(0,0,0,0.05)'} }, x: { ticks: {font:{size:9}}, grid:{display:false} } }, plugins: { legend: {display:false}, tooltip: common.plugins.tooltip } })
           });
