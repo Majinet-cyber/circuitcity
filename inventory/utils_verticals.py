@@ -3469,8 +3469,12 @@ def _with_costs_in_main(items: list[dict]) -> list[dict]:
 def get_vertical_sidebar_items(business_kind: str) -> list[dict]:
     """Sidebar items for a business kind (see _raw_vertical_sidebar_items for the
     full lists). For kinds in SIMPLE_SIDEBARS the everyday screens come first in
-    MAIN and the rest are marked hub_only. Every kind gets Costs in MAIN."""
-    return _with_costs_in_main(_simple_sidebar_items(business_kind))
+    MAIN and the rest are marked hub_only. Every vertical gets Costs in MAIN; a
+    business with no vertical yet keeps its two-item setup menu."""
+    items = _simple_sidebar_items(business_kind)
+    if business_kind in (None, "", "generic", "none"):
+        return items
+    return _with_costs_in_main(items)
 
 
 def _simple_sidebar_items(business_kind: str) -> list[dict]:
