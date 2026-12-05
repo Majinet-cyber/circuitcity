@@ -183,7 +183,7 @@ class OtherCategoryDeepFieldsTest(TestCase):
 
     def test_custom_category_slug_truncated(self):
         """Custom category slug should be <= 30 chars in DB."""
-        long_custom = "A Very Long Custom Category Name That Exceeds Thirty Characters"
+        long_custom = "Very Long Custom Category Name Over Thirty Ch"  # 44 chars: inside the 50-char form limit
         data = {
             "category": "other",
             "custom_category": long_custom,
@@ -197,9 +197,9 @@ class OtherCategoryDeepFieldsTest(TestCase):
             "description": "",
             "has_barcode": "no",
         }
-        self.client.post(self.url, data, follow=True)
+        resp = self.client.post(self.url, data, follow=True)
         product = MerchProduct.objects.filter(business=self.biz).first()
-        self.assertIsNotNone(product)
+        self.assertIsNotNone(product, [str(m) for m in resp.context['messages']] if resp.context else resp.status_code)
         self.assertLessEqual(len(product.category), 30)
 
 
