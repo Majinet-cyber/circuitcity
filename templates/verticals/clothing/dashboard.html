@@ -81,6 +81,9 @@
   @keyframes fadeIn{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:translateY(0)}}
   .metric-card{animation:fadeIn 0.4s ease-out}
   .recent-block{animation:fadeIn 0.5s ease-out}
+  /* The period filter opens a panel (a bottom sheet on phones) out of this block: keep the block
+     above the KPI cards after it, and free of transform/backdrop-filter, which would trap the panel. */
+  section.recent-block.date-filter-block{position:relative;z-index:30;animation:none;backdrop-filter:none;-webkit-backdrop-filter:none}
   
   /* Responsive improvements */
   @media (max-width:768px){
@@ -106,7 +109,7 @@
   </header>
 
   {% comment %}Date Filter Controls - Unified (ALL OPTIONS RESTORED){% endcomment %}
-  <section class="recent-block" style="padding:16px 22px">
+  <section class="recent-block date-filter-block" style="padding:16px 22px">
     <div style="display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between">
       <div style="display:flex;gap:12px;align-items:center">
         {% include "partials/date_filter_unified.html" with filter_mode=filter_mode period=period month=month year=year custom_start=custom_start custom_end=custom_end range_label=range_label %}

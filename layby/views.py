@@ -89,6 +89,65 @@ def _scope_layby_order(request: HttpRequest, order_id: int) -> LaybyOrder:
     return order
 
 
+def _business_orders(request: HttpRequest):
+    """Layby orders of the active business (made by its active members).
+
+    LaybyOrder has no business column, so it is scoped the same way as
+    `_scope_layby_order`: through the creator's membership.
+    """
+    business = get_active_business(request)
+    qs = LaybyOrder.objects.all()
+    if business and Membership is not None:
+        ids = Membership.objects.filter(business=business, status="ACTIVE").values_list("user_id", flat=True)
+        return qs.filter(created_by_id__in=list(ids))
+    return qs.filter(created_by_id=request.user.id)
+
+
+MILESTONES = (
+    (100, "Paid off", "done"),
+    (75, "Nearly there", "near"),
+    (50, "Halfway", "half"),
+    (25, "Quarter paid", "quarter"),
+    (0, "Just started", "start"),
+)
+
+
+def _milestone(pct) -> tuple[str, str]:
+    for floor, label, key in MILESTONES:
+        if pct >= floor:
+            return label, key
+    return "Just started", "start"
+
+
+def _record_payment(request: HttpRequest, order: LaybyOrder, form) -> bool:
+    """Validate and save one payment; close the layby when it is paid off.
+
+    Returns True when the payment was saved.
+    """
+    if not form.is_valid():
+        return False
+    if (order.status or "").lower() != "active":
+        form.add_error(None, "This layby is not active, so it cannot take payments.")
+        return False
+    amount = form.cleaned_data.get("amount") or Decimal("0")
+    balance = _serialize_order(order)["balance"]
+    if amount <= 0:
+        form.add_error("amount", "Enter an amount above zero.")
+        return False
+    if amount > balance:
+        form.add_error("amount", f"That is more than the balance (MK {balance:,.0f}).")
+        return False
+    pay = form.save(commit=False)
+    pay.order = order
+    if hasattr(pay, "received_by") and request.user.is_authenticated:
+        pay.received_by = request.user
+    pay.save()
+    if _serialize_order(order)["balance"] <= 0:
+        order.status = "completed"
+        order.save(update_fields=["status", "updated_at"])
+    return True
+
+
 # ---------------- helpers ----------------
 
 
@@ -368,7 +427,7 @@ def agent_dashboard(request: HttpRequest) -> HttpResponse:
 @login_required
 def agent_new(request: HttpRequest) -> HttpResponse:
     if request.method == "POST":
-        form = LaybyOrderForm(request.POST, request.FILES)
+        form = LaybyOrderForm(request.POST, request.FILES, business=get_active_business(request))
         if form.is_valid():
             order = form.save(user=request.user, commit=True)
             messages.success(request, f"Layby {escape(getattr(order, 'ref', '') or order.pk)} created.")
@@ -377,7 +436,7 @@ def agent_new(request: HttpRequest) -> HttpResponse:
                 headers={"HX-Redirect": "/layby/agent/"},
             )
     else:
-        form = LaybyOrderForm()
+        form = LaybyOrderForm(business=get_active_business(request))
 
     def inline_html() -> str:
         list_url = _safe_reverse("layby:agent_dashboard", "/layby/agent/")
@@ -774,6 +833,12 @@ from .models import LaybyPayment  # type: ignore
 
 
 class LaybyPaymentForm(forms.ModelForm):
+    method = forms.ChoiceField(
+        choices=[("cash", "Cash"), ("airtel_money", "Airtel Money"), ("mpamba", "TNM Mpamba"), ("bank", "Bank")],
+        initial="cash",
+        widget=forms.Select(attrs={"class": "form-select"}),
+    )
+
     class Meta:
         model = LaybyPayment
         fields = ["amount", "method", "tx_ref"]
@@ -791,12 +856,7 @@ def agent_add_payment(request: HttpRequest, order_id: int) -> HttpResponse:
 
     if request.method == "POST":
         form = LaybyPaymentForm(request.POST)
-        if form.is_valid():
-            pay: LaybyPayment = form.save(commit=False)  # type: ignore[name-defined]
-            pay.order = order
-            if hasattr(pay, "received_by") and request.user.is_authenticated:
-                pay.received_by = request.user  # type: ignore[assignment]
-            pay.save()
+        if _record_payment(request, order, form):
             messages.success(request, "Payment recorded.")
             return redirect(_safe_reverse("layby:agent_dashboard", "/layby/agent/"))
     else:
@@ -817,54 +877,39 @@ def agent_add_payment(request: HttpRequest, order_id: int) -> HttpResponse:
 def manager_dashboard(request: HttpRequest) -> HttpResponse:
     """
     Manager-facing Layby dashboard - main entry point from sidebar.
-    Shows all layby orders for the business with payment status and progress.
+    Shows the business's layby orders with payment progress and real
+    collection stats (no invented targets).
     """
-    from inventory.helpers import get_active_business, business_vertical
+    base_qs = _business_orders(request)
+    qs = base_qs.order_by("-id")[:500]
 
-    # Get business context
-    try:
-        business = get_active_business(request)
-    except Exception:
-        business = None
-
-    # Filter laybys by business if we can determine it
-    qs = LaybyOrder.objects.all()
-    field = _agent_field_name()
-
-    # If there's a business field on LaybyOrder, filter by it
-    try:
-        if hasattr(LaybyOrder, "business") and business:
-            qs = qs.filter(business=business)
-        elif hasattr(LaybyOrder, "location") and hasattr(request.user, "location"):
-            if request.user.location:
-                qs = qs.filter(location=request.user.location)
-    except Exception:
-        pass
-
-    qs = qs.order_by("-id")[:500]
-
-    # Serialize with computed fields
     orders = []
     for o in qs:
         ser = _serialize_order(o)
-        # Calculate percentage paid
-        try:
-            total = ser.get("total") or Decimal("0.00")
-            paid = ser.get("amount_paid") or Decimal("0.00")
-            if total > 0:
-                pct = (paid / total) * 100
-            else:
-                pct = 0
-            ser["percentage_paid"] = min(pct, 100)
-        except Exception:
-            ser["percentage_paid"] = 0
+        total = ser.get("total") or Decimal("0.00")
+        paid = ser.get("amount_paid") or Decimal("0.00")
+        pct = float(min((paid / total) * 100, 100)) if total > 0 else 0
+        ser["percentage_paid"] = pct
+        ser["milestone"], ser["milestone_key"] = _milestone(pct)
+        ser["created_at"] = getattr(o, "created_at", None)
         orders.append(ser)
 
-    # Aggregates
-    total_balance = sum((o.get("balance", Decimal("0.00")) for o in orders), Decimal("0"))
-    count_active = sum(1 for o in orders if (o.get("status") or "").lower() == "active")
-    total_value = sum((o.get("total", Decimal("0.00")) for o in orders), Decimal("0"))
-    total_paid = sum((o.get("amount_paid", Decimal("0.00")) for o in orders), Decimal("0"))
+    active = [o for o in orders if (o.get("status") or "").lower() == "active"]
+    total_balance = sum((o["balance"] for o in active), Decimal("0"))
+    total_value = sum((o["total"] for o in orders), Decimal("0"))
+    total_paid = sum((o["amount_paid"] for o in orders), Decimal("0"))
+    nearly_there = sorted((o for o in active if o["percentage_paid"] >= 75), key=lambda o: o["balance"])[:6]
+
+    now = timezone.now()
+    week_ago = now - timedelta(days=7)
+    month_start = now.replace(day=1, hour=0, minute=0, second=0, microsecond=0)
+    from .models import LaybyPayment  # noqa: WPS433
+
+    collected_week = _money(
+        LaybyPayment.objects.filter(order__in=base_qs, received_at__gte=week_ago).aggregate(s=Sum("amount"))["s"]
+    ) + _money(base_qs.filter(created_at__gte=week_ago).aggregate(s=Sum("deposit_amount"))["s"])
+    completed_month = base_qs.filter(status="completed", updated_at__gte=month_start).count()
+    collection_rate = int(round(float(total_paid / total_value) * 100)) if total_value > 0 else 0
 
     return render(
         request,
@@ -872,11 +917,17 @@ def manager_dashboard(request: HttpRequest) -> HttpResponse:
         {
             "orders": orders,
             "total_balance": total_balance,
-            "count_active": count_active,
+            "count_active": len(active),
+            "count_completed": sum(1 for o in orders if (o.get("status") or "").lower() == "completed"),
             "total_value": total_value,
             "total_paid": total_paid,
+            "nearly_there": nearly_there,
+            "collected_week": collected_week,
+            "completed_month": completed_month,
+            "collection_rate": collection_rate,
             "header_title": "Layby",
             "active_nav": "layby",
+            "active_tab": "layby",
         },
     )
 
@@ -909,13 +960,12 @@ def manager_detail(request: HttpRequest, pk: int) -> HttpResponse:
     # Handle payment submission
     if request.method == "POST" and "add_payment" in request.POST:
         form = LaybyPaymentForm(request.POST)
-        if form.is_valid():
-            pay = form.save(commit=False)
-            pay.order = order
-            if hasattr(pay, "received_by") and request.user.is_authenticated:
-                pay.received_by = request.user
-            pay.save()
-            messages.success(request, "Payment recorded successfully.")
+        if _record_payment(request, order, form):
+            order.refresh_from_db()
+            if order.status == "completed":
+                messages.success(request, "Payment recorded. The layby is paid off and complete!")
+            else:
+                messages.success(request, "Payment recorded successfully.")
             return redirect("layby:detail", pk=order.pk)
     else:
         form = LaybyPaymentForm()
@@ -926,6 +976,7 @@ def manager_detail(request: HttpRequest, pk: int) -> HttpResponse:
         {
             "order": order,
             "ser": ser,
+            "milestone": _milestone(ser.get("percentage_paid") or 0),
             "payments": payments,
             "form": form,
             "header_title": "Layby Detail",
@@ -940,13 +991,13 @@ def manager_new_sale(request: HttpRequest) -> HttpResponse:
     Manager view to create a new layby sale.
     """
     if request.method == "POST":
-        form = LaybyOrderForm(request.POST, request.FILES)
+        form = LaybyOrderForm(request.POST, request.FILES, business=get_active_business(request))
         if form.is_valid():
             order = form.save(user=request.user, commit=True)
             messages.success(request, f"Layby {escape(getattr(order, 'ref', '') or order.pk)} created successfully.")
             return redirect("layby:detail", pk=order.pk)
     else:
-        form = LaybyOrderForm()
+        form = LaybyOrderForm(business=get_active_business(request))
 
     return render(
         request,

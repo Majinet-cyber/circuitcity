@@ -46,6 +46,7 @@ urlpatterns = [
     # Payslips
     path("admin/payslips/", views.AdminPayslipBulkView.as_view(), name="admin_payslips"),
     path("admin/payslips/single/", views.AdminIssuePayslipView.as_view(), name="admin_issue_payslip"),
+    path("admin/payslips/signature/", views.payslip_signature, name="payslip_signature"),
     path("admin/payslips/<int:pk>/download/", views.payslip_download_by_id, name="payslip_download_by_id"),
     path("admin/payslips/<int:pk>/<str:action>/", views.payslip_set_status, name="payslip_set_status"),
     path("admin/payslip/<int:agent_id>/<int:year>/<int:month>/", views.issue_payslip, name="issue_payslip"),

@@ -15,6 +15,8 @@ from django.contrib.auth import get_user_model
 from django.contrib.auth.decorators import login_required
 from django.contrib.auth.mixins import LoginRequiredMixin
 from django.core.mail import send_mail
+import logging
+from django.core.exceptions import PermissionDenied
 from django.core.serializers.json import DjangoJSONEncoder
 from django.db.models import Q, Sum, QuerySet
 from django.http import HttpRequest, JsonResponse, HttpResponseBadRequest, HttpResponse, Http404
@@ -1096,6 +1098,104 @@ def payslip_download(request: HttpRequest, year: int, month: int) -> HttpRespons
     return resp
 
 
+SIGNATURE_MAX_BYTES = 2 * 1024 * 1024
+SIGNATURE_BOX = (900, 300)
+
+
+def _clean_signature_png(upload) -> bytes:
+    """Re-encode an uploaded signature as a small transparent PNG.
+
+    Only real PNG / JPEG / WebP images are accepted; the file is decoded and
+    redrawn, so nothing but pixels is kept. A white paper background (a photo
+    or scan) is made transparent so the signature sits cleanly on the payslip.
+    """
+    from django.core.exceptions import ValidationError
+    from PIL import Image, UnidentifiedImageError
+
+    if not upload:
+        raise ValidationError("Choose an image of the signature.")
+    if upload.size > SIGNATURE_MAX_BYTES:
+        raise ValidationError("The image is too large. Use one under 2 MB.")
+    try:
+        img = Image.open(upload)
+        if img.format not in ("PNG", "JPEG", "WEBP"):
+            raise ValidationError("Use a PNG, JPG or WebP image.")
+        if img.width * img.height > 25_000_000:
+            raise ValidationError("The image is too large.")
+        img.load()
+    except (UnidentifiedImageError, OSError):
+        raise ValidationError("That file is not a readable image.")
+    img = img.convert("RGBA")
+    img.thumbnail(SIGNATURE_BOX)
+    px = [
+        (r, g, b, 0) if (r > 215 and g > 215 and b > 215) else (r, g, b, a)
+        for (r, g, b, a) in img.getdata()
+    ]
+    img.putdata(px)
+    bbox = img.getbbox()
+    if not bbox:
+        raise ValidationError("The image looks blank. Sign in dark ink on white paper.")
+    img = img.crop(bbox)
+    buf = io.BytesIO()
+    img.save(buf, format="PNG", optimize=True)
+    return buf.getvalue()
+
+
+def _signature_for(business):
+    if business is None:
+        return None
+    from .models import PayslipSignature
+
+    return PayslipSignature.objects.filter(business=business).first()
+
+
+@login_required
+def payslip_signature(request: HttpRequest) -> HttpResponse:
+    """Managers upload, view or remove the business's permanent payslip signature."""
+    from django.core.exceptions import ValidationError
+
+    from .models import PayslipSignature
+
+    if not _staff(request.user, request):
+        raise PermissionDenied("Managers only.")
+    business = get_active_business(request)
+    if business is None:
+        raise Http404("No active business.")
+
+    if request.method == "GET":
+        sig = _signature_for(business)
+        if sig is None:
+            raise Http404("No signature uploaded.")
+        resp = HttpResponse(bytes(sig.image_png), content_type="image/png")
+        resp["Cache-Control"] = "private, no-store"
+        resp["X-Content-Type-Options"] = "nosniff"
+        return resp
+
+    if request.method != "POST":
+        return HttpResponse(status=405)
+    back = redirect("wallet:admin_payslips")
+    if request.POST.get("action") == "remove":
+        PayslipSignature.objects.filter(business=business).delete()
+        messages.success(request, "Signature removed. New payslips will have a blank signature line.")
+        return back
+    try:
+        png = _clean_signature_png(request.FILES.get("signature"))
+    except ValidationError as e:
+        messages.error(request, "Signature not saved. " + " ".join(e.messages))
+        return back
+    PayslipSignature.objects.update_or_create(
+        business=business,
+        defaults={
+            "image_png": png,
+            "signer_name": (request.POST.get("signer_name") or "").strip()[:120],
+            "signer_title": (request.POST.get("signer_title") or "").strip()[:120],
+            "uploaded_by": request.user,
+        },
+    )
+    messages.success(request, "Signature saved. It will be printed on every payslip from now on.")
+    return back
+
+
 def _render_payslip_pdf(p: Payslip, requester) -> HttpResponse:
     attendance = (p.meta or {}).get("attendance") or {}
     calc = (p.meta or {}).get("calc") or {}
@@ -1103,82 +1203,150 @@ def _render_payslip_pdf(p: Payslip, requester) -> HttpResponse:
         from reportlab.lib import colors
         from reportlab.lib.pagesizes import A4
         from reportlab.lib.styles import getSampleStyleSheet, ParagraphStyle
+        from reportlab.platypus import Image as RLImage
         from reportlab.platypus import Paragraph, SimpleDocTemplate, Spacer, Table, TableStyle
     except Exception:
         html = render(requester, "wallet/payslip_pdf.html", {"payslip": p, "p": p, "attendance": attendance})
         html["Content-Disposition"] = f'attachment; filename="payslip-{p.reference or p.id}.html"'
         return html
 
-    buffer = io.BytesIO()
-    doc = SimpleDocTemplate(buffer, pagesize=A4, leftMargin=40, rightMargin=40, topMargin=38, bottomMargin=32)
+    business = p.business or get_active_business(requester)
+    business_name = getattr(business, "name", "") or "Emajinet"
+    signature = _signature_for(business)
+
+    ink = colors.HexColor("#0f172a")
+    muted = colors.HexColor("#64748b")
+    brand = colors.HexColor("#065f46")
+    line = colors.HexColor("#e2e8f0")
+    soft = colors.HexColor("#f0fdf4")
+
     styles = getSampleStyleSheet()
-    title_style = ParagraphStyle("PayslipTitle", parent=styles["Heading1"], fontSize=18, textColor=colors.HexColor("#065f46"))
-    employee_name = p.display_employee_name
-    business_name = getattr(p.business, "name", "") or getattr(get_active_business(requester), "name", "") or "Emajinet"
+    st = {
+        "biz": ParagraphStyle("biz", parent=styles["Normal"], fontName="Helvetica-Bold", fontSize=17,
+                              textColor=colors.white, leading=21),
+        "tag": ParagraphStyle("tag", parent=styles["Normal"], fontSize=9, textColor=colors.HexColor("#a7f3d0"),
+                              leading=12),
+        "meta": ParagraphStyle("meta", parent=styles["Normal"], fontSize=9, textColor=colors.white, leading=13,
+                               alignment=2),
+        "label": ParagraphStyle("label", parent=styles["Normal"], fontSize=7.5, textColor=muted, leading=10),
+        "value": ParagraphStyle("value", parent=styles["Normal"], fontName="Helvetica-Bold", fontSize=10,
+                                textColor=ink, leading=13),
+        "small": ParagraphStyle("small", parent=styles["Normal"], fontSize=8, textColor=muted, leading=11),
+        "net": ParagraphStyle("net", parent=styles["Normal"], fontName="Helvetica-Bold", fontSize=20,
+                              textColor=brand, leading=24, alignment=2),
+        "netlbl": ParagraphStyle("netlbl", parent=styles["Normal"], fontName="Helvetica-Bold", fontSize=11,
+                                 textColor=ink, leading=14),
+    }
+
+    def money(v) -> str:
+        return f"MWK {Decimal(str(v or 0)):,.2f}"
+
     period = (
-        f"{p.period_start:%Y-%m-%d} to {p.period_end:%Y-%m-%d}"
+        f"{p.period_start:%d %b %Y} to {p.period_end:%d %b %Y}"
         if p.period_start and p.period_end
         else f"{p.year}-{p.month:02d}"
     )
-    rows = [
-        ["Business", business_name],
-        ["Employee", employee_name],
-        ["Role / position", p.employee_role or ""],
-        ["Employee ID", p.employee_identifier or ""],
-        ["Pay period", period],
-        ["Issue date", timezone.localtime(p.issued_at).strftime("%Y-%m-%d") if p.issued_at else ""],
-        ["Days worked", attendance.get("days_worked", "")],
-        ["Hours worked", attendance.get("hours_worked", "")],
-        ["Payment method", p.payment_method_label or "Manual"],
-        ["Prepared by", getattr(p.created_by, "get_username", lambda: "")() if p.created_by_id else ""],
-        ["Status", p.display_status],
-    ]
-    earnings_rows = [
-        ["Earnings", "Amount"],
-        ["Basic salary", f"MWK {p.base_salary:,.2f}"],
-        ["Commission", f"MWK {p.commission:,.2f}"],
-        ["Allowances", f"MWK {Decimal(str(calc.get('allowances') or 0)):,.2f}"],
-        ["Bonuses", f"MWK {Decimal(str(calc.get('bonuses') or 0)):,.2f}"],
-        ["Other earnings", f"MWK {p.other_earnings:,.2f}"],
-        ["Gross pay", f"MWK {p.gross:,.2f}"],
-    ]
-    deduction_rows = [
-        ["Deductions", "Amount"],
-        ["Advances", f"MWK {Decimal(str(calc.get('advances') or 0)):,.2f}"],
-        ["Penalties", f"MWK {Decimal(str(calc.get('penalties') or 0)):,.2f}"],
-        ["Other deductions", f"MWK {Decimal(str(calc.get('other_deductions') or 0)):,.2f}"],
-        ["Total deductions", f"MWK {p.deductions:,.2f}"],
-        ["Net pay", f"MWK {p.net:,.2f}"],
-    ]
-    table = Table(rows, colWidths=[150, 330])
-    table.setStyle(TableStyle([
-        ("BACKGROUND", (0, 0), (-1, 0), colors.HexColor("#dcfce7")),
-        ("TEXTCOLOR", (0, 0), (-1, 0), colors.HexColor("#064e3b")),
-        ("FONTNAME", (0, 0), (0, -1), "Helvetica-Bold"),
-        ("GRID", (0, 0), (-1, -1), 0.25, colors.HexColor("#d1fae5")),
-        ("ROWBACKGROUNDS", (0, 1), (-1, -1), [colors.white, colors.HexColor("#f8fafc")]),
-        ("PADDING", (0, 0), (-1, -1), 7),
+    issued = timezone.localtime(p.issued_at).strftime("%d %b %Y") if p.issued_at else ""
+    width = A4[0] - 80
+
+    header = Table([[
+        [Paragraph(business_name, st["biz"]), Paragraph("PAYSLIP", st["tag"])],
+        Paragraph(f"Reference <b>{p.reference or p.id}</b><br/>Pay period {period}<br/>Issued {issued}", st["meta"]),
+    ]], colWidths=[width * 0.55, width * 0.45])
+    header.setStyle(TableStyle([
+        ("BACKGROUND", (0, 0), (-1, -1), brand),
+        ("VALIGN", (0, 0), (-1, -1), "MIDDLE"),
+        ("LEFTPADDING", (0, 0), (-1, -1), 16), ("RIGHTPADDING", (0, 0), (-1, -1), 16),
+        ("TOPPADDING", (0, 0), (-1, -1), 14), ("BOTTOMPADDING", (0, 0), (-1, -1), 14),
     ]))
-    earnings = Table(earnings_rows, colWidths=[230, 250])
-    deductions_table = Table(deduction_rows, colWidths=[230, 250])
-    for t in (earnings, deductions_table):
+
+    def cell(label, value):
+        return [Paragraph(label.upper(), st["label"]), Paragraph(str(value or "-"), st["value"])]
+
+    prepared_by = getattr(p.created_by, "get_username", lambda: "")() if p.created_by_id else ""
+    details = Table([
+        [cell("Employee", p.display_employee_name), cell("Role / position", p.employee_role),
+         cell("Employee ID", p.employee_identifier)],
+        [cell("Days worked", attendance.get("days_worked", "")), cell("Hours worked", attendance.get("hours_worked", "")),
+         cell("Payment method", p.payment_method_label or "Manual")],
+        [cell("Status", p.display_status), cell("Prepared by", prepared_by), cell("Pay period", period)],
+    ], colWidths=[width / 3] * 3)
+    details.setStyle(TableStyle([
+        ("VALIGN", (0, 0), (-1, -1), "TOP"),
+        ("LINEBELOW", (0, 0), (-1, -2), 0.5, line),
+        ("TOPPADDING", (0, 0), (-1, -1), 8), ("BOTTOMPADDING", (0, 0), (-1, -1), 8),
+        ("LEFTPADDING", (0, 0), (-1, -1), 4),
+    ]))
+
+    def money_table(title, rows, total_label, total):
+        data = [[Paragraph(f"<b>{title}</b>", st["value"]), ""]]
+        data += [[Paragraph(k, st["small"]), Paragraph(money(v), st["value"])] for k, v in rows]
+        data.append([Paragraph(f"<b>{total_label}</b>", st["value"]), Paragraph(f"<b>{money(total)}</b>", st["value"])])
+        t = Table(data, colWidths=[width * 0.27, width * 0.21])
         t.setStyle(TableStyle([
-            ("BACKGROUND", (0, 0), (-1, 0), colors.HexColor("#ecfdf5")),
-            ("FONTNAME", (0, 0), (-1, 0), "Helvetica-Bold"),
-            ("GRID", (0, 0), (-1, -1), 0.25, colors.HexColor("#d1fae5")),
-            ("PADDING", (0, 0), (-1, -1), 7),
+            ("BACKGROUND", (0, 0), (-1, 0), soft),
+            ("LINEBELOW", (0, 0), (-1, -2), 0.4, line),
+            ("LINEABOVE", (0, -1), (-1, -1), 1, brand),
+            ("ALIGN", (1, 0), (1, -1), "RIGHT"),
+            ("TOPPADDING", (0, 0), (-1, -1), 6), ("BOTTOMPADDING", (0, 0), (-1, -1), 6),
         ]))
+        return t
+
+    earnings = money_table("Earnings", [
+        ("Basic salary", p.base_salary), ("Commission", p.commission),
+        ("Allowances", calc.get("allowances")), ("Bonuses", calc.get("bonuses")),
+        ("Other earnings", p.other_earnings),
+    ], "Gross pay", p.gross)
+    deductions = money_table("Deductions", [
+        ("Advances", calc.get("advances")), ("Penalties", calc.get("penalties")),
+        ("Other deductions", calc.get("other_deductions")),
+    ], "Total deductions", p.deductions)
+    money_row = Table([[earnings, deductions]], colWidths=[width * 0.5, width * 0.5])
+    money_row.setStyle(TableStyle([("VALIGN", (0, 0), (-1, -1), "TOP"), ("LEFTPADDING", (0, 0), (-1, -1), 0)]))
+
+    net = Table([[Paragraph("Net pay", st["netlbl"]), Paragraph(money(p.net), st["net"])]],
+                colWidths=[width * 0.4, width * 0.6])
+    net.setStyle(TableStyle([
+        ("BACKGROUND", (0, 0), (-1, -1), soft), ("BOX", (0, 0), (-1, -1), 1, brand),
+        ("VALIGN", (0, 0), (-1, -1), "MIDDLE"),
+        ("TOPPADDING", (0, 0), (-1, -1), 12), ("BOTTOMPADDING", (0, 0), (-1, -1), 12),
+        ("LEFTPADDING", (0, 0), (-1, -1), 14), ("RIGHTPADDING", (0, 0), (-1, -1), 14),
+    ]))
+
+    sig_img = ""
+    if signature is not None:
+        try:
+            from reportlab.lib.utils import ImageReader
+
+            data = bytes(signature.image_png)
+            iw, ih = ImageReader(io.BytesIO(data)).getSize()
+            h = 46
+            w = min(width * 0.4, iw * h / max(ih, 1))
+            sig_img = RLImage(io.BytesIO(data), width=w, height=w * ih / max(iw, 1))
+        except Exception:
+            logging.getLogger(__name__).exception("payslip signature could not be drawn for business %s", getattr(business, "pk", None))
+    signer = ""
+    if signature is not None and (signature.signer_name or signature.signer_title):
+        signer = ", ".join(x for x in (signature.signer_name, signature.signer_title) if x)
+    sigs = Table([
+        [sig_img or Spacer(1, 46), Spacer(1, 46)],
+        [Paragraph("Authorised by" + (f": {signer}" if signer else ""), st["small"]),
+         Paragraph("Employee signature", st["small"])],
+    ], colWidths=[width * 0.5, width * 0.5])
+    sigs.setStyle(TableStyle([
+        ("VALIGN", (0, 0), (-1, 0), "BOTTOM"),
+        ("LINEBELOW", (0, 0), (0, 0), 0.8, ink), ("LINEBELOW", (1, 0), (1, 0), 0.8, ink),
+        ("RIGHTPADDING", (0, 0), (0, -1), 24), ("LEFTPADDING", (1, 0), (1, -1), 24),
+    ]))
+
+    buffer = io.BytesIO()
+    doc = SimpleDocTemplate(buffer, pagesize=A4, leftMargin=40, rightMargin=40, topMargin=36, bottomMargin=32,
+                            title=f"Payslip {p.reference or p.id}", author=business_name)
     doc.build([
-        Paragraph("Payslip", title_style),
-        Paragraph(f"{business_name} | Reference: {p.reference}", styles["Normal"]),
-        Spacer(1, 14),
-        table,
-        Spacer(1, 14),
-        earnings,
-        Spacer(1, 14),
-        deductions_table,
-        Spacer(1, 28),
-        Paragraph("Prepared by: ____________________    Employee signature: ____________________", styles["Normal"]),
+        header, Spacer(1, 14), details, Spacer(1, 16), money_row, Spacer(1, 14), net, Spacer(1, 34), sigs,
+        Spacer(1, 18),
+        Paragraph(f"This payslip was issued by {business_name} through Emajinet. Keep it for your records.",
+                  st["small"]),
     ])
     resp = HttpResponse(buffer.getvalue(), content_type="application/pdf")
     resp["Content-Disposition"] = f'attachment; filename="payslip-{p.reference or p.id}.pdf"'
@@ -1825,6 +1993,7 @@ class AdminPayslipBulkView(LoginRequiredMixin, TemplateView):
         ctx["month"] = int(self.request.GET.get("month", today.month))
         recent = Payslip.objects.select_related("agent", "created_by", "business")
         biz = get_active_business(self.request)
+        ctx["signature"] = _signature_for(biz)
         if biz is not None:
             recent = recent.filter(Q(business=biz) | Q(agent__in=business_users_qs(biz)))
         elif not self.request.user.is_superuser:

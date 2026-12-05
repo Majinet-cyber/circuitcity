@@ -2,6 +2,7 @@
 {% load humanize static %}
 
 {% block title %}Layby #{{ order.ref }} · Emajinet{% endblock %}
+{% block header_title %}Layby {{ order.ref }}{% endblock %}
 
 {% block content %}
 <style>
@@ -104,25 +105,38 @@
     <div class="progress-stats">
       <div class="progress-stat">
         <div class="label">Total Price</div>
-        <div class="value">K{{ ser.total|floatformat:2|intcomma }}</div>
+        <div class="value">MK {{ ser.total|floatformat:0|intcomma }}</div>
       </div>
       <div class="progress-stat">
         <div class="label">Amount Paid</div>
-        <div class="value" style="color:#10b981">K{{ ser.amount_paid|floatformat:2|intcomma }}</div>
+        <div class="value" style="color:#10b981">MK {{ ser.amount_paid|floatformat:0|intcomma }}</div>
       </div>
       <div class="progress-stat">
         <div class="label">Balance</div>
-        <div class="value" style="color:#ef4444">K{{ ser.balance|floatformat:2|intcomma }}</div>
+        <div class="value" style="color:#ef4444">MK {{ ser.balance|floatformat:0|intcomma }}</div>
       </div>
     </div>
     <div style="text-align:center;margin-top:16px;font-size:2rem;font-weight:900;color:#8b5cf6">
-      {{ ser.percentage_paid|floatformat:1 }}% Paid
+      {{ ser.percentage_paid|floatformat:0 }}% paid
     </div>
+    <p style="text-align:center;margin:6px 0 0">
+      {% if order.status == 'completed' %}<span style="display:inline-block;padding:6px 14px;border-radius:999px;background:#d1fae5;color:#065f46;font-weight:800">🎉 Paid off: the customer can take the item home</span>
+      {% elif order.status == 'cancelled' %}<span style="display:inline-block;padding:6px 14px;border-radius:999px;background:#fee2e2;color:#991b1b;font-weight:800">Cancelled</span>
+      {% else %}<span style="display:inline-block;padding:6px 14px;border-radius:999px;background:#ede9fe;color:#5b21b6;font-weight:800">{{ milestone.0 }} · MK {{ ser.balance|floatformat:0|intcomma }} to go</span>{% endif %}
+    </p>
   </div>
 
   <div class="payment-section">
     <h2><i class="bi bi-cash-stack"></i> Record New Payment</h2>
-    
+    {% if order.status != 'active' %}
+    <p style="color:#64748b;margin:0">This layby is {{ order.get_status_display|lower }}, so it takes no more payments.</p>
+    {% else %}
+    {% if form.errors %}
+    <div role="alert" style="background:#fef2f2;border:1px solid #fecaca;color:#991b1b;border-radius:12px;padding:10px 14px;margin-bottom:12px">
+      {% for e in form.non_field_errors %}<p style="margin:0">{{ e }}</p>{% endfor %}
+      {% for f in form %}{% for e in f.errors %}<p style="margin:0">{{ f.label }}: {{ e }}</p>{% endfor %}{% endfor %}
+    </div>
+    {% endif %}
     <form method="post" class="payment-form">
       {% csrf_token %}
       <input type="hidden" name="add_payment" value="1">
@@ -130,7 +144,7 @@
       
       <div class="form-row">
         <div class="form-group">
-          <label for="id_amount">Amount (K)</label>
+          <label for="id_amount">Amount (MK, up to {{ ser.balance|floatformat:0|intcomma }})</label>
           {{ form.amount }}
         </div>
         <div class="form-group">
@@ -147,6 +161,7 @@
         <i class="bi bi-plus-circle"></i> Record Payment
       </button>
     </form>
+    {% endif %}
 
     <h3 style="margin:0 0 16px;font-size:1.1rem;font-weight:700;color:#0f172a">Payment History</h3>
     {% if payments %}
@@ -154,7 +169,7 @@
       {% for payment in payments %}
       <div class="payment-item">
         <div>
-          <div class="amount">K{{ payment.amount|floatformat:2|intcomma }}</div>
+          <div class="amount">MK {{ payment.amount|floatformat:0|intcomma }}</div>
           <div class="method">{{ payment.method|default:"Cash" }} {% if payment.tx_ref %}· {{ payment.tx_ref }}{% endif %}</div>
         </div>
         <div class="date">{{ payment.when }}</div>
