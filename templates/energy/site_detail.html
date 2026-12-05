@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% load ui_icons %}
 {% load humanize %}
 {% load static %}
 {% block title %}{{ site.name }} – Energy Site{% endblock %}
@@ -13,7 +14,7 @@
 <div class="container-fluid py-4">
   <div class="d-flex align-items-center gap-2 mb-4 flex-wrap">
     <a href="{% url 'verticals:energy_sites' %}" class="btn btn-outline-secondary btn-sm rounded-pill">← Sites</a>
-    <h4 class="fw-bold mb-0">⚡ {{ site.name }}</h4>
+    <h4 class="fw-bold mb-0">{% icon "lightning-charge" %} {{ site.name }}</h4>
     <span class="badge rounded-pill ms-1" style="font-size:.75rem;background:#dcfce7;color:#15803d;">{{ site.get_status_display }}</span>
   </div>
   {% if messages %}{% for m in messages %}<div class="alert alert-{{ m.tags|default:'info' }} rounded-3 mb-3">{{ m }}</div>{% endfor %}{% endif %}
@@ -57,7 +58,7 @@
           {% for asset in assets %}
           <div class="asset-row">
             <div style="width:34px;height:34px;border-radius:8px;background:#f1f5f9;display:flex;align-items:center;justify-content:center;font-size:1rem;flex-shrink:0;">
-              {% if asset.asset_type == "solar_panel" %}☀️{% elif asset.asset_type == "battery" %}🔋{% elif asset.asset_type == "inverter" %}⚡{% else %}🔩{% endif %}
+              {% if asset.asset_type == "solar_panel" %}{% icon "sun" %}{% elif asset.asset_type == "battery" %}{% icon "battery-half" %}{% elif asset.asset_type == "inverter" %}{% icon "lightning-charge" %}{% else %}{% icon "nut" %}{% endif %}
             </div>
             <div style="flex:1;min-width:0;">
               <div class="fw-semibold text-truncate" style="font-size:.85rem;">{{ asset.get_asset_type_display }}{% if asset.brand %} – {{ asset.brand }}{% endif %}</div>
@@ -84,7 +85,7 @@
           {% if recent_alerts %}
           {% for alert in recent_alerts %}
           <div class="d-flex gap-2 mb-2 p-2 rounded-2" style="background:#fff7ed;border:1px solid #fed7aa;">
-            <div>{% if alert.severity == "critical" %}🔴{% elif alert.severity == "high" %}🟠{% else %}🟡{% endif %}</div>
+            <div>{% if alert.severity == "critical" %}{% icon "dot-red" %}{% elif alert.severity == "high" %}{% icon "dot-orange" %}{% else %}{% icon "dot-amber" %}{% endif %}</div>
             <div style="font-size:.82rem;">
               <div class="fw-semibold">{{ alert.title }}</div>
               <div class="text-muted" style="font-size:.72rem;">{{ alert.created_at|timesince }} ago</div>
@@ -92,7 +93,7 @@
           </div>
           {% endfor %}
           {% else %}
-          <div class="text-muted small text-center py-3">No active alerts ✅</div>
+          <div class="text-muted small text-center py-3">No active alerts {% icon "check-circle" %}</div>
           {% endif %}
         </div>
       </div>

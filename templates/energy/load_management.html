@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% load ui_icons %}
 {% load static %}
 
 {% block title %}Load Management – {{ business.name }}{% endblock %}
@@ -35,7 +36,7 @@
       {% if rec.type == 'warning' %}background:#fff7ed;border:1px solid #fed7aa;color:#9a3412;
       {% elif rec.type == 'risk' %}background:#fff1f2;border:1px solid #fca5a5;color:#991b1b;
       {% else %}background:#eff6ff;border:1px solid #bfdbfe;color:#1e40af;{% endif %}">
-      {% if rec.type == 'warning' %}⚠️{% elif rec.type == 'risk' %}🔴{% else %}💡{% endif %} {{ rec.text }}
+      {% if rec.type == 'warning' %}{% icon "exclamation-triangle" %}{% elif rec.type == 'risk' %}{% icon "dot-red" %}{% else %}{% icon "lightbulb" %}{% endif %} {{ rec.text }}
     </div>
     {% endfor %}
   </div>
@@ -93,7 +94,7 @@
           <div class="mt-3">
             {% for rec in sl.recommendations %}
               <div class="rec-pill {% if sl.overload_risk %}rec-warn{% else %}rec-info{% endif %}">
-                {% if sl.overload_risk %}⚠{% else %}💡{% endif %} {{ rec }}
+                {% if sl.overload_risk %}{% icon "exclamation-triangle" %}{% else %}{% icon "lightbulb" %}{% endif %} {{ rec }}
               </div>
             {% endfor %}
           </div>
@@ -103,7 +104,7 @@
   {% elif is_demo_load %}
     {# ── PLACEHOLDER / DEMO load management state ── #}
     <div class="mb-3 p-3 rounded-3 d-flex align-items-center gap-2" style="background:#fff7ed;border:1.5px solid #fed7aa;">
-      <span style="font-size:1.1rem;">📊</span>
+      <span style="font-size:1.1rem;">{% icon "bar-chart" %}</span>
       <div style="font-size:.82rem;color:#92400e;">
         <strong>Sample Preview</strong> — This is a demonstration of what Load Management looks like with real site data.
         <a href="{% url 'verticals:energy_site_create' %}" style="color:#059669;font-weight:600;">Add a site</a> and log readings to activate.
@@ -135,29 +136,29 @@
 
       {# Sample recommendations #}
       <div class="mt-3">
-        <div class="section-head">💡 Load Shifting Recommendations (Sample)</div>
-        <div class="rec-pill rec-warn">⚠ Running iron + fridge + TV together (18:00–20:00) may exceed inverter comfort zone. Stagger high-draw appliances.</div>
-        <div class="rec-pill rec-warn">⚠ Move washing/ironing to solar hours (10:00–15:00) to reduce battery drain and evening blackout risk.</div>
-        <div class="rec-pill rec-warn">⚠ Evening loads are responsible for most blackout risk. Reduce non-critical loads after 18:00.</div>
-        <div class="rec-pill rec-info">💡 Shift non-critical loads to 10:00–15:00 when solar output is at peak to improve battery longevity.</div>
-        <div class="rec-pill rec-info">💡 Consider adding a smart timer on the water pump — running it at midday avoids evening battery drain.</div>
+        <div class="section-head">{% icon "lightbulb" %} Load Shifting Recommendations (Sample)</div>
+        <div class="rec-pill rec-warn">{% icon "exclamation-triangle" %} Running iron + fridge + TV together (18:00–20:00) may exceed inverter comfort zone. Stagger high-draw appliances.</div>
+        <div class="rec-pill rec-warn">{% icon "exclamation-triangle" %} Move washing/ironing to solar hours (10:00–15:00) to reduce battery drain and evening blackout risk.</div>
+        <div class="rec-pill rec-warn">{% icon "exclamation-triangle" %} Evening loads are responsible for most blackout risk. Reduce non-critical loads after 18:00.</div>
+        <div class="rec-pill rec-info">{% icon "lightbulb" %} Shift non-critical loads to 10:00–15:00 when solar output is at peak to improve battery longevity.</div>
+        <div class="rec-pill rec-info">{% icon "lightbulb" %} Consider adding a smart timer on the water pump — running it at midday avoids evening battery drain.</div>
       </div>
 
       {# Critical vs non-critical breakdown #}
       <div class="mt-3">
-        <div class="section-head">🔴 Critical vs Non-Critical Loads (Sample)</div>
+        <div class="section-head">{% icon "dot-red" %} Critical vs Non-Critical Loads (Sample)</div>
         <div class="row g-2">
           <div class="col-md-6">
             <div style="background:#fff1f2;border:1px solid #fca5a5;border-radius:10px;padding:.75rem;">
               <div style="font-size:.72rem;font-weight:700;color:#991b1b;text-transform:uppercase;margin-bottom:.5rem;">Critical (Always On)</div>
-              <div style="font-size:.82rem;color:#0f172a;">🏥 Medical fridge · 📡 Router · 💡 Safety lights · 🔒 Security cameras</div>
+              <div style="font-size:.82rem;color:#0f172a;">{% icon "hospital" %} Medical fridge · {% icon "broadcast" %} Router · {% icon "lightbulb" %} Safety lights · {% icon "lock" %} Security cameras</div>
               <div style="font-size:.72rem;color:#94a3b8;margin-top:.35rem;">~4.2 kWh/day — never shed</div>
             </div>
           </div>
           <div class="col-md-6">
             <div style="background:#f0fdf4;border:1px solid #bbf7d0;border-radius:10px;padding:.75rem;">
               <div style="font-size:.72rem;font-weight:700;color:#166534;text-transform:uppercase;margin-bottom:.5rem;">Non-Critical (Flexible)</div>
-              <div style="font-size:.82rem;color:#0f172a;">🧺 Washing machine · 👕 Iron · 📺 TV · 💻 Computers</div>
+              <div style="font-size:.82rem;color:#0f172a;">{% icon "basket" %} Washing machine · {% icon "bag" %} Iron · {% icon "tv" %} TV · {% icon "laptop" %} Computers</div>
               <div style="font-size:.72rem;color:#94a3b8;margin-top:.35rem;">~12 kWh/day — shift to solar hours</div>
             </div>
           </div>
@@ -167,7 +168,7 @@
 
   {% else %}
     <div class="text-center py-5">
-      <div style="font-size:4rem;opacity:.15;">📊</div>
+      <div style="font-size:4rem;opacity:.15;">{% icon "bar-chart" %}</div>
       <h5 class="text-muted mt-2">No load data available</h5>
       <p class="text-muted small">Enter energy readings for your sites to see load management analysis.</p>
       <a href="{% url 'verticals:energy_site_create' %}" class="btn btn-success rounded-pill mt-2 btn-sm">Add First Site</a>

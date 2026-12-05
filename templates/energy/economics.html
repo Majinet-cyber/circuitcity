@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% load ui_icons %}
 {% load humanize %}
 {% load static %}
 {% block title %}Economics & Savings – {{ business.name }}{% endblock %}
@@ -6,7 +7,7 @@
 <div class="container-fluid py-4">
   <div class="d-flex align-items-center justify-content-between mb-4 flex-wrap gap-2">
     <div>
-      <h4 class="fw-bold mb-0">💰 Economics &amp; Savings</h4>
+      <h4 class="fw-bold mb-0">{% icon "cash-coin" %} Economics &amp; Savings</h4>
       <div class="text-muted small">{{ business.name }} · Financial performance and decision guidance</div>
     </div>
     <a href="{% url 'verticals:energy_dashboard' %}" class="btn btn-outline-secondary btn-sm rounded-pill"><i class="bi bi-arrow-left me-1"></i>Dashboard</a>
@@ -20,7 +21,7 @@
       {% if rec.type == 'warning' %}background:#fff7ed;border:1px solid #fed7aa;color:#9a3412;
       {% elif rec.type == 'risk' %}background:#fff1f2;border:1px solid #fca5a5;color:#991b1b;
       {% else %}background:#eff6ff;border:1px solid #bfdbfe;color:#1e40af;{% endif %}">
-      {% if rec.type == 'warning' %}⚠️{% elif rec.type == 'risk' %}🔴{% else %}💡{% endif %} {{ rec.text }}
+      {% if rec.type == 'warning' %}{% icon "exclamation-triangle" %}{% elif rec.type == 'risk' %}{% icon "dot-red" %}{% else %}{% icon "lightbulb" %}{% endif %} {{ rec.text }}
     </div>
     {% endfor %}
   </div>
@@ -29,10 +30,10 @@
   {% if is_demo_economics %}
   {# ── DEMO / PLACEHOLDER state for new workspaces ── #}
   <div class="mb-4 p-3 rounded-3 d-flex align-items-center gap-2" style="background:#fff7ed;border:1.5px solid #fed7aa;">
-    <span style="font-size:1.1rem;">📊</span>
+    <span style="font-size:1.1rem;">{% icon "bar-chart" %}</span>
     <div style="font-size:.82rem;color:#92400e;">
-      <strong>Sample Preview</strong> — These are example economics from a 5.2 kW system.
-      <a href="{% url 'verticals:energy_sizing_create' %}" style="color:#059669;font-weight:600;">Run system sizing</a> to get your real numbers.
+      <strong>No economics yet.</strong> Add a site with its installation cost and log monthly savings to see payback and ROI.
+      <a href="{% url 'verticals:energy_sizing_create' %}" style="color:#059669;font-weight:600;">Run system sizing</a> to estimate a new system.
     </div>
   </div>
 
@@ -51,7 +52,7 @@
 
   {# Key decision callout #}
   <div class="mb-4 p-3 rounded-3" style="background:linear-gradient(135deg,#fef3c7,#fde68a);border:1.5px solid #f59e0b;">
-    <div style="font-size:.85rem;font-weight:700;color:#92400e;margin-bottom:.35rem;">🎯 Key Decision</div>
+    <div style="font-size:.85rem;font-weight:700;color:#92400e;margin-bottom:.35rem;">{% icon "bullseye" %} Key Decision</div>
     <div style="font-size:.83rem;color:#78350f;">Battery cost drives payback. Reduce night loads or increase solar daytime usage for faster payback. Payback improves if grid tariff or diesel costs rise.</div>
     <div class="mt-2" style="font-size:.78rem;color:#92400e;">
       <strong>Battery replacement reserve:</strong> Set aside MWK 50,000/month for battery replacement at year 10.<br>
@@ -67,9 +68,9 @@
       <table class="table table-sm" style="font-size:.85rem;">
         <thead class="table-light"><tr><th>Source</th><th class="text-end">Monthly Cost</th><th class="text-end">Annual Cost</th><th>Notes</th></tr></thead>
         <tbody>
-          <tr><td>🔋 Solar + Battery (this system)</td><td class="text-end text-success fw-bold">MWK 5,833</td><td class="text-end text-success fw-bold">MWK 70,000</td><td style="font-size:.75rem;">Maintenance reserve only after payback</td></tr>
-          <tr><td>⚡ ESCOM Grid (full dependency)</td><td class="text-end">MWK 185,000</td><td class="text-end">MWK 2,220,000</td><td style="font-size:.75rem;">At MWK 185/kWh, 1,000 kWh/month</td></tr>
-          <tr><td>⛽ Generator only (diesel)</td><td class="text-end text-danger fw-bold">MWK 262,500</td><td class="text-end text-danger fw-bold">MWK 3,150,000</td><td style="font-size:.75rem;">At MWK 3,500/litre, 2.5L/hr, 10hrs/day</td></tr>
+          <tr><td>{% icon "battery-half" %} Solar + Battery (this system)</td><td class="text-end text-success fw-bold">MWK 5,833</td><td class="text-end text-success fw-bold">MWK 70,000</td><td style="font-size:.75rem;">Maintenance reserve only after payback</td></tr>
+          <tr><td>{% icon "lightning-charge" %} ESCOM Grid (full dependency)</td><td class="text-end">MWK 185,000</td><td class="text-end">MWK 2,220,000</td><td style="font-size:.75rem;">At MWK 185/kWh, 1,000 kWh/month</td></tr>
+          <tr><td>{% icon "fuel-pump" %} Generator only (diesel)</td><td class="text-end text-danger fw-bold">MWK 262,500</td><td class="text-end text-danger fw-bold">MWK 3,150,000</td><td style="font-size:.75rem;">At MWK 3,500/litre, 2.5L/hr, 10hrs/day</td></tr>
         </tbody>
       </table>
     </div>
@@ -106,7 +107,7 @@
   </div>
 
   <div class="mb-3 p-3 rounded-3" style="background:#eff6ff;border:1.5px solid #bfdbfe;font-size:.82rem;color:#1e40af;">
-    💡 <strong>Decision note:</strong> Payback improves if grid tariff or diesel costs rise. Track monthly savings to confirm the system is performing as projected.
+    {% icon "lightbulb" %} <strong>Decision note:</strong> Payback improves if grid tariff or diesel costs rise. Track monthly savings to confirm the system is performing as projected.
     {% if totals.payback_months %} Estimated payback: <strong>~{{ totals.payback_months }} months</strong>.{% endif %}
   </div>
 
@@ -132,7 +133,7 @@
   </div>
   {% else %}
   <div class="text-center py-4">
-    <div style="font-size:3rem;opacity:.2">💰</div>
+    <div style="font-size:3rem;opacity:.2">{% icon "cash-coin" %}</div>
     <h5 class="mt-3 text-muted">No economic data yet</h5>
     <p class="text-muted small">Add sites with installation costs and log savings records to see real economics.</p>
     <a href="{% url 'verticals:energy_site_create' %}" class="btn btn-success rounded-pill mt-1 btn-sm">Add First Site</a>

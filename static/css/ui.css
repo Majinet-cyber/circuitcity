@@ -421,3 +421,8 @@ a:hover{text-decoration:underline}
    ========================================================================== */
 .bi, .icon, svg.icon { color: var(--icon-green) !important; fill: currentColor; stroke: currentColor; }
 .icon-default { color: inherit !important; } /* opt-out */
+
+/* Product icons ({% icon %} in core/templatetags/ui_icons.py): inline SVGs
+   size with the surrounding text like the Bootstrap icon font does. */
+svg.ui-icon { width: 1.15em; height: 1.15em; vertical-align: -0.2em; flex-shrink: 0; }
+svg.ui-icon.ui-dot { width: .6em; height: .6em; vertical-align: .05em; }

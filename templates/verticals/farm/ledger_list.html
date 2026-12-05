@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% load ui_icons %}
 {% load humanize %}
 
 {% block title %}Ledger - Farm Manager{% endblock %}
@@ -6,7 +7,7 @@
 {% block content %}
 <div class="container-fluid py-3">
     <div class="d-flex justify-content-between align-items-center mb-4">
-        <h1 class="h3 mb-0">📒 Farm Ledger</h1>
+        <h1 class="h3 mb-0">{% icon "journal" %} Farm Ledger</h1>
         <div class="btn-group">
             <a href="/verticals/farm/ledger/add-expense/" class="btn btn-outline-danger" data-testid="farm-add-expense">
                 <i class="bi bi-dash-circle"></i> Add Expense

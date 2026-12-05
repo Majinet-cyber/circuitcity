@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% load ui_icons %}
 {% load humanize %}
 
 {% block title %}Energy Products · {{ business.name }}{% endblock %}
@@ -60,19 +61,19 @@
 
   <div class="en-hero-bar">
     <div>
-      <h1>⚡ Energy Products</h1>
+      <h1>{% icon "lightning-charge" %} Energy Products</h1>
       <div class="sub">{{ business.name }} · Retail catalog</div>
     </div>
     <div class="en-actions">
       <a href="{% url 'verticals:energy_stock_in' %}" class="btn-en btn-en-primary">
-        📦 Stock In
+        {% icon "box-seam" %} Stock In
       </a>
       <a href="{% url 'verticals:energy_sell' %}" class="btn-en btn-en-ghost">
-        🛒 Sell
+        {% icon "cart" %} Sell
       </a>
       <a href="{% url 'verticals:energy_seed_catalog' %}" class="btn-en btn-en-ghost"
          onclick="return confirm('Seed the default energy catalog? Existing products are not overwritten.')">
-        🌱 Seed Catalog
+        {% icon "sprout" %} Seed Catalog
       </a>
       <a href="{% url 'verticals:energy_dashboard' %}" class="btn-en btn-en-ghost">
         ← Dashboard
@@ -156,7 +157,7 @@
               {% endif %}
             </td>
             <td>
-              <a href="{% url 'verticals:energy_stock_in' %}?product_id={{ p.id }}" style="font-size:.78rem;color:#4f46e5;text-decoration:none;font-weight:600;">📦 Stock</a>
+              <a href="{% url 'verticals:energy_stock_in' %}?product_id={{ p.id }}" style="font-size:.78rem;color:#4f46e5;text-decoration:none;font-weight:600;">{% icon "box-seam" %} Stock</a>
             </td>
           </tr>
           {% endwith %}
@@ -166,12 +167,12 @@
     </div>
     {% else %}
     <div class="empty-state">
-      <div class="empty-icon">📦</div>
+      <div class="empty-icon">{% icon "box-seam" %}</div>
       <p style="font-size:1rem;font-weight:600;color:#475569;">No products yet</p>
       <p style="font-size:.88rem;">Seed the default catalog or add products via Stock-In.</p>
       <a href="{% url 'verticals:energy_seed_catalog' %}" class="btn btn-success rounded-pill mt-2"
          onclick="return confirm('Seed the default energy catalog?')">
-        🌱 Seed Catalog
+        {% icon "sprout" %} Seed Catalog
       </a>
     </div>
     {% endif %}

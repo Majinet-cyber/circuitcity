@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% load ui_icons %}
 {% load humanize %}
 
 {% block title %}Housing Planner — {{ batch.name }}{% endblock %}
@@ -17,7 +18,7 @@
   </nav>
 
   <div class="d-flex align-items-center gap-2 mb-4">
-    <span class="fs-2">🏗️</span>
+    <span class="fs-2">{% icon "buildings" %}</span>
     <div>
       <h1 class="h3 mb-0">Housing Planner</h1>
       <p class="text-muted mb-0 small">{{ batch.name }} · {{ batch.count_current }} animals</p>
@@ -80,7 +81,7 @@
       {% else %}
       <div class="card border-0 shadow-sm mb-3">
         <div class="card-body text-center py-4">
-          <div class="display-5 mb-3">📐</div>
+          <div class="display-5 mb-3">{% icon "rulers" %}</div>
           <h6>Plan generated automatically</h6>
           <p class="text-muted small">Based on {{ batch.animal_type|title }} with {{ batch.count_current }} animals.</p>
         </div>
@@ -133,7 +134,7 @@
       <!-- 3D Preview Placeholder -->
       <div class="card border-0 shadow-sm bg-dark text-white">
         <div class="card-body text-center py-5">
-          <div class="display-4 mb-3">🏗️</div>
+          <div class="display-4 mb-3">{% icon "buildings" %}</div>
           <h5>3D Housing Preview</h5>
           <p class="text-white-50 small mb-3">
             Interactive 3D housing visualizer coming soon.<br>

@@ -17,6 +17,7 @@ from inventory.business_kinds import BusinessKind
 from inventory.models_farm import FarmAsset, FarmAssetCondition
 from tenants.utils import require_business
 from inventory.verticals import base
+from inventory.verticals.farm import _farm_error
 
 
 @login_required
@@ -75,7 +76,7 @@ def assets_landing(request: HttpRequest) -> HttpResponse:
                 return redirect("verticals:farm_assets")
         
         except Exception as e:
-            messages.error(request, f"Error adding asset: {e}")
+            _farm_error(request, "Could not add the asset", e)
     
     # Get existing assets for display
     assets = FarmAsset.objects.filter(business=business, is_active=True).order_by("-created_at")

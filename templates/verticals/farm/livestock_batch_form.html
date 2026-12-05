@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% load ui_icons %}
 
 {% block title %}New Livestock Batch - Farm Manager{% endblock %}
 
@@ -41,11 +42,11 @@
   <div class="preset-section">
     <h5 style="font-weight:800;color:#0f172a;margin-bottom:12px;">1. Choose Animal Type</h5>
     <div>
-      <button type="button" class="animal-tab active" onclick="showPresets('pigs', this)" data-testid="tab-pigs">🐖 Pigs</button>
-      <button type="button" class="animal-tab" onclick="showPresets('chickens', this)" data-testid="tab-chickens">🐔 Chickens</button>
-      <button type="button" class="animal-tab" onclick="showPresets('cattle', this)" data-testid="tab-cattle">🐄 Cattle</button>
-      <button type="button" class="animal-tab" onclick="showPresets('goats', this)" data-testid="tab-goats">🐐 Goats</button>
-      <button type="button" class="animal-tab" onclick="showPresets('custom', this)">✏️ Custom</button>
+      <button type="button" class="animal-tab active" onclick="showPresets('pigs', this)" data-testid="tab-pigs">{% icon "pig" %} Pigs</button>
+      <button type="button" class="animal-tab" onclick="showPresets('chickens', this)" data-testid="tab-chickens">{% icon "chicken" %} Chickens</button>
+      <button type="button" class="animal-tab" onclick="showPresets('cattle', this)" data-testid="tab-cattle">{% icon "cow" %} Cattle</button>
+      <button type="button" class="animal-tab" onclick="showPresets('goats', this)" data-testid="tab-goats">{% icon "goat" %} Goats</button>
+      <button type="button" class="animal-tab" onclick="showPresets('custom', this)">{% icon "pencil" %} Custom</button>
     </div>
   </div>
 
@@ -55,40 +56,40 @@
 
     <!-- Pig presets -->
     <div id="presets-pigs" class="preset-grid" data-testid="pig-presets">
-      <div class="preset-card" onclick="selectPreset('pigs','piglets',this)" data-testid="preset-piglets"><span class="emoji">🐷</span><span class="label">Piglets</span><span class="hint">0–4 weeks</span></div>
-      <div class="preset-card" onclick="selectPreset('pigs','weaners',this)" data-testid="preset-weaners"><span class="emoji">🐽</span><span class="label">Weaners</span><span class="hint">4–8 weeks</span></div>
-      <div class="preset-card" onclick="selectPreset('pigs','growers',this)" data-testid="preset-growers"><span class="emoji">🐖</span><span class="label">Growers</span><span class="hint">2–4 months</span></div>
-      <div class="preset-card" onclick="selectPreset('pigs','fattening',this)" data-testid="preset-fattening"><span class="emoji">🥩</span><span class="label">Fattening</span><span class="hint">4–6 months</span></div>
-      <div class="preset-card" onclick="selectPreset('pigs','gilts',this)" data-testid="preset-gilts"><span class="emoji">🐷</span><span class="label">Gilts</span><span class="hint">Young sows</span></div>
-      <div class="preset-card" onclick="selectPreset('pigs','sows',this)" data-testid="preset-sows"><span class="emoji">🐖</span><span class="label">Sows</span><span class="hint">Breeding sows</span></div>
-      <div class="preset-card" onclick="selectPreset('pigs','boars',this)" data-testid="preset-boars"><span class="emoji">🐗</span><span class="label">Boars</span><span class="hint">Breeding males</span></div>
+      <div class="preset-card" onclick="selectPreset('pigs','piglets',this)" data-testid="preset-piglets"><span class="emoji">{% icon "pig" %}</span><span class="label">Piglets</span><span class="hint">0–4 weeks</span></div>
+      <div class="preset-card" onclick="selectPreset('pigs','weaners',this)" data-testid="preset-weaners"><span class="emoji">{% icon "pig" %}</span><span class="label">Weaners</span><span class="hint">4–8 weeks</span></div>
+      <div class="preset-card" onclick="selectPreset('pigs','growers',this)" data-testid="preset-growers"><span class="emoji">{% icon "pig" %}</span><span class="label">Growers</span><span class="hint">2–4 months</span></div>
+      <div class="preset-card" onclick="selectPreset('pigs','fattening',this)" data-testid="preset-fattening"><span class="emoji">{% icon "basket" %}</span><span class="label">Fattening</span><span class="hint">4–6 months</span></div>
+      <div class="preset-card" onclick="selectPreset('pigs','gilts',this)" data-testid="preset-gilts"><span class="emoji">{% icon "pig" %}</span><span class="label">Gilts</span><span class="hint">Young sows</span></div>
+      <div class="preset-card" onclick="selectPreset('pigs','sows',this)" data-testid="preset-sows"><span class="emoji">{% icon "pig" %}</span><span class="label">Sows</span><span class="hint">Breeding sows</span></div>
+      <div class="preset-card" onclick="selectPreset('pigs','boars',this)" data-testid="preset-boars"><span class="emoji">{% icon "pig" %}</span><span class="label">Boars</span><span class="hint">Breeding males</span></div>
     </div>
 
     <!-- Chicken presets -->
     <div id="presets-chickens" class="preset-grid" style="display:none;" data-testid="chicken-presets">
-      <div class="preset-card" onclick="selectPreset('chickens','broilers',this)" data-testid="preset-broilers"><span class="emoji">🍗</span><span class="label">Broilers</span><span class="hint">6 weeks to market</span></div>
-      <div class="preset-card" onclick="selectPreset('chickens','layers',this)" data-testid="preset-layers"><span class="emoji">🥚</span><span class="label">Layers</span><span class="hint">Egg production</span></div>
-      <div class="preset-card" onclick="selectPreset('chickens','chicks',this)" data-testid="preset-chicks"><span class="emoji">🐣</span><span class="label">Chicks</span><span class="hint">Day-old</span></div>
-      <div class="preset-card" onclick="selectPreset('chickens','pullets',this)" data-testid="preset-pullets"><span class="emoji">🐥</span><span class="label">Pullets</span><span class="hint">8–18 weeks</span></div>
-      <div class="preset-card" onclick="selectPreset('chickens','cockerels',this)" data-testid="preset-cockerels"><span class="emoji">🐓</span><span class="label">Cockerels</span><span class="hint">Young males</span></div>
-      <div class="preset-card" onclick="selectPreset('chickens','local',this)" data-testid="preset-local"><span class="emoji">🐔</span><span class="label">Local Chickens</span><span class="hint">Scavenger breed</span></div>
+      <div class="preset-card" onclick="selectPreset('chickens','broilers',this)" data-testid="preset-broilers"><span class="emoji">{% icon "chicken" %}</span><span class="label">Broilers</span><span class="hint">6 weeks to market</span></div>
+      <div class="preset-card" onclick="selectPreset('chickens','layers',this)" data-testid="preset-layers"><span class="emoji">{% icon "egg" %}</span><span class="label">Layers</span><span class="hint">Egg production</span></div>
+      <div class="preset-card" onclick="selectPreset('chickens','chicks',this)" data-testid="preset-chicks"><span class="emoji">{% icon "chicken" %}</span><span class="label">Chicks</span><span class="hint">Day-old</span></div>
+      <div class="preset-card" onclick="selectPreset('chickens','pullets',this)" data-testid="preset-pullets"><span class="emoji">{% icon "chicken" %}</span><span class="label">Pullets</span><span class="hint">8–18 weeks</span></div>
+      <div class="preset-card" onclick="selectPreset('chickens','cockerels',this)" data-testid="preset-cockerels"><span class="emoji">{% icon "chicken" %}</span><span class="label">Cockerels</span><span class="hint">Young males</span></div>
+      <div class="preset-card" onclick="selectPreset('chickens','local',this)" data-testid="preset-local"><span class="emoji">{% icon "chicken" %}</span><span class="label">Local Chickens</span><span class="hint">Scavenger breed</span></div>
     </div>
 
     <!-- Cattle presets -->
     <div id="presets-cattle" class="preset-grid" style="display:none;">
-      <div class="preset-card" onclick="selectPreset('cattle','calves',this)"><span class="emoji">🐄</span><span class="label">Calves</span><span class="hint">0–6 months</span></div>
-      <div class="preset-card" onclick="selectPreset('cattle','heifers',this)"><span class="emoji">🐮</span><span class="label">Heifers</span><span class="hint">Young females</span></div>
-      <div class="preset-card" onclick="selectPreset('cattle','bulls',this)"><span class="emoji">🐂</span><span class="label">Bulls</span><span class="hint">Breeding males</span></div>
-      <div class="preset-card" onclick="selectPreset('cattle','dairy',this)"><span class="emoji">🥛</span><span class="label">Dairy Cows</span><span class="hint">Milk production</span></div>
-      <div class="preset-card" onclick="selectPreset('cattle','beef',this)"><span class="emoji">🥩</span><span class="label">Beef Cattle</span><span class="hint">For slaughter</span></div>
+      <div class="preset-card" onclick="selectPreset('cattle','calves',this)"><span class="emoji">{% icon "cow" %}</span><span class="label">Calves</span><span class="hint">0–6 months</span></div>
+      <div class="preset-card" onclick="selectPreset('cattle','heifers',this)"><span class="emoji">{% icon "cow" %}</span><span class="label">Heifers</span><span class="hint">Young females</span></div>
+      <div class="preset-card" onclick="selectPreset('cattle','bulls',this)"><span class="emoji">{% icon "cow" %}</span><span class="label">Bulls</span><span class="hint">Breeding males</span></div>
+      <div class="preset-card" onclick="selectPreset('cattle','dairy',this)"><span class="emoji">{% icon "cup" %}</span><span class="label">Dairy Cows</span><span class="hint">Milk production</span></div>
+      <div class="preset-card" onclick="selectPreset('cattle','beef',this)"><span class="emoji">{% icon "basket" %}</span><span class="label">Beef Cattle</span><span class="hint">For slaughter</span></div>
     </div>
 
     <!-- Goat presets -->
     <div id="presets-goats" class="preset-grid" style="display:none;">
-      <div class="preset-card" onclick="selectPreset('goats','kids',this)"><span class="emoji">🐐</span><span class="label">Kids</span><span class="hint">0–3 months</span></div>
-      <div class="preset-card" onclick="selectPreset('goats','does',this)"><span class="emoji">🐐</span><span class="label">Does</span><span class="hint">Female goats</span></div>
-      <div class="preset-card" onclick="selectPreset('goats','bucks',this)"><span class="emoji">🐐</span><span class="label">Bucks</span><span class="hint">Breeding males</span></div>
-      <div class="preset-card" onclick="selectPreset('goats','wethers',this)"><span class="emoji">🐐</span><span class="label">Wethers</span><span class="hint">Castrated males</span></div>
+      <div class="preset-card" onclick="selectPreset('goats','kids',this)"><span class="emoji">{% icon "goat" %}</span><span class="label">Kids</span><span class="hint">0–3 months</span></div>
+      <div class="preset-card" onclick="selectPreset('goats','does',this)"><span class="emoji">{% icon "goat" %}</span><span class="label">Does</span><span class="hint">Female goats</span></div>
+      <div class="preset-card" onclick="selectPreset('goats','bucks',this)"><span class="emoji">{% icon "goat" %}</span><span class="label">Bucks</span><span class="hint">Breeding males</span></div>
+      <div class="preset-card" onclick="selectPreset('goats','wethers',this)"><span class="emoji">{% icon "goat" %}</span><span class="label">Wethers</span><span class="hint">Castrated males</span></div>
     </div>
 
     <!-- Custom (no presets) -->
@@ -300,7 +301,7 @@
     // Show summary card
     var summary = document.getElementById('preset-summary');
     summary.style.display = 'block';
-    document.getElementById('summary-emoji').textContent = cardEl.querySelector('.emoji').textContent;
+    document.getElementById('summary-emoji').innerHTML = cardEl.querySelector('.emoji').innerHTML;
     document.getElementById('summary-title').textContent = cardEl.querySelector('.label').textContent + ' — Sample Estimates';
     document.getElementById('summary-cycle').textContent = preset.cycle || '';
 
@@ -318,7 +319,7 @@
     var conseqHtml = '';
     (preset.consequences || []).forEach(function(c, i) {
       var cls = i % 3 === 0 ? 'consequence-card' : (i % 3 === 1 ? 'consequence-card blue' : 'consequence-card green');
-      conseqHtml += '<div class="' + cls + '">💡 ' + c + '</div>';
+      conseqHtml += '<div class="' + cls + '">' + c + '</div>';
     });
     document.getElementById('summary-consequences').innerHTML = conseqHtml;
   };

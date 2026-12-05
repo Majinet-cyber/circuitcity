@@ -15,6 +15,7 @@ from inventory.business_kinds import BusinessKind
 from inventory.models import Location
 from tenants.utils import require_business
 from inventory.verticals import base
+from inventory.verticals.farm import _farm_error
 
 
 @login_required
@@ -70,7 +71,7 @@ def locations_create(request: HttpRequest) -> HttpResponse:
             messages.success(request, f"Location '{location.name}' created successfully.")
             return redirect("verticals:farm_locations")
         except Exception as e:
-            messages.error(request, f"Error creating location: {e}")
+            _farm_error(request, "Could not add the location", e)
     
     ctx.update({
         "active_tab": "locations",
@@ -100,7 +101,7 @@ def locations_edit(request: HttpRequest, location_id: int) -> HttpResponse:
             messages.success(request, f"Location '{location.name}' updated successfully.")
             return redirect("verticals:farm_locations")
         except Exception as e:
-            messages.error(request, f"Error updating location: {e}")
+            _farm_error(request, "Could not update the location", e)
     
     ctx.update({
         "active_tab": "locations",

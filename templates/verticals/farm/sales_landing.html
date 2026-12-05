@@ -1,4 +1,6 @@
 {% extends "base.html" %}
+{% load sale_game %}
+{% load ui_icons %}
 {% load humanize %}
 
 {% block title %}Sales - {{ business.name }}{% endblock %}
@@ -142,9 +144,10 @@
 
 {% block content %}
 <div class="farm-sales-landing container-fluid py-3" data-testid="farm-sales-landing">
+    {% sale_game_strip "#15803d" %}
     <div class="d-flex justify-content-between align-items-start mb-4">
         <div>
-            <h1 class="h3 mb-1"><span class="me-2">💰</span>{{ hero_title }}</h1>
+            <h1 class="h3 mb-1"><span class="me-2">{% icon "cash-coin" %}</span>{{ hero_title }}</h1>
             <p class="text-muted mb-0">{{ hero_blurb }}</p>
         </div>
         {% if filter_state %}
@@ -158,7 +161,7 @@
             <a href="{% url 'verticals:farm_sales_crops' %}"
                class="sale-type-card card-crops"
                data-testid="sale-card-crops">
-                <span class="card-emoji">🌽</span>
+                <span class="card-emoji">{% icon "maize" %}</span>
                 <span class="card-label">Crop Sales</span>
                 <span class="card-sublabel">Maize, beans, vegetables &amp; more</span>
                 <span class="card-badge">Record Sale</span>
@@ -168,7 +171,7 @@
             <a href="{% url 'verticals:farm_sales_livestock' %}"
                class="sale-type-card card-livestock"
                data-testid="sale-card-livestock">
-                <span class="card-emoji">🐄</span>
+                <span class="card-emoji">{% icon "cow" %}</span>
                 <span class="card-label">Livestock Sales</span>
                 <span class="card-sublabel">Cattle, pigs, chickens &amp; more</span>
                 <span class="card-badge">Record Sale</span>
@@ -178,7 +181,7 @@
             <a href="{% url 'verticals:farm_sales_record' %}"
                class="sale-type-card card-quick"
                data-testid="sale-card-quick">
-                <span class="card-emoji">⚡</span>
+                <span class="card-emoji">{% icon "lightning-charge" %}</span>
                 <span class="card-label">Quick Sale</span>
                 <span class="card-sublabel">Record any farm sale directly</span>
                 <span class="card-badge">Fast Entry</span>

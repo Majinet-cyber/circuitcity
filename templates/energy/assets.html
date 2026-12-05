@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% load ui_icons %}
 {% load static %}
 {% block title %}Energy Assets – {{ business.name }}{% endblock %}
 {% block content %}
@@ -10,7 +11,7 @@
 <div class="container-fluid py-4">
   <div class="d-flex align-items-center justify-content-between mb-4 flex-wrap gap-2">
     <div>
-      <h4 class="fw-bold mb-0">🔋 Asset Registry</h4>
+      <h4 class="fw-bold mb-0">{% icon "battery-half" %} Asset Registry</h4>
       <div class="text-muted small">{{ business.name }}</div>
     </div>
     <a href="{% url 'verticals:energy_asset_create' %}" class="btn btn-primary btn-sm rounded-pill">
@@ -47,7 +48,7 @@
       <div class="asset-card">
         <div class="d-flex align-items-center gap-2 mb-1">
           <span style="font-size:1.3rem;">
-            {% if asset.asset_type == "solar_panel" %}☀️{% elif asset.asset_type == "battery" %}🔋{% elif asset.asset_type == "inverter" %}⚡{% elif asset.asset_type == "generator" %}🏭{% else %}🔩{% endif %}
+            {% if asset.asset_type == "solar_panel" %}{% icon "sun" %}{% elif asset.asset_type == "battery" %}{% icon "battery-half" %}{% elif asset.asset_type == "inverter" %}{% icon "lightning-charge" %}{% elif asset.asset_type == "generator" %}{% icon "buildings" %}{% else %}{% icon "nut" %}{% endif %}
           </span>
           <div>
             <div class="fw-bold" style="font-size:.9rem;">{{ asset.get_asset_type_display }}</div>
@@ -64,7 +65,7 @@
           <span class="fw-bold">{{ asset.health_score }}%</span>
         </div>
         {% if asset.is_maintenance_overdue %}
-        <div class="mt-1"><span class="badge bg-danger rounded-pill" style="font-size:.65rem;">⚠️ Maintenance Overdue</span></div>
+        <div class="mt-1"><span class="badge bg-danger rounded-pill" style="font-size:.65rem;">{% icon "exclamation-triangle" %} Maintenance Overdue</span></div>
         {% endif %}
         {% if asset.capacity %}<div class="text-muted mt-1" style="font-size:.75rem;">{{ asset.capacity }} {{ asset.capacity_unit }}</div>{% endif %}
       </div>
@@ -73,7 +74,7 @@
   </div>
   {% else %}
   <div style="max-width:520px;margin:3rem auto;text-align:center;">
-    <div style="font-size:4rem;margin-bottom:1rem;">🔋</div>
+    <div style="font-size:4rem;margin-bottom:1rem;">{% icon "battery-half" %}</div>
     <h5 class="fw-bold mb-2" style="color:#0f172a;">No assets registered yet</h5>
     <p class="text-muted mb-3" style="font-size:.9rem;">Register every piece of equipment at your customer sites — solar panels, batteries, inverters, charge controllers, and more. Track health, maintenance, and alerts automatically.</p>
     <a href="{% url 'verticals:energy_asset_create' %}" class="btn btn-primary rounded-pill px-4 me-2">
@@ -81,10 +82,10 @@
     </a>
     <div style="margin-top:1.5rem;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(130px, 100%),1fr));gap:.5rem;">
       {% url 'verticals:energy_asset_create' as create_url %}
-      <a href="{{ create_url }}?prefill_type=solar_panel" style="background:#fef3c7;border:1.5px solid #fde68a;border-radius:12px;padding:.75rem;text-decoration:none;font-size:.8rem;color:#92400e;font-weight:600;">☀️<br>Solar Panels</a>
-      <a href="{{ create_url }}?prefill_type=battery" style="background:#eef2ff;border:1.5px solid #c7d2fe;border-radius:12px;padding:.75rem;text-decoration:none;font-size:.8rem;color:#3730a3;font-weight:600;">🔋<br>Battery Banks</a>
-      <a href="{{ create_url }}?prefill_type=inverter" style="background:#fff1f2;border:1.5px solid #fecdd3;border-radius:12px;padding:.75rem;text-decoration:none;font-size:.8rem;color:#9f1239;font-weight:600;">⚡<br>Inverters</a>
-      <a href="{{ create_url }}?prefill_type=charge_controller" style="background:#f0fdf4;border:1.5px solid #bbf7d0;border-radius:12px;padding:.75rem;text-decoration:none;font-size:.8rem;color:#065f46;font-weight:600;">🔌<br>Charge Controllers</a>
+      <a href="{{ create_url }}?prefill_type=solar_panel" style="background:#fef3c7;border:1.5px solid #fde68a;border-radius:12px;padding:.75rem;text-decoration:none;font-size:.8rem;color:#92400e;font-weight:600;">{% icon "sun" %}<br>Solar Panels</a>
+      <a href="{{ create_url }}?prefill_type=battery" style="background:#eef2ff;border:1.5px solid #c7d2fe;border-radius:12px;padding:.75rem;text-decoration:none;font-size:.8rem;color:#3730a3;font-weight:600;">{% icon "battery-half" %}<br>Battery Banks</a>
+      <a href="{{ create_url }}?prefill_type=inverter" style="background:#fff1f2;border:1.5px solid #fecdd3;border-radius:12px;padding:.75rem;text-decoration:none;font-size:.8rem;color:#9f1239;font-weight:600;">{% icon "lightning-charge" %}<br>Inverters</a>
+      <a href="{{ create_url }}?prefill_type=charge_controller" style="background:#f0fdf4;border:1.5px solid #bbf7d0;border-radius:12px;padding:.75rem;text-decoration:none;font-size:.8rem;color:#065f46;font-weight:600;">{% icon "plug" %}<br>Charge Controllers</a>
     </div>
   </div>
   {% endif %}

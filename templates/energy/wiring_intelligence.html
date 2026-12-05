@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% load ui_icons %}
 {% load static %}
 {% block title %}Wiring Intelligence – {{ business.name }}{% endblock %}
 
@@ -221,7 +222,7 @@
           <button class="volt-btn" onclick="setVoltage(48)" id="v48">48V</button>
         </div>
         <div class="wi-intel" id="volt-explain">
-          <div class="wi-intel-title">💡 Why 24V?</div>
+          <div class="wi-intel-title">{% icon "lightbulb" %} Why 24V?</div>
           <p id="volt-reason">24V is the sweet spot for small-to-medium systems (1–5 kW). Lower cable losses than 12V, simpler battery bank than 48V. Ideal for homes, clinics, and small shops.</p>
         </div>
       </div>
@@ -511,7 +512,7 @@ function setVoltage(v) {
   document.getElementById('v' + v).classList.add('active');
   const r = VOLT_REASONS[v];
   document.getElementById('volt-reason').textContent = r.text;
-  document.querySelector('#volt-explain .wi-intel-title').textContent = '💡 ' + r.title;
+  document.querySelector('#volt-explain .wi-intel-title').textContent = '' + r.title;
   recalculate();
 }
 
@@ -568,21 +569,21 @@ function recalculate() {
   // Check: config matches system voltage
   const configMatch = Math.abs(bankVoltage - sysV) < 0.5;
   const configWarning = !configMatch ?
-    `⚠️ Warning: Battery bank voltage (${bankVoltage}V) does not match system voltage (${sysV}V). Adjust battery count or nominal voltage.` : null;
+    `Warning: Battery bank voltage (${bankVoltage}V) does not match system voltage (${sysV}V). Adjust battery count or nominal voltage.` : null;
 
   // DOD warning for lead acid
   let dodWarning = null;
   if (batType.includes('lead') && batDOD > 0.5) {
-    dodWarning = `⚠️ Lead-acid batteries: recommended DOD is ≤50%. Deep cycling above 50% significantly reduces lifespan. Consider LiFePO4 for deeper discharge.`;
+    dodWarning = `Lead-acid batteries: recommended DOD is ≤50%. Deep cycling above 50% significantly reduces lifespan. Consider LiFePO4 for deeper discharge.`;
   }
   if (batType === 'lithium_lifepo4' && batDOD > 0.9) {
-    dodWarning = `⚠️ Even LiFePO4: avoid 100% DOD in continuous cycling. Recommend ≤80–90% DOD for longest lifespan.`;
+    dodWarning = `Even LiFePO4: avoid 100% DOD in continuous cycling. Recommend ≤80–90% DOD for longest lifespan.`;
   }
 
   // Parallel string warning
   let parallelWarning = null;
   if (parallelStrings > 4) {
-    parallelWarning = `⚠️ ${parallelStrings} parallel strings detected. More than 4 strings can cause balancing issues. Consider using a battery balancer or upgrading to larger individual batteries.`;
+    parallelWarning = `${parallelStrings} parallel strings detected. More than 4 strings can cause balancing issues. Consider using a battery balancer or upgrading to larger individual batteries.`;
   }
 
   // ── Solar array analysis ───────────────────────────────
@@ -616,7 +617,7 @@ function recalculate() {
   // PWM check
   let pwmWarning = null;
   if (ccType === 'pwm') {
-    pwmWarning = `ℹ️ PWM charge controllers work only with panels matched to battery voltage. For a ${sysV}V system, use panels with nominal ${sysV}V output. MPPT is recommended for efficiency gains of 20–30%.`;
+    pwmWarning = `PWM charge controllers work only with panels matched to battery voltage. For a ${sysV}V system, use panels with nominal ${sysV}V output. MPPT is recommended for efficiency gains of 20–30%.`;
   }
 
   // ── Cable sizing ───────────────────────────────────────
@@ -648,7 +649,7 @@ function recalculate() {
 
   // ── Safety checks ──────────────────────────────────────
   const checks = [];
-  checks.push({ label: "Battery bank voltage matches system voltage", ok: configMatch, note: configMatch ? `${bankVoltage}V ✓` : `${bankVoltage}V ≠ ${sysV}V` });
+  checks.push({ label: "Battery bank voltage matches system voltage", ok: configMatch, note: configMatch ? `${bankVoltage}V ` : `${bankVoltage}V ≠ ${sysV}V` });
   checks.push({ label: "Charge controller array voltage within spec", ok: arrayVoc <= 150, note: `Array Voc = ${arrayVoc.toFixed(1)}V (max 150V)` });
   checks.push({ label: "Lead-acid DOD ≤ 50%", ok: batType.includes('lead') ? batDOD <= 0.5 : true, note: batType.includes('lead') ? `DOD = ${(batDOD*100).toFixed(0)}%` : "LiFePO4 – N/A" });
   checks.push({ label: "Parallel strings ≤ 4", ok: parallelStrings <= 4, note: `${parallelStrings} strings` });
@@ -662,7 +663,7 @@ function recalculate() {
   if (parallelWarning) intels.push({ type: 'warn', title: 'Parallel String Warning', text: parallelWarning });
   if (pwmWarning)    intels.push({ type: 'info', title: 'Charge Controller Note', text: pwmWarning });
   if (intels.length === 0) {
-    intels.push({ type: 'success', title: '✅ Configuration Valid', text: `Your ${sysV}V system is correctly configured. ${seriesPerString}S${parallelStrings}P battery bank, ${actualPanels} panels (${recommendedSeriesPanels}S${parallelPanelStrings}P array).` });
+    intels.push({ type: 'success', title: 'Configuration Valid', text: `Your ${sysV}V system is correctly configured. ${seriesPerString}S${parallelStrings}P battery bank, ${actualPanels} panels (${recommendedSeriesPanels}S${parallelPanelStrings}P array).` });
   }
 
   document.getElementById('resultsGrid').innerHTML = `
@@ -712,7 +713,7 @@ function recalculate() {
       <tbody>
         <tr><td>Configuration</td><td><strong>${seriesPerString}S ${parallelStrings}P</strong></td><td>${seriesPerString} in series, ${parallelStrings} strings in parallel</td></tr>
         <tr><td>Total Batteries</td><td>${actualBatCount}</td><td>${batCount} requested → ${actualBatCount} for clean S×P layout</td></tr>
-        <tr><td>Bank Voltage</td><td>${bankVoltage}V</td><td>${configMatch ? '✅ Matches system voltage' : '⚠️ Mismatch'}</td></tr>
+        <tr><td>Bank Voltage</td><td>${bankVoltage}V</td><td>${configMatch ? 'Matches system voltage' : 'Mismatch'}</td></tr>
         <tr><td>Bank Capacity</td><td>${bankAh.toFixed(0)} Ah</td><td>${bankKwh.toFixed(3)} kWh</td></tr>
         <tr><td>Usable Capacity</td><td>${(usableKwh*1000).toFixed(0)} Wh</td><td>At ${(batDOD*100).toFixed(0)}% DoD</td></tr>
         <tr><td>Runtime</td><td>${runtimeHrs.toFixed(1)} hours</td><td>At ${loadAmps}A (${loadPowerW.toFixed(0)}W) load</td></tr>
@@ -720,7 +721,7 @@ function recalculate() {
       </tbody>
     </table>
     <div class="mt-3 wi-intel">
-      <div class="wi-intel-title">📐 Wiring Sequence</div>
+      <div class="wi-intel-title">Wiring Sequence</div>
       <p>
         <strong>Step 1:</strong> Connect ${seriesPerString} batteries in series to create one ${bankVoltage}V string.<br>
         <strong>Step 2:</strong> ${parallelStrings > 1 ? `Connect ${parallelStrings} strings in parallel for ${bankAh.toFixed(0)}Ah total. Ensure equal cable lengths per string.` : 'Only 1 string — no parallel connection needed.'}<br>
@@ -736,15 +737,15 @@ function recalculate() {
       <thead><tr><th>Parameter</th><th>Value</th><th>Notes</th></tr></thead>
       <tbody>
         <tr><td>Array Configuration</td><td><strong>${recommendedSeriesPanels}S ${parallelPanelStrings}P</strong></td><td>${recommendedSeriesPanels} panels in series per string, ${parallelPanelStrings} strings</td></tr>
-        <tr><td>Array Voc</td><td>${arrayVoc.toFixed(1)} V</td><td>${arrayVoc <= 150 ? '✅ Within 150V MPPT limit' : '⚠️ Exceeds 150V — reduce series count'}</td></tr>
-        <tr><td>Array Vmp</td><td>${arrayVmp.toFixed(1)} V</td><td>${arrayVmp >= vbatMax ? '✅ Above charging threshold' : '⚠️ Too low for charging'}</td></tr>
+        <tr><td>Array Voc</td><td>${arrayVoc.toFixed(1)} V</td><td>${arrayVoc <= 150 ? 'Within 150V MPPT limit' : 'Exceeds 150V — reduce series count'}</td></tr>
+        <tr><td>Array Vmp</td><td>${arrayVmp.toFixed(1)} V</td><td>${arrayVmp >= vbatMax ? 'Above charging threshold' : 'Too low for charging'}</td></tr>
         <tr><td>Total Array Power</td><td>${arrayPeakW.toFixed(0)} Wp</td><td>${actualPanels} panels × ${panelW}W</td></tr>
         <tr><td>CC Current Required</td><td>${ccMinAmps} A</td><td>${parallelPanelStrings} strings × ${panelIsc}A × 1.25 safety</td></tr>
         <tr><td>CC Type</td><td>${ccType.toUpperCase()}</td><td>${ccType === 'mppt' ? 'Recommended — 20-30% more harvest' : 'Lower cost; match panel voltage to system voltage'}</td></tr>
       </tbody>
     </table>
     <div class="mt-3 wi-intel" style="${pwmWarning ? 'background:#fff7ed;border-color:#fed7aa;' : ''}">
-      <div class="wi-intel-title" style="${pwmWarning ? 'color:#9a3412;' : ''}">📐 Array Wiring Sequence</div>
+      <div class="wi-intel-title" style="${pwmWarning ? 'color:#9a3412;' : ''}">Array Wiring Sequence</div>
       <p>
         Connect ${recommendedSeriesPanels} panels in a string from positive to negative. 
         ${parallelPanelStrings > 1 ? `Join ${parallelPanelStrings} strings at combiner box with ${panelFuse}A string fuses per string.` : 'Run single string directly to charge controller.'}
@@ -765,7 +766,7 @@ function recalculate() {
       </tbody>
     </table>
     <div class="mt-3" style="background:#f0fdf4;border-radius:10px;padding:.9rem;border:1.5px solid #bbf7d0;">
-      <div style="font-size:.8rem;font-weight:700;color:#166534;margin-bottom:.4rem;">⚡ Cable Selection Tips</div>
+      <div style="font-size:.8rem;font-weight:700;color:#166534;margin-bottom:.4rem;">Cable Selection Tips</div>
       <ul style="font-size:.8rem;color:#14532d;margin:0;padding-left:1.1rem;line-height:1.8;">
         <li>Use flexible welding cable or tinned copper for DC connections</li>
         <li>Keep cable runs as <strong>short as possible</strong> to minimize voltage drop</li>
@@ -781,10 +782,10 @@ function recalculate() {
     <div class="mb-3">
       <div style="font-size:.82rem;font-weight:700;color:#374151;margin-bottom:.5rem;">Recommended Protection Devices</div>
       <div class="d-flex flex-wrap">
-        <div class="fuse-chip">⚡ Battery Main: ${batFuse}A ANL Fuse</div>
-        <div class="fuse-chip">⚡ Inverter Input: ${invFuse}A ANL Fuse</div>
-        <div class="fuse-chip">☀️ Per Panel String: ${panelFuse}A Blade Fuse</div>
-        <div class="fuse-chip">🔌 CC Output: ${nextFuse(ccMinAmps*1.1)}A Circuit Breaker</div>
+        <div class="fuse-chip">Battery Main: ${batFuse}A ANL Fuse</div>
+        <div class="fuse-chip">Inverter Input: ${invFuse}A ANL Fuse</div>
+        <div class="fuse-chip">Per Panel String: ${panelFuse}A Blade Fuse</div>
+        <div class="fuse-chip">CC Output: ${nextFuse(ccMinAmps*1.1)}A Circuit Breaker</div>
       </div>
     </div>
     <table class="wi-table">
@@ -798,7 +799,7 @@ function recalculate() {
       </tbody>
     </table>
     <div class="mt-2 wi-intel warn-box">
-      <div class="wi-intel-title">🛡️ Safety Rule — Fuse Placement</div>
+      <div class="wi-intel-title">Safety Rule — Fuse Placement</div>
       <p>Every positive DC cable must have a fuse or circuit breaker within 18cm (≤45cm for cables &gt;50mm²) of the battery or power source. This prevents catastrophic fire in case of short circuit.</p>
     </div>
   `;
@@ -811,14 +812,14 @@ function recalculate() {
         ${checks.map(c => `
           <tr>
             <td>${c.label}</td>
-            <td><span style="font-size:.78rem;font-weight:700;color:${c.ok ? '#059669' : '#dc2626'};">${c.ok ? '✅ PASS' : '❌ FAIL'}</span></td>
+            <td><span style="font-size:.78rem;font-weight:700;color:${c.ok ? '#059669' : '#dc2626'};">${c.ok ? 'PASS' : 'FAIL'}</span></td>
             <td style="font-size:.78rem;color:#64748b;">${c.note}</td>
           </tr>
         `).join('')}
       </tbody>
     </table>
     <div class="mt-3 wi-intel">
-      <div class="wi-intel-title">📋 Pre-Commissioning Checklist</div>
+      <div class="wi-intel-title">Pre-Commissioning Checklist</div>
       <p>
         □ All connections tight and torqued to spec<br>
         □ No exposed conductors at terminals<br>
@@ -914,7 +915,7 @@ function drawPanelBlock(x, y, seriesCount, parallelCount, orient) {
       const bx = x + s*(pw+gap);
       const by = y + p*(ph+gap);
       out += `<rect x="${bx}" y="${by}" width="${pw}" height="${ph}" rx="4" class="panel-fill"/>`;
-      out += `<text x="${bx+pw/2}" y="${by+ph/2+4}" text-anchor="middle" font-size="8" fill="#93c5fd">☀️</text>`;
+      out += `<text x="${bx+pw/2}" y="${by+ph/2+4}" text-anchor="middle" font-size="8" fill="#93c5fd"></text>`;
     }
   }
   const labelX = x + (shownSeries*(pw+gap))/2;
@@ -942,7 +943,7 @@ function drawBatteryBlock(x, y, seriesCount, parallelCount, sysV, orient) {
       const bx = x + s*(bw+gap);
       const by = y + p*(bh+gap);
       out += `<rect x="${bx}" y="${by}" width="${bw}" height="${bh}" rx="4" class="bat-fill"/>`;
-      out += `<text x="${bx+bw/2}" y="${by+bh/2+3}" text-anchor="middle" font-size="7" fill="#94a3b8">🔋${s===0?'+':''}</text>`;
+      out += `<text x="${bx+bw/2}" y="${by+bh/2+3}" text-anchor="middle" font-size="7" fill="#94a3b8">${s===0?'+':''}</text>`;
     }
   }
   const labelX = x + (shownSeries*(bw+gap))/2;

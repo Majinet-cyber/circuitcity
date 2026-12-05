@@ -277,44 +277,32 @@ def dashboard(request: HttpRequest) -> HttpResponse:
         })
 
     # ── Demo/placeholder detection ──────────────────────────────────────────
-    # A workspace is "new" (empty) if it has no sites AND no assets AND no readings.
-    # In that state we inject clearly-labeled sample estimates so the dashboard
-    # doesn't look dead. Real data always overrides placeholder values.
+    # A workspace is "new" (empty) when it has no sites and no assets. The page then
+    # shows a setup checklist; every figure stays the workspace's own (zeros until
+    # something is recorded), never sample numbers.
     is_new_workspace = (total_sites == 0 and total_assets == 0)
-    _DEMO = {
-        "active_sites": 1,
-        "total_assets": 4,
-        "installed_capacity": Decimal("5.2"),
-        "generation_this_month": Decimal("620"),
-        "consumption_this_month": Decimal("480"),
-        "avg_battery_health": 96,
-        "avg_asset_health": 94,
-        "savings_this_month": Decimal("185000"),
-        "label": "sample estimate",
-    }
 
     ctx["stats"] = {
         "total_sites": total_sites,
-        "active_sites": active_sites if not is_new_workspace else _DEMO["active_sites"],
-        "total_assets": total_assets if not is_new_workspace else _DEMO["total_assets"],
+        "active_sites": active_sites,
+        "total_assets": total_assets,
         "operational_assets": operational_assets,
         "degraded_assets": degraded_assets,
         "faulty_assets": faulty_assets,
         "critical_alerts": critical_alerts,
         "high_alerts": high_alerts,
         "maintenance_overdue": maintenance_overdue,
-        "savings_this_month": savings_this_month if not is_new_workspace else _DEMO["savings_this_month"],
+        "savings_this_month": savings_this_month,
         "cumulative_savings": cumulative_savings,
-        "generation_this_month": generation_this_month if not is_new_workspace else _DEMO["generation_this_month"],
-        "consumption_this_month": consumption_this_month if not is_new_workspace else _DEMO["consumption_this_month"],
+        "generation_this_month": generation_this_month,
+        "consumption_this_month": consumption_this_month,
         "gen_this_week": gen_this_week,
-        "installed_capacity": installed_capacity if not is_new_workspace else _DEMO["installed_capacity"],
-        "avg_battery_health": round(avg_battery_health) if not is_new_workspace else _DEMO["avg_battery_health"],
-        "avg_inverter_health": round(avg_inverter_health) if not is_new_workspace else _DEMO["avg_asset_health"],
-        "avg_asset_health": round(avg_asset_health) if not is_new_workspace else _DEMO["avg_asset_health"],
+        "installed_capacity": installed_capacity,
+        "avg_battery_health": round(avg_battery_health),
+        "avg_inverter_health": round(avg_inverter_health),
+        "avg_asset_health": round(avg_asset_health),
     }
     ctx["is_new_workspace"] = is_new_workspace
-    ctx["demo_label"] = _DEMO["label"] if is_new_workspace else ""
     ctx["recent_alerts"] = recent_alerts
     ctx["sites_needing_attention"] = sites_needing_attention
     ctx["high_risk_assets"] = high_risk_assets
@@ -326,29 +314,9 @@ def dashboard(request: HttpRequest) -> HttpResponse:
     ctx["gen_data_json"] = json.dumps(gen_data)
     ctx["cons_data_json"] = json.dumps(cons_data)
 
-    # Demo site preview cards for new workspaces
-    if is_new_workspace:
-        ctx["demo_site_preview"] = [
-            {"label": "Site Name", "value": "Solar Demo Site", "note": "Sample preview"},
-            {"label": "Installed Capacity", "value": "5.2 kW", "highlight": True},
-            {"label": "Monthly Generation", "value": "620 kWh", "highlight": True},
-            {"label": "Monthly Consumption", "value": "480 kWh"},
-            {"label": "Battery Health", "value": "96%", "highlight": True},
-            {"label": "Asset Health", "value": "94%"},
-            {"label": "Est. Savings/Month", "value": "MWK 185,000", "highlight": True, "note": "vs grid tariff"},
-            {"label": "Blackout Risk", "value": "Medium", "note": "Needs sizing review"},
-        ]
-    else:
-        ctx["demo_site_preview"] = []
-
     # Decision recommendations (real data)
     decision_recs = []
-    if is_new_workspace:
-        decision_recs = [
-            {"type": "info", "text": "Your next best action is to add real appliances and run system sizing to get accurate recommendations."},
-            {"type": "info", "text": "Start with 'Add Site' to register your first installation location."},
-        ]
-    else:
+    if not is_new_workspace:
         if avg_battery_health > 0 and avg_battery_health < 60:
             decision_recs.append({"type": "risk", "text": f"Battery health at {avg_battery_health:.0f}% — plan replacement before the next rainy season to avoid prolonged blackouts."})
         if maintenance_overdue > 0:
@@ -366,15 +334,7 @@ def dashboard(request: HttpRequest) -> HttpResponse:
 
     # Financial opportunity panel
     financial_opp = []
-    if is_new_workspace:
-        financial_opp = [
-            {"label": "Sample Investment", "value": "MWK 3,500,000", "color": "#4f46e5", "note": "Estimate — run sizing for your actual quote"},
-            {"label": "Monthly Savings", "value": "MWK 185,000", "color": "#059669", "note": "vs grid tariff at MWK 185/kWh"},
-            {"label": "Annual Savings", "value": "MWK 2,220,000", "color": "#059669"},
-            {"label": "Payback Period", "value": "~18.9 months", "color": "#0891b2", "note": "Battery cost dominates payback"},
-            {"label": "Key Decision", "value": "Battery cost drives payback", "color": "#d97706", "note": "Reduce night loads or shift usage to solar hours"},
-        ]
-    elif savings_this_month > 0:
+    if savings_this_month > 0:
         financial_opp = [
             {"label": "This Month Savings", "value": f"MWK {int(savings_this_month):,}", "color": "#059669"},
             {"label": "Cumulative Savings", "value": f"MWK {int(cumulative_savings):,}", "color": "#059669"},
@@ -382,78 +342,7 @@ def dashboard(request: HttpRequest) -> HttpResponse:
         if generation_this_month > 0:
             monthly_mwk = float(generation_this_month) * 185
             financial_opp.append({"label": "Grid Offset Value", "value": f"MWK {int(monthly_mwk):,}", "color": "#4f46e5", "note": "at MWK 185/kWh"})
-    ctx["financial_opportunity"] = financial_opp if (is_new_workspace or savings_this_month > 0) else []
-
-    # ── Demo alerts and risks for new workspaces ────────────────────────────
-    if is_new_workspace:
-        ctx["demo_alerts"] = [
-            {
-                "severity": "medium",
-                "icon": "🟡",
-                "title": "Evening load may drain battery by midnight",
-                "description": "Based on a 5.2 kW system with 200Ah battery: high evening loads (TV, pumping, lighting) after 20:00 risk depleting battery before 00:00.",
-                "action": "Shift heavy loads (ironing, pumping, washing) to 10:00–15:00 solar hours.",
-                "type_label": "Load Risk",
-                "demo": True,
-            },
-            {
-                "severity": "low",
-                "icon": "🟢",
-                "title": "Clean panels monthly to protect generation",
-                "description": "Dust and dirt on panels can reduce generation by up to 15%. Schedule a monthly panel cleaning to maintain optimal output.",
-                "action": "Schedule technician visit: panel inspection + cleaning.",
-                "type_label": "Maintenance",
-                "demo": True,
-            },
-            {
-                "severity": "low",
-                "icon": "🟢",
-                "title": "Adding one more battery improves night autonomy",
-                "description": "Current sample system has a medium blackout risk after 22:00. Adding one 200Ah battery extends night autonomy by approximately 4 hours.",
-                "action": "Review battery sizing — run system sizing with real load data.",
-                "type_label": "Capacity",
-                "demo": True,
-            },
-            {
-                "severity": "low",
-                "icon": "🟢",
-                "title": "ROI improves if you shift high-consumption loads",
-                "description": "Moving ironing, water pumping, or washing to 10:00–15:00 (peak solar hours) reduces battery draw and shortens payback period by 2–3 months.",
-                "action": "Configure load scheduling — talk to your installer.",
-                "type_label": "Optimization",
-                "demo": True,
-            },
-        ]
-        ctx["demo_risks"] = [
-            {
-                "name": "Inverter (Demo)",
-                "asset_type": "inverter",
-                "icon": "⚡",
-                "risk_score": 82,
-                "risk_color": "#ef4444",
-                "note": "Inverter load reaches 82% during evening peak",
-                "demo": True,
-            },
-            {
-                "name": "Battery Bank (Demo)",
-                "asset_type": "battery",
-                "icon": "🔋",
-                "risk_score": 55,
-                "risk_color": "#f97316",
-                "note": "Battery may drop below 30% after 22:00",
-                "demo": True,
-            },
-        ]
-        ctx["demo_forecast"] = {
-            "next_7_day_demand_kwh": "113.7",
-            "next_30_day_demand_kwh": "480",
-            "explanation": "Sample estimate: based on 5.2 kW system generating 620 kWh/month.",
-            "demo": True,
-        }
-    else:
-        ctx["demo_alerts"] = []
-        ctx["demo_risks"] = []
-        ctx["demo_forecast"] = None
+    ctx["financial_opportunity"] = financial_opp
 
     # Commerce KPIs (energy retail)
     try:
@@ -499,6 +388,28 @@ def dashboard(request: HttpRequest) -> HttpResponse:
         ctx["commerce"] = {}
         ctx["recent_energy_sales"] = []
 
+    # Sales game (same engine as the other verticals) for energy product sales.
+    try:
+        from inventory.services.dashboard_game import game_summary
+        from tenants.utils_roles import is_manager
+
+        manager = is_manager(request.user, biz)
+        ctx["game"] = game_summary(business=biz, vertical="energy", agent=None if manager else request.user,
+                                   with_leaderboard=manager)
+        ctx["game_accent"] = "#1d4ed8"
+        ctx["IS_MANAGER"] = manager
+    except Exception:  # the game panel must never break the dashboard
+        log.exception("energy game summary failed")
+        ctx["game"] = None
+    ctx["setup_steps"] = [
+        {"label": "Register a site", "done": ctx["stats"]["total_sites"] > 0, "url": "verticals:energy_site_create"},
+        {"label": "Add panels, batteries and inverters", "done": ctx["stats"]["total_assets"] > 0,
+         "url": "verticals:energy_asset_create"},
+        {"label": "Run system sizing", "done": bool(ctx.get("sizing_count")), "url": "verticals:energy_sizing_create"},
+        {"label": "Add the products you sell", "done": bool((ctx.get("commerce") or {}).get("total_products")),
+         "url": "verticals:energy_catalog"},
+    ]
+    ctx["setup_done"] = sum(1 for st in ctx["setup_steps"] if st["done"])
     return render(request, "energy/dashboard.html", ctx)
 
 
@@ -874,48 +785,6 @@ def alerts_list(request: HttpRequest) -> HttpResponse:
         alerts = qs.select_related("site", "asset").order_by("-created_at")[:100]
         severity_choices = AlertSeverity.choices
 
-        # Show demo alerts if no real sites/assets exist
-        has_sites = EnergySite.objects.filter(business=biz).exists()
-        has_assets = EnergyAsset.objects.filter(business=biz).exists()
-        if not has_sites and not has_assets and not alerts:
-            is_demo_alerts = True
-            demo_alerts = [
-                {
-                    "severity": "medium", "icon": "🟡",
-                    "title": "Evening load may drain battery by midnight",
-                    "description": "Based on a 5.2 kW system with 200Ah battery: high evening loads (TV, pumping, lighting) after 20:00 risk depleting battery before 00:00.",
-                    "action": "Shift heavy loads (ironing, pumping, washing) to 10:00–15:00 solar hours.",
-                    "type_label": "Load Risk",
-                },
-                {
-                    "severity": "low", "icon": "🟢",
-                    "title": "Current sample system has medium blackout risk after 22:00",
-                    "description": "Without a second battery, nights with high TV + appliance loads risk partial blackout. This is a sizing gap, not a fault.",
-                    "action": "Run system sizing with real appliances to get an accurate battery recommendation.",
-                    "type_label": "Sizing",
-                },
-                {
-                    "severity": "low", "icon": "🟢",
-                    "title": "Clean panels monthly to protect generation",
-                    "description": "Dust and debris can reduce solar output by 10–15%. A monthly cleaning routine protects your investment.",
-                    "action": "Schedule technician visit: panel inspection + cleaning.",
-                    "type_label": "Maintenance",
-                },
-                {
-                    "severity": "low", "icon": "🟢",
-                    "title": "Move ironing, pumping, or washing to solar hours",
-                    "description": "Running high-wattage appliances between 10:00–15:00 uses direct solar power, saving battery charge for night use.",
-                    "action": "Configure load scheduling for high-demand appliances.",
-                    "type_label": "Optimization",
-                },
-                {
-                    "severity": "low", "icon": "🟢",
-                    "title": "Adding one battery improves night autonomy by ~4 hours",
-                    "description": "Sample ROI calculation: one 200Ah battery at MWK 650,000 extends night autonomy and reduces blackout risk significantly.",
-                    "action": "Review battery sizing — run system sizing with your real load data.",
-                    "type_label": "ROI",
-                },
-            ]
 
     return render(request, "energy/alerts.html", {
         "business": biz,
@@ -1014,16 +883,7 @@ def economics(request: HttpRequest) -> HttpResponse:
                 economics_recs.append({"type": "info", "text": f"Savings so far represent {ratio*100:.0f}% of investment. System is on track — keep logging monthly savings records."})
         economics_recs.append({"type": "info", "text": "Payback improves if grid tariff or diesel costs rise. Ensure monthly savings records are logged for all sites."})
 
-    demo_econ_cards = [
-        {"label": "Total Investment", "value": "MWK 3,500,000", "color": "#4f46e5", "note": "5.2 kW system estimate"},
-        {"label": "Monthly Savings", "value": "MWK 185,000", "color": "#059669", "note": "vs grid at MWK 185/kWh"},
-        {"label": "Annual Savings", "value": "MWK 2,220,000", "color": "#059669"},
-        {"label": "Payback Period", "value": "~18.9 months", "color": "#0891b2", "note": "After installation"},
-        {"label": "25-Year ROI", "value": "~1,490%", "color": "#6366f1", "note": "With 5% tariff escalation"},
-        {"label": "Monthly Reserve", "value": "MWK 5,833", "color": "#f59e0b", "note": "2% maintenance reserve/year"},
-        {"label": "Battery Replacement", "value": "Year 10", "color": "#dc2626", "note": "Set aside MWK 50,000/month"},
-        {"label": "Grid vs Solar", "value": "37× cheaper", "color": "#059669", "note": "After payback vs diesel"},
-    ] if is_demo_economics else []
+    demo_econ_cards = []  # never sample figures: the page shows only recorded sites and savings
 
     return render(request, "energy/economics.html", {
         "business": biz,

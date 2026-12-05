@@ -627,8 +627,9 @@ class FarmDashboardPremiumTest(TestCase):
                 )
                 return
 
-    def test_farm_template_has_demo_banner(self):
-        """Farm dashboard must show demo preview banner when no real data."""
+    def test_farm_template_has_no_demo_figures(self):
+        """An empty farm shows a setup list, never sample figures (owner rule, Dec 2026:
+        no invented statistics). The old demo banner and sample values are gone."""
         import os
         from django.conf import settings
         for t_dir in settings.TEMPLATES[0].get("DIRS", []):
@@ -636,11 +637,9 @@ class FarmDashboardPremiumTest(TestCase):
             if os.path.exists(candidate):
                 with open(candidate, "r", encoding="utf-8") as f:
                     content = f.read()
-                self.assertIn(
-                    "demo-preview-banner",
-                    content,
-                    "Farm dashboard must have demo preview banner",
-                )
+                self.assertNotIn("demo-preview-banner", content)
+                self.assertNotIn("is_demo", content)
+                self.assertIn('data-testid="farm-setup"', content, "Empty farms get the setup list")
                 return
 
     def test_farm_template_is_light_mode(self):

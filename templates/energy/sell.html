@@ -1,4 +1,6 @@
 {% extends "base.html" %}
+{% load sale_game %}
+{% load ui_icons %}
 {% load humanize %}
 
 {% block title %}Energy Sell · {{ business.name }}{% endblock %}
@@ -111,14 +113,15 @@
 <div class="sell-page">
   <div class="sell-hero">
     <div>
-      <h1>🛒 Energy Sell Wizard</h1>
+      <h1>{% icon "cart" %} Energy Sell Wizard</h1>
       <div class="sub">{{ business.name }} · Premium sell flow</div>
     </div>
     <div style="display:flex;gap:.5rem;flex-wrap:wrap;">
-      <a href="{% url 'verticals:energy_catalog' %}" class="btn-back">📦 Products</a>
+      <a href="{% url 'verticals:energy_catalog' %}" class="btn-back">{% icon "box-seam" %} Products</a>
       <a href="{% url 'verticals:energy_dashboard' %}" class="btn-back">← Dashboard</a>
     </div>
   </div>
+  {% sale_game_strip "#1d4ed8" %}
 
   {% if messages %}
     {% for m in messages %}
@@ -143,8 +146,8 @@
       <p class="form-section-title">Step 1 — What are you selling?</p>
       <div class="cat-grid">
         {% for cat in sell_categories %}
-        <div class="cat-card" onclick="selectCategory('{{ cat.key }}', '{{ cat.label }}', '{{ cat.icon }}')">
-          <span class="cat-card-icon">{{ cat.icon }}</span>
+        <div class="cat-card" onclick="selectCategory('{{ cat.key }}', '{{ cat.label }}')">
+          <span class="cat-card-icon">{% icon cat.icon 24 %}</span>
           <span class="cat-card-label">{{ cat.label }}</span>
           <span class="cat-card-sub">{{ cat.desc }}</span>
         </div>
@@ -185,7 +188,7 @@
   <div class="step-panel" id="step-3">
     <div class="form-card">
       <div id="selectedProductBanner" style="background:#eff6ff;border:1.5px solid #bfdbfe;border-radius:12px;padding:.9rem 1rem;margin-bottom:1.25rem;display:flex;align-items:center;gap:.85rem;flex-wrap:wrap;">
-        <span id="bannerIcon" style="font-size:1.5rem;flex-shrink:0;">⚡</span>
+        <span id="bannerIcon" style="font-size:1.5rem;flex-shrink:0;">{% icon "lightning-charge" %}</span>
         <div style="flex:1;min-width:0;">
           <div id="bannerName" style="font-size:1rem;font-weight:700;color:#1e40af;"></div>
           <div id="bannerStock" style="font-size:.78rem;color:#64748b;"></div>
@@ -251,27 +254,27 @@
 
         {# Stock impact #}
         <div id="stockImpact" style="margin-top:.75rem;padding:.6rem .85rem;background:#fff7ed;border:1px solid #fed7aa;border-radius:10px;font-size:.8rem;color:#9a3412;display:none;">
-          📦 <strong>Stock after this sale:</strong> <span id="stockAfter">—</span> units remaining.
+          {% icon "box-seam" %} <strong>Stock after this sale:</strong> <span id="stockAfter">—</span> units remaining.
         </div>
 
         {# Add-on suggestions #}
         <div style="margin-top:1.25rem;">
-          <div style="font-size:.72rem;font-weight:700;color:#64748b;text-transform:uppercase;letter-spacing:.06em;margin-bottom:.5rem;">💡 Suggested Add-ons</div>
+          <div style="font-size:.72rem;font-weight:700;color:#64748b;text-transform:uppercase;letter-spacing:.06em;margin-bottom:.5rem;">{% icon "lightbulb" %} Suggested Add-ons</div>
           <div class="addon-grid">
             <div class="addon-card">
-              <div class="addon-name">🔧 Installation</div>
+              <div class="addon-name">{% icon "wrench" %} Installation</div>
               <div class="addon-sub">Professional installation service</div>
             </div>
             <div class="addon-card">
-              <div class="addon-name">🔌 Cabling Set</div>
+              <div class="addon-name">{% icon "plug" %} Cabling Set</div>
               <div class="addon-sub">DC cables + connectors + breaker</div>
             </div>
             <div class="addon-card">
-              <div class="addon-name">🔋 Extra Battery</div>
+              <div class="addon-name">{% icon "battery-half" %} Extra Battery</div>
               <div class="addon-sub">Improve night autonomy</div>
             </div>
             <div class="addon-card">
-              <div class="addon-name">🛡️ Maintenance Plan</div>
+              <div class="addon-name">{% icon "shield-check" %} Maintenance Plan</div>
               <div class="addon-sub">Annual panel cleaning + check</div>
             </div>
           </div>
@@ -280,7 +283,7 @@
 
         <div style="display:flex;gap:.75rem;margin-top:1.5rem;flex-wrap:wrap;">
           <button type="button" class="btn-outline-en" onclick="goStep(2)">← Back</button>
-          <button type="submit" class="btn-primary-blue">✅ Confirm Sale</button>
+          <button type="submit" class="btn-primary-blue">{% icon "check-circle" %} Confirm Sale</button>
         </div>
       </form>
     </div>
@@ -289,16 +292,16 @@
   {% else %}
   <div class="form-card">
     <div class="empty-state">
-      <div style="font-size:3rem;opacity:.2;margin-bottom:1rem;">📭</div>
+      <div style="font-size:3rem;opacity:.2;margin-bottom:1rem;">{% icon "inbox" %}</div>
       <p style="font-size:1rem;font-weight:600;color:#475569;">No products in stock</p>
       <p style="font-size:.88rem;">Stock in energy products before recording a sale.</p>
       <div style="display:flex;gap:.65rem;justify-content:center;margin-top:1rem;flex-wrap:wrap;">
         <a href="{% url 'verticals:energy_stock_in' %}" class="btn btn-success rounded-pill" style="font-size:.85rem;">
-          📦 Stock In Products
+          {% icon "box-seam" %} Stock In Products
         </a>
         <a href="{% url 'verticals:energy_seed_catalog' %}" class="btn btn-outline-secondary rounded-pill" style="font-size:.85rem;"
            onclick="return confirm('Seed the default energy catalog?')">
-          🌱 Seed Default Catalog
+          {% icon "sprout" %} Seed Default Catalog
         </a>
       </div>
     </div>
@@ -310,8 +313,8 @@
 const BY_CAT = {{ products_by_category_json|safe }};
 const CURRENCY = '{{ business.currency|default:"MWK" }}';
 const CAT_ICONS = {
-  solar_panel:'☀️', battery:'🔋', inverter:'⚡', charge_controller:'🔌',
-  pico_system:'🔆', solar_kit:'🏡', cable_protection:'🔧', appliance:'💡', mounting:'🏗️', other:'📦'
+  solar_panel:'', battery:'', inverter:'', charge_controller:'',
+  pico_system:'', solar_kit:'', cable_protection:'', appliance:'', mounting:'', other:''
 };
 
 let selectedProduct = null;
@@ -333,7 +336,7 @@ function goStep(n) {
 }
 
 function selectCategory(key, label, icon) {
-  document.getElementById('selectedCatLabel').textContent = icon + ' ' + label;
+  document.getElementById('selectedCatLabel').textContent = label;
   const catData = BY_CAT[key];
   const listEl = document.getElementById('productList');
   listEl.innerHTML = '';
@@ -344,10 +347,10 @@ function selectCategory(key, label, icon) {
       const row = document.createElement('div');
       row.className = 'product-row';
       row.innerHTML =
-        '<div class="prod-icon">' + (CAT_ICONS[key] || '📦') + '</div>' +
+        '<div class="prod-icon">' + (CAT_ICONS[key] || '') + '</div>' +
         '<div style="flex:1;min-width:0;"><div class="prod-name">' + p.name + '</div><div class="prod-meta">' + p.stock + ' ' + p.unit + ' available</div></div>' +
         '<div style="text-align:right;flex-shrink:0;"><div class="prod-price">' + fmt(p.price) + '</div><div class="prod-stock">per ' + p.unit + '</div></div>';
-      row.onclick = () => chooseProduct(p, CAT_ICONS[key] || '📦');
+      row.onclick = () => chooseProduct(p, CAT_ICONS[key] || '');
       listEl.appendChild(row);
     });
   }
@@ -382,7 +385,7 @@ function useQuickProduct() {
     stock: parseInt(opt.dataset.stock) || 0,
     unit: opt.dataset.unit || 'unit',
   };
-  chooseProduct(p, '📦');
+  chooseProduct(p, '');
 }
 
 function updateSummary() {

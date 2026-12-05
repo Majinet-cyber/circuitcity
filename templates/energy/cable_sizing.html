@@ -440,10 +440,10 @@ function calculate() {
     const testOk = testAmp >= I * 1.25 && testVD <= maxVDP;
     testHtml = `
       <div class="intel-box ${testOk ? 'success' : 'danger'}">
-        <div class="intel-box-title">${testMM} mm² ${testOk ? '✅ Adequate' : '❌ Insufficient'}</div>
+        <div class="intel-box-title">${testMM} mm² ${testOk ? 'Adequate' : 'Insufficient'}</div>
         Rated: ${testAmp.toFixed(0)}A | Voltage drop: ${testVD.toFixed(2)}% | 
-        ${testVD > maxVDP ? `⚠️ VD exceeds ${maxVDP}% limit` : '✓ VD OK'} | 
-        ${testAmp < I * 1.25 ? `⚠️ Current exceeds rating` : '✓ Current OK'}
+        ${testVD > maxVDP ? `VD exceeds ${maxVDP}% limit` : 'VD OK'} | 
+        ${testAmp < I * 1.25 ? `Current exceeds rating` : 'Current OK'}
       </div>`;
   }
   document.getElementById('testCableResult').innerHTML = testHtml;
@@ -474,20 +474,20 @@ function calculate() {
         <div style="background:#f8fafc;border-radius:14px;padding:1rem;border:1.5px solid #e2e8f0;height:100%;">
           <div style="font-size:.75rem;font-weight:700;color:#475569;text-transform:uppercase;letter-spacing:.05em;margin-bottom:.75rem;">Quick Summary</div>
           <div style="font-size:.83rem;line-height:1.8;color:#374151;">
-            ⚡ Load: <strong>${I.toFixed(1)} A</strong> (${(V*I).toFixed(0)} W)<br>
-            📏 Run: <strong>${L} m</strong> one-way<br>
-            🔌 Total conductor: <strong>${effectiveLength.toFixed(1)} m</strong><br>
-            📉 Power loss: <strong>${powerLoss.toFixed(1)} W</strong><br>
-            ⚙️ Efficiency: <strong>${effPct.toFixed(1)}%</strong>
+            Load: <strong>${I.toFixed(1)} A</strong> (${(V*I).toFixed(0)} W)<br>
+            Run: <strong>${L} m</strong> one-way<br>
+            Total conductor: <strong>${effectiveLength.toFixed(1)} m</strong><br>
+            Power loss: <strong>${powerLoss.toFixed(1)} W</strong><br>
+            Efficiency: <strong>${effPct.toFixed(1)}%</strong>
           </div>
         </div>
       </div>
     </div>
     ${status !== 'pass' ? `<div class="intel-box ${status === 'warn' ? 'warn' : 'danger'} mt-2">
-      <div class="intel-box-title">⚠️ ${status === 'warn' ? 'Borderline' : 'Excessive'} Voltage Drop</div>
+      <div class="intel-box-title">${status === 'warn' ? 'Borderline' : 'Excessive'} Voltage Drop</div>
       Voltage drop of ${vdPct.toFixed(2)}% exceeds your ${maxVDP}% limit. Use <strong>${(recommendedForVD || CABLE_DATA[CABLE_DATA.length-1])[4]}</strong> to meet the voltage drop requirement.
     </div>` : `<div class="intel-box success mt-2">
-      <div class="intel-box-title">✅ Design Within Specification</div>
+      <div class="intel-box-title">Design Within Specification</div>
       ${recMM2} mm² cable meets both ampacity (${recAmp.toFixed(0)}A rated vs ${I.toFixed(1)}A load) and voltage drop (${vdPct.toFixed(2)}% vs ${maxVDP}% limit).
     </div>`}
   `;
@@ -515,7 +515,7 @@ function calculate() {
         <tr><td>End voltage</td><td>${(V - vd).toFixed(2)} V</td><td>at load terminals</td></tr>
         <tr><td>Power loss in cable</td><td>${powerLoss.toFixed(1)} W</td><td>${((powerLoss/(V*I))*100).toFixed(1)}% of load</td></tr>
         <tr><td>Cable efficiency</td><td>${effPct.toFixed(1)}%</td><td></td></tr>
-        ${loadT === 'motor' ? `<tr><td>Motor start VD</td><td style="color:${startVD > 15 ? '#dc2626' : '#d97706'};">${startVD.toFixed(1)}%</td><td>At 6× starting current — ${startVD > 15 ? '⚠️ Consider soft starter' : 'OK'}</td></tr>` : ''}
+        ${loadT === 'motor' ? `<tr><td>Motor start VD</td><td style="color:${startVD > 15 ? '#dc2626' : '#d97706'};">${startVD.toFixed(1)}%</td><td>At 6× starting current — ${startVD > 15 ? 'Consider soft starter' : 'OK'}</td></tr>` : ''}
       </tbody>
     </table>
   `;
@@ -541,9 +541,9 @@ function calculate() {
             <td>${c.label}${c.mm2 === recMM2 ? ' ← Recommended' : ''}</td>
             <td>${c.maxA.toFixed(0)}</td>
             <td style="color:${c.vdOk ? '#059669' : '#dc2626'};">${c.rowVD.toFixed(2)}%</td>
-            <td>${c.ampOk ? '<span style="color:#059669;">✅ Yes</span>' : '<span style="color:#dc2626;">❌ No</span>'}</td>
-            <td>${c.vdOk ? '<span style="color:#059669;">✅ Yes</span>' : '<span style="color:#dc2626;">❌ No</span>'}</td>
-            <td>${c.ampOk && c.vdOk ? '<span style="color:#059669;font-weight:700;">✅ PASS</span>' : c.ampOk || c.vdOk ? '<span style="color:#d97706;font-weight:700;">⚠️ PARTIAL</span>' : '<span style="color:#dc2626;font-weight:700;">❌ FAIL</span>'}</td>
+            <td>${c.ampOk ? '<span style="color:#059669;">Yes</span>' : '<span style="color:#dc2626;">No</span>'}</td>
+            <td>${c.vdOk ? '<span style="color:#059669;">Yes</span>' : '<span style="color:#dc2626;">No</span>'}</td>
+            <td>${c.ampOk && c.vdOk ? '<span style="color:#059669;font-weight:700;">PASS</span>' : c.ampOk || c.vdOk ? '<span style="color:#d97706;font-weight:700;">PARTIAL</span>' : '<span style="color:#dc2626;font-weight:700;">FAIL</span>'}</td>
           </tr>`).join('')}
       </tbody>
     </table>
@@ -571,7 +571,7 @@ function calculate() {
             <td>${dv.toFixed(3)}</td>
             <td style="color:${dp<=maxVDP?'#059669':dp<=maxVDP*1.5?'#d97706':'#dc2626'};">${dp.toFixed(2)}%</td>
             <td>${(V-dv).toFixed(2)}</td>
-            <td>${ok ? '✅ OK' : '❌ Upgrade needed'}</td>
+            <td>${ok ? 'OK' : 'Upgrade needed'}</td>
           </tr>`;
         }).join('')}
       </tbody>
@@ -584,7 +584,7 @@ function calculate() {
     <div class="row g-2">
       <div class="col-md-6">
         <div style="background:#f0fdf4;border-radius:12px;padding:1rem;border:1.5px solid #bbf7d0;">
-          <div style="font-size:.82rem;font-weight:700;color:#166534;margin-bottom:.5rem;">✅ Good Practice Rules</div>
+          <div style="font-size:.82rem;font-weight:700;color:#166534;margin-bottom:.5rem;">Good Practice Rules</div>
           <ul style="font-size:.8rem;color:#14532d;margin:0;padding-left:1rem;line-height:1.8;">
             <li>Size for <strong>125% of design current</strong> (NEC continuous load rule)</li>
             <li>Voltage drop ≤ 3% recommended (≤ 2% for sensitive loads)</li>
@@ -597,7 +597,7 @@ function calculate() {
       </div>
       <div class="col-md-6">
         <div style="background:#fff7ed;border-radius:12px;padding:1rem;border:1.5px solid #fed7aa;">
-          <div style="font-size:.82rem;font-weight:700;color:#9a3412;margin-bottom:.5rem;">⚠️ Common Mistakes</div>
+          <div style="font-size:.82rem;font-weight:700;color:#9a3412;margin-bottom:.5rem;">Common Mistakes</div>
           <ul style="font-size:.8rem;color:#7c2d12;margin:0;padding-left:1rem;line-height:1.8;">
             <li>Using wire that "can handle the amps" but ignores VD</li>
             <li>Forgetting the return conductor in DC calculations</li>
@@ -617,7 +617,7 @@ function calculate() {
     const [mm2, ampCu] = row;
     const r = COPPER_RESISTIVITY / mm2 * 1000; // Ω/km
     return `<tr${mm2 === recMM2 ? ' style="background:#eff6ff;font-weight:700;"' : ''}>
-      <td>${row[4]}${mm2 === recMM2 ? ' ★' : ''}</td>
+      <td>${row[4]}${mm2 === recMM2 ? ' ' : ''}</td>
       <td>${ampCu} A</td>
       <td>${r.toFixed(3)} Ω/km</td>
       <td>${CABLE_USE[mm2] || '—'}</td>

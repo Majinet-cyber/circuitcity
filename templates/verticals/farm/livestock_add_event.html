@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% load ui_icons %}
 
 {% block title %}Add Livestock Event - Farm Manager{% endblock %}
 
@@ -34,7 +35,7 @@
                 " onclick="document.getElementById('event_type').value='{{ action.entry_prefill.type }}'; document.getElementById('notes').value='{{ action.entry_prefill.notes|escapejs }}';">
                     <div style="display: flex; align-items: center; gap: 0.5rem;">
                         <span style="font-size: 1rem;">
-                            {% if action.category == 'feed' %}🌾{% elif action.category == 'veterinary' %}💉{% else %}📋{% endif %}
+                            {% if action.category == 'feed' %}{% icon "grain" %}{% elif action.category == 'veterinary' %}{% icon "capsule" %}{% else %}{% icon "clipboard" %}{% endif %}
                         </span>
                         <div style="flex: 1;">
                             <div style="font-weight: 600; font-size: 0.75rem; color: #1e293b;">{{ action.title }}</div>

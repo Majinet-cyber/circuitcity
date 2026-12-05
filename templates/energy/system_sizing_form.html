@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% load ui_icons %}
 {% load static %}
 <!-- energy-sizing-ui:v2-smart-scenarios -->
 {% block title %}{{ action }} System Sizing – {{ business.name }}{% endblock %}
@@ -58,28 +59,28 @@
       <div class="row g-3 mb-3" id="projectTypeCards">
         <div class="col-6 col-md-3">
           <div class="project-type-card selected" data-type="household" onclick="selectProjectType('household')">
-            <span class="pt-icon">🏠</span>
+            <span class="pt-icon">{% icon "house" %}</span>
             <div class="pt-label">Household</div>
             <div class="pt-desc">Home solar &amp; backup system</div>
           </div>
         </div>
         <div class="col-6 col-md-3">
           <div class="project-type-card" data-type="irrigation" onclick="selectProjectType('irrigation')">
-            <span class="pt-icon">🌾</span>
+            <span class="pt-icon">{% icon "grain" %}</span>
             <div class="pt-label">Irrigation / Farm</div>
             <div class="pt-desc">Solar pumping &amp; irrigation</div>
           </div>
         </div>
         <div class="col-6 col-md-3">
           <div class="project-type-card" data-type="industry" onclick="selectProjectType('industry')">
-            <span class="pt-icon">🏭</span>
+            <span class="pt-icon">{% icon "buildings" %}</span>
             <div class="pt-label">Industry / Business</div>
             <div class="pt-desc">Commercial &amp; industrial power</div>
           </div>
         </div>
         <div class="col-6 col-md-3">
           <div class="project-type-card" data-type="other" onclick="selectProjectType('other')">
-            <span class="pt-icon">⚡</span>
+            <span class="pt-icon">{% icon "lightning-charge" %}</span>
             <div class="pt-label">Other / Custom</div>
             <div class="pt-desc">Enter custom loads manually</div>
           </div>
@@ -552,25 +553,25 @@
       {# Quick-add catalog #}
       <div class="d-flex flex-wrap gap-1 mb-3" id="catalogBtns">
         <strong style="font-size:.72rem;color:#475569;align-self:center;">Quick-add:</strong>
-        <button type="button" class="catalog-btn" onclick="addCatalog('LED Lights (10W)','lighting',10,6,10)">💡 LED Lights (10W)</button>
-        <button type="button" class="catalog-btn" onclick="addCatalog('TV (LED 40in)','entertainment',80,5,80)">📺 TV (80W)</button>
-        <button type="button" class="catalog-btn" onclick="addCatalog('Fridge (150W)','refrigeration',150,24,500)">🧊 Fridge (150W)</button>
-        <button type="button" class="catalog-btn" onclick="addCatalog('Freezer (200W)','refrigeration',200,24,600)">🧊 Freezer (200W)</button>
-        <button type="button" class="catalog-btn" onclick="addCatalog('Desktop Computer','computing',200,8,200)">💻 Computer (200W)</button>
-        <button type="button" class="catalog-btn" onclick="addCatalog('Laptop','computing',65,8,65)">💻 Laptop (65W)</button>
-        <button type="button" class="catalog-btn" onclick="addCatalog('WiFi Router','telecom',15,24,15)">📡 Router (15W)</button>
-        <button type="button" class="catalog-btn" onclick="addCatalog('Ceiling Fan (75W)','hvac',75,10,225)">🌀 Fan (75W)</button>
-        <button type="button" class="catalog-btn" onclick="addCatalog('AC Unit (1HP)','hvac',750,8,2250)">❄️ AC 1HP (750W)</button>
-        <button type="button" class="catalog-btn" onclick="addCatalog('Water Pump','pumping',750,3,2250)">💧 Pump (750W)</button>
-        <button type="button" class="catalog-btn" onclick="addCatalog('Phone Charger','charging',10,4,10)">🔌 Phone (10W)</button>
-        <button type="button" class="catalog-btn" onclick="addCatalog('Electric Kettle','kitchen',2000,0.5,2000)">☕ Kettle (2kW)</button>
-        <button type="button" class="catalog-btn" onclick="addCatalog('Electric Iron','kitchen',1200,1,1200)">👔 Iron (1.2kW)</button>
-        <button type="button" class="catalog-btn" onclick="addCatalog('Rice Cooker','kitchen',700,1.5,700)">🍚 Rice Cooker (700W)</button>
-        <button type="button" class="catalog-btn" onclick="addCatalog('POS Terminal','computing',15,12,15)">🏷️ POS (15W)</button>
-        <button type="button" class="catalog-btn" onclick="addCatalog('Security Camera','security',15,24,15)">📷 Camera (15W)</button>
-        <button type="button" class="catalog-btn" onclick="addCatalog('Solar Pump (1.5kW)','pumping',1500,6,3000)">🌾 Solar Pump (1.5kW)</button>
-        <button type="button" class="catalog-btn" onclick="addCatalog('Welding Machine','industrial',3500,4,7000)">⚡ Welder (3500W)</button>
-        <button type="button" class="catalog-btn" onclick="addCatalog('Cold Room','refrigeration',2000,24,6000)">🏭 Cold Room (2kW)</button>
+        <button type="button" class="catalog-btn" onclick="addCatalog('LED Lights (10W)','lighting',10,6,10)">{% icon "lightbulb" %} LED Lights (10W)</button>
+        <button type="button" class="catalog-btn" onclick="addCatalog('TV (LED 40in)','entertainment',80,5,80)">{% icon "tv" %} TV (80W)</button>
+        <button type="button" class="catalog-btn" onclick="addCatalog('Fridge (150W)','refrigeration',150,24,500)">{% icon "snow" %} Fridge (150W)</button>
+        <button type="button" class="catalog-btn" onclick="addCatalog('Freezer (200W)','refrigeration',200,24,600)">{% icon "snow" %} Freezer (200W)</button>
+        <button type="button" class="catalog-btn" onclick="addCatalog('Desktop Computer','computing',200,8,200)">{% icon "laptop" %} Computer (200W)</button>
+        <button type="button" class="catalog-btn" onclick="addCatalog('Laptop','computing',65,8,65)">{% icon "laptop" %} Laptop (65W)</button>
+        <button type="button" class="catalog-btn" onclick="addCatalog('WiFi Router','telecom',15,24,15)">{% icon "broadcast" %} Router (15W)</button>
+        <button type="button" class="catalog-btn" onclick="addCatalog('Ceiling Fan (75W)','hvac',75,10,225)">{% icon "tornado" %} Fan (75W)</button>
+        <button type="button" class="catalog-btn" onclick="addCatalog('AC Unit (1HP)','hvac',750,8,2250)">{% icon "snow" %} AC 1HP (750W)</button>
+        <button type="button" class="catalog-btn" onclick="addCatalog('Water Pump','pumping',750,3,2250)">{% icon "droplet" %} Pump (750W)</button>
+        <button type="button" class="catalog-btn" onclick="addCatalog('Phone Charger','charging',10,4,10)">{% icon "plug" %} Phone (10W)</button>
+        <button type="button" class="catalog-btn" onclick="addCatalog('Electric Kettle','kitchen',2000,0.5,2000)">{% icon "cup-hot" %} Kettle (2kW)</button>
+        <button type="button" class="catalog-btn" onclick="addCatalog('Electric Iron','kitchen',1200,1,1200)">{% icon "briefcase" %} Iron (1.2kW)</button>
+        <button type="button" class="catalog-btn" onclick="addCatalog('Rice Cooker','kitchen',700,1.5,700)">{% icon "grain" %} Rice Cooker (700W)</button>
+        <button type="button" class="catalog-btn" onclick="addCatalog('POS Terminal','computing',15,12,15)">{% icon "tag" %} POS (15W)</button>
+        <button type="button" class="catalog-btn" onclick="addCatalog('Security Camera','security',15,24,15)">{% icon "camera" %} Camera (15W)</button>
+        <button type="button" class="catalog-btn" onclick="addCatalog('Solar Pump (1.5kW)','pumping',1500,6,3000)">{% icon "grain" %} Solar Pump (1.5kW)</button>
+        <button type="button" class="catalog-btn" onclick="addCatalog('Welding Machine','industrial',3500,4,7000)">{% icon "lightning-charge" %} Welder (3500W)</button>
+        <button type="button" class="catalog-btn" onclick="addCatalog('Cold Room','refrigeration',2000,24,6000)">{% icon "buildings" %} Cold Room (2kW)</button>
       </div>
 
       <div id="applianceRows"></div>
@@ -833,7 +834,7 @@ function applyIrrigationPresets() {
   const m3PerDay_pump = m3PerDay_net / eta_irr;
 
   // Rice high-demand warning
-  const riceWarn = (crop === 'rice') ? '⚠️ Rice has very high water demand. Verify with an agronomist.' : '';
+  const riceWarn = (crop === 'rice') ? 'Rice has very high water demand. Verify with an agronomist.' : '';
 
   // Total dynamic head: suction lift + discharge head + friction loss
   const frictionLoss = distance * 0.02;
@@ -856,7 +857,7 @@ function applyIrrigationPresets() {
   // Sanity check
   const sanityWarning = pumpPowerKw > 30
     ? `<div class="alert alert-warning py-1 px-2 mb-2" style="font-size:.8rem;">
-        ⚠️ <strong>Sizing result appears unusually high (${pumpPowerKw} kW pump).</strong>
+        <strong>Sizing result appears unusually high (${pumpPowerKw} kW pump).</strong>
         Check your land size, head, distance, and irrigation hours. Verify unit conversions.
         For small/medium farms a pump &gt;15 kW is uncommon.
        </div>`
@@ -881,7 +882,7 @@ function applyIrrigationPresets() {
                  `Surface pumps are limited by suction lift, not total head alone. ` +
                  `Consider relocating pump closer to water surface, or use submersible pump.`;
     suctionWarnHtml = `<div class="alert alert-warning py-1 px-2 mb-2" style="font-size:.8rem;">
-      ⚠️ <strong>Surface pump not recommended.</strong> Suction lift is ${suctionLift} m — exceeds practical limit of 7 m.
+      <strong>Surface pump not recommended.</strong> Suction lift is ${suctionLift} m — exceeds practical limit of 7 m.
       Surface pumps cannot reliably pull water from this depth. Using submersible pump recommendation.
     </div>`;
   } else if (isOpenSurface && suctionLift <= 7 && effectiveTDH <= 40) {
@@ -938,7 +939,7 @@ function applyIrrigationPresets() {
       <div class="mt-2 p-2 rounded" style="background:#fefce8;border:1px solid #fde047;font-size:.8rem;">
         <strong>Architecture: ${fuelType} Generator → AC Pump → Pipe Network → Field/Tank</strong><br>
         No solar panels or battery required. Generator drives pump directly.<br>
-        ⚠️ High operating cost. Consider solar DC pump for long-term savings.<br>
+        High operating cost. Consider solar DC pump for long-term savings.<br>
         ${fuelNote}
       </div>`;
   } else if (powerSrc === 'hybrid_solar_gen') {
@@ -958,7 +959,7 @@ function applyIrrigationPresets() {
       <div class="mt-2 p-2 rounded" style="background:#f9fafb;border:1px solid #d1d5db;font-size:.8rem;">
         <strong>Architecture: Grid AC Supply → Motor Starter/VFD → AC Pump → Field/Tank</strong><br>
         Requires reliable grid supply. Consider surge protection and overload relay.<br>
-        ⚠️ In rural Malawi, grid availability may be unreliable — consider solar DC as primary or backup.
+        In rural Malawi, grid availability may be unreliable — consider solar DC as primary or backup.
       </div>`;
   }
 

@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% load ui_icons %}
 {% load static %}
 {% block title %}Energy Sites – {{ business.name }}{% endblock %}
 {% block content %}
@@ -14,7 +15,7 @@
 <div class="container-fluid py-4">
   <div class="d-flex align-items-center justify-content-between mb-4 flex-wrap gap-2">
     <div>
-      <h4 class="fw-bold mb-0">⚡ Energy Sites</h4>
+      <h4 class="fw-bold mb-0">{% icon "lightning-charge" %} Energy Sites</h4>
       <div class="text-muted small">{{ business.name }}</div>
     </div>
     <a href="{% url 'verticals:energy_site_create' %}" class="btn btn-success btn-sm rounded-pill">
@@ -44,7 +45,7 @@
   </div>
   {% else %}
   <div style="max-width:520px;margin:3rem auto;text-align:center;">
-    <div style="font-size:4rem;margin-bottom:1rem;">🏡</div>
+    <div style="font-size:4rem;margin-bottom:1rem;">{% icon "house" %}</div>
     <h5 class="fw-bold mb-2" style="color:#0f172a;">No sites registered yet</h5>
     <p class="text-muted mb-3" style="font-size:.9rem;">A <strong>site</strong> represents a physical location where you've installed solar, battery, or other energy equipment — a home, office, clinic, farm, or factory.</p>
     <a href="{% url 'verticals:energy_site_create' %}" class="btn btn-success rounded-pill px-4 me-2">
@@ -54,7 +55,7 @@
       <i class="bi bi-calculator me-1"></i>Run System Sizing First
     </a>
     <div style="margin-top:2rem;background:#f0fdf4;border-radius:14px;border:1.5px solid #bbf7d0;padding:1.25rem;text-align:left;">
-      <div style="font-size:.82rem;font-weight:700;color:#065f46;margin-bottom:.5rem;">💡 Getting started</div>
+      <div style="font-size:.82rem;font-weight:700;color:#065f46;margin-bottom:.5rem;">{% icon "lightbulb" %} Getting started</div>
       <ol style="font-size:.82rem;color:#047857;margin:0;padding-left:1.2rem;line-height:1.8;">
         <li>Add a site (customer location, installation address)</li>
         <li>Register equipment assets at the site</li>

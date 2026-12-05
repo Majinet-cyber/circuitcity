@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% load ui_icons %}
 {% load humanize %}
 
 {% block title %}Livestock Sales - {{ business.name }}{% endblock %}
@@ -176,7 +177,7 @@
 <div class="livestock-sales container-fluid py-3" data-vertical="farm" data-testid="farm-livestock-sales-page">
     <div class="mb-4">
         <a href="{% url 'verticals:farm_sales' %}" class="text-decoration-none mb-2 d-inline-block">&larr; Back to Sales</a>
-        <h1 class="h3 mb-1"><span class="me-2">🐄</span>Livestock Sales</h1>
+        <h1 class="h3 mb-1"><span class="me-2">{% icon "cow" %}</span>Livestock Sales</h1>
         <p class="text-muted mb-0">{{ hero_blurb }}</p>
     </div>
     
@@ -189,15 +190,15 @@
         <a href="{% url 'verticals:farm_sales_record' %}?type=livestock&batch_id={{ batch.id }}" 
            class="livestock-card" data-testid="livestock-batch-{{ batch.id }}">
             <span class="emoji">
-                {% if batch.animal_type == 'chickens' %}🐔
-                {% elif batch.animal_type == 'pigs' %}🐖
-                {% elif batch.animal_type == 'goats' %}🐐
-                {% elif batch.animal_type == 'cattle' %}🐄
-                {% elif batch.animal_type == 'sheep' %}🐑
-                {% elif batch.animal_type == 'ducks' %}🦆
-                {% elif batch.animal_type == 'rabbits' %}🐰
-                {% elif batch.animal_type == 'fish' %}🐟
-                {% else %}🐾{% endif %}
+                {% if batch.animal_type == 'chickens' %}{% icon "chicken" %}
+                {% elif batch.animal_type == 'pigs' %}{% icon "pig" %}
+                {% elif batch.animal_type == 'goats' %}{% icon "goat" %}
+                {% elif batch.animal_type == 'cattle' %}{% icon "cow" %}
+                {% elif batch.animal_type == 'sheep' %}{% icon "goat" %}
+                {% elif batch.animal_type == 'ducks' %}{% icon "chicken" %}
+                {% elif batch.animal_type == 'rabbits' %}{% icon "paw" %}
+                {% elif batch.animal_type == 'fish' %}{% icon "fish" %}
+                {% else %}{% icon "paw" %}{% endif %}
             </span>
             <span class="label">{{ batch.name }}</span>
             <span class="count text-success"><i class="bi bi-check-circle"></i> {{ batch.count_current }} head</span>
@@ -220,7 +221,7 @@
     <!-- Sale Form (appears after selecting livestock type) -->
     <div class="sale-form-card" id="saleFormCard" data-testid="livestock-sale-form">
         <div class="sale-form-header">
-            <span class="emoji" id="selectedEmoji">🐄</span>
+            <span class="emoji" id="selectedEmoji">{% icon "cow" %}</span>
             <h3>Record <span id="selectedLabel">Livestock</span> Sale</h3>
         </div>
         <div class="sale-form-body">
@@ -259,27 +260,27 @@
                     <div class="payment-cards-grid" data-testid="payment-method-cards">
                         <label class="payment-card selected" data-value="cash">
                             <input type="radio" name="payment_method" value="cash" checked>
-                            <span class="icon">💵</span>
+                            <span class="icon">{% icon "cash" %}</span>
                             <span class="label">Cash</span>
                         </label>
                         <label class="payment-card" data-value="mobile_money">
                             <input type="radio" name="payment_method" value="mobile_money">
-                            <span class="icon">📱</span>
+                            <span class="icon">{% icon "phone" %}</span>
                             <span class="label">Mobile Money</span>
                         </label>
                         <label class="payment-card" data-value="bank">
                             <input type="radio" name="payment_method" value="bank">
-                            <span class="icon">🏦</span>
+                            <span class="icon">{% icon "bank" %}</span>
                             <span class="label">Bank Transfer</span>
                         </label>
                         <label class="payment-card" data-value="credit">
                             <input type="radio" name="payment_method" value="credit">
-                            <span class="icon">📝</span>
+                            <span class="icon">{% icon "pencil-square" %}</span>
                             <span class="label">Credit</span>
                         </label>
                         <label class="payment-card" data-value="barter">
                             <input type="radio" name="payment_method" value="barter">
-                            <span class="icon">🤝</span>
+                            <span class="icon">{% icon "people" %}</span>
                             <span class="label">Barter</span>
                         </label>
                     </div>
@@ -323,14 +324,14 @@ document.addEventListener('DOMContentLoaded', function() {
     const amountInput = document.getElementById('amount');
     
     const emojiMap = {
-        'chickens': '🐔',
-        'pigs': '🐖',
-        'goats': '🐐',
-        'cattle': '🐄',
-        'sheep': '🐑',
-        'ducks': '🦆',
-        'rabbits': '🐰',
-        'fish': '🐟'
+        'chickens': '',
+        'pigs': '',
+        'goats': '',
+        'cattle': '',
+        'sheep': '',
+        'ducks': '',
+        'rabbits': '',
+        'fish': ''
     };
     
     const labelMap = {
@@ -354,7 +355,7 @@ document.addEventListener('DOMContentLoaded', function() {
             this.classList.add('selected');
             
             // Update form
-            selectedEmoji.textContent = emojiMap[type] || '🐄';
+            selectedEmoji.textContent = emojiMap[type] || '';
             selectedLabel.textContent = labelMap[type] || 'Livestock';
             enterpriseType.value = type;
             

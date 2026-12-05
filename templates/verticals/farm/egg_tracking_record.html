@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% load ui_icons %}
 {% load humanize %}
 
 {% block title %}Record Egg Collection{% endblock %}
@@ -15,7 +16,7 @@
   </nav>
 
   <div class="d-flex align-items-center gap-2 mb-4">
-    <span class="fs-2">🥚</span>
+    <span class="fs-2">{% icon "egg" %}</span>
     <div>
       <h1 class="h3 mb-0">Record Egg Collection</h1>
       <p class="text-muted mb-0 small">Log today's production for a layer flock</p>

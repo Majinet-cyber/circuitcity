@@ -56,9 +56,12 @@ class FarmSidebarRegressionTest(TestCase):
         for key in required_keys:
             self.assertIn(key, keys, f"Farm sidebar must include '{key}' key")
         
-        # Count of items should be reasonable (not bloated with "Add..." duplicates).
-        # 13 = the original 12 plus Costs, which every vertical shows (owner request, Dec 2026).
-        self.assertLessEqual(len(items), 13, "Farm sidebar should have ≤13 items (clean structure)")
+        # What the sidebar draws must stay short. Assets, locations and billing
+        # live on Settings & tools (hub_only) and are not drawn.
+        # 11 = 7 farm screens + Costs + Payroll + Settings & tools, with one spare.
+        visible = [i for i in items if not i.get("hub_only")]
+        self.assertLessEqual(len(visible), 11, "Farm sidebar should show ≤11 items (clean structure)")
+        self.assertEqual(len({i.get("section") for i in visible}), 1, "One block, no repeated headings")
         self.assertFalse([i for i in items if str(i.get("label", "")).startswith("Add")],
                          "Farm sidebar must not list 'Add ...' shortcuts")
         self.assertEqual(keys.count("costs"), 1)

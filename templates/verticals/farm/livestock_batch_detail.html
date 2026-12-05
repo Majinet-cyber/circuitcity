@@ -398,7 +398,7 @@
           { weeks: [0,1], label: "Day 1–7 (Brooding)", title: "Brooding & Early Growth",
             tasks: ["Maintain brooder temperature 32–35°C", "Provide starter feed ad libitum (chick mash)", "Ensure clean water access at all times",
                     "Dip chicks' beaks in water on arrival", "Provide 24h light for first 3 days"],
-            feed_per_bird_g: 15, alert: "⚠ Chick mortality risk is highest in week 1. Monitor temperature and water closely." },
+            feed_per_bird_g: 15, alert: "Chick mortality risk is highest in week 1. Monitor temperature and water closely." },
           { weeks: [2,3], label: "Week 2–3", title: "Fast Growth Phase",
             tasks: ["Reduce brooder temperature by 3°C/week", "Continue starter feed", "Monitor for respiratory signs",
                     "Deworm at Day 14 if on deep litter", "Vaccinate against Newcastle Disease (if not done)"],
@@ -419,7 +419,7 @@
           { weeks: [0,4], label: "Weaning (0–4 wks)", title: "Piglet Care",
             tasks: ["Maintain farrowing house at 28–32°C for piglets", "Ensure each piglet suckles within 2 hours of birth",
                     "Clip needle teeth", "Iron injection Day 3 to prevent anaemia", "Castrate male piglets at 5–7 days if needed"],
-            feed_per_bird_g: null, alert: "⚠ Scour (diarrhoea) is major killer in first 2 weeks. Keep pen dry and warm." },
+            feed_per_bird_g: null, alert: "Scour (diarrhoea) is major killer in first 2 weeks. Keep pen dry and warm." },
           { weeks: [5,12], label: "Grower (5–12 wks)", title: "Growing Phase",
             tasks: ["Starter creep feed from Day 7 onwards", "Deworm at 6 weeks", "Vaccinate as per local schedule",
                     "Target 250–300g/day weight gain", "Monitor for respiratory disease"],
@@ -427,7 +427,7 @@
           { weeks: [13,24], label: "Finisher (13–24 wks)", title: "Finishing for Market",
             tasks: ["Switch to finisher ration at 50kg bodyweight", "Target 500–700g/day gain", "Maintain pen hygiene daily",
                     "Weigh weekly to track progress", "Plan market sale at 90–100kg liveweight"],
-            feed_per_bird_g: null, alert: "🔥 Overcrowding reduces growth rate by 10–20%. Maintain 0.65m² per pig minimum." },
+            feed_per_bird_g: null, alert: "Overcrowding reduces growth rate by 10–20%. Maintain 0.65m² per pig minimum." },
         ]
       },
       cattle: {
@@ -436,7 +436,7 @@
           { weeks: [0,4], label: "Calf (0–4 wks)", title: "Colostrum & Early Nutrition",
             tasks: ["Feed colostrum within 2 hours of birth (min 2L)", "Watch for scours — treat promptly with electrolytes",
                     "Ear tag and record birth weight", "Vaccinate against brucellosis if breeding herd", "Begin calf starter pellets at 1 week"],
-            feed_per_bird_g: null, alert: "⚠ Failure to get colostrum in first 6 hours leads to very high mortality." },
+            feed_per_bird_g: null, alert: "Failure to get colostrum in first 6 hours leads to very high mortality." },
           { weeks: [5,26], label: "Growing", title: "Growth & Weaning",
             tasks: ["Wean at 3–4 months (90–100kg)", "Supplement with calf starter + hay", "Deworm at 6 weeks then monthly",
                     "Monitor for pneumonia — treat early", "Record monthly weight gains"],
@@ -474,9 +474,9 @@
       var totalFeedDay = cp.feed_per_bird_g ? (cp.feed_per_bird_g * batchCount / 1000).toFixed(1) : null;
 
       var html = '<div class="ls-guide-banner">' +
-        '<div style="font-size:.7rem;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:#1d4ed8;margin-bottom:4px">📍 Current Phase — Age ' + ageMonths + ' months</div>' +
+        '<div style="font-size:.7rem;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:#1d4ed8;margin-bottom:4px">Current Phase — Age ' + ageMonths + ' months</div>' +
         '<div style="font-weight:800;font-size:1rem;color:#1e3a5f">' + cp.title + '</div>' +
-        (totalFeedDay ? '<div style="font-size:.82rem;color:#2563eb;margin-top:6px">🍽 Estimated daily feed: <strong>' + totalFeedDay + ' kg/day</strong> for ' + batchCount + ' birds</div>' : '') +
+        (totalFeedDay ? '<div style="font-size:.82rem;color:#2563eb;margin-top:6px">Estimated daily feed: <strong>' + totalFeedDay + ' kg/day</strong> for ' + batchCount + ' birds</div>' : '') +
         '</div>';
 
       html += '<div class="ls-timeline">';
@@ -497,7 +497,7 @@
 
       // Vaccination reminder
       html += '<div style="background:#f0fdf4;border:1px solid #86efac;border-radius:10px;padding:12px 14px;margin-top:14px">' +
-        '<div style="font-weight:700;font-size:.82rem;color:#166534;margin-bottom:6px">💉 Vaccination Reminder</div>' +
+        '<div style="font-weight:700;font-size:.82rem;color:#166534;margin-bottom:6px">Vaccination Reminder</div>' +
         '<div style="font-size:.8rem;color:#15803d">' +
         (animalType === 'chicken' ? 'Newcastle Day 7 (eye drop), Gumboro Day 21, Newcastle Booster Day 28' :
          animalType === 'pig'     ? 'Swine Fever at 6–8 weeks, Foot & Mouth every 6 months' :

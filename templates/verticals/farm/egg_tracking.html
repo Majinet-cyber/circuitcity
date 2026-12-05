@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% load ui_icons %}
 {% load humanize %}
 
 {% block title %}Egg Production Tracking{% endblock %}
@@ -8,7 +9,7 @@
 
   <div class="d-flex justify-content-between align-items-center mb-4">
     <div class="d-flex align-items-center gap-2">
-      <span class="fs-2">🥚</span>
+      <span class="fs-2">{% icon "egg" %}</span>
       <div>
         <h1 class="h3 mb-0">Egg Production</h1>
         <p class="text-muted mb-0 small">Track daily egg collection from your layer flocks</p>
@@ -25,7 +26,7 @@
     <div class="col-6 col-md-3 col-lg-2">
       <div class="card border-0 shadow-sm text-center h-100">
         <div class="card-body py-3">
-          <div class="display-6 mb-1">🥚</div>
+          <div class="display-6 mb-1">{% icon "egg" %}</div>
           <div class="h4 fw-bold text-primary mb-0">{{ egg_summary.eggs_today|default:"—" }}</div>
           <div class="small text-muted">Today</div>
         </div>
@@ -34,7 +35,7 @@
     <div class="col-6 col-md-3 col-lg-2">
       <div class="card border-0 shadow-sm text-center h-100">
         <div class="card-body py-3">
-          <div class="display-6 mb-1">📦</div>
+          <div class="display-6 mb-1">{% icon "box-seam" %}</div>
           <div class="h4 fw-bold text-info mb-0">{{ egg_summary.eggs_this_week|default:"—" }}</div>
           <div class="small text-muted">This Week</div>
         </div>
@@ -43,7 +44,7 @@
     <div class="col-6 col-md-3 col-lg-2">
       <div class="card border-0 shadow-sm text-center h-100">
         <div class="card-body py-3">
-          <div class="display-6 mb-1">📅</div>
+          <div class="display-6 mb-1">{% icon "calendar" %}</div>
           <div class="h4 fw-bold mb-0">{{ egg_summary.eggs_this_month|default:"—" }}</div>
           <div class="small text-muted">This Month</div>
         </div>
@@ -52,7 +53,7 @@
     <div class="col-6 col-md-3 col-lg-2">
       <div class="card border-0 shadow-sm text-center h-100">
         <div class="card-body py-3">
-          <div class="display-6 mb-1">📊</div>
+          <div class="display-6 mb-1">{% icon "bar-chart" %}</div>
           <div class="h4 fw-bold {% if egg_summary.productivity_rate > 70 %}text-success{% elif egg_summary.productivity_rate > 50 %}text-warning{% else %}text-danger{% endif %} mb-0">
             {{ egg_summary.productivity_rate|default:"0"|floatformat:0 }}%
           </div>
@@ -63,7 +64,7 @@
     <div class="col-6 col-md-3 col-lg-2">
       <div class="card border-0 shadow-sm text-center h-100">
         <div class="card-body py-3">
-          <div class="display-6 mb-1">🗂️</div>
+          <div class="display-6 mb-1">{% icon "folder" %}</div>
           <div class="h4 fw-bold text-success mb-0">{{ egg_summary.eggs_in_stock|default:"0" }}</div>
           <div class="small text-muted">In Stock</div>
         </div>
@@ -72,7 +73,7 @@
     <div class="col-6 col-md-3 col-lg-2">
       <div class="card border-0 shadow-sm text-center h-100">
         <div class="card-body py-3">
-          <div class="display-6 mb-1">⚠️</div>
+          <div class="display-6 mb-1">{% icon "exclamation-triangle" %}</div>
           <div class="h4 fw-bold text-warning mb-0">{{ egg_summary.spoilage_rate|default:"0"|floatformat:1 }}%</div>
           <div class="small text-muted">Spoilage</div>
         </div>
@@ -121,7 +122,7 @@
       {% empty %}
       <div class="card border-0 shadow-sm text-center py-4">
         <div class="card-body">
-          <div class="display-5 mb-3">🐔</div>
+          <div class="display-5 mb-3">{% icon "chicken" %}</div>
           <h6>No Layer Flocks</h6>
           <p class="text-muted small">Add a poultry batch with layers to start tracking egg production.</p>
         </div>
@@ -178,7 +179,7 @@
       {% else %}
       <div class="card border-0 shadow-sm text-center py-5">
         <div class="card-body">
-          <div class="display-5 mb-3">🥚</div>
+          <div class="display-5 mb-3">{% icon "egg" %}</div>
           <h5>No records yet</h5>
           <p class="text-muted">Start recording daily egg collections to see production trends.</p>
           <a href="{% url 'verticals:farm_egg_record' %}" class="btn btn-success">

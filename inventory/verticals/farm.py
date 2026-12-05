@@ -71,6 +71,42 @@ from tenants.utils import require_business
 from django.urls import reverse
 
 
+def _farm_error(request, action: str, exc: Exception) -> None:
+    """Show a useful message without leaking internals: validation problems are
+    shown as written; anything unexpected is logged and reported plainly."""
+    from django.core.exceptions import ValidationError as _VE
+    from decimal import InvalidOperation
+
+    if isinstance(exc, _VE):
+        detail = " ".join(getattr(exc, "messages", []) or [str(exc)])
+    elif isinstance(exc, InvalidOperation):
+        detail = "Enter amounts as numbers, for example 15000."
+    elif isinstance(exc, ValueError) and str(exc) and len(str(exc)) < 160:
+        detail = str(exc)
+    else:
+        __import__("logging").getLogger(__name__).exception("farm: %s failed", action)
+        detail = "Please check the form and try again."
+    messages.error(request, f"{action}. {detail}")
+
+
+def _farm_next(request, default: str = "/verticals/farm/dashboard/") -> str:
+    """Where to go after a form, only ever within this site."""
+    from django.utils.http import url_has_allowed_host_and_scheme
+
+    nxt = request.POST.get("next") or default
+    if not url_has_allowed_host_and_scheme(nxt, allowed_hosts={request.get_host()},
+                                           require_https=request.is_secure()):
+        return default
+    return nxt
+
+
+def _farm_amount(raw) -> Decimal:
+    amount = Decimal(str(raw or "0").replace(",", "").strip() or "0")
+    if amount <= 0:
+        raise ValueError("Enter an amount above zero.")
+    return amount
+
+
 def _safe_farm_marketplace_dashboard_extras(business, batches, ledger_qs, today):
     try:
         return _farm_marketplace_dashboard_extras(business, batches, ledger_qs, today)
@@ -388,51 +424,17 @@ def dashboard(request: HttpRequest) -> HttpResponse:
     profit_trend_json = json.dumps(snapshot.profit_trend_data)
     expense_breakdown_json = json.dumps(snapshot.expense_breakdown)
     
-    # === DEMO DATA: show clearly-labeled sample values when workspace is empty ===
-    is_demo = (
+    # A farm with no records yet sees real zeros and a short setup list,
+    # never sample figures (owner rule: no invented statistics).
+    is_new_farm = (
         not ledger_entries
         and snapshot.total_livestock_count == 0
         and active_seasons_count == 0
     )
-    
-    if is_demo:
-        import json as _json
-        demo_profit_trend = [
-            {"month": m, "year": 2026, "net_profit": v, "income": v + 80000, "expenses": 80000}
-            for m, v in [("Nov", 180000), ("Dec", 220000), ("Jan", 310000), ("Feb", 270000), ("Mar", 350000), ("Apr", 420000)]
-        ]
-        demo_expense_breakdown = [
-            {"category": "Fertilizer", "amount": 140000, "percentage": 39},
-            {"category": "Labour", "amount": 90000, "percentage": 25},
-            {"category": "Seed", "amount": 70000, "percentage": 19},
-            {"category": "Transport", "amount": 35000, "percentage": 10},
-            {"category": "Veterinary", "amount": 25000, "percentage": 7},
-        ]
-        profit_trend_json = _json.dumps(demo_profit_trend)
-        expense_breakdown_json = _json.dumps(demo_expense_breakdown)
-        demo_marketplace_extras = {
-            "marketplace_farm_live_count": 3,
-            "marketplace_live_total_count": 3,
-            "marketplace_enquiry_unread_count": 2,
-            "farm_dashboard_livestock_units": 45,
-            "farm_dashboard_stock_value_estimate_mwk": Decimal("135000"),
-            "farm_dashboard_risky_margin_batches": 0,
-            "farm_dashboard_low_photo_batches": 0,
-            "farm_operational_prompts": [],
-        }
-        demo_crops_breakdown = [
-            {"name": "Maize Season A", "crop_type": "Maize", "area": 2.0, "area_unit": "ha", "weeks_since_planting": 8, "stage": "Week 8", "status": "Active", "emoji": "🌽"},
-            {"name": "Groundnuts Plot B", "crop_type": "Groundnuts", "area": 1.5, "area_unit": "ha", "weeks_since_planting": 4, "stage": "Week 4", "status": "Active", "emoji": "🥜"},
-            {"name": "Soya Beans C", "crop_type": "Soya", "area": 1.0, "area_unit": "ha", "weeks_since_planting": 2, "stage": "Week 2", "status": "Active", "emoji": "🫘"},
-        ]
-        demo_livestock_by_type = {
-            "Pigs": {"count": 25, "icon": "🐖"},
-            "Chickens": {"count": 20, "icon": "🐔"},
-        }
-    else:
-        demo_marketplace_extras = _safe_farm_marketplace_dashboard_extras(business, batches, ledger_qs, today)
-        demo_crops_breakdown = crops_breakdown
-        demo_livestock_by_type = livestock_by_type
+    is_demo = False  # kept in the context for older templates and tests
+    demo_marketplace_extras = _safe_farm_marketplace_dashboard_extras(business, batches, ledger_qs, today)
+    demo_crops_breakdown = crops_breakdown
+    demo_livestock_by_type = livestock_by_type
 
     # =====================================================================
     # INTELLIGENCE LAYER — farm score, categorized alerts, recommendations
@@ -559,18 +561,18 @@ def dashboard(request: HttpRequest) -> HttpResponse:
         "expense_breakdown_json": expense_breakdown_json,
 
         # For backwards compatibility with existing template parts
-        "profit_this_month": Decimal("420000") if is_demo else snapshot.net_profit_mwk,
-        "income_this_month": Decimal("780000") if is_demo else snapshot.total_income_mwk,
-        "expenses_this_month": Decimal("360000") if is_demo else snapshot.total_expenses_mwk,
-        "sales_count_this_month": 12 if is_demo else snapshot.sales_count,
-        "top_expense_categories": demo_expense_breakdown if is_demo else snapshot.expense_breakdown,
+        "profit_this_month": snapshot.net_profit_mwk,
+        "income_this_month": snapshot.total_income_mwk,
+        "expenses_this_month": snapshot.total_expenses_mwk,
+        "sales_count_this_month": snapshot.sales_count,
+        "top_expense_categories": snapshot.expense_breakdown,
 
         # Livestock display data
         "livestock_batches": batches,
         "livestock_snapshots": livestock_snapshots,
         "livestock_intelligences": livestock_intelligences,
-        "total_livestock_count": 45 if is_demo else snapshot.total_livestock_count,
-        "total_livestock_value": Decimal("135000") if is_demo else snapshot.total_livestock_value,
+        "total_livestock_count": snapshot.total_livestock_count,
+        "total_livestock_value": snapshot.total_livestock_value,
         "livestock_by_type": demo_livestock_by_type,
 
         # Crops
@@ -602,40 +604,199 @@ def dashboard(request: HttpRequest) -> HttpResponse:
         "farm_score": farm_score,
         "recommendations": recommendations,
     })
-    
+    ctx.update(_farm_dashboard_extras(
+        request, business, today, is_new_farm=is_new_farm, ledger_qs=ledger_qs, batches=batches,
+        active_seasons_count=active_seasons_count, crops_breakdown=crops_breakdown,
+        crop_intelligences=crop_intelligences, livestock_intelligences=livestock_intelligences,
+        categorized_alerts=categorized_alerts, recommendations=recommendations, snapshot=snapshot,
+        days_since_last_sale=days_since_last_sale, ctx_score=farm_score,
+        listings=demo_marketplace_extras.get("marketplace_farm_live_count", 0),
+    ))
     return render(request, "verticals/farm/dashboard.html", ctx)
 
 
-def _get_animal_emoji(animal_type: str) -> str:
-    """Get emoji for an animal type."""
-    ANIMAL_EMOJIS = {
-        "pigs": "🐖",
-        "cattle": "🐄",
-        "goats": "🐐",
-        "chickens": "🐔",
-        "ducks": "🦆",
-        "rabbits": "🐇",
-        "sheep": "🐑",
-        "fish": "🐟",
+SCORE_PART_LABELS = {
+    "profitability": "Profit", "records_activity": "Recording", "sales_active": "Selling",
+    "livestock_health": "Animal health", "crop_data": "Crop records", "pricing_data": "Prices set",
+    "marketplace": "Marketplace", "expense_control": "Cost control",
+}
+
+
+def _score_parts(score) -> list:
+    parts = getattr(score, "score_components", None) or {}
+    return [{"label": SCORE_PART_LABELS.get(k, k.replace("_", " ").capitalize()), "points": v} for k, v in parts.items()]
+
+
+def _area_label(crops_breakdown) -> str:
+    """Total planted area with its unit, e.g. "3 ha" (or "2 ha + 1 acres" when mixed)."""
+    totals: dict = {}
+    for c in crops_breakdown or []:
+        unit = c.get("area_unit") or "ha"
+        totals[unit] = totals.get(unit, Decimal("0")) + Decimal(str(c.get("area") or 0))
+    parts = [f"{v.normalize():f} {u}" for u, v in totals.items() if v]
+    return " + ".join(parts) or "No area recorded"
+
+
+def _ring_offset(score, circumference=276.5) -> str:
+    """stroke-dashoffset for a 0-100 score ring (r=44)."""
+    try:
+        score = max(0, min(100, int(score or 0)))
+    except (TypeError, ValueError):
+        score = 0
+    return f"{circumference * (100 - score) / 100:.1f}"
+
+
+def _farm_dashboard_extras(request, business, today, *, is_new_farm, ledger_qs, batches,
+                           active_seasons_count, crops_breakdown, crop_intelligences,
+                           livestock_intelligences, categorized_alerts, recommendations,
+                           snapshot, days_since_last_sale, ctx_score=None, listings=0):
+    """What the dashboard shows on top of the snapshot: the setup list for a new
+    farm, one "needs attention" list, per-field and per-batch intelligence, real
+    livestock survival and the sales game. All from recorded data."""
+    from inventory.services.dashboard_game import game_summary
+
+    # Setup list (each step is a real check).
+    has_expense = ledger_qs.filter(entry_type=FarmEntryType.EXPENSE).exists()
+    has_sale = ledger_qs.filter(entry_type=FarmEntryType.SALE).exists()
+    setup_steps = [
+        {"label": "Add a crop field or season", "done": active_seasons_count > 0,
+         "url": reverse("verticals:farm_crop_create"), "icon": "sprout"},
+        {"label": "Add your animals", "done": batches.exists(),
+         "url": reverse("verticals:farm_livestock_create"), "icon": "cow"},
+        {"label": "Record what you spend (seed, feed, labour)", "done": has_expense,
+         "url": reverse("verticals:farm_expenses"), "icon": "receipt"},
+        {"label": "Record your first sale", "done": has_sale,
+         "url": reverse("verticals:farm_sales"), "icon": "cash-coin"},
+    ]
+
+    # One list of what needs attention, most urgent first.
+    focus = []
+    for tone, items in (("critical", categorized_alerts.critical), ("warning", categorized_alerts.warnings)):
+        for a in items:
+            link = None
+            batch_id = (a.data or {}).get("batch_id")
+            season_id = (a.data or {}).get("season_id")
+            if batch_id:
+                link = reverse("verticals:farm_livestock_detail", args=[batch_id])
+            elif season_id:
+                link = reverse("verticals:farm_crop_detail", args=[season_id])
+            elif "marketplace" in f"{a.title} {a.message}".lower() and is_manager(request.user, business):
+                link = reverse("inventory:manage_listings")
+            focus.append({"tone": tone, "title": a.title, "text": a.message, "url": link})
+    said = " ".join(f"{f['title']} {f['text']}" for f in focus).lower()
+    for text in recommendations or []:
+        text = str(text)
+        # Skip advice that repeats an alert already listed (same batch or field named).
+        names = [n.strip(" '").lower() for n in text.replace(":", ",").split(",")[1:]]
+        low = text.lower()
+        if ("sale price" in low and "no sale price" in said) or ("yield" in low and "yield" in said)                 or ("marketplace" in low and "marketplace" in said) or any(n and n in said for n in names):
+            continue
+        focus.append({"tone": "tip", "title": "", "text": text, "url": None})
+    for a in categorized_alerts.opportunities:
+        if a.title and a.title.lower() in said:
+            continue
+        focus.append({"tone": "opportunity", "title": a.title, "text": a.message, "url": None})
+
+    # Per-field intelligence beside each crop row.
+    by_season = {c.season_id: c for c in crop_intelligences or []}
+    for row in crops_breakdown:
+        ci = by_season.get(row.get("id"))
+        if ci is not None:
+            row["intel"] = ci
+
+    # Survival across all batches from recorded deaths against opening stock
+    # (no invented health figure).
+    li_all = livestock_intelligences or []
+    opening = sum((i.count_current or 0) + (i.deaths_total or 0) + (i.sales_total or 0) for i in li_all)
+    deaths = sum(i.deaths_total or 0 for i in li_all)
+    survival = (Decimal("100") - Decimal(deaths) * 100 / Decimal(opening)).quantize(Decimal("0.1")) if opening else None
+
+    # Harvest forecast from the crop records (dates and projected income only).
+    upcoming = sorted((c for c in crop_intelligences or [] if c.days_to_harvest is not None and c.days_to_harvest >= 0),
+                      key=lambda c: c.days_to_harvest)
+    harvest = {
+        "next": upcoming[0] if upcoming else None,
+        "ready": [c for c in crop_intelligences or [] if c.harvest_readiness == "ready"],
+        "expected_income": sum((c.projected_income_mwk or Decimal("0") for c in crop_intelligences or []), Decimal("0")),
     }
-    return ANIMAL_EMOJIS.get(animal_type, "🐾")
+    # Feed planning from recorded feed spend per batch.
+    li = livestock_intelligences or []
+    feed_total = sum((i.feed_cost_mwk or Decimal("0") for i in li), Decimal("0"))
+    head = sum(i.count_current or 0 for i in li)
+    feed = {"total": feed_total, "per_head": (feed_total / head).quantize(Decimal("1")) if head and feed_total else None,
+            "top": max(li, key=lambda i: i.feed_cost_mwk or 0) if feed_total else None}
+
+    manager = is_manager(request.user, business)
+    try:
+        game = game_summary(business=business, vertical="farm",
+                            agent=None if manager else request.user, with_leaderboard=manager)
+    except Exception:  # the game panel must never break the dashboard
+        __import__("logging").getLogger(__name__).exception("farm game summary failed")
+        game = None
+
+    from inventory.services import farm_play
+
+    urls = {
+        "sale": reverse("verticals:farm_sales"), "expense": reverse("verticals:farm_add_expense"),
+        "event": reverse("verticals:farm_livestock_add_event"), "livestock": reverse("verticals:farm_livestock_list"),
+        "crops": reverse("verticals:farm_crops_list"), "market": reverse("inventory:manage_listings"),
+        "expenses": reverse("verticals:farm_expenses"), "reports": reverse("verticals:farm_reports"),
+        "crop": lambda pk: reverse("verticals:farm_crop_detail", args=[pk]),
+        "batch": lambda pk: reverse("verticals:farm_livestock_detail", args=[pk]),
+    }
+    play = {}
+    try:
+        crops_i = crop_intelligences or []
+        play["level"] = farm_play.level_for(getattr(ctx_score, "score", 0))
+        play["achievements"] = farm_play.achievements(getattr(ctx_score, "badges", []) or [])
+        play["badges_earned"] = sum(1 for a in play["achievements"] if a["earned"])
+        play["quests"] = farm_play.weekly_quests(
+            today=today, ledger_qs=ledger_qs,
+            events_qs=FarmLivestockEvent.objects.filter(batch__business=business),
+            has_batches=bool(li), has_crops=bool(crops_i),
+            missing_price=sum(1 for i in li if not i.has_asking_price),
+            missing_yield=sum(1 for c in crops_i if c.projected_income_mwk is None),
+            listings=int(listings or 0), is_manager=manager, urls=urls)
+        play["brain"] = farm_play.farm_brain(snapshot=snapshot, crop_intelligences=crops_i,
+                                             livestock_intelligences=li, urls=urls)
+    except Exception:  # the game layer must never break the dashboard
+        __import__("logging").getLogger(__name__).exception("farm play layer failed")
+
+    return {
+        **play,
+        "is_new_farm": is_new_farm,
+        "setup_steps": setup_steps,
+        "setup_done": sum(1 for s in setup_steps if s["done"]),
+        "focus_items": focus[:6],
+        "focus_more": max(0, len(focus) - 6),
+        "livestock_rows": sorted(livestock_intelligences or [], key=lambda i: i.batch_health_score)[:6],
+        "livestock_survival_pct": survival,
+        "harvest": harvest,
+        "crop_area_label": _area_label(crops_breakdown),
+        "score_parts": _score_parts(ctx_score),
+        "feed": feed,
+        "days_since_last_sale": days_since_last_sale,
+        "game": game,
+        "game_accent": "#15803d",
+        "score_dash_offset": _ring_offset(getattr(ctx_score, "score", 0)),
+        "IS_MANAGER": manager,
+    }
+
+
+def _get_animal_emoji(animal_type: str) -> str:
+    """Icon name for an animal type (rendered with {% icon %} from ui_icons)."""
+    return {
+        "pigs": "pig", "cattle": "cow", "goats": "goat", "sheep": "goat",
+        "chickens": "chicken", "ducks": "chicken", "rabbits": "paw", "fish": "fish",
+    }.get(animal_type, "paw")
 
 
 def _get_crop_emoji(crop_type: str) -> str:
-    """Get emoji for a crop type."""
-    CROP_EMOJIS = {
-        "maize": "🌽",
-        "soya": "🫘",
-        "groundnuts": "🥜",
-        "tobacco": "🍂",
-        "cotton": "🧶",
-        "rice": "🍚",
-        "beans": "🫘",
-        "cassava": "🥔",
-        "sweet_potato": "🍠",
-        "vegetables": "🥬",
-    }
-    return CROP_EMOJIS.get(crop_type, "🌱")
+    """Icon name for a crop type (rendered with {% icon %} from ui_icons)."""
+    return {
+        "maize": "maize", "soya": "bean", "beans": "bean", "groundnuts": "bean",
+        "rice": "grain", "vegetables": "basket",
+    }.get(crop_type, "sprout")
 
 
 # ==============================================================================
@@ -709,7 +870,7 @@ def add_expense(request: HttpRequest) -> HttpResponse:
     
     if request.method == "POST":
         try:
-            amount = Decimal(request.POST.get("amount", "0"))
+            amount = _farm_amount(request.POST.get("amount"))
             entry = FarmLedgerEntry.objects.create(
                 business=business,
                 date=request.POST.get("date") or timezone.localdate(),
@@ -726,11 +887,9 @@ def add_expense(request: HttpRequest) -> HttpResponse:
             )
             messages.success(request, f"Expense of MWK {amount:,.2f} recorded successfully.")
             
-            # Return to dashboard or ledger
-            next_url = request.POST.get("next", "/verticals/farm/dashboard/")
-            return redirect(next_url)
+            return redirect(_farm_next(request))
         except Exception as e:
-            messages.error(request, f"Error recording expense: {e}")
+            _farm_error(request, "Could not record the expense", e)
     
     ctx.update({
         "active_tab": "ledger",
@@ -755,7 +914,7 @@ def add_sale(request: HttpRequest) -> HttpResponse:
     
     if request.method == "POST":
         try:
-            amount = Decimal(request.POST.get("amount", "0"))
+            amount = _farm_amount(request.POST.get("amount"))
             entry = FarmLedgerEntry.objects.create(
                 business=business,
                 date=request.POST.get("date") or timezone.localdate(),
@@ -772,10 +931,9 @@ def add_sale(request: HttpRequest) -> HttpResponse:
             )
             messages.success(request, f"Sale of MWK {amount:,.2f} recorded successfully.")
             
-            next_url = request.POST.get("next", "/verticals/farm/dashboard/")
-            return redirect(next_url)
+            return redirect(_farm_next(request))
         except Exception as e:
-            messages.error(request, f"Error recording sale: {e}")
+            _farm_error(request, "Could not record the sale", e)
     
     ctx.update({
         "active_tab": "ledger",
@@ -891,7 +1049,7 @@ def livestock_batch_create(request: HttpRequest) -> HttpResponse:
             messages.success(request, f"Batch '{batch.name}' created successfully.")
             return redirect("/verticals/farm/livestock/")
         except Exception as e:
-            messages.error(request, f"Error creating batch: {e}")
+            _farm_error(request, "Could not add the batch", e)
     
     import json
     from django.core.serializers.json import DjangoJSONEncoder
@@ -965,7 +1123,7 @@ def livestock_add_event(request: HttpRequest) -> HttpResponse:
             messages.success(request, f"Event recorded: {event.get_event_type_display()} x {count}")
             return redirect("/verticals/farm/livestock/")
         except Exception as e:
-            messages.error(request, f"Error recording event: {e}")
+            _farm_error(request, "Could not record the event", e)
     
     # === Smart Entry: Get recommended actions for selected batch ===
     from inventory.services.farm_insights import (
@@ -1036,7 +1194,7 @@ def livestock_batch_detail(request: HttpRequest, batch_id: int) -> HttpResponse:
                 sync_livestock_batch_to_marketplace(batch, request.user, business)
                 messages.success(request, "Livestock listing published to the marketplace.")
             except Exception as e:
-                messages.error(request, f"Could not publish: {e}")
+                _farm_error(request, "Could not publish the listing", e)
             return redirect("verticals:farm_livestock_detail", batch_id=batch.pk)
         if action == "unpublish_listing":
             if not is_manager(request.user, business):
@@ -1046,7 +1204,7 @@ def livestock_batch_detail(request: HttpRequest, batch_id: int) -> HttpResponse:
                 unpublish_livestock_batch_listing(batch)
                 messages.info(request, "Marketplace listing taken offline (still linked for re-publish).")
             except Exception as e:
-                messages.error(request, f"Could not update listing: {e}")
+                _farm_error(request, "Could not update the listing", e)
             return redirect("verticals:farm_livestock_detail", batch_id=batch.pk)
         if action == "add_gallery":
             if not is_manager(request.user, business):
@@ -1102,7 +1260,7 @@ def livestock_batch_detail(request: HttpRequest, batch_id: int) -> HttpResponse:
             batch.save()
             messages.success(request, "Batch details saved.")
         except Exception as e:
-            messages.error(request, f"Save failed: {e}")
+            _farm_error(request, "Could not save", e)
         return redirect("verticals:farm_livestock_detail", batch_id=batch.pk)
 
     from inventory.models_marketplace import ListingStatus
@@ -1441,7 +1599,7 @@ def egg_tracking_record(request: HttpRequest) -> HttpResponse:
             messages.success(request, f"Egg record saved for {pb.name}.")
             return redirect("verticals:farm_egg_tracking")
         except Exception as e:
-            messages.error(request, f"Error saving egg record: {e}")
+            _farm_error(request, "Could not save the egg record", e)
 
     ctx.update({
         "active_tab": "livestock",
@@ -1539,7 +1697,7 @@ def crop_season_create(request: HttpRequest) -> HttpResponse:
             messages.success(request, f"Season '{season.name}' created successfully.")
             return redirect("/verticals/farm/crops/")
         except Exception as e:
-            messages.error(request, f"Error creating season: {e}")
+            _farm_error(request, "Could not add the crop season", e)
     
     # Handle crop prefill from query param (from crops index cards)
     prefill_crop = request.GET.get("crop", "")
@@ -1949,7 +2107,7 @@ def egg_tracking_record(request: HttpRequest) -> HttpResponse:
             )
             return redirect("verticals:farm_egg_tracking")
         except Exception as e:
-            messages.error(request, f"Error recording: {e}")
+            _farm_error(request, "Could not record it", e)
 
     ctx.update({
         "active_tab": "livestock",
