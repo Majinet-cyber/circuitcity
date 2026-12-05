@@ -56,8 +56,12 @@ class FarmSidebarRegressionTest(TestCase):
         for key in required_keys:
             self.assertIn(key, keys, f"Farm sidebar must include '{key}' key")
         
-        # Count of items should be reasonable (not bloated with "Add..." duplicates)
-        self.assertLessEqual(len(items), 12, "Farm sidebar should have ≤12 items (clean structure)")
+        # Count of items should be reasonable (not bloated with "Add..." duplicates).
+        # 13 = the original 12 plus Costs, which every vertical shows (owner request, Dec 2026).
+        self.assertLessEqual(len(items), 13, "Farm sidebar should have ≤13 items (clean structure)")
+        self.assertFalse([i for i in items if str(i.get("label", "")).startswith("Add")],
+                         "Farm sidebar must not list 'Add ...' shortcuts")
+        self.assertEqual(keys.count("costs"), 1)
 
 
 class FarmDashboardRenderingTest(TestCase):
