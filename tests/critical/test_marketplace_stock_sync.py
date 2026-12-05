@@ -100,3 +100,13 @@ def test_listing_without_stock_link_is_unaffected():
     listing = MarketplaceListing.objects.create(business=biz, title="Repair service", price=Decimal("5000"),
                                                 status=ListingStatus.LIVE)
     assert listing in public_listings()
+
+
+def test_featured_shops_count_only_public_listings(client):
+    biz, loc = _shop("count-shop")
+    _listing(biz, _item(biz, loc, "352099001761506"), title="Phone A")
+    sold = _item(biz, loc, "352099001761507")
+    _listing(biz, sold, title="Phone B")
+    InventoryItem.objects.filter(pk=sold.pk).update(status="SOLD")
+    featured = list(client.get(reverse("marketplace:home")).context["featured_businesses"])
+    assert [(b.pk, b.listing_count) for b in featured] == [(biz.pk, 1)]

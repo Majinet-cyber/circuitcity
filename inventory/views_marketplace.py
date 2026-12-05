@@ -413,13 +413,14 @@ def marketplace_home(request: HttpRequest) -> HttpResponse:
 
         from django.db.models import Count
 
+        from django.db.models import Q as _Q
+
+        public_ids = public_listings().values("pk")  # count only what customers can actually open
         featured_businesses = (
-            Business.objects.filter(
-                marketplace_listings__status=ListingStatus.LIVE,
-                marketplace_listings__is_visible_publicly=True,
-                status="ACTIVE",
-            )
-            .annotate(listing_count=Count("marketplace_listings"))
+            Business.objects.filter(status="ACTIVE", marketplace_listings__pk__in=public_ids)
+            .distinct()
+            .annotate(listing_count=Count("marketplace_listings",
+                                          filter=_Q(marketplace_listings__pk__in=public_ids), distinct=True))
             .order_by("-listing_count")[:12]
         )
         featured_businesses = _attach_storefront_profiles(featured_businesses)
