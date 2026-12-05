@@ -7,7 +7,7 @@ import json
 from datetime import timedelta
 from unittest.mock import patch
 
-from django.test import TestCase, Client
+from django.test import Client, TestCase, override_settings
 from django.contrib.auth import get_user_model
 from django.core import mail
 from django.core.cache import cache
@@ -63,7 +63,8 @@ class EmailOTPServiceTests(TestCase):
         """Test that requesting OTP creates a record and sends email."""
         mail.outbox.clear()
 
-        request_email_otp(self.email, "signup", user=self.user)
+        with self.captureOnCommitCallbacks(execute=True):  # the email is sent after commit
+            request_email_otp(self.email, "signup", user=self.user)
 
         # Check OTP was created
         otp = EmailOTP.objects.filter(email=self.email, purpose="signup").first()
@@ -215,11 +216,12 @@ class EmailOTPAPITests(TestCase):
         """Test successful OTP request via API."""
         mail.outbox.clear()
 
-        response = self.client.post(
-            "/accounts/auth/otp/request/",
-            data=json.dumps({"email": self.email, "purpose": "signup"}),
-            content_type="application/json",
-        )
+        with self.captureOnCommitCallbacks(execute=True):  # the email is sent after commit
+            response = self.client.post(
+                "/accounts/auth/otp/request/",
+                data=json.dumps({"email": self.email, "purpose": "signup"}),
+                content_type="application/json",
+            )
 
         self.assertEqual(response.status_code, 200)
         data = json.loads(response.content)
@@ -241,10 +243,10 @@ class EmailOTPAPITests(TestCase):
             )
 
         # Last request should be rate-limited
-        self.assertIn(response.status_code, [400, 429])
+        self.assertEqual(response.status_code, 429)
         data = json.loads(response.content)
         self.assertFalse(data["ok"])
-        self.assertIn("rate", data["error"].lower())
+        self.assertIn("too many requests", data["error"].lower())
 
     def test_otp_verify_api_success(self):
         """Test successful OTP verification via API."""
@@ -310,7 +312,7 @@ class SignupOTPIntegrationTests(TestCase):
         """Clean up after tests."""
         cache.clear()
 
-    @patch("django.conf.settings.ENABLE_EMAIL_OTP", True)
+    @override_settings(ENABLE_EMAIL_OTP=True)
     def test_signup_triggers_otp_and_marks_unverified_then_verified(self):
         """Test that signup triggers OTP and marks email unverified, then verified."""
         # This is a simplified test - in reality, you'd need to go through the full wizard
@@ -331,8 +333,9 @@ class SignupOTPIntegrationTests(TestCase):
         profile.email_verified = False
         profile.save()
 
-        # Send OTP
-        request_email_otp(email, "signup", user=user)
+        # Send OTP (the email goes out after commit)
+        with self.captureOnCommitCallbacks(execute=True):
+            request_email_otp(email, "signup", user=user)
 
         # Check email was sent
         self.assertEqual(len(mail.outbox), 1)
