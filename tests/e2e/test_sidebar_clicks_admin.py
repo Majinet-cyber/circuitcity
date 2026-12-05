@@ -36,7 +36,7 @@ class TestAdminSidebarClicksPhones:
         PlaywrightHelper.login(page, base_url, 'admin_phones', 'testpass123')
         
         # Navigate to Phones dashboard
-        page.goto(f"{base_url}/inventory/verticals/phones/dashboard/")
+        page.goto(f"{base_url}/inventory/verticals/phones/")
         page.wait_for_load_state('networkidle')
         
         self.page = page
@@ -64,7 +64,7 @@ class TestAdminSidebarClicksPhones:
                 )
             
             # Navigate back to dashboard for next test
-            self.page.goto(f"{self.base_url}/inventory/verticals/phones/dashboard/")
+            self.page.goto(f"{self.base_url}/inventory/verticals/phones/")
             self.page.wait_for_load_state('networkidle')
         
         assert len(errors) == 0, f"Sidebar link errors:\n" + "\n".join(errors)

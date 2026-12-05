@@ -1,4 +1,4 @@
-"""The old sell pages (scan-sold, scan-sell, sell-landing, sell/quick) are retired.
+"""The old sell pages (scan-sold, scan-sell, sell/quick) are retired.
 
 Opening one sends the user to their vertical's current Sell screen instead of the
 legacy "Mark item as SOLD" form; posts from older clients still reach the original
@@ -9,7 +9,7 @@ from django.contrib.auth import get_user_model
 
 from tenants.models import Business, Membership
 
-LEGACY = ["/inventory/scan-sold/", "/inventory/scan-sell/", "/inventory/sell-landing/", "/inventory/sell/quick/"]
+LEGACY = ["/inventory/scan-sold/", "/inventory/scan-sell/", "/inventory/sell/quick/"]
 
 
 def _manager(kind):
@@ -41,3 +41,16 @@ def test_legacy_sell_redirect_never_loops(client):
     assert r.status_code == 200
     assert len(r.redirect_chain) < 4
     assert not any("/inventory/scan-sold" in url for url, _ in r.redirect_chain)
+
+
+@pytest.mark.django_db
+def test_sell_landing_category_chooser_stays(client):
+    """sell-landing is the phone / laptop / desktop chooser, not a legacy form: it still renders."""
+    client.force_login(_manager("phones"))
+    r = client.get("/inventory/sell-landing/")
+    assert r.status_code == 200
+    html = r.content.decode()
+    from django.urls import reverse
+    for name in ("inventory:laptop_sale_wizard", "inventory:desktop_sale_wizard"):
+        assert reverse(name) in html, name
+    assert "Laptops" in html and "Desktops" in html

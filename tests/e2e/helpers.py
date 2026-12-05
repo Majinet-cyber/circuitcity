@@ -3,6 +3,7 @@
 Helper utilities for Playwright E2E tests.
 """
 from typing import List, Tuple
+from urllib.parse import urljoin
 from playwright.sync_api import Page, Locator
 
 
@@ -86,28 +87,36 @@ class PlaywrightHelper:
             Tuple of (success: bool, error_message: str)
         """
         try:
-            # Click the link
-            page.click(f'a[href="{link_href}"]', timeout=5000)
-            
-            # Wait for navigation
-            page.wait_for_load_state('networkidle', timeout=10000)
-            
-            # Check for error indicators
+            # Several copies of a link can exist (desktop sidebar, mobile drawer, page body);
+            # click the first one the user can actually see. If none is visible (for
+            # example the link lives in a collapsed group), open its address directly.
+            # Either way the HTTP status of the address is checked below.
+            visible = page.locator(f'a[href="{link_href}"]:visible')
+            response = None
+            if visible.count():
+                with page.expect_navigation(timeout=15000) as nav:
+                    visible.first.click(timeout=5000)
+                response = nav.value
+            else:
+                response = page.goto(urljoin(page.url, link_href))
+
+            page.wait_for_load_state('networkidle', timeout=15000)
+
+            status = response.status if response else None
+            if status is not None and status >= 400:
+                return (False, f"HTTP {status}")
+
             page_content = page.content()
-            
+
             if 'Server Error (500)' in page_content:
                 return (False, "Page contains 'Server Error (500)'")
-            
+
             if 'NoReverseMatch' in page_content:
                 return (False, "Page contains 'NoReverseMatch' error")
-            
+
             if 'TemplateDoesNotExist' in page_content:
                 return (False, "Template missing")
-            
-            # Check HTTP status (if available)
-            # Note: We can't directly get HTTP status in Playwright after navigation,
-            # but we can check for error pages
-            
+
             return (True, None)
             
         except Exception as e:

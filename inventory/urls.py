@@ -344,7 +344,7 @@ def _current_sell_url(request) -> str:
 
 
 def _legacy_sell_page(view):
-    """Retired sell pages (scan-sold, scan-sell, sell-landing, sell/quick).
+    """Retired sell pages (scan-sold, scan-sell, sell/quick).
 
     Opening one sends the user to their vertical's current Sell screen. Form posts
     from older clients still reach the original handler so no sale is lost. Laptop
@@ -1282,7 +1282,7 @@ urlpatterns = [
         name="scan_in",
     ),
     # Scan & Sell Landing: polished 3-card category chooser (Phones / Laptops / Desktops)
-    path("sell-landing/", _legacy_sell_page(_scan_sell_landing), name="scan_sell_landing"),
+    path("sell-landing/", _scan_sell_landing, name="scan_sell_landing"),  # category chooser: phone, laptop, desktop wizards
     # Scan & Sell: unified category selector; scan-sell and scan-sold both use unified view
     path(
         "scan-sell/",
