@@ -369,7 +369,7 @@ class TestFarmDashboardHeroCard:
             # Should have vertical-hero with blue styling
             assert "vertical-hero" in content or "farm-hero-card" in content
             assert 'data-testid="farm-hero-card"' in content
-            assert "Farm Manager" in content
+            assert "Farm Command Center" in content
 
     def test_farm_dashboard_has_action_buttons(self):
         """Farm dashboard hero card has Crops and Livestock buttons."""

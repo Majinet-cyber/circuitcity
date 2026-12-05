@@ -155,8 +155,8 @@ class TestInventoryActiveTab:
         
         # Assert active_tab is in context
         assert "active_tab" in response.context, "active_tab not found in context"
-        # Accept either scan_sold or phone_sale_wizard
-        assert response.context["active_tab"] in ["scan_sold", "phone_sale_wizard"], \
+        # The one-screen phones till marks its tab "sell"
+        assert response.context["active_tab"] in ["scan_sold", "phone_sale_wizard", "sell"], \
             f"Expected active_tab='scan_sold' or 'phone_sale_wizard', got '{response.context.get('active_tab')}'"
     
     def test_inventory_dashboard_sets_active_tab(self, setup_business_and_user, client: Client):

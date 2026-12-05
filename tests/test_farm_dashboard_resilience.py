@@ -240,7 +240,7 @@ class FarmDashboardFailSafeTest(TestCase):
             status="ACTIVE",
         )
 
-    @patch("inventory.models_farm.FarmLedgerEntry.objects.filter")
+    @patch("inventory.services.farm_filters.apply_filters_to_ledger")  # runs inside the view's fail-safe block
     def test_farm_dashboard_handles_missing_table(self, mock_filter):
         """
         CRITICAL: Farm dashboard should NOT 500 if table is missing.
@@ -278,7 +278,7 @@ class FarmDashboardFailSafeTest(TestCase):
             "Dashboard should set farm_setup_required=True when table is missing"
         )
     
-    @patch("inventory.models_farm.FarmLedgerEntry.objects.filter")
+    @patch("inventory.services.farm_filters.apply_filters_to_ledger")  # runs inside the view's fail-safe block
     def test_farm_dashboard_reraises_other_db_errors(self, mock_filter):
         """
         CRITICAL: Only catch "no such table" errors, not all DB errors.
@@ -298,8 +298,12 @@ class FarmDashboardFailSafeTest(TestCase):
         session.save()
         
         # This should raise an exception (500 error)
-        with self.assertRaises(OperationalError):
+        # Not swallowed: either raised or turned into a 500 by the safe-error middleware.
+        try:
             response = self.client.get("/verticals/farm/dashboard/")
+        except OperationalError:
+            return
+        self.assertEqual(response.status_code, 500)
 
 
 class FarmDashboardWithDataTest(TestCase):

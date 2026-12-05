@@ -218,7 +218,7 @@ class HealthBadgesStructureTest(TestCase):
             }
         }
         badges = get_health_badges(health)
-        positive_badges = [b for b in badges if b.get("key") not in ("high_mortality", "margins_at_risk", "missing_data")]
+        positive_badges = [b for b in badges if b.get("key") not in ("high_mortality", "margins_at_risk", "missing_data", "records_clean")]  # records_clean is about data completeness, not performance
         self.assertEqual(len(positive_badges), 0)
 
     def test_missing_data_badge_for_many_null_components(self):

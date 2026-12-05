@@ -35,9 +35,9 @@ class TestMissionStatementGuardrail:
         assert response.status_code == 200
         content = response.content.decode().lower()
         
-        # MUST contain the new mission statement
-        assert "operating system of small businesses" in content, \
-            "REGRESSION: Missing new mission statement 'operating system of small businesses'"
+        # Updated by the owner in 399c190f to the Africa-wide line (see tests/test_landing_page.py)
+        assert "operating system for african business" in content, \
+            "REGRESSION: Missing mission statement 'operating system for African business'"
     
     def test_landing_page_does_not_have_old_mission_statement(self, client: Client):
         """Landing page must NOT show the OLD mission statement."""
