@@ -11,6 +11,49 @@
     <a class="btn btn-primary" href="{% url 'wallet:admin_issue_payslip' %}"><i class="bi bi-plus-circle me-1"></i>Single / Manual Payslip</a>
   </div>
 
+  <div class="card border-0 shadow-sm mb-3" id="signature" data-testid="payslip-signature-card">
+    <div class="card-body">
+      <div class="d-flex flex-wrap gap-3 align-items-start justify-content-between">
+        <div style="max-width:520px">
+          <h5 class="mb-1">Payslip signature</h5>
+          <p class="text-muted small mb-0">Upload your signature once. It is printed on every payslip you issue, above "Authorised by". Sign in dark ink on white paper, then take a clear photo or scan.</p>
+        </div>
+        {% if signature %}
+        <div class="text-center">
+          <div style="border:1px dashed #cbd5e1;border-radius:12px;padding:10px 16px;background:#fff">
+            <img src="{% url 'wallet:payslip_signature' %}?v={{ signature.updated_at|date:'U' }}" alt="Current payslip signature" style="max-height:70px;max-width:260px">
+          </div>
+          <div class="small text-muted mt-1">{% if signature.signer_name %}{{ signature.signer_name }}{% if signature.signer_title %}, {{ signature.signer_title }}{% endif %} · {% endif %}updated {{ signature.updated_at|date:"d M Y" }}</div>
+        </div>
+        {% endif %}
+      </div>
+      <form method="post" action="{% url 'wallet:payslip_signature' %}" enctype="multipart/form-data" class="row g-2 align-items-end mt-2">
+        {% csrf_token %}
+        <div class="col-md-4">
+          <label class="form-label small mb-1" for="sigFile">{% if signature %}Replace signature{% else %}Signature image{% endif %} (PNG, JPG or WebP, under 2 MB)</label>
+          <input class="form-control" type="file" id="sigFile" name="signature" accept="image/png,image/jpeg,image/webp" required>
+        </div>
+        <div class="col-md-3">
+          <label class="form-label small mb-1" for="sigName">Name under the signature</label>
+          <input class="form-control" id="sigName" name="signer_name" maxlength="120" value="{{ signature.signer_name|default:request.user.get_full_name }}">
+        </div>
+        <div class="col-md-3">
+          <label class="form-label small mb-1" for="sigTitle">Title</label>
+          <input class="form-control" id="sigTitle" name="signer_title" maxlength="120" placeholder="e.g. Director" value="{{ signature.signer_title|default:'' }}">
+        </div>
+        <div class="col-md-2 d-grid">
+          <button class="btn btn-success" type="submit" name="action" value="upload"><i class="bi bi-pen me-1"></i>Save signature</button>
+        </div>
+      </form>
+      {% if signature %}
+      <form method="post" action="{% url 'wallet:payslip_signature' %}" class="mt-2" onsubmit="return confirm('Remove the signature? New payslips will have a blank line.');">
+        {% csrf_token %}
+        <button class="btn btn-link btn-sm text-danger p-0" type="submit" name="action" value="remove">Remove signature</button>
+      </form>
+      {% endif %}
+    </div>
+  </div>
+
   <div class="card border-0 shadow-sm mb-3">
     <div class="card-body">
       <h5 class="mb-3">Bulk Payslips</h5>

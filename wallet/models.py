@@ -655,3 +655,28 @@ class SalePayment(models.Model):
 # Agent wallet models live in agent_models.py; importing them here registers
 # them with the wallet app so they get migrations (they never had tables).
 from .agent_models import AgentWallet, AgentWalletTransaction  # noqa: E402,F401
+
+
+class PayslipSignature(models.Model):
+    """The business's permanent signature, printed on every payslip.
+
+    Kept in the database (a small re-encoded PNG) rather than on disk, so a
+    redeploy on an ephemeral filesystem cannot lose it.
+    """
+
+    business = models.OneToOneField(
+        "tenants.Business", on_delete=models.CASCADE, related_name="payslip_signature"
+    )
+    image_png = models.BinaryField()
+    signer_name = models.CharField(max_length=120, blank=True, default="")
+    signer_title = models.CharField(max_length=120, blank=True, default="")
+    uploaded_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True, related_name="+"
+    )
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        verbose_name = "payslip signature"
+
+    def __str__(self) -> str:  # pragma: no cover
+        return f"Payslip signature for business {self.business_id}"
