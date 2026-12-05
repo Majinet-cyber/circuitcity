@@ -149,8 +149,19 @@ def webhook(request):
 
 @login_required
 def dashboard(request):
-    """Simple IoT monitoring dashboard."""
+    """IoT monitoring dashboard: the active business's devices only.
+
+    Staff see every device only when no business is active (as in the admin
+    wallet); it used to list every business's devices to any signed-in user.
+    """
+    from inventory.helpers import get_active_business
+
+    business = get_active_business(request)
     devices = IoTDevice.objects.prefetch_related("readings").order_by("-last_seen")
+    if business is not None:
+        devices = devices.filter(business=business)
+    elif not request.user.is_staff:
+        devices = devices.none()
 
     device_data = []
     for dev in devices:
@@ -169,6 +180,7 @@ def dashboard(request):
         )
 
     context = {
+        "business": business,
         "device_data": device_data,
         "total_devices": devices.count(),
         "online_count": devices.filter(status=IoTDeviceStatus.ONLINE).count(),

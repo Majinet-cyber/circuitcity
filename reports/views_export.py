@@ -5,7 +5,7 @@ from decimal import Decimal
 from django.contrib.auth.decorators import login_required, user_passes_test
 from django.http import HttpResponse
 from django.db.models import Sum, Count, F, Q, DecimalField
-from django.db.models.functions import Coalesce, TruncDate
+from django.db.models.functions import Coalesce
 
 from .views import ReportFilters, _is_staff_or_auditor, _get_active_business, _get_period_dates
 from sales.models import Sale
@@ -246,7 +246,7 @@ def export_monthly_summary(request):
     sales_qs = Sale.objects.filter(item__business=business, sold_at__gte=start_date, sold_at__lte=end_date)
 
     for sale in (
-        sales_qs.annotate(date=TruncDate("sold_at"))
+        sales_qs.annotate(date=F("sold_at"))  # Sale.sold_at is already a date
         .values("date")
         .annotate(
             revenue=Coalesce(Sum("price"), Decimal("0.00")),

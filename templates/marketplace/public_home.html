@@ -283,6 +283,11 @@
     background:var(--white); border-radius:var(--radius-card);
     border:1.5px solid var(--border); box-shadow:var(--shadow-sm);
   }
+  .mp-filters{display:flex;flex-wrap:wrap;gap:.6rem;align-items:flex-end;margin:0 0 1.25rem;padding:.75rem;border:1px solid #e5e7eb;border-radius:14px;background:#fff}
+  .mp-filters label{display:flex;flex-direction:column;gap:.2rem;font-size:.75rem;font-weight:700;color:#475569}
+  .mp-filters input,.mp-filters select{min-width:0;width:8.5rem;padding:.45rem .6rem;border:1px solid #cbd5e1;border-radius:10px;font-size:.9rem}
+  .mp-filters button{padding:.5rem 1rem;border:0;border-radius:10px;background:#4f46e5;color:#fff;font-weight:700}
+  @media (max-width:640px){.mp-filters label{flex:1 1 45%}.mp-filters input,.mp-filters select{width:100%}.mp-filters button{flex:1 1 100%}}
   .filter-chip {
     display:inline-flex; align-items:center; gap:.3rem;
     padding:.35rem .9rem; border-radius:var(--radius-btn);
@@ -816,13 +821,27 @@
         <span class="listings-count-badge">{{ page_obj.paginator.count }}</span>
       </div>
     </div>
-    {% if vertical_filter or search_q %}
+    {% if has_filters %}
     <a href="/marketplace/" class="filter-chip" style="align-self:flex-end;">
       <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
       Clear filter
     </a>
     {% endif %}
   </div>
+
+  <form class="mp-filters" method="get" data-testid="mp-filters" aria-label="Filter listings">
+    {% if search_q %}<input type="hidden" name="q" value="{{ search_q }}">{% endif %}
+    {% if vertical_filter %}<input type="hidden" name="vertical" value="{{ vertical_filter }}">{% endif %}
+    <label>Min MK<input type="number" name="min_price" min="0" step="any" inputmode="numeric" value="{{ min_price|default_if_none:'' }}" placeholder="0"></label>
+    <label>Max MK<input type="number" name="max_price" min="0" step="any" inputmode="numeric" value="{{ max_price|default_if_none:'' }}" placeholder="Any"></label>
+    <label>Area<input type="text" name="location" maxlength="60" value="{{ location_q }}" placeholder="e.g. Lilongwe"></label>
+    <label>Sort<select name="sort">
+      <option value="new"{% if sort == "new" %} selected{% endif %}>Newest</option>
+      <option value="price_low"{% if sort == "price_low" %} selected{% endif %}>Price: low to high</option>
+      <option value="price_high"{% if sort == "price_high" %} selected{% endif %}>Price: high to low</option>
+    </select></label>
+    <button type="submit">Apply</button>
+  </form>
 
   {% if page_obj.object_list %}
   <div class="listings-grid">
@@ -907,13 +926,13 @@
   {% if page_obj.has_other_pages %}
   <div class="pager-wrap">
     {% if page_obj.has_previous %}
-      <a class="pager-btn" href="?page={{ page_obj.previous_page_number }}{% if vertical_filter %}&amp;vertical={{ vertical_filter }}{% endif %}{% if search_q %}&amp;q={{ search_q }}{% endif %}">
+      <a class="pager-btn" href="?page={{ page_obj.previous_page_number }}{% if filter_qs %}&amp;{{ filter_qs }}{% endif %}">
         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12,19 5,12 12,5"/></svg>
         Previous
       </a>
     {% endif %}
     {% if page_obj.has_next %}
-      <a class="pager-btn" href="?page={{ page_obj.next_page_number }}{% if vertical_filter %}&amp;vertical={{ vertical_filter }}{% endif %}{% if search_q %}&amp;q={{ search_q }}{% endif %}">
+      <a class="pager-btn" href="?page={{ page_obj.next_page_number }}{% if filter_qs %}&amp;{{ filter_qs }}{% endif %}">
         Next
         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12,5 19,12 12,19"/></svg>
       </a>
@@ -929,7 +948,10 @@
     </div>
     {% if search_q %}
       <h4>No results for "{{ search_q }}"</h4>
-      <p>Try a different search term or explore all business categories. New businesses join Emajinet Marketplace every week.</p>
+      <p>Try fewer words, a different spelling, or browse all categories.</p>
+    {% elif min_price is not None or max_price is not None or location_q %}
+      <h4>Nothing matches those filters</h4>
+      <p>Try a wider price range or another area.</p>
     {% elif vertical_filter %}
       <h4>Be first in this category</h4>
       <p>No listings yet — this is your opportunity to be the first in this space and reach customers across Africa.</p>

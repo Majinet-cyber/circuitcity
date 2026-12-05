@@ -123,23 +123,12 @@ def _invitem_snap(sender, instance: InventoryItem, **kwargs):
         return
 
     try:
-        qs = sender.objects
-        instance._before = qs.only(
-            "id",
-            "status",
-            "location_id",
-            "current_location_id",
-            "assigned_agent_id",
-            "agent_id",
-            "selling_price",
-            "price",
-            "order_price",
-            "cost",
-            "sold_at",
-            "received_at",
-            "is_active",
-            "active",
-        ).get(pk=pk)
+        # Ask only for fields this model has: naming a missing one ("price", "cost",
+        # "active"...) made every snapshot fail, so audits never recorded changes.
+        wanted = ("status", "location", "current_location", "assigned_agent", "agent", "selling_price",
+                  "price", "order_price", "cost", "sold_at", "received_at", "is_active", "active")
+        have = {f.name for f in sender._meta.concrete_fields}
+        instance._before = sender.objects.only("id", *[f for f in wanted if f in have]).get(pk=pk)
     except sender.DoesNotExist:
         instance._before = None
     except Exception:
@@ -716,3 +705,32 @@ def ensure_agent_profile_for_user(sender, instance, created, **kwargs):
     except Exception:
         # Don't break user creation if profile creation fails
         pass
+
+@receiver(post_save, sender=InventoryItem, dispatch_uid="inventory.sync_marketplace_listing_with_stock")
+def sync_marketplace_listing_with_stock(sender, instance, **kwargs):
+    """Keep linked marketplace listings in step with the stock item.
+
+    Sold, archived or deactivated -> live listings become "sold"; sold -> back in stock
+    (a rolled-back sale) -> its "sold" listings go live
+    again. Public pages also check the item directly, so this is for the
+    merchant's own listing view.
+    """
+    if kwargs.get("raw"):
+        return
+    try:
+        from inventory.models_marketplace import ListingStatus, MarketplaceListing
+
+        available = (instance.status == "IN_STOCK" and getattr(instance, "is_active", True)
+                     and getattr(instance, "archived_at", None) is None)
+        listings = MarketplaceListing.objects.filter(inventory_item_id=instance.pk,
+                                                     business_id=instance.business_id)
+        before = getattr(instance, "_before", None)  # stored row, snapped in _invitem_snap
+        was_sold = before is not None and before.status == "SOLD"
+        if available:
+            if was_sold:  # only an actual SOLD -> IN_STOCK change relists
+                listings.filter(status=ListingStatus.SOLD).update(status=ListingStatus.LIVE)
+        else:
+            listings.filter(status=ListingStatus.LIVE).update(status=ListingStatus.SOLD)
+    except Exception:  # never block a sale or stock change on the marketplace
+        logger.exception("Marketplace listing sync failed for item %s", instance.pk)
+

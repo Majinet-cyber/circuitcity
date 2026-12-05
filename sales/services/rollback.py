@@ -254,12 +254,18 @@ class RollbackService:
         if SalePayment.objects.filter(business=business, reference=ref, is_reversed=False).exists():
             PA.reverse(business, ref, created_by=user, reason=str(reason))
             return
-        for tx in CashBankTransaction.objects.filter(business=business, related_sale_reference=ref, direction="cash_in"):
+        # Refund what the book shows as received for this sale, corrections included
+        # (sale:Sale:<id> plus any sale:Sale:<id>:adj<n> entries), per method.
+        from sales.services.phone_sale_money import net_received_by_method
+
+        received = {m: v for m, v in net_received_by_method(business, sale).items() if v > 0}
+        for method, amount in received.items():
             record_cash_bank_transaction(
-                business=business, amount=tx.amount, direction=CashBankTransaction.Direction.CASH_OUT,
-                category="Sale reversal refund", payment_method=tx.payment_method,
+                business=business, amount=amount, direction=CashBankTransaction.Direction.CASH_OUT,
+                category="Sale reversal refund", payment_method=method,
                 description=f"Reversal of sale #{sale.pk} ({reason})"[:255],
-                related_sale_reference=f"{ref}:reversal", created_by=user,
+                related_sale_reference=f"{ref}:reversal" if len(received) == 1 else f"{ref}:reversal:{method}",
+                created_by=user,
             )
 
     @staticmethod

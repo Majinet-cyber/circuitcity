@@ -283,29 +283,31 @@
 
 <!-- Stock In Modal -->
 <div class="modal" id="stockModal" onclick="if(event.target === this) closeModal()">
-  <div class="modal-content">
+  <form class="modal-content" method="post" id="stockForm" data-testid="fast-stock-in-form">
+    {% csrf_token %}
+    <input type="hidden" name="product_id" id="productIdInput">
     <div class="modal-header" id="modalProductName">Add Stock</div>
     
     <div class="form-group">
-      <label>Quantity to Add *</label>
-      <input type="number" id="quantityInput" min="1" value="1" required>
+      <label for="quantityInput">Quantity to Add *</label>
+      <input type="number" name="quantity" id="quantityInput" min="1" value="1" required>
     </div>
     
     <div class="form-group">
-      <label>Cost Price (K) *</label>
-      <input type="number" id="costPriceInput" step="0.01" min="0" required>
+      <label for="costPriceInput">Cost Price (K)</label>
+      <input type="number" name="cost_price" id="costPriceInput" step="0.01" min="0" placeholder="Leave blank to keep current">
     </div>
     
     <div class="form-group">
-      <label>Selling Price (K)</label>
-      <input type="number" id="sellingPriceInput" step="0.01" min="0" placeholder="Leave blank to keep current">
+      <label for="sellingPriceInput">Selling Price (K)</label>
+      <input type="number" name="selling_price" id="sellingPriceInput" step="0.01" min="0" placeholder="Leave blank to keep current">
     </div>
     
     <div class="modal-actions">
-      <button class="btn btn-secondary" onclick="closeModal()">Cancel</button>
-      <button class="btn btn-primary" onclick="submitStock()">✓ Add Stock</button>
+      <button type="button" class="btn btn-secondary" onclick="closeModal()">Cancel</button>
+      <button type="submit" class="btn btn-primary">✓ Add Stock</button>
     </div>
-  </div>
+  </form>
 </div>
 
 <script>
@@ -319,6 +321,7 @@ function openStockModal(element) {
   };
   
   document.getElementById('modalProductName').textContent = `Add Stock: ${selectedProduct.name}`;
+  document.getElementById('productIdInput').value = selectedProduct.id;
   document.getElementById('quantityInput').value = 1;
   document.getElementById('quantityInput').focus();
   
@@ -328,37 +331,6 @@ function openStockModal(element) {
 function closeModal() {
   document.getElementById('stockModal').classList.remove('active');
   selectedProduct = null;
-}
-
-function submitStock() {
-  const quantity = parseInt(document.getElementById('quantityInput').value);
-  const costPrice = parseFloat(document.getElementById('costPriceInput').value);
-  const sellingPrice = document.getElementById('sellingPriceInput').value ? 
-    parseFloat(document.getElementById('sellingPriceInput').value) : null;
-  
-  if (!quantity || quantity < 1) {
-    alert('Please enter a valid quantity');
-    return;
-  }
-  
-  if (!costPrice || costPrice < 0) {
-    alert('Please enter a valid cost price');
-    return;
-  }
-  
-  // TODO: Call API to stock in
-  console.log('Stock in:', {
-    productId: selectedProduct.id,
-    quantity,
-    costPrice,
-    sellingPrice
-  });
-  
-  alert(`✅ Added ${quantity} units to ${selectedProduct.name}`);
-  closeModal();
-  
-  // Reload page to show updated stock
-  window.location.reload();
 }
 
 // Search functionality

@@ -37,7 +37,10 @@ def reconciliation_dashboard(request: HttpRequest) -> HttpResponse:
     - Subscription health check
     """
     # Get filter parameters
-    days = int(request.GET.get("days", "7"))
+    try:
+        days = min(max(int(request.GET.get("days", "7")), 1), 365)
+    except (TypeError, ValueError):
+        days = 7
     business_id = request.GET.get("business")
     
     # Date range
@@ -82,16 +85,20 @@ def reconciliation_dashboard(request: HttpRequest) -> HttpResponse:
         paid=Count("id", filter=Q(status=Invoice.Status.PAID)),
         issued=Count("id", filter=Q(status=Invoice.Status.ISSUED)),
         draft=Count("id", filter=Q(status=Invoice.Status.DRAFT)),
-        total_amount=Sum("total", filter=Q(status=Invoice.Status.PAID)),
+    )
+    # Separate query: the "total" count above would shadow the Invoice.total field
+    invoice_stats["total_amount"] = (
+        invoices_qs.filter(status=Invoice.Status.PAID).aggregate(s=Sum("total"))["s"]
     )
     
-    # Find unmatched transactions (SUCCESS but no linked invoice PAID)
+    # Unmatched: successful payments whose reference is on no paid invoice.
+    # (Matching on the reference itself; nothing is marked matched by guesswork.)
+    paid_refs = (Invoice.objects.filter(status=Invoice.Status.PAID)
+                 .exclude(provider_reference="").exclude(provider_reference__isnull=True)
+                 .values("provider_reference"))
     unmatched_transactions = (
         transactions_qs.filter(status=PaymentTransaction.Status.SUCCESS)
-        .exclude(
-            business__invoices__status=Invoice.Status.PAID,
-            business__invoices__provider_reference=Q("tx_ref"),
-        )
+        .exclude(tx_ref__in=paid_refs)
         .select_related("business")
         .order_by("-created_at")[:10]
     )

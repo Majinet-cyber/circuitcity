@@ -14,7 +14,7 @@ from django.contrib.auth.decorators import login_required, user_passes_test
 from django.core.serializers.json import DjangoJSONEncoder
 from django.core.exceptions import PermissionDenied
 from django.db.models import Sum, Count, Q, F, DecimalField
-from django.db.models.functions import Coalesce, TruncDate
+from django.db.models.functions import Coalesce
 from django.http import HttpRequest, HttpResponse
 from django.shortcuts import render
 from django.template.loader import get_template
@@ -254,7 +254,7 @@ def _compute_monthly_metrics(business, start_date, end_date):
     
     # --- Daily Trend ---
     daily_trend = list(
-        sales_qs.annotate(date=TruncDate("sold_at"))
+        sales_qs.annotate(date=F("sold_at"))  # Sale.sold_at is already a date
         .values("date")
         .annotate(
             revenue=Coalesce(Sum("price"), Decimal("0.00")),

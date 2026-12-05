@@ -210,3 +210,28 @@ def test_payment_method_case_does_not_turn_bank_into_cash(shop):
     methods = set(SalePayment.objects.filter(business=business, reference="clothing:receipt:CASE1")
                   .values_list("method", flat=True))
     assert methods == {"bank"}
+
+
+def test_fast_stock_in_page_really_saves(shop):
+    """The page used to say "Added" and save nothing."""
+    from django.contrib.messages import get_messages
+    from django.urls import reverse
+
+    user, business, location, x = shop
+    client = setup_authenticated_client(user, business, location)
+    url = reverse("verticals:clothing_fast_stock_in")
+    assert b'name="product_id"' in client.get(url).content
+    client.post(url, {"product_id": x["belt"].pk, "quantity": "5", "cost_price": "5000", "selling_price": "9500"})
+    x["belt"].refresh_from_db()
+    assert x["belt"].quantity_in_stock == 15
+    assert x["belt"].cost_price == D("4333.33")            # (10 x 4,000 + 5 x 5,000) / 15
+    assert x["belt"].selling_price == D("9500.00")
+
+    for bad in ("NaN", "Infinity", "-2", "1.5", "lots"):
+        resp = client.post(url, {"product_id": x["belt"].pk, "quantity": bad})
+        assert resp.status_code == 302
+        assert any("Nothing was added" in str(m) for m in get_messages(resp.wsgi_request))
+    resp = client.post(url, {"product_id": x["tee"].pk, "quantity": "2"})     # has sizes: choose one
+    assert any("size / colour" in str(m) for m in get_messages(resp.wsgi_request))
+    x["belt"].refresh_from_db()
+    assert x["belt"].quantity_in_stock == 15

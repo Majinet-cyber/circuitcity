@@ -485,9 +485,46 @@ def quick_add_success(request):
 def fast_stock_in(request):
     """
     Fast stock-in page: search box + top items grid for one-tap stock.
+
+    POST saves through clothing_sales.receive (row lock, cost re-averaged, stock
+    movement logged). The page used to show "Added" without saving anything.
     """
     ctx = base.base_context(request)
     business = ctx.get("business")
+
+    if request.method == "POST":
+        from django.core.exceptions import ValidationError
+        from inventory.services import clothing_sales as clothing_svc
+
+        product_id = str(request.POST.get("product_id") or "")
+        product = MerchProduct.objects.filter(
+            pk=product_id, business=business, kind=BusinessKind.CLOTHING, is_archived=False,
+        ).first() if product_id.isdigit() else None
+        if product is None:
+            messages.error(request, "That product was not found. Nothing was added.")
+            return redirect("verticals:clothing_fast_stock_in")
+        selling_raw = (request.POST.get("selling_price") or "").replace(",", "").strip()
+        try:
+            selling = None
+            if selling_raw:
+                try:
+                    selling = Decimal(selling_raw)
+                except Exception:
+                    raise ValidationError("Enter a valid selling price.")
+                if not selling.is_finite() or selling <= 0:
+                    raise ValidationError("Enter a valid selling price.")
+            with transaction.atomic():
+                result = clothing_svc.receive(business=business, product_id=product.pk,
+                                              quantity=request.POST.get("quantity"),
+                                              unit_cost=request.POST.get("cost_price") or None,
+                                              user=request.user)
+                if selling is not None:
+                    MerchProduct.objects.filter(pk=product.pk).update(selling_price=selling.quantize(Decimal("0.01")))
+        except ValidationError as exc:
+            messages.error(request, " ".join(exc.messages) + " Nothing was added.")
+            return redirect("verticals:clothing_fast_stock_in")
+        messages.success(request, f"Added {result['added']} to {product.name}.")
+        return redirect("verticals:clothing_fast_stock_in")
 
     # Get recent/top products for quick access
     recent_products = MerchProduct.objects.filter(
