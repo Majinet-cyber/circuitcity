@@ -48,6 +48,8 @@ def _qty(v, label: str) -> int:
         q = Decimal(str(v if v not in (None, "") else "1").strip())
     except (InvalidOperation, ValueError):
         raise ValidationError(f"{label}: enter a valid quantity.")
+    if not q.is_finite():
+        raise ValidationError(f"{label}: enter a valid quantity.")
     if q <= 0 or q != q.to_integral_value():
         raise ValidationError(f"{label}: quantity must be a whole number above zero.")
     return int(q)
