@@ -117,3 +117,15 @@ def base_url():
     import os
     return os.getenv('BASE_URL', 'http://localhost:8000')
 
+
+@pytest.fixture(autouse=True)
+def _enable_db_for_all_tests():
+    """Override the root conftest's autouse DB fixture for browser tests.
+
+    These tests drive a separately running server over HTTP. Opening the test
+    database here (inside Playwright's event loop) left a connection that the
+    session teardown could not close, so pytest could not drop the test
+    database and exited 1 although every test passed. Tests that really need
+    the database still ask for it with the django_db mark or the db fixture.
+    """
+    yield
