@@ -684,21 +684,19 @@
       {% endwith %}
 
       <!-- Vertical metadata -->
-      {% if listing.vertical_metadata %}
+      {% with specs=listing.public_specs %}{% if specs %}
       <div class="listing-info-section">
         <div class="section-label">Specifications</div>
         <table class="details-table">
-          {% for key, val in listing.vertical_metadata.items %}
-          {% if val %}
+          {% for label, val in specs %}
           <tr>
-            <td>{{ key|capfirst }}</td>
+            <td>{{ label }}</td>
             <td>{{ val }}</td>
           </tr>
-          {% endif %}
           {% endfor %}
         </table>
       </div>
-      {% endif %}
+      {% endif %}{% endwith %}
 
       <!-- Description -->
       {% if listing.description %}

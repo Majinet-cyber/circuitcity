@@ -355,6 +355,26 @@ class MarketplaceListing(models.Model):
         ext = os.path.splitext(str(self.media_file.name))[1].lower()
         return ext in {".mp4", ".webm"}
 
+    # ---------- public specifications ----------
+
+    # Stored for the merchant's own use; never shown to the public.
+    PRIVATE_METADATA_KEYS = frozenset({
+        "cost_per_head_mwk", "margin_band", "stock_ref", "source_type", "source_id", "business_name",
+    })
+    PRIVATE_METADATA_WORDS = ("cost", "margin", "profit", "supplier", "order_price", "buying")
+
+    @property
+    def public_specs(self) -> list[tuple[str, str]]:
+        """(label, value) pairs safe to show customers: no costs, margins or internal ids."""
+        rows = []
+        for key, val in (self.vertical_metadata or {}).items():
+            k = str(key).lower()
+            if (val in (None, "") or k in self.PRIVATE_METADATA_KEYS
+                    or any(w in k for w in self.PRIVATE_METADATA_WORDS)):
+                continue
+            rows.append((str(key).replace("_", " ").capitalize(), str(val)))
+        return rows
+
     # ---------- status helpers ----------
 
     @property
