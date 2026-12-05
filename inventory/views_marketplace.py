@@ -323,6 +323,41 @@ def public_listings():
     )
 
 
+SORTS = {
+    "new": ("-created_at",),
+    "price_low": ("price", "-created_at"),
+    "price_high": ("-price", "-created_at"),
+}
+
+
+def _price_param(raw):
+    """A non-negative price from the query string, or None when blank or invalid."""
+    from decimal import Decimal, InvalidOperation
+
+    try:
+        value = Decimal(str(raw or "").replace(",", "").strip())
+    except (InvalidOperation, ValueError):
+        return None
+    return value if value.is_finite() and value >= 0 else None
+
+
+def _apply_search_filters(qs, search_q="", min_price=None, max_price=None, location_q=""):
+    """Every word must match the title, description, business name or location, so
+    "spark tecno" finds "Tecno Spark 40". Prices filter on the listed selling price."""
+    from django.db.models import Q
+
+    for word in search_q.split()[:6]:
+        qs = qs.filter(Q(title__icontains=word) | Q(description__icontains=word)
+                       | Q(business__name__icontains=word) | Q(location_text__icontains=word))
+    if location_q:
+        qs = qs.filter(Q(location_text__icontains=location_q) | Q(address__icontains=location_q))
+    if min_price is not None:
+        qs = qs.filter(price__gte=min_price)
+    if max_price is not None:
+        qs = qs.filter(price__lte=max_price)
+    return qs
+
+
 def _safe_back(request: HttpRequest, fallback: str = "/marketplace/") -> str:
     ref = request.META.get("HTTP_REFERER", "")
     if ref and url_has_allowed_host_and_scheme(ref, allowed_hosts={request.get_host()},
@@ -343,7 +378,16 @@ def marketplace_home(request: HttpRequest) -> HttpResponse:
     Must never depend on tenant-vertical session — safe when visited from any workspace.
     """
     vertical_filter = request.GET.get("vertical", "").strip()
-    search_q = request.GET.get("q", "").strip()
+    search_q = request.GET.get("q", "").strip()[:100]
+    location_q = request.GET.get("location", "").strip()[:60]
+    min_price = _price_param(request.GET.get("min_price"))
+    max_price = _price_param(request.GET.get("max_price"))
+    sort = request.GET.get("sort", "new")
+    if sort not in SORTS:
+        sort = "new"
+    keep = request.GET.copy()
+    keep.pop("page", None)
+    filter_qs = keep.urlencode()  # carried on page links, safely encoded
 
     try:
         listings_qs = (
@@ -353,15 +397,8 @@ def marketplace_home(request: HttpRequest) -> HttpResponse:
         )
         if vertical_filter:
             listings_qs = listings_qs.filter(vertical=vertical_filter)
-        if search_q:
-            from django.db.models import Q
-
-            listings_qs = listings_qs.filter(
-                Q(title__icontains=search_q)
-                | Q(description__icontains=search_q)
-                | Q(business__name__icontains=search_q)
-            )
-        listings_qs = listings_qs.order_by("-created_at")
+        listings_qs = _apply_search_filters(listings_qs, search_q, min_price, max_price, location_q)
+        listings_qs = listings_qs.order_by(*SORTS.get(sort, SORTS["new"]))
 
         paginator = Paginator(listings_qs, 24)
         page_obj = paginator.get_page(request.GET.get("page", 1))
@@ -400,6 +437,13 @@ def marketplace_home(request: HttpRequest) -> HttpResponse:
             "page_obj": page_obj,
             "vertical_filter": vertical_filter,
             "search_q": search_q,
+            "location_q": location_q,
+            "min_price": min_price,
+            "max_price": max_price,
+            "sort": sort,
+            "filter_qs": filter_qs,
+            "has_filters": bool(search_q or vertical_filter or location_q or min_price is not None
+                                or max_price is not None),
             "available_verticals": available_verticals,
             "featured_businesses": featured_businesses,
             "hide_nav": True,
