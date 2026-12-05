@@ -278,9 +278,7 @@ def _geo_label(ev: Optional[TimeLog]) -> Tuple[str, str]:
 @ensure_csrf_cookie
 @require_http_methods(["GET", "POST"])
 def time_checkin(request: HttpRequest) -> HttpResponse:
-    gate = require_business(request)
-    if gate:
-        return gate
+    # The active business is enforced by require_business in inventory/urls.py.
 
     biz_id = _active_biz_id(request)
     location = _agent_default_location(request)
@@ -482,9 +480,7 @@ def time_attendance_action(request: HttpRequest) -> JsonResponse:
 
 @login_required
 def my_time_logs(request: HttpRequest) -> HttpResponse:
-    gate = require_business(request)
-    if gate:
-        return gate
+    # The active business is enforced by require_business in inventory/urls.py.
 
     biz_id = _active_biz_id(request)
     logs = (
