@@ -333,6 +333,14 @@ def tenant_context(request) -> Dict[str, Any]:
         for item in sidebar_items:
             item.setdefault("require_manager", False)
             item.setdefault("testid", "")  # Prevent VariableDoesNotExist spam
+        # Keep the sidebar short: "hub_only" tools live on Settings & tools (which still
+        # lists them); "agent_only" items are for staff (managers have the fuller page).
+        if any(i.get("hub_only") or i.get("agent_only") for i in sidebar_items):
+            from inventory.mobile_nav import _viewer_is_manager
+
+            manager = _viewer_is_manager(request)
+            sidebar_items = [i for i in sidebar_items
+                             if not i.get("hub_only") and not (i.get("agent_only") and manager)]
     except Exception:
         pass  # Fail gracefully if utils_verticals is not available
 

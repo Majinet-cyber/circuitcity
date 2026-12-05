@@ -52,6 +52,8 @@
 </style>
 
 <div class="wizard-container">
+  {% url "verticals:phones_accessories_stock_in" as acc_url %}
+  {% include "partials/electronics_cat_switch.html" with base_url=scan_in_url active="accessories" counts=cat_counts acc_url=acc_url %}
   <div class="wizard-hero">
     <h1><i class="bi bi-box-seam"></i> Stock In Accessories</h1>
     <p>Add accessories to your inventory with our easy wizard</p>

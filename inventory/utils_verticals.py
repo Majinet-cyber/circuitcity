@@ -344,7 +344,7 @@ def _get_data_correction_menu_item(vertical: str) -> dict:
     }
 
 
-def get_vertical_sidebar_items(business_kind: str) -> list[dict]:
+def _raw_vertical_sidebar_items(business_kind: str) -> list[dict]:
     """
     Returns a list of sidebar navigation items for the given business kind.
 
@@ -3415,6 +3415,62 @@ def _inject_data_correction_into_sidebar(items: list[dict], vertical: str) -> li
             items.append(correction_item)
     
     return items
+
+
+# ---------------------------------------------------------------------------
+# Simple sidebars. Only the everyday screens stay in the sidebar; every other
+# tool keeps its entry but is marked hub_only, so it is listed (grouped, with a
+# one-line description) on Settings & tools instead. Nothing is removed.
+# ---------------------------------------------------------------------------
+SIMPLE_SIDEBARS = {
+    "liquor": {
+        "main": ["dashboard", "sell", "scan_in", "stock", "my_stock", "credits", "marketplace",
+                 "analytics", "fix_mistakes"],
+        "agent_only": {"my_stock"},
+        "labels": {"scan_in": "Stock In"},
+    },
+    "phones": {
+        "main": ["dashboard", "sell", "scan_in", "stock", "layby", "dealer_credit", "marketplace",
+                 "analytics", "data_correction"],
+        "agent_only": set(),
+        "labels": {"scan_in": "Stock In", "sell": "Sell", "data_correction": "Fix a mistake"},
+    },
+}
+
+SETTINGS_TOOLS_ITEM = {
+    "section": "MAIN", "key": "settings_tools", "url": "accounts:settings_unified",
+    "label": "Settings & tools", "icon": "bi-grid", "active_prefix": "/accounts/settings",
+    "active_pattern": "/accounts/settings", "require_manager": False, "is_menu": False,
+    "is_header": False, "testid": "nav-settings-tools",
+}
+
+
+def get_vertical_sidebar_items(business_kind: str) -> list[dict]:
+    """Sidebar items for a business kind (see _raw_vertical_sidebar_items for the
+    full lists). For kinds in SIMPLE_SIDEBARS the everyday screens come first in
+    MAIN and the rest are marked hub_only."""
+    items = _raw_vertical_sidebar_items(business_kind)
+    plan = SIMPLE_SIDEBARS.get((business_kind or "").lower())
+    if not plan:
+        return items
+    order = {k: n for n, k in enumerate(plan["main"])}
+    main, rest = [], []
+    for item in items:
+        item = dict(item)
+        key = item.get("key") or ""
+        if key in order and not item.get("is_header"):
+            item["section"] = "MAIN"
+            item.pop("group", None)
+            if key in plan["labels"]:
+                item["label"] = plan["labels"][key]
+            if key in plan["agent_only"]:
+                item["agent_only"] = True
+            main.append(item)
+        else:
+            item["hub_only"] = True
+            rest.append(item)
+    main.sort(key=lambda i: order[i["key"]])
+    return main + [dict(SETTINGS_TOOLS_ITEM)] + rest
 
 
 __all__ = [

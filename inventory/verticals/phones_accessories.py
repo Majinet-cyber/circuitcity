@@ -26,6 +26,7 @@ from django.db.models import Sum, Count, Q, F, DecimalField
 from django.db.models.functions import Coalesce
 from django.http import Http404, JsonResponse
 from django.shortcuts import render, redirect, get_object_or_404
+from django.urls import reverse
 from django.utils import timezone
 
 from tenants.utils import require_business
@@ -193,6 +194,52 @@ def accessories_dashboard(request):
     return render(request, "verticals/phones/accessories_dashboard.html", ctx)
 
 
+def accessory_sales_totals(business, sale_logs) -> dict:
+    """Revenue, cost and units for accessory SALE logs, using the amount actually
+    received (the Cash & Bank entry each sale posts). Older sales without that entry
+    fall back to the price written on the log, then the product's default price."""
+    import re
+    from wallet.models import CashBankTransaction
+
+    logs = list(sale_logs.select_related("product"))
+    paid = {}
+    if logs:
+        refs = (CashBankTransaction.objects.filter(business=business, direction="cash_in",
+                                                   related_sale_reference__startswith="phones:accessory:")
+                .values_list("related_sale_reference", "amount"))
+        wanted = {log.pk for log in logs}
+        for ref, amount in refs:
+            parts = ref.split(":")
+            if len(parts) >= 3 and parts[2].isdigit() and int(parts[2]) in wanted:
+                paid[int(parts[2])] = paid.get(int(parts[2]), Decimal("0")) + (amount or Decimal("0"))
+    revenue = cost = Decimal("0.00")
+    units = 0
+    for log in logs:
+        qty = abs(log.quantity or 0)
+        units += qty
+        unit_cost = log.unit_cost if log.unit_cost is not None else (
+            log.product.default_order_price if log.product else Decimal("0.00"))
+        cost += Decimal(qty) * (unit_cost or Decimal("0.00"))
+        if log.pk in paid:
+            revenue += paid[log.pk]
+            continue
+        m = re.search(r"@ MK ([0-9][0-9,]*(?:\.[0-9]+)?)", log.notes or "")
+        price = (Decimal(m.group(1).replace(",", "")) if m else
+                 (log.product.default_selling_price if log.product else Decimal("0.00")))
+        revenue += Decimal(qty) * price
+    return {"revenue": revenue, "cost": cost, "profit": revenue - cost, "units": units}
+
+
+def _stock_counts(business) -> dict:
+    """Counts for the Phones / Laptops / Desktops / Accessories switch."""
+    try:
+        from inventory.views_phone_pos import stock_counts
+
+        return stock_counts(business)
+    except Exception:
+        return {}
+
+
 @login_required
 @require_business
 @require_business_kind(BusinessKind.PHONES)
@@ -218,6 +265,14 @@ def accessories_stock_in(request):
         if not location:
             location = Location.ensure_default_for_business(business)
 
+    # A new phones shop gets the common accessories (Oraimo, Faster, ...) to pick from.
+    try:
+        from inventory.accessory_catalog_seed import ensure_accessory_catalog
+
+        ensure_accessory_catalog(business)
+    except Exception:
+        logger.exception("accessory starter catalogue failed for business %s", getattr(business, "pk", None))
+
     # Get all categories for step 1
     categories = [
         {"value": cat[0], "label": cat[1], "icon": _get_category_icon(cat[0])} for cat in AccessoryCategory.choices
@@ -233,6 +288,8 @@ def accessories_stock_in(request):
 
     ctx.update(
         {
+            "scan_in_url": reverse("inventory:scan_in"),
+            "cat_counts": _stock_counts(business),
             "hero_title": "Stock In Accessories",
             "hero_blurb": "Add accessories to your inventory with our gamified wizard.",
             "page_title": "Stock In Accessories",

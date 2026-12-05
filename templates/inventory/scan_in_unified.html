@@ -73,7 +73,7 @@
 
 {% block content %}
 <div class="ls" data-testid="electronics-stock-in">
-  {% include "partials/electronics_cat_switch.html" with base_url=scan_in_url active=category counts=cat_counts %}
+  {% url "verticals:phones_accessories_stock_in" as acc_url %}{% include "partials/electronics_cat_switch.html" with base_url=scan_in_url active=category counts=cat_counts acc_url=acc_url %}
 
   <section class="ls-hero">
     <h1>{% if category == 'laptops' %}💻{% else %}🖥️{% endif %} Stock in {{ category_label|lower }}</h1>
