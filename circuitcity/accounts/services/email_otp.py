@@ -112,9 +112,13 @@ def request_email_otp(
     purpose: str,
     user: Optional[User] = None,
     request=None,
-) -> None:
+) -> str:
     """
     Request an email OTP for the given email and purpose.
+
+    Returns the delivery status of the email: "sent", "failed" (the mail provider
+    refused it) or "pending" (handed to a background worker, result not known yet).
+    Callers must not tell the person a code was sent when this is "failed".
 
     Args:
         email: Email address to send OTP to
@@ -166,6 +170,37 @@ def request_email_otp(
 
     # Send email via notification system
     _send_otp_email(normalized_email, code, purpose, otp.id)
+    return otp_delivery_status(normalized_email, purpose, otp.id)
+
+
+def otp_delivery_status(email: str, purpose: str, otp_id) -> str:
+    """What happened to the OTP email: "sent", "failed" or "pending".
+
+    Without a task broker the email is dispatched as soon as the OTP is saved, so the
+    NotificationEvent already says whether the provider accepted it.
+    """
+    from notifications.models import NotificationEvent
+
+    status = (
+        NotificationEvent.objects.filter(
+            recipient_email=(email or "").strip().lower(),
+            dedupe_key=f"OTP:{purpose}:{email}:{otp_id}",
+        )
+        .order_by("-id")
+        .values_list("status", flat=True)
+        .first()
+    )
+    if status == "SENT":
+        return "sent"
+    if status in ("FAILED", "SKIPPED"):
+        return "failed"
+    return "pending"
+
+
+def otp_not_sent_message(email: str) -> str:
+    """The message shown when the mail provider refused the code (no provider details)."""
+    return (f"We couldn't send the code to {email} just now. Check that the address is right, "
+            "then tap Resend code in a minute. If it keeps failing, contact support.")
 
 
 def verify_email_otp(email: str, purpose: str, code: str) -> bool:

@@ -52,7 +52,12 @@ from .forms import (
     WizardStep4Form,
 )
 from .models import EmailOTP, LoginSecurity, OnboardingProfile, Profile
-from .services.email_otp import request_email_otp, verify_email_otp
+from .services.email_otp import (
+    otp_delivery_status,
+    otp_not_sent_message,
+    request_email_otp,
+    verify_email_otp,
+)
 
 # Optional tenants (graceful fallbacks if app not installed)
 try:
@@ -713,7 +718,10 @@ def otp_challenge(request):
                     otp_id = otp_record.id if otp_record else None
                     _send_email_otp(request.user.email, code, purpose="verify", otp_id=otp_id)
                     ctx["sent"] = True
-                    messages.success(request, "We sent a verification code to your email.")
+                    if otp_delivery_status(request.user.email, "verify", otp_id) == "failed":
+                        messages.error(request, otp_not_sent_message(request.user.email))
+                    else:
+                        messages.success(request, "We sent a verification code to your email.")
                 else:
                     messages.error(request, "Too many code requests. Please try again later.")
         else:  # verify
@@ -2485,14 +2493,17 @@ def _complete_wizard_signup(request, wizard_data):
 
                 # Send OTP for signup verification
                 try:
-                    request_email_otp(email, "signup", user=user, request=request)
+                    delivery = request_email_otp(email, "signup", user=user, request=request)
                     # Store email in session for verification step
                     request.session["signup_email"] = email
                     request.session["signup_user_id"] = user.id
                     # Clear wizard data but keep session for verification
                     _clear_wizard_data(request)
-                    # Redirect to verification step
-                    messages.info(request, "Please verify your email address. We've sent you a code.")
+                    # Redirect to verification step; say plainly if the email did not go out
+                    if delivery == "failed":
+                        messages.warning(request, otp_not_sent_message(email))
+                    else:
+                        messages.info(request, "Please verify your email address. We've sent you a code.")
                     return redirect("accounts:signup_verify_email")
                 except Exception as e:
                     log.warning(f"Failed to send signup OTP: {e}", exc_info=True)
@@ -2588,8 +2599,11 @@ def signup_verify_email(request):
         if action == "resend":
             # Resend OTP
             try:
-                request_email_otp(signup_email, "signup", user=user, request=request)
-                messages.success(request, "Verification code sent! Please check your email.")
+                delivery = request_email_otp(signup_email, "signup", user=user, request=request)
+                if delivery == "failed":
+                    messages.error(request, otp_not_sent_message(signup_email))
+                else:
+                    messages.success(request, "Verification code sent! Please check your email.")
             except ValueError as e:
                 messages.error(request, str(e))
             except Exception as e:
@@ -2679,7 +2693,9 @@ def otp_request_api(request):
                 pass
 
     try:
-        request_email_otp(email, purpose, user=user, request=request)
+        delivery = request_email_otp(email, purpose, user=user, request=request)
+        if delivery == "failed":
+            return JsonResponse({"ok": False, "error": otp_not_sent_message(email)}, status=503)
         return JsonResponse({"ok": True})
     except ValueError as e:
         error_msg = str(e)
