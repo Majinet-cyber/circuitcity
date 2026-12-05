@@ -430,7 +430,7 @@
 {% block content %}
 <div class="page">
   {% if show_category_selector %}
-  {% include "partials/electronics_cat_switch.html" with base_url=scan_in_url active="phones" counts=cat_counts %}
+  {% url "verticals:phones_accessories_stock_in" as acc_url %}{% include "partials/electronics_cat_switch.html" with base_url=scan_in_url active="phones" counts=cat_counts acc_url=acc_url %}
   {% endif %}
   <!-- Today's real activity (no invented target) -->
   <div class="gamification-bar">

@@ -88,6 +88,13 @@ BLURBS = {
     "add_product": "Add a new product to your list.",
     "stock": "Everything in stock and its value.",
     "analytics": "Trends, best sellers and team results.",
+    "hub": "All liquor stock tools on one page.",
+    "accessories": "Chargers, earphones, cases: stock and sales.",
+    "accessories_stock_in": "Add accessories to stock.",
+    "accessories_sell": "Sell accessories by quantity.",
+    "sales_history": "Every sale, with receipts.",
+    "products": "Phone models and their prices.",
+    "orders": "Purchase orders to suppliers.",
 }
 # Day-to-day selling screens already live in the bottom bar; keep Settings for setup.
 SKIP_KEYS = {"dashboard", "sell", "accessories_sell", "scan_in", "scan_sold", "home", "hub", "my_stock", "pos"}
@@ -192,7 +199,8 @@ def build_settings_hub(request) -> dict:
     seen = set()
     for it in items:
         key = it.get("key") or ""
-        if (it.get("is_header") or it.get("is_menu") or key in SKIP_KEYS or key in seen
+        if (it.get("is_header") or it.get("is_menu") or key in seen or key == "settings_tools"
+                or (key in SKIP_KEYS and not it.get("hub_only"))
                 or (it.get("require_manager") and not is_manager)):
             continue
         url = _url(it.get("url") or "")

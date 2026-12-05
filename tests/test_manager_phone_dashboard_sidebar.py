@@ -91,7 +91,9 @@ class ManagerPhoneDashboardRoleTest(TestCase):
         # Assert response is successful
         self.assertEqual(response.status_code, 200)
         
-        # Assert "Admin Wallet" appears in response (manager-only link)
+        # Admin Wallet (manager-only) is reached from Settings & tools on the sidebar
+        self.assertContains(response, reverse('accounts:settings_unified'))
+        response = self.client.get(reverse('accounts:settings_unified'))
         self.assertContains(
             response,
             "Admin Wallet",
@@ -150,6 +152,12 @@ class ManagerPhoneDashboardRoleTest(TestCase):
             response.context.get('IS_AGENT', False),
             "IS_AGENT should be True in context for agent users"
         )
+
+        # Settings & tools lists the agent's own tools but never the manager-only ones
+        hub = self.client.get(reverse('accounts:settings_unified'))
+        self.assertEqual(hub.status_code, 200)
+        self.assertNotContains(hub, "Admin Wallet")
+        self.assertNotContains(hub, reverse('wallet:admin_home'))
     
     def test_manager_with_location_membership_still_manager(self):
         """
@@ -180,9 +188,11 @@ class ManagerPhoneDashboardRoleTest(TestCase):
         # Assert response is successful
         self.assertEqual(response.status_code, 200)
         
-        # CRITICAL: Manager should STILL see "Admin Wallet" despite location membership
+        # CRITICAL: Manager should STILL see "Admin Wallet" (on Settings & tools) despite location membership
+        self.assertTrue(response.context.get('IS_MANAGER', False))
+        hub = self.client.get(reverse('accounts:settings_unified'))
         self.assertContains(
-            response,
+            hub,
             "Admin Wallet",
             msg_prefix="Manager should STILL see 'Admin Wallet' even with location membership"
         )

@@ -1,4 +1,4 @@
-💰 Commission Earned - {{ business_name }}
+{% load humanize %}💰 Commission Earned - {{ business_name }}
 
 Great job, {{ agent_name }}!
 

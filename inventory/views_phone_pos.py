@@ -175,6 +175,14 @@ def stock_counts(business) -> dict:
         key = CATEGORY_OF.get(str(cat).upper())
         if key:
             out[key] += n
+    try:  # accessories are counted by quantity
+        from django.db.models import Sum
+        from inventory.models_accessories import AccessoryStock
+
+        out["accessories"] = (AccessoryStock.objects.filter(business=business, product__is_active=True)
+                              .aggregate(n=Sum("qty_on_hand"))["n"] or 0)
+    except Exception:
+        out["accessories"] = 0
     return out
 
 

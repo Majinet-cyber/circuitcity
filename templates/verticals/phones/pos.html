@@ -105,7 +105,8 @@
 <div class="pp" data-testid="phone-pos">
   <section class="pp-hero">
     <h1>{% if has_computers %}📱💻 Sell phones &amp; computers{% else %}📱 Sell phones{% endif %}</h1>
-    <p>{{ in_stock }} item{{ in_stock|pluralize }} in stock across {{ models_in_stock }} model{{ models_in_stock|pluralize }}{% if location %} · {{ location.name }}{% endif %}</p>
+    <p>{{ in_stock }} item{{ in_stock|pluralize }} in stock across {{ models_in_stock }} model{{ models_in_stock|pluralize }}{% if location %} · {{ location.name }}{% endif %}
+      · <a href="{% url 'verticals:phones_accessories_sell' %}" data-testid="pos-sell-accessories" style="color:inherit;font-weight:800;text-decoration:underline">🎧 Sell accessories</a></p>
     <div class="pp-game" aria-label="Your selling stats">
       <div class="pp-g"><b data-testid="game-today">{{ game.today }}</b><span>You sold today</span></div>
       <div class="pp-g"><b>{{ game.best }}</b><span>Your best day</span></div>

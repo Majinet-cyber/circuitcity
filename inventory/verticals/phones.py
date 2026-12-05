@@ -701,18 +701,11 @@ def dashboard(request):
         if location:
             acc_sale_logs = acc_sale_logs.filter(location=location)
 
-        # Calculate accessories metrics
-        acc_revenue = Decimal("0.00")
-        acc_cost = Decimal("0.00")
-        acc_units = 0
+        # Accessories metrics from what was actually charged (see accessory_sales_totals)
+        from inventory.verticals.phones_accessories import accessory_sales_totals
 
-        for log in acc_sale_logs:
-            qty = abs(log.quantity)
-            acc_units += qty
-            unit_cost = log.unit_cost or (log.product.default_order_price if log.product else Decimal("0.00"))
-            unit_price = log.product.default_selling_price if log.product else Decimal("0.00")
-            acc_cost += Decimal(qty) * unit_cost
-            acc_revenue += Decimal(qty) * unit_price
+        _acc = accessory_sales_totals(business, acc_sale_logs)
+        acc_revenue, acc_cost, acc_units = _acc["revenue"], _acc["cost"], _acc["units"]
 
         acc_profit = acc_revenue - acc_cost
 
@@ -1241,16 +1234,29 @@ def _phones_home(request, ctx):
     if ctx.get("IS_MANAGER") or request.user.is_staff or _phones_is_manager(request, ctx.get("business")):
         actions.append({"label": "Stock in", "icon": "bi-upc-scan", "url": url("inventory:scan_in", "/inventory/scan-in/")})
     actions.append({"label": "Stock", "icon": "bi-phone", "url": url("inventory:stock_list", "/inventory/list/")})
+    # Accessories are part of the same shop: their stock and profit are in the totals.
+    acc = ctx.get("accessories_kpis") or {}
+    acc_value = Decimal(str(acc.get("stock_value") or 0))
+    acc_profit = Decimal(str(acc.get("profit") or 0))
+    stock_value = Decimal(str(k.get("stock_cost_value") or 0)) + acc_value
+    profit = Decimal(str(k.get("profit") or 0)) + acc_profit
+    stock_sub = f"{k.get('stock_on_hand') or 0} devices in stock"
+    if acc_value:
+        stock_sub += f" · accessories MK {acc_value:,.0f}"
+    profit_sub = f"incl. MK {acc_profit:,.0f} from accessories" if acc.get("units_sold") else None
     rows = [
-        {"label": "Inventory value", "icon": "bi-box", "value": f"MK {Decimal(str(k.get('stock_cost_value') or 0)):,.0f}",
-         "sub": f"{k.get('stock_on_hand') or 0} devices in stock", "url": url("inventory:stock_list", "/inventory/list/")},
-        {"label": "Profit this period", "icon": "bi-graph-up-arrow", "value": f"MK {Decimal(str(k.get('profit') or 0)):,.0f}",
-         "tone": "good" if (k.get("profit") or 0) >= 0 else "warn", "url": "/app/analytics/"},
+        {"label": "Inventory value", "icon": "bi-box", "value": f"MK {stock_value:,.0f}",
+         "sub": stock_sub, "url": url("inventory:stock_list", "/inventory/list/")},
+        {"label": "Profit this period", "icon": "bi-graph-up-arrow", "value": f"MK {profit:,.0f}",
+         "tone": "good" if profit >= 0 else "warn", "url": "/app/analytics/"},
     ]
+    if profit_sub:
+        rows[1]["sub"] = profit_sub
     if low:
         rows.append({"label": "Stock alerts", "icon": "bi-exclamation-triangle", "value": f"{low} low",
                      "tone": "warn", "sub": "Tap to restock", "url": url("inventory:stock_list", "/inventory/list/")})
-    return {"title": "Phones & Electronics", "color": "#4338ca", "icon": "bi-phone",
+    return {"hide_panel": True,  # the blue hero above already carries Scan IN / Sell / Stock List
+            "title": "Phones & Electronics", "color": "#4338ca", "icon": "bi-phone",
             "sell_url": url("inventory:scan_sell_landing", "/inventory/phones/scan-sell/"), "unit_word": "devices",
             "actions": actions, "rows": rows}
 

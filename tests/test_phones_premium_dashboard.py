@@ -169,21 +169,22 @@ class TestPhonesPremiumDashboard(TestCase):
 @pytest.mark.django_db
 def test_phones_sidebar_includes_scan_and_sell():
     """
-    Test that PHONES vertical sidebar includes "Scan & Sell" link to phone sale wizard.
+    Test that PHONES vertical sidebar includes the "Sell" link to the one-screen sell page.
     """
     from inventory.utils_verticals import get_vertical_sidebar_items
     
     # Get PHONES sidebar items
     sidebar_items = get_vertical_sidebar_items("phones")
     
-    # Find the Scan & Sell item
+    # Find the Sell item (on the main menu, not tucked away on Settings & tools)
     scan_sell_item = next(
-        (item for item in sidebar_items if "Scan & Sell" in item.get("label", "")),
+        (item for item in sidebar_items if item.get("key") == "sell" and not item.get("hub_only")),
         None
     )
-    
+
     # Should exist
-    assert scan_sell_item is not None, "Scan & Sell should be in PHONES sidebar"
+    assert scan_sell_item is not None, "Sell should be in PHONES sidebar"
+    assert scan_sell_item["label"] == "Sell"
     
     # Should point to the one-screen sell page
     assert scan_sell_item["url"] == "inventory:phone_pos"

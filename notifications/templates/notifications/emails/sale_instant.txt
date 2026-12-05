@@ -1,4 +1,4 @@
-🎉 A sale just went through!
+{% load humanize %}🎉 A sale just went through!
 
 {{ business_name|default:"Your business" }}
 

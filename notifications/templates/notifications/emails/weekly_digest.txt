@@ -1,4 +1,4 @@
-📊 Weekly Sales Summary - {{ business_name }}
+{% load humanize %}📊 Weekly Sales Summary - {{ business_name }}
 {{ week_start }} - {{ week_end }}
 
 Summary

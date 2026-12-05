@@ -52,6 +52,8 @@
 </style>
 
 <div class="wizard-container">
+  {% url "verticals:phones_accessories_stock_in" as acc_url %}
+  {% include "partials/electronics_cat_switch.html" with base_url=scan_in_url active="accessories" counts=cat_counts acc_url=acc_url %}
   <div class="wizard-hero">
     <h1><i class="bi bi-box-seam"></i> Stock In Accessories</h1>
     <p>Add accessories to your inventory with our easy wizard</p>
@@ -158,7 +160,7 @@
       <label for="quantity">Quantity *</label>
       <input type="number" id="quantity" placeholder="0" min="1" value="1" required>
     </div>
-    <button class="btn-wizard primary" onclick="submitStockIn()">
+    <button class="btn-wizard primary" id="stockInSubmit" onclick="submitStockIn()">
       <i class="bi bi-check-circle"></i> Save Stock
     </button>
     <button class="btn-wizard secondary" onclick="goToStep(4)">Back</button>
@@ -300,6 +302,11 @@ async function submitStockIn() {
   formData.append('order_price', orderPrice);
   formData.append('selling_price', sellingPrice);
   formData.append('quantity', quantity);
+  // One id per attempt: a double tap or retry cannot add the stock twice.
+  window.__stockInTxn = window.__stockInTxn || ((window.crypto && crypto.randomUUID) ? crypto.randomUUID() : String(Date.now()) + Math.random().toString(16).slice(2));
+  formData.append('client_txn_id', window.__stockInTxn);
+  const btn = document.getElementById('stockInSubmit');
+  if (btn) { if (btn.disabled) return; btn.disabled = true; btn.dataset.label = btn.innerHTML; btn.textContent = 'Saving…'; }
   
   try {
     const response = await fetch('{% url "verticals:phones_accessories_stock_in_api" %}', {
@@ -313,6 +320,7 @@ async function submitStockIn() {
     const data = await response.json();
     
     if (data.success) {
+      window.__stockInTxn = null;  // the next stock-in gets a new id
       document.getElementById('successText').textContent = data.message;
       document.querySelectorAll('.wizard-step').forEach(el => el.style.display = 'none');
       document.getElementById('successMessage').classList.add('show');
@@ -321,7 +329,9 @@ async function submitStockIn() {
       alert('Error: ' + (data.error || 'Unknown error'));
     }
   } catch (error) {
-    alert('Error: ' + error.message);
+    alert('Could not reach the server. Check your connection and tap Save again; it will not be added twice.');
+  } finally {
+    if (btn) { btn.disabled = false; btn.innerHTML = btn.dataset.label || btn.innerHTML; }
   }
 }
 
