@@ -200,8 +200,10 @@ class SidebarMoreGatingTests(TestCase):
         # Everything the sidebar shows (other tools live on Settings & tools, hub_only).
         # The short menu replaced ~25 items across several sections; keep it from regrowing.
         visible = [item for item in items if not item.get("hub_only")]
-        # 10 everyday screens plus Costs, which the owner wants on every vertical.
-        self.assertLessEqual(len(visible), 11, "The phones sidebar should stay short (<= 11 items)")
+        # 10 everyday screens plus Costs and Payroll, which the owner wants on every vertical.
+        self.assertLessEqual(len(visible), 12, "The phones sidebar should stay short (<= 12 items)")
+        self.assertEqual([i["key"] for i in visible].count("payroll"), 1,
+                         "Payroll appears exactly once on the phones sidebar")
         self.assertEqual([i["key"] for i in visible].count("costs"), 1,
                          "Costs appears exactly once on the phones sidebar")
         self.assertTrue(all(item.get("section") == "MAIN" for item in visible),

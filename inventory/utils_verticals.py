@@ -3435,6 +3435,52 @@ SIMPLE_SIDEBARS = {
         "agent_only": set(),
         "labels": {"scan_in": "Stock In", "sell": "Sell", "data_correction": "Fix a mistake"},
     },
+    # Farm: the daily loop (sell, spend, animals, fields) plus reports.
+    "farm": {
+        "main": ["dashboard", "sales", "expenses", "livestock", "crops", "marketplace", "reports"],
+        "agent_only": set(),
+        "labels": {"reports": "Reports"},
+    },
+    # Renewable energy: shop work and site work up front, the planning and
+    # engineering tools (forecasting, simulations, sizing helpers...) on
+    # Settings & tools so the menu stays readable.
+    "energy": {
+        "main": ["dashboard", "sell", "stock_in", "sites", "monitoring", "alerts", "sizing", "simulations"],
+        "agent_only": set(),
+        "labels": {"alerts": "Alerts", "sizing": "System sizing"},
+    },
+    # General store: sell, restock, products, sales, reports.
+    "mixed_retail": {
+        "main": ["dashboard", "sell", "stock_in", "products", "sales", "reports"],
+        "agent_only": set(),
+        "labels": {"sell": "Sell", "stock_in": "Stock In", "sales": "Sales"},
+    },
+}
+
+
+def _nav(key, url, label, icon, prefix, manager=False):
+    return {"section": "MORE", "key": key, "url": url, "label": label, "icon": icon,
+            "active_prefix": prefix, "active_pattern": prefix, "require_manager": manager,
+            "is_menu": False, "is_header": False, "testid": f"nav-{key.replace('_', '-')}"}
+
+
+# Screens that exist but had no menu entry.
+EXTRA_SIDEBAR_ITEMS = {
+    "energy": [
+        _nav("sell", "verticals:energy_sell", "Sell", "bi-bag-check", "/verticals/energy/sell"),
+        _nav("stock_in", "verticals:energy_stock_in", "Stock In", "bi-box-arrow-in-down", "/verticals/energy/stock-in"),
+        _nav("products", "verticals:energy_catalog", "Products", "bi-grid-3x3-gap", "/verticals/energy/products"),
+        _nav("wiring", "verticals:energy_wiring_intelligence", "Wiring check", "bi-diagram-3", "/verticals/energy/wiring-intelligence"),
+        _nav("cable_sizing", "verticals:energy_cable_sizing", "Cable sizing", "bi-bezier2", "/verticals/energy/cable-sizing"),
+        _nav("smart_grid", "verticals:energy_smart_grid", "Smart grid", "bi-grid-1x2", "/verticals/energy/smart-grid"),
+    ],
+}
+
+PAYROLL_ITEM = {
+    "section": "MAIN", "key": "payroll", "url": "wallet:admin_payslips", "label": "Payroll",
+    "icon": "bi-person-vcard", "active_prefix": "/wallet/admin/payslips",
+    "active_pattern": "/wallet/admin/payslips", "require_manager": True, "is_menu": False,
+    "is_header": False, "testid": "nav-payroll",
 }
 
 SETTINGS_TOOLS_ITEM = {
@@ -3474,11 +3520,47 @@ def get_vertical_sidebar_items(business_kind: str) -> list[dict]:
     items = _simple_sidebar_items(business_kind)
     if business_kind in (None, "", "generic", "none"):
         return items
-    return _with_costs_in_main(items)
+    return _tidy_sections(_with_costs_in_main(items))
+
+
+def _tidy_sections(items: list[dict]) -> list[dict]:
+    """One entry per screen, each section in one block.
+
+    The sidebar template groups with {% regroup %}, which only merges
+    neighbouring items; lists that went MORE, SUBSCRIPTION, MORE, SUBSCRIPTION
+    showed every heading twice (and two collapsible blocks with the same id).
+    Items keep their order inside a section; sections keep the order they
+    first appear in. Hub-only entries are not drawn, so they stay at the end.
+    Payroll (issue payslips) sits next to Costs for managers on every vertical.
+    """
+    seen_keys, seen_urls, out = set(), set(), []
+    for item in items:
+        key, url = item.get("key"), item.get("url")
+        if not item.get("is_header") and (key in seen_keys or (url and url in seen_urls)):
+            continue
+        seen_keys.add(key)
+        if url:
+            seen_urls.add(url)
+        out.append(item)
+    if "payroll" not in seen_keys and "wallet:admin_payslips" not in seen_urls:
+        at = next((n for n, i in enumerate(out) if i.get("key") == "costs"), None)
+        out.insert(at + 1 if at is not None else len(out), dict(PAYROLL_ITEM))
+    shown = [i for i in out if not i.get("hub_only")]
+    hub = [i for i in out if i.get("hub_only")]
+    order: list[str] = []
+    for i in shown:
+        if i.get("section") not in order:
+            order.append(i.get("section"))
+    shown.sort(key=lambda i: order.index(i.get("section")))
+    return shown + hub
 
 
 def _simple_sidebar_items(business_kind: str) -> list[dict]:
     items = _raw_vertical_sidebar_items(business_kind)
+    extra = EXTRA_SIDEBAR_ITEMS.get((business_kind or "").lower())
+    if extra:
+        have = {i.get("key") for i in items}
+        items = list(items) + [dict(i) for i in extra if i["key"] not in have]
     plan = SIMPLE_SIDEBARS.get((business_kind or "").lower())
     if not plan:
         return items
