@@ -303,11 +303,23 @@ def _vertical_meta_input_rows(business: Business, listing=None, form_data: dict 
 def public_listings():
     """Listings a member of the public may see or act on: live, not hidden or
     taken down by HQ, and owned by an active business. Every public view goes
-    through this so an HQ takedown removes a listing everywhere at once."""
+    through this so an HQ takedown removes a listing everywhere at once.
+
+    A listing linked to a stock item is shown only while that item is in stock
+    (not sold, archived or deactivated) and belongs to the same business: the
+    inventory is the source of truth, so a sold phone cannot be browsed or ordered."""
+    from django.db.models import F, Q
+
     return MarketplaceListing.objects.filter(
         status=ListingStatus.LIVE,
         is_visible_publicly=True,
         business__status="ACTIVE",
+    ).filter(
+        Q(inventory_item__isnull=True)
+        | Q(inventory_item__status="IN_STOCK",
+            inventory_item__is_active=True,
+            inventory_item__archived_at__isnull=True,
+            inventory_item__business_id=F("business_id"))
     )
 
 
