@@ -233,6 +233,7 @@ class VerticalAdapter(ABC):
         field_name: str,
         old_value: Any,
         new_value: Any,
+        **kwargs: Any,
     ) -> None:
         """
         Optional: Post-correction hook called after a field is updated.

@@ -139,6 +139,16 @@ class PhoneSaleEditService:
             sale.price = new_selling_price
             sale.save(update_fields=["price"])
 
+            # Cash & Bank follows the corrected price (correcting entries, nothing deleted)
+            if new_selling_price != old_price:
+                from sales.services.phone_sale_money import SaleMoneyError, rebook_phone_sale_money
+
+                try:
+                    rebook_phone_sale_money(sale=sale, business=business, user=user,
+                                            new_price=new_selling_price, reason="sale edited")
+                except SaleMoneyError as exc:
+                    raise SaleEditError(str(exc))
+
             # Update InventoryItem.selling_price
             if hasattr(item, "selling_price"):
                 item.selling_price = new_selling_price

@@ -233,6 +233,41 @@ class PhonesAdapter(VerticalAdapter):
             # Return empty queryset for other entities
             return InventoryItem.objects.none()
     
+    def post_correction_hook(self, entity_label, obj, field_name, old_value, new_value, **kwargs) -> None:
+        """A corrected phone sale keeps one story everywhere: the sale record, the
+        agent's commission and the Cash & Bank book follow the new price or payment
+        method. Raising here undoes this item's correction (it runs in a savepoint)."""
+        if entity_label != "phone_sale" or field_name not in ("selling_price", "payment_method"):
+            return
+        from sales.models import Sale
+        from sales.services.phone_sale_edit import PhoneSaleEditService
+        from sales.services.phone_sale_money import rebook_phone_sale_money
+
+        sale = (Sale.objects.select_for_update()
+                .filter(item_id=obj.pk, is_rolled_back=False).order_by("-pk").first())
+        if sale is None:
+            return  # no sale record to keep in step (older data)
+        business = obj.business
+        user = kwargs.get("user")
+        if field_name == "selling_price":
+            old_price = sale.price
+            new_price = Decimal(str(new_value))
+            if old_price == new_price:
+                return
+            sale.price = new_price
+            sale.save(update_fields=["price"])
+            PhoneSaleEditService._update_commission(sale, business)
+            PhoneSaleEditService._update_wallet_commission(sale, business, old_price)
+            rebook_phone_sale_money(sale=sale, business=business, user=user, new_price=new_price,
+                                    reason=f"price {old_price} -> {new_price}")
+        else:
+            method = str(new_value or "").upper()
+            if method and sale.payment_method != method:
+                sale.payment_method = method
+                sale.save(update_fields=["payment_method"])
+            rebook_phone_sale_money(sale=sale, business=business, user=user, new_price=sale.price,
+                                    new_method=method, reason=f"payment method -> {method}")
+
     def calculate_impact(
         self,
         entity_label: str,

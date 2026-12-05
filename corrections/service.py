@@ -399,28 +399,32 @@ class CorrectionService:
                         if not entity_config:
                             raise ValueError(f'Unknown entity: {item.entity_label}')
                         
-                        # Get object
-                        obj = entity_config.model.objects.select_for_update().get(
-                            pk=item.object_id,
-                            business=self.business,
-                        )
-                        
-                        # Store old value for hook
-                        old_value = self._deserialize_value(item.old_value)
-                        new_value = self._deserialize_value(item.new_value)
-                        
-                        # Apply correction
-                        setattr(obj, item.field_name, new_value)
-                        obj.save(update_fields=[item.field_name, 'updated_at'])
-                        
-                        # Call post-correction hook (for recompute, validation, etc.)
-                        adapter.post_correction_hook(
-                            entity_label=item.entity_label,
-                            obj=obj,
-                            field_name=item.field_name,
-                            old_value=old_value,
-                            new_value=new_value,
-                        )
+                        # Each item in its own savepoint: a failing item (or its hook,
+                        # e.g. money that cannot be rebooked) is undone on its own and
+                        # never leaves the rest of the batch in a broken transaction.
+                        with transaction.atomic():
+                            obj = entity_config.model.objects.select_for_update().get(
+                                pk=item.object_id,
+                                business=self.business,
+                            )
+
+                            # Store old value for hook
+                            old_value = self._deserialize_value(item.old_value)
+                            new_value = self._deserialize_value(item.new_value)
+
+                            # Apply correction
+                            setattr(obj, item.field_name, new_value)
+                            obj.save(update_fields=[item.field_name, 'updated_at'])
+
+                            # Keep linked records in step (sale, commission, cash book...)
+                            adapter.post_correction_hook(
+                                entity_label=item.entity_label,
+                                obj=obj,
+                                field_name=item.field_name,
+                                old_value=old_value,
+                                new_value=new_value,
+                                user=self.user,
+                            )
                         
                         # Mark item as applied
                         item.applied_at = timezone.now()
@@ -516,15 +520,26 @@ class CorrectionService:
                         if not entity_config:
                             raise ValueError(f'Unknown entity: {item.entity_label}')
                         
-                        # Get object
-                        obj = entity_config.model.objects.select_for_update().get(
-                            pk=item.object_id,
-                            business=self.business,
-                        )
-                        
-                        # Restore old value
-                        setattr(obj, item.field_name, self._deserialize_value(item.old_value))
-                        obj.save(update_fields=[item.field_name, 'updated_at'])
+                        with transaction.atomic():  # savepoint per item, as in apply
+                            obj = entity_config.model.objects.select_for_update().get(
+                                pk=item.object_id,
+                                business=self.business,
+                            )
+
+                            # Restore old value
+                            restored = self._deserialize_value(item.old_value)
+                            setattr(obj, item.field_name, restored)
+                            obj.save(update_fields=[item.field_name, 'updated_at'])
+
+                            # Linked records follow the restored value too
+                            adapter.post_correction_hook(
+                                entity_label=item.entity_label,
+                                obj=obj,
+                                field_name=item.field_name,
+                                old_value=self._deserialize_value(item.new_value),
+                                new_value=restored,
+                                user=self.user,
+                            )
                         
                         # Mark item as rolled back
                         item.rolled_back_at = timezone.now()

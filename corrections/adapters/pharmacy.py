@@ -446,6 +446,7 @@ class PharmacyAdapter(VerticalAdapter):
         field_name: str,
         old_value,
         new_value,
+        **kwargs,
     ) -> None:
         """
         Post-correction hook for pharmacy entities.
