@@ -3,6 +3,8 @@
 Critical tests for vertical navigation separation.
 Ensures no phone-specific UI leaks into non-phone verticals.
 """
+import re
+
 import pytest
 from django.contrib.auth import get_user_model
 from django.test import Client, TestCase
@@ -12,6 +14,16 @@ from inventory.business_kinds import BusinessKind
 from inventory.mobile_nav import get_mobile_nav_items
 from inventory.utils_verticals import get_vertical_kind, get_vertical_sidebar_items
 from tenants.models import Business, Membership
+
+
+def _visible_text(html: str) -> str:
+    """Lower-cased page text a person sees: no <head>, scripts or styles."""
+    html = re.sub(r"(?is)<head.*?</head>|<script.*?</script>|<style.*?</style>", " ", html)
+    return re.sub(r"(?s)<[^>]+>", " ", html).lower()
+
+
+def _has_word(text: str, term: str) -> bool:
+    return re.search(rf"{re.escape(term)}s?", text) is not None
 
 User = get_user_model()
 
@@ -108,10 +120,10 @@ class TestVerticalNavSeparation(TestCase):
         session["active_business_id"] = self.business_none.id
         session.save()
 
-        response = self.client.get(reverse("verticals:no_business"))
+        response = self.client.get(reverse("verticals:no_business"), follow=True)  # may go on to settings to pick a type
         assert response.status_code == 200
 
-        content = response.content.decode("utf-8").lower()
+        content = _visible_text(response.content.decode("utf-8"))
 
         # MUST NOT contain phone terms in page content
         phone_terms = [
@@ -141,7 +153,7 @@ class TestVerticalNavSeparation(TestCase):
         response = self.client.get(reverse("verticals:cement_dashboard"))
         assert response.status_code == 200
 
-        content = response.content.decode("utf-8").lower()
+        content = _visible_text(response.content.decode("utf-8"))
 
         # MUST NOT contain phone terms
         phone_terms = [
@@ -152,7 +164,7 @@ class TestVerticalNavSeparation(TestCase):
         ]
 
         for term in phone_terms:
-            assert term not in content, f"Cement dashboard must NOT contain '{term}'"
+            assert not _has_word(content, term), f"Cement dashboard must NOT contain '{term}'"
 
         # SHOULD contain cement-appropriate terms
         cement_terms = ["cement", "bag", "brand"]

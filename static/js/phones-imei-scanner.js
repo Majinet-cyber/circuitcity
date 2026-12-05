@@ -309,89 +309,59 @@
     }
     
     async startCamera() {
-      this.showStatus('Requesting camera access...');
-      
+      this.showStatus('Opening back camera...');
+      // Back camera ONLY. The front (selfie) camera is never used: on a device
+      // without a back camera we say so and the seller types or uses a
+      // handheld scanner instead.
+      const isFront = (track) => {
+        if (!track) return true;
+        const st = track.getSettings ? track.getSettings() : {};
+        return st.facingMode === 'user' || /front|user|selfie|facetime/i.test(track.label || '');
+      };
+      const isBack = (track) => {
+        if (!track) return false;
+        const st = track.getSettings ? track.getSettings() : {};
+        return st.facingMode === 'environment' || /back|rear|environment/i.test(track.label || '');
+      };
+      const hd = { width: { ideal: 1920 }, height: { ideal: 1080 } };
+      const stop = (stream) => { if (stream) stream.getTracks().forEach(t => t.stop()); };
+
       try {
-        // Step 1: Check for cached rear camera deviceId
+        let stream = null;
         const cachedRearId = localStorage.getItem('preferredRearCamId');
-        let initialStream = null;
-        
         if (cachedRearId) {
-          console.log('[IMEI Scanner] Trying cached rear camera:', cachedRearId);
           try {
-            initialStream = await navigator.mediaDevices.getUserMedia({
-              video: { deviceId: { exact: cachedRearId } },
-              audio: false
-            });
-            console.log('[IMEI Scanner] Cached rear camera successful');
+            stream = await navigator.mediaDevices.getUserMedia({ video: { deviceId: { exact: cachedRearId }, ...hd }, audio: false });
+            const t0 = stream.getVideoTracks()[0];
+            if (isFront(t0) || !isBack(t0)) { stop(stream); stream = null; localStorage.removeItem('preferredRearCamId'); }
           } catch (e) {
-            console.warn('[IMEI Scanner] Cached camera failed, will enumerate:', e);
             localStorage.removeItem('preferredRearCamId');
           }
         }
-        
-        // Step 2: If no cached camera or cache failed, request with facingMode
-        if (!initialStream) {
-          const constraints = {
-            video: {
-              facingMode: { ideal: 'environment' },
-              width: { ideal: 1920 },
-              height: { ideal: 1080 }
-            },
-            audio: false
-          };
-          
-          initialStream = await navigator.mediaDevices.getUserMedia(constraints);
-          console.log('[IMEI Scanner] Initial camera permission granted');
-        }
-        
-        // Step 3: Enumerate devices (labels now available after permission)
-        const rearCameraInfo = await this.pickRearCameraDeviceId();
-        
-        if (rearCameraInfo) {
-          const initialTrack = initialStream.getVideoTracks()[0];
-          const initialSettings = initialTrack.getSettings();
-          const initialLabel = initialTrack.label || '';
-          const isFront = /front|user|selfie/i.test(initialLabel) || initialSettings.facingMode === 'user';
-          
-          console.log('[IMEI Scanner] Initial camera:', { 
-            label: initialLabel, 
-            facingMode: initialSettings.facingMode,
-            isFront 
-          });
-          
-          // Step 4: If we got front camera OR deviceId doesn't match best rear, switch
-          if (isFront || initialSettings.deviceId !== rearCameraInfo.deviceId) {
-            console.log('[IMEI Scanner] Switching to rear camera:', rearCameraInfo.label);
-            this.showStatus('Switching to rear camera...');
-            
-            // Stop initial stream
-            initialStream.getTracks().forEach(track => track.stop());
-            
-            // Request exact rear camera
-            this.videoStream = await navigator.mediaDevices.getUserMedia({
-              video: { 
-                deviceId: { exact: rearCameraInfo.deviceId },
-                width: { ideal: 1920 },
-                height: { ideal: 1080 }
-              },
-              audio: false
-            });
-            
-            // Cache the successful rear camera
-            localStorage.setItem('preferredRearCamId', rearCameraInfo.deviceId);
-            console.log('[IMEI Scanner] Rear camera set, cached deviceId');
-          } else {
-            // Already on rear camera
-            this.videoStream = initialStream;
-            localStorage.setItem('preferredRearCamId', rearCameraInfo.deviceId);
+        let exactBack = !!stream;  // cached id was already checked to be a back camera
+        if (!stream) {
+          try {
+            stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { exact: 'environment' }, ...hd }, audio: false });
+            exactBack = true;
+          } catch (e) {
+            if (e && (e.name === 'NotAllowedError' || e.name === 'SecurityError')) throw e;
+            stream = null;
           }
-        } else {
-          // No rear camera identified, use whatever we got
-          console.warn('[IMEI Scanner] Could not identify rear camera, using initial stream');
-          this.videoStream = initialStream;
         }
-        
+        if (!stream) {
+          // Some phones only name their cameras: look for one labelled back/rear.
+          const rear = await this.pickRearCameraDeviceId();
+          if (rear && /back|rear|environment/i.test(rear.label || '')) {
+            stream = await navigator.mediaDevices.getUserMedia({ video: { deviceId: { exact: rear.deviceId }, ...hd }, audio: false });
+          }
+        }
+        const track = stream && stream.getVideoTracks()[0];
+        if (!track || isFront(track) || !(exactBack || isBack(track))) {
+          stop(stream);
+          const err = new Error('no back camera'); err.name = 'NoBackCamera'; throw err;
+        }
+        this.videoStream = stream;
+        try { localStorage.setItem('preferredRearCamId', track.getSettings().deviceId || ''); } catch (e) {}
         this.videoTrack = this.videoStream.getVideoTracks()[0];
         
         // Try to apply advanced camera settings (autofocus)
@@ -412,13 +382,13 @@
         // Update UI
         this.modal.querySelector('#startCameraBtn').style.display = 'none';
         this.modal.querySelector('#stopCameraBtn').style.display = 'inline-flex';
-        this.modal.querySelector('#switchCameraBtn').style.display = 'inline-flex';
+        this.modal.querySelector('#switchCameraBtn').style.display = 'none';
         
         const finalSettings = this.videoTrack.getSettings();
         const finalLabel = this.videoTrack.label || '';
         const finalFacingMode = finalSettings.facingMode || 'unknown';
         const isRearCamera = finalFacingMode === 'environment' || /back|rear|environment/i.test(finalLabel);
-        const facingLabel = isRearCamera ? '📹 Rear Camera Active' : '📹 Front Camera Active';
+        const facingLabel = '📹 Back camera';
         
         console.log('[IMEI Scanner] Final camera active:', { 
           label: finalLabel, 
@@ -435,7 +405,9 @@
         console.error('Camera access error:', error);
         
         let message = 'Camera not available. ';
-        if (error.name === 'NotAllowedError') {
+        if (error.name === 'NoBackCamera') {
+          message = 'No back camera found on this device. Type the IMEI below or use a handheld scanner.';
+        } else if (error.name === 'NotAllowedError') {
           message += 'Permission denied. Please allow camera access and try again.';
         } else if (error.name === 'NotFoundError') {
           message += 'No camera found on this device.';
@@ -532,6 +504,8 @@
     }
     
     async switchCamera() {
+      // Back camera only: there is nothing to switch to.
+      return;
       if (!this.videoTrack) return;
       
       const currentSettings = this.videoTrack.getSettings();

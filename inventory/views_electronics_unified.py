@@ -10,6 +10,8 @@ from __future__ import annotations
 
 from decimal import Decimal
 
+import logging
+
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.db import transaction
@@ -50,6 +52,8 @@ def _build_scan_in_url(category: str) -> str:
 def _build_scan_sell_url(category: str) -> str:
     return f"{reverse('inventory:scan_sell')}?category={category}"
 
+
+logger = logging.getLogger(__name__)
 
 # =============================================================================
 # SCAN IN UNIFIED
@@ -198,25 +202,67 @@ def _electronics_stock_in_view(request: HttpRequest, category: str) -> HttpRespo
                         status="IN_STOCK",
                         is_active=True,
                     )
-            msg = f"✅ {len(serials)} unit(s) of {catalog_product.display_name} stocked."
-            messages.success(request, msg)
+            request.session["electronics_stock_last"] = {
+                "count": len(serials), "name": catalog_product.display_name, "brand": catalog_product.brand,
+            }
         except Exception as e:
             messages.error(request, f"Error: {e}")
 
         return redirect(_build_scan_in_url(category))
 
-    # GET: show form
+    # GET: show form. A shop with no laptop / desktop models gets the starter list.
+    try:
+        from inventory.phone_catalog_seed import ensure_phone_catalog
+
+        ensure_phone_catalog(business, created_by=request.user)  # adds missing starter models once a day
+        if not PhoneProductCatalog.objects.filter(business=business, category=cat_filter).exists():
+            from inventory.electronics_catalog_seed import seed_laptop_desktop_catalog
+
+            seed_laptop_desktop_catalog(business, cat_filter, created_by=request.user)
+    except Exception:
+        logger.exception("laptop/desktop starter catalog failed for business %s", business.pk)
     catalog_products = list(
         PhoneProductCatalog.objects.filter(
             business=business,
             category=cat_filter,
             is_active=True,
         )
-        .order_by("brand", "model_name")[:200]
+        .order_by("brand", "model_name")[:300]
     )
     locations = list(Location.objects.filter(business=business).order_by("name")[:50])
 
+    from django.db.models import Count
+
+    from inventory.views_phone_pos import BRAND_COLORS, brand_logo, stock_counts
+
+    in_stock = dict(
+        ElectronicsStockItem.objects.filter(business=business, status="IN_STOCK", is_active=True,
+                                            catalog_product__category=cat_filter)
+        .values_list("catalog_product_id").annotate(n=Count("id"))
+    )
+    today = timezone.localdate()
+    stocked_today = ElectronicsStockItem.objects.filter(business=business, is_active=True, received_at=today,
+                                                        catalog_product__category=cat_filter).count()
+    models_data = []
+    for p in catalog_products:
+        brand = (p.brand or "").strip()
+        models_data.append({
+            "id": p.pk, "brand": brand, "model": p.model_name,
+            "specs": " · ".join(x for x in (p.ram_str, p.storage_str, p.cpu) if x),
+            "extra": " · ".join(x for x in (p.screen_size, p.gpu, p.os) if x),
+            "cost": str(p.default_cost_price or ""), "sell": str(p.default_selling_price or ""),
+            "in_stock": in_stock.get(p.pk, 0), "logo": brand_logo(brand),
+            "color": BRAND_COLORS.get(brand.upper(), "#475569"),
+            "image": p.main_image.url if getattr(p, "main_image", None) else "",
+        })
+    models_data.sort(key=lambda m: (-m["in_stock"], m["brand"].upper(), m["model"]))
+
     context = {
+        "models_data": models_data,
+        "cat_counts": stock_counts(business),
+        "last_stock": request.session.pop("electronics_stock_last", None),
+        "units_in_stock": sum(in_stock.values()),
+        "stocked_today": stocked_today,
         "business": business,
         "catalog_products": catalog_products,
         "locations": locations,

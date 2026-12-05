@@ -183,18 +183,13 @@ class TestFarmSidebarContainsFullNav(TestCase):
         expected_items = [
             "dashboard",
             "sales",
-            "add_sale",
+            "crops",
             "expenses",
-            "add_expense",
-            "seasons",
-            "new_season",
+            "livestock",
             "assets",
-            "add_asset",
-            "costs",
+            "locations",
             "reports",
-            "analytics",
-            "billing_subscribe",    # Manager only
-            "billing_checkout",     # Manager only
+            "billing",              # Manager only
             "settings",             # Manager only
         ]
         
@@ -314,14 +309,14 @@ class TestFarmDashboardSidebarRendering(TestCase):
             # Must contain farm-specific nav items (not just "Home" + "Business Settings")
             self.assertIn("Sales", content,
                          "Farm dashboard sidebar must contain 'Sales' link")
-            self.assertIn("Add Sale", content,
-                         "Farm dashboard sidebar must contain 'Add Sale' link")
+            self.assertIn("Record Sale", content,
+                         "Farm dashboard must offer a 'Record Sale' quick action")
             self.assertIn("Expenses", content,
                          "Farm dashboard sidebar must contain 'Expenses' link")
-            self.assertIn("Add Expense", content,
-                         "Farm dashboard sidebar must contain 'Add Expense' link")
-            self.assertIn("Seasons", content,
-                         "Farm dashboard sidebar must contain 'Seasons' link")
+            self.assertIn("Record Expense", content,
+                         "Farm dashboard must offer a 'Record Expense' quick action")
+            self.assertIn("Crops", content,
+                         "Farm dashboard sidebar must contain 'Crops' link")
             self.assertIn("Assets", content,
                          "Farm dashboard sidebar must contain 'Assets' link")
     

@@ -617,3 +617,79 @@ def stock_valuation(business, location=None) -> Dict:
         except ValidationError:
             continue
     return {"value": _money(total)}
+
+
+UNDO_DELIVERY_REASON = "UNDO_DELIVERY"
+
+
+def delivery_undo_marker(movement_id: int) -> str:
+    return f"[undo:{movement_id}]"
+
+
+def receipt_is_undone(movement) -> bool:
+    from inventory.models import LiquorStockMovement
+
+    return LiquorStockMovement.objects.filter(
+        business_id=movement.business_id, reason=UNDO_DELIVERY_REASON,
+        notes__startswith=delivery_undo_marker(movement.pk),
+    ).exists()
+
+
+@transaction.atomic
+def undo_receipt(*, business, movement_id: int, user=None, reason: str = "") -> Dict:
+    """
+    Undo a stock delivery entered by mistake.
+
+    Nothing is deleted: an offsetting adjustment removes the units, a
+    negative stock-in record offsets the purchase, and the average cost goes
+    back to what it was. Refused if some of the delivered bottles are no
+    longer on the shelf (sold or moved) - count the stock instead.
+    """
+    from inventory.models import LiquorStockMovement
+    from inventory.models_verticals import LiquorStockInTransaction
+
+    reason = (reason or "").strip()
+    if not reason:
+        raise ValidationError("Say why this delivery is being undone.")
+    mv = (LiquorStockMovement.objects.select_for_update()
+          .filter(business=business, pk=movement_id, movement_type=LiquorStockMovement.RECEIPT).first())
+    if mv is None:
+        raise ValidationError("Delivery not found.")
+    if receipt_is_undone(mv):
+        raise ValidationError("This delivery has already been undone.")
+    product = _lock_product(business, mv.product_id)
+    balance = _lock_balance(product, mv.location)
+    units = int(mv.units_delta or 0)
+    if units <= 0:
+        raise ValidationError("This delivery added no stock.")
+    if balance.units < units:
+        raise InsufficientStockError(
+            f"Only {balance.units} of the {units} delivered are still in stock, so the delivery cannot be "
+            "undone automatically. Do a stock count correction instead."
+        )
+
+    # Average cost back to what it was before this delivery.
+    containers = _total_equivalent_containers(product)
+    avg = _container_cost(product)
+    remaining = containers - units
+    if remaining > 0 and avg > 0:
+        prev = (containers * avg - mv.value) / remaining
+        if prev > 0:
+            product.cost_per_bottle = _money(prev)
+            product.save(update_fields=_set_derived_costs(product))
+
+    balance.units -= units
+    balance.save(update_fields=["units", "updated_at"])
+    LiquorStockMovement.objects.create(
+        business=business, product=product, location=mv.location, movement_type=LiquorStockMovement.ADJUSTMENT,
+        reason=UNDO_DELIVERY_REASON, unit=mv.unit, quantity=-mv.quantity, units_delta=-units,
+        value=-mv.value, created_by=user, notes=f"{delivery_undo_marker(mv.pk)} {reason}"[:255],
+    )
+    LiquorStockInTransaction.objects.create(
+        business=business, location=mv.location, product=product,
+        quantity_added=-(units * (R.poured_config(product).servings_per_container if R.is_poured(product) else 1)),
+        unit_cost=Decimal("0.00"), total_cost=-mv.value, created_by=user,
+        notes=f"Undo of delivery #{mv.pk}: {reason}"[:500],
+    )
+    _sync_quantity(product)
+    return {"ok": True, "product": product.name, "units_removed": units, "value": mv.value}

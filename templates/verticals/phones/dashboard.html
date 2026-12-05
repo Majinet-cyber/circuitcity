@@ -300,7 +300,7 @@
   {% endif %}
 
   <!-- PAYMENT MIX (PHONES) - Using standardized component -->
-  {% include "partials/payment_mix_bar_standard.html" with payment_mix=dashboard_kpis.payment_mix range_label=dashboard_kpis.range_label %}
+  {% include "partials/dashboard_payment_mix.html" with payment_mix=dashboard_kpis.payment_mix payment_mix_period=dashboard_kpis.range_label %}
 
   <!-- SALES TREND & FAST MOVERS -->
   <div class="dashboard-cards-grid" style="display:grid;grid-template-columns:1fr 1fr;gap:18px">

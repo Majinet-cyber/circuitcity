@@ -1,6 +1,6 @@
 ﻿from django.http import JsonResponse
 from django.views.decorators.http import require_GET
-from django.utils.timezone import now
+from django.utils.timezone import localdate, now
 from datetime import timedelta
 from django.db.models import Count, Sum, F
 from .models import ForecastItem, ReorderAdvice, Notification
@@ -24,7 +24,8 @@ def api_forecast(request):
 def api_leaderboard(request):
     period = request.GET.get("period", "week")
     metric = request.GET.get("metric", "units")
-    start = (now() - timedelta(days=now().weekday())).date() if period == "week" else now().date().replace(day=1)
+    today = localdate()
+    start = today - timedelta(days=today.weekday()) if period == "week" else today.replace(day=1)
 
     rows = (
         Sale.objects.filter(sold_at__date__gte=start)

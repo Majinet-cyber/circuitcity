@@ -106,7 +106,7 @@ class GetCategoryDisplayTest(TestCase):
         for val, display, _, _ in CLOTHING_CATEGORIES:
             result = get_category_display(val)
             self.assertTrue(result, f"Empty display for category '{val}'")
-            self.assertNotIn("-", result, f"Hyphen in display for predefined category '{val}'")
+            self.assertNotEqual(result, val, f"Raw slug shown for predefined category '{val}'")  # "T-Shirt" is fine
 
 
 class GetCategoryIconTest(TestCase):

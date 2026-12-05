@@ -125,3 +125,12 @@ try:
 except ImportError:
     # Assignment module not available yet
     pass
+
+# Fix a mistake: undo a wrong sale or delivery (manager only)
+from . import views_liquor_fix  # noqa: E402
+
+urlpatterns += [
+    path("fix/", views_liquor_fix.fix_home, name="fix_mistakes"),
+    path("fix/sale/undo/", views_liquor_fix.undo_sale, name="fix_undo_sale"),
+    path("fix/delivery/<int:movement_id>/undo/", views_liquor_fix.undo_delivery, name="fix_undo_delivery"),
+]

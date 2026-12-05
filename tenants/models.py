@@ -388,6 +388,7 @@ class Membership(models.Model):
         ("PENDING", "Pending"),
         ("ACTIVE", "Active"),
         ("REJECTED", "Rejected"),
+        ("SUSPENDED", "Suspended"),  # manager suspended the agent; restore sets ACTIVE again
     ]
 
     user = models.ForeignKey(User, on_delete=models.CASCADE, related_name="memberships")

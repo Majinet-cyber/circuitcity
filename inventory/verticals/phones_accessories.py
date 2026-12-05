@@ -543,7 +543,7 @@ def accessories_sell_api(request):
     - payment_method (optional, default=CASH)
     """
     if request.method != "POST":
-        return JsonResponse({"error": "POST required"}, status=405)
+        return JsonResponse({"success": False, "error": "POST required"}, status=405)
 
     business = base.base_context(request).get("business")
     location = base.base_context(request).get("location")
@@ -561,9 +561,9 @@ def accessories_sell_api(request):
         payment_method = request.POST.get("payment_method", "CASH")
 
         if not product_id:
-            return JsonResponse({"error": "Product ID required"}, status=400)
+            return JsonResponse({"success": False, "error": "Product ID required"}, status=400)
         if quantity <= 0:
-            return JsonResponse({"error": "Quantity must be positive"}, status=400)
+            return JsonResponse({"success": False, "error": "Quantity must be positive"}, status=400)
 
         # Idempotency: the page sends one id per sale attempt. A retry after a
         # timeout returns the original result instead of selling twice.
@@ -590,9 +590,9 @@ def accessories_sell_api(request):
                 try:
                     selling_price = Decimal(selling_price_str)
                     if selling_price <= 0:
-                        return JsonResponse({"error": "Selling price must be positive"}, status=400)
+                        return JsonResponse({"success": False, "error": "Selling price must be positive"}, status=400)
                 except (ValueError, TypeError):
-                    return JsonResponse({"error": "Invalid selling price"}, status=400)
+                    return JsonResponse({"success": False, "error": "Invalid selling price"}, status=400)
             else:
                 selling_price = product.default_selling_price
 
@@ -602,7 +602,7 @@ def accessories_sell_api(request):
             if not stock or stock.qty_on_hand < quantity:
                 available = stock.qty_on_hand if stock else 0
                 return JsonResponse(
-                    {"error": f"Insufficient stock: requested {quantity}, available {available}"}, status=400
+                    {"success": False, "error": f"Insufficient stock: requested {quantity}, available {available}"}, status=400
                 )
 
             # Remove stock
@@ -649,12 +649,12 @@ def accessories_sell_api(request):
         )
 
     except Http404:
-        return JsonResponse({"error": "Product not found"}, status=404)
+        return JsonResponse({"success": False, "error": "Product not found"}, status=404)
     except ValueError:
-        return JsonResponse({"error": "Enter a whole-number quantity."}, status=400)
+        return JsonResponse({"success": False, "error": "Enter a whole-number quantity."}, status=400)
     except Exception:
         logger.exception("accessory sale failed")
-        return JsonResponse({"error": "The sale could not be saved. Nothing was charged; please try again."}, status=500)
+        return JsonResponse({"success": False, "error": "The sale could not be saved. Nothing was charged; please try again."}, status=500)
 
 
 # ==============================================================================

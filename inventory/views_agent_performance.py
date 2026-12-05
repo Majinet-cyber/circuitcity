@@ -53,7 +53,7 @@ def _parse_date_range(request: HttpRequest) -> tuple[date, date, str]:
     Defaults to "This Month" (MTD).
     """
     now = timezone.now()
-    today = now.date()
+    today = timezone.localdate(now)
     today_start = today
 
     range_param = request.GET.get("range", "mtd").lower()

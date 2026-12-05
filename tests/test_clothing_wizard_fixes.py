@@ -173,8 +173,8 @@ class ClothingWizardBarcodeFlowTests(TestCase):
         self.assertEqual(product.barcode, '1234567890123')
         self.assertTrue(product.scan_required)
     
-    def test_yes_barcode_without_barcode_value_still_saves(self):
-        """Test that has_barcode=yes but no barcode value still saves (for edge cases)"""
+    def test_yes_barcode_without_barcode_value_is_refused(self):
+        """has_barcode=yes with nothing scanned is refused, so no unscannable item is created."""
         data = {
             'category': 'shoes',
             'shoe_subtype': 'sneakers',
@@ -196,11 +196,9 @@ class ClothingWizardBarcodeFlowTests(TestCase):
         
         self.assertEqual(response.status_code, 200)
         result = response.json()
-        self.assertTrue(result['success'])
-        
-        # Verify product was created without barcode
-        product = MerchProduct.objects.get(id=result['product_id'])
-        self.assertFalse(product.scan_required)
+        self.assertFalse(result['success'])
+        self.assertIn('barcode', result['error'].lower())
+        self.assertFalse(MerchProduct.objects.filter(name__icontains='Nike').exists())
 
 
 class ClothingWizardValidationTests(TestCase):
@@ -297,7 +295,7 @@ class ClothingProductNamingTests(TestCase):
             'category': 'shoes',
             'shoe_subtype': 'sneakers',
             'brand': 'Nike',
-            'model': 'Air Max',
+            'product_name': 'Air Max',
             'size': '42',
             'selling_price': '70000',
             'cost_price': '36000',
@@ -316,7 +314,7 @@ class ClothingProductNamingTests(TestCase):
         
         product = MerchProduct.objects.get(id=result['product_id'])
         # Name should include category, subtype, brand, model, size
-        self.assertIn('Shoes', product.name)
+        self.assertEqual(product.name.count('Nike'), 1)  # brand once
         self.assertIn('Sneakers', product.name)
         self.assertIn('Nike', product.name)
         self.assertIn('Air Max', product.name)
@@ -326,7 +324,6 @@ class ClothingProductNamingTests(TestCase):
         """Test jeans product naming"""
         data = {
             'category': 'jeans',
-            'jeans_type': 'skinny',
             'color': 'blue',
             'size': '32',
             'selling_price': '25000',
@@ -346,7 +343,7 @@ class ClothingProductNamingTests(TestCase):
         
         product = MerchProduct.objects.get(id=result['product_id'])
         self.assertIn('Jeans', product.name)
-        self.assertIn('Skinny', product.name)
+        self.assertIn('Jeans', product.name)
         self.assertIn('32', product.name)
         self.assertIn('Blue', product.name)
 

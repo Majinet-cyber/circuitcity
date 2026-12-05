@@ -339,12 +339,14 @@ class WeldingDashboardTest(TestCase):
             if os.path.exists(candidate):
                 with open(candidate, "r", encoding="utf-8") as f:
                     content = f.read()
-                # The main welding-page must use light backgrounds
-                self.assertIn(
-                    "background: var(--surface, #f8fafc)",
-                    content,
-                    "Welding page background must be light mode",
-                )
+                # The main welding-page background must be light
+                import re
+                m = re.search(r"\.welding-page\s*\{[^}]*?background:\s*([^;]+);", content)
+                self.assertIsNotNone(m, "Welding page has no background rule")
+                bg = m.group(1).lower()
+                self.assertTrue(any(c in bg for c in ("#f8fafc", "#ffffff", "#fff", "--surface")), bg)
+                for dark in ("#0f172a", "#111827", "#1e293b", "#000"):
+                    self.assertNotIn(dark, bg, "Welding page background must be light mode")
                 return
 
 

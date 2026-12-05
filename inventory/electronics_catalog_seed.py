@@ -49,6 +49,17 @@ LAPTOP_TEMPLATES = [
     {"brand": "Asus", "model_name": "ZenBook 14", "ram_str": "16GB", "storage_str": "512GB SSD", "cpu": "Intel i7-1260P", "screen_size": "14\"", "os": "Windows 11"},
     {"brand": "Asus", "model_name": "ROG Strix G15", "ram_str": "16GB", "storage_str": "1TB SSD", "cpu": "AMD Ryzen 7 6800H", "screen_size": "15.6\"", "gpu": "NVIDIA RTX 3060", "os": "Windows 11"},
     {"brand": "Asus", "model_name": "ExpertBook B1", "ram_str": "8GB", "storage_str": "256GB SSD", "cpu": "Intel i5-1235U", "screen_size": "14\"", "os": "Windows 11"},
+    # More models common in Malawi shops (new and refurbished), added Dec 2026
+    {"brand": "HP", "model_name": "250 G9", "ram_str": "8GB", "storage_str": "256GB SSD", "cpu": "Intel i5-1235U", "screen_size": "15.6\"", "os": "Windows 11"},
+    {"brand": "HP", "model_name": "ProBook 450 G9", "ram_str": "8GB", "storage_str": "512GB SSD", "cpu": "Intel i5-1235U", "screen_size": "15.6\"", "os": "Windows 11"},
+    {"brand": "HP", "model_name": "EliteBook 840 G6", "ram_str": "8GB", "storage_str": "256GB SSD", "cpu": "Intel i5-8365U", "screen_size": "14\"", "os": "Windows 11"},
+    {"brand": "Dell", "model_name": "Latitude 3420", "ram_str": "8GB", "storage_str": "256GB SSD", "cpu": "Intel i5-1135G7", "screen_size": "14\"", "os": "Windows 11"},
+    {"brand": "Dell", "model_name": "Latitude 7490", "ram_str": "8GB", "storage_str": "256GB SSD", "cpu": "Intel i5-8350U", "screen_size": "14\"", "os": "Windows 11"},
+    {"brand": "Lenovo", "model_name": "IdeaPad 1", "ram_str": "8GB", "storage_str": "256GB SSD", "cpu": "AMD Ryzen 3 7320U", "screen_size": "15.6\"", "os": "Windows 11"},
+    {"brand": "Lenovo", "model_name": "ThinkPad T480", "ram_str": "8GB", "storage_str": "256GB SSD", "cpu": "Intel i5-8350U", "screen_size": "14\"", "os": "Windows 11"},
+    {"brand": "Apple", "model_name": "MacBook Air M3", "ram_str": "8GB", "storage_str": "256GB SSD", "cpu": "Apple M3", "screen_size": "13.6\"", "os": "macOS"},
+    {"brand": "Acer", "model_name": "Aspire 3", "ram_str": "8GB", "storage_str": "256GB SSD", "cpu": "Intel i3-1215U", "screen_size": "15.6\"", "os": "Windows 11"},
+    {"brand": "Asus", "model_name": "VivoBook Go 15", "ram_str": "8GB", "storage_str": "256GB SSD", "cpu": "AMD Ryzen 3 7320U", "screen_size": "15.6\"", "os": "Windows 11"},
 ]
 
 DESKTOP_BRANDS = ["Dell", "Lenovo", "Apple", "HP", "Samsung", "Toshiba", "Acer", "Asus"]
@@ -97,29 +108,23 @@ def seed_laptop_desktop_catalog(business: Business, category: str, created_by=No
         return 0
 
     templates = LAPTOP_TEMPLATES if category == ElectronicsCategory.LAPTOP else DESKTOP_TEMPLATES
-    created_count = 0
-
+    have = set(PhoneProductCatalog.objects.filter(business=business, category=category)
+               .values_list("brand", "model_name", "ram_str", "storage_str"))
+    new = []
     for t in templates:
-        _, created = PhoneProductCatalog.objects.get_or_create(
-            business=business,
-            category=category,
-            brand=t["brand"],
-            model_name=t["model_name"],
-            ram_gb=0,
-            rom_gb=0,
-            ram_str=t.get("ram_str", ""),
-            storage_str=t.get("storage_str", ""),
-            defaults={
-                "cpu": t.get("cpu", ""),
-                "screen_size": t.get("screen_size", ""),
-                "gpu": t.get("gpu", ""),
-                "os": t.get("os", ""),
-                "is_active": True,
-                "created_by": created_by,
-            },
-        )
-        if created:
-            created_count += 1
+        key = (t["brand"], t["model_name"], t.get("ram_str", ""), t.get("storage_str", ""))
+        if key in have:
+            continue
+        have.add(key)
+        new.append(PhoneProductCatalog(
+            business=business, category=category, brand=t["brand"], model_name=t["model_name"],
+            ram_gb=0, rom_gb=0, ram_str=t.get("ram_str", ""), storage_str=t.get("storage_str", ""),
+            cpu=t.get("cpu", ""), screen_size=t.get("screen_size", ""), gpu=t.get("gpu", ""),
+            os=t.get("os", ""), is_active=True, created_by=created_by,
+        ))
+    if new:
+        PhoneProductCatalog.objects.bulk_create(new, batch_size=200)
+    created_count = len(new)
 
     return created_count
 

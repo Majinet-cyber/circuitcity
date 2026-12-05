@@ -2,7 +2,8 @@
 {% load static txn_tags humanize %}
 {% block title %}Sell · {{ business.name }}{% endblock %}
 {% block header_title %}Liquor{% endblock %}
-{% block extra_head %}<link rel="stylesheet" href="{% static 'css/em-ui.css' %}">{% endblock %}
+{% block extra_head %}
+<style>.drink-photo{width:44px;height:55px;object-fit:cover;border-radius:10px;box-shadow:0 2px 8px rgba(15,23,42,.18);background:#f1f5f9}</style><link rel="stylesheet" href="{% static 'css/em-ui.css' %}">{% endblock %}
 {% block content %}
 <div class="em">
   {% include "liquor_v3/_nav.html" %}
@@ -356,6 +357,8 @@
   // Product thumbnails: drawn bottle/can shapes in the brand's colour (no
   // photographs are claimed). Known local brands get their recognisable colour.
   function brandColor(p, c) { return p.color || c.band || '#64748b'; }
+  // Real photo (Wikimedia Commons, see static/img/drinks/CREDITS.md) when the product is known.
+  function photo(p) { return '<img class="drink-photo" src="' + String(p.image).replace(/"/g, '&quot;') + '" alt="" loading="lazy" width="44" height="55">'; }
   function thumb(cat, col) {
     var g = '<svg viewBox="0 0 40 64" width="34" height="54" aria-hidden="true">';
     if (cat === 'energy') return g + '<rect x="9" y="8" width="22" height="50" rx="5" fill="' + col + '"/><rect x="11" y="5" width="18" height="5" rx="2" fill="#cbd5e1"/><rect x="9" y="26" width="22" height="12" fill="#fff" opacity=".85"/></svg>';
@@ -385,7 +388,7 @@
       t.innerHTML = '<div class="pos-thumb"></div><div class="pos-info"><div class="pos-name" role="button" tabindex="0"></div>' +
         '<div class="pos-meta"></div><div class="pos-stock"></div><div class="pos-units"></div></div>' +
         '<div class="pos-act"><button type="button" class="pos-price"></button><div class="pos-step"><button type="button" class="m" aria-label="One less">&minus;</button><b class="num"></b><button type="button" class="p" aria-label="One more">+</button></div></div>';
-      t.querySelector('.pos-thumb').innerHTML = thumb(p.category, brandColor(p, c));
+      t.querySelector('.pos-thumb').innerHTML = p.image ? photo(p) : thumb(p.category, brandColor(p, c));
       t.querySelector('.pos-name').textContent = p.name;
       t.querySelector('.pos-name').addEventListener('click', function () { choose(p); });
       t.querySelector('.pos-meta').textContent = c.label + (p.size_ml ? ' · ' + p.size_ml + ' ml' : '') + ' · per ' + pu.label.toLowerCase();

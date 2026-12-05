@@ -128,22 +128,15 @@ class TestCementCatalogSeed(TestCase):
         # Check all products are cement category and 50KG
         for product in products:
             assert product.category == "cement", f"Product {product.name} must be cement category"
-            assert product.base_unit == "Bag (50KG)", f"Product {product.name} must be 50KG bag"
+            assert product.base_unit == "bag" and product.pack_size == 50, f"Product {product.name} must be 50KG bag"
             assert "50" in product.name or "Cement" in product.name, f"Product name must indicate cement"
 
         # Verify specific brands exist
         brand_names = set(products.values_list("name", flat=True))
-        expected_brands = {
-            "Dangote Cement",
-            "Aksher Cement",
-            "Duracrete Cement",
-            "Njati Cement",
-            "Njati Extra Cement",
-            "Khoma Cement",
-            "Nkope Cement",
-            "Lime Cement",
-            "Nthanthwe Cement",
-        }
+        from inventory.cement_seed import CEMENT_CATALOG
+
+        expected_brands = {item["name"] for item in CEMENT_CATALOG if item["category"] == "cement"}
+        assert len(expected_brands) == 9 and all("Cement BAG (50KG)" in n for n in expected_brands)
         assert brand_names == expected_brands, f"Must have exactly these 9 brands: {expected_brands}"
 
     def test_seed_is_idempotent(self):

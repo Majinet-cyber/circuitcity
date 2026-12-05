@@ -258,15 +258,15 @@ class TestCementStockIn(TestCase):
         akshar = MerchProduct.objects.get(business=self.business, name=akshar_name, kind=BusinessKind.CEMENT)
         initial_stock = akshar.quantity_in_stock
 
-        # Stock in via form (simulating step 3)
+        # Stock in via the wizard: brand chosen (step 1), quantity & prices (step 2)
         session = self.client.session
         session["cement_stock_in_product_id"] = akshar.id
         session.save()
 
         response = self.client.post(
-            reverse("verticals:cement_stock_in") + "?step=3",
+            reverse("verticals:cement_stock_in") + "?category=construction-materials&step=2",
             {
-                "step": "3",
+                "step": "2",
                 "quantity": 50,
                 "cost_price": "48000",
                 "selling_price": "58000",

@@ -1500,15 +1500,17 @@ class GymMember(models.Model):
         if trainer_fee is not None:
             self.trainer_fee = trainer_fee
         self.save(update_fields=["membership_fee", "trainer_fee"])
-        t_fee = Decimal(self.trainer_fee or 0) if self.has_trainer else Decimal("0")
+        # A trainer fee is only split out when a trainer is actually assigned to
+        # receive it; otherwise the whole payment is membership (never dropped).
+        t_fee = Decimal(self.trainer_fee or 0) if (self.has_trainer and self.trainer_id) else Decimal("0")
         total = Decimal(amount) if amount is not None else Decimal(self.membership_fee or 0) + t_fee
         if total <= 0:
             return None
         t_fee = min(t_fee, total)
         result = record_membership(
             business=self.business, user=paid_by, member_id=self.pk, membership_amount=total - t_fee,
-            trainer=self.trainer if (t_fee > 0 and self.trainer_id) else None,
-            trainer_fee=t_fee if (t_fee > 0 and self.trainer_id) else Decimal("0"),
+            trainer=self.trainer if t_fee > 0 else None,
+            trainer_fee=t_fee,
             payment_method=payment_method, start_date=payment_date, paid_on=payment_date,
         )
         self.refresh_from_db()
@@ -1872,9 +1874,16 @@ class GymPayment(models.Model):
         return self.membership_amount + self.trainer_fee
 
     def save(self, *args, **kwargs):
-        # CRITICAL FIX: Always calculate total amount from membership_amount + trainer_fee
-        # This ensures the amount field is never NULL and always reflects the total
-        self.amount = self.membership_amount + self.trainer_fee
+        # amount is always membership_amount + trainer_fee. On creation a caller
+        # may give only the amount actually paid; then the membership part is
+        # derived from it instead of the field default (MWK 55,000) silently
+        # replacing what was paid.
+        trainer_fee = self.trainer_fee or Decimal("0")
+        if self._state.adding and self.amount is not None:
+            paid = Decimal(self.amount)
+            if paid != (self.membership_amount or 0) + trainer_fee and paid - trainer_fee > 0:
+                self.membership_amount = paid - trainer_fee
+        self.amount = (self.membership_amount or Decimal("0")) + trainer_fee
 
         # End date should be set by the caller based on prorated calculation
         # Only set default if not provided (for backward compatibility)

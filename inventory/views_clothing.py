@@ -41,7 +41,7 @@ def archive_product(request, product_id):
 
     if product.is_archived:
         messages.warning(request, f"'{product.name}' is already archived.")
-        return redirect("inventory:clothing_stock_list")
+        return redirect("clothing:stock_list")
 
     with transaction.atomic():
         product.is_archived = True
@@ -59,7 +59,7 @@ def archive_product(request, product_id):
         )
 
     messages.success(request, f"Product '{product.name}' archived.")
-    return redirect("inventory:clothing_stock_list")
+    return redirect("clothing:stock_list")
 
 
 @login_required
@@ -74,7 +74,7 @@ def restore_product(request, product_id):
 
     if not product.is_archived:
         messages.warning(request, f"'{product.name}' is not archived.")
-        return redirect("inventory:clothing_stock_list")
+        return redirect("clothing:stock_list")
 
     with transaction.atomic():
         product.is_archived = False
@@ -92,7 +92,7 @@ def restore_product(request, product_id):
         )
 
     messages.success(request, f"Product '{product.name}' restored.")
-    return redirect("inventory:clothing_stock_list")
+    return redirect("clothing:stock_list")
 
 
 @login_required
@@ -140,10 +140,11 @@ def archived_products(request):
 
     return render(
         request,
-        "inventory/clothing/archived_products.html",
+        "inventory/clothing/stock_list.html",
         {
             "products": products,
             "business": business,
+            "filter_type": "archived",
         },
     )
 
@@ -194,7 +195,7 @@ def sell_clothing(request):
                     request,
                     f"❌ Insufficient stock! Available: {current_stock}, Requested: {quantity}. Cannot complete sale.",
                 )
-                return redirect("inventory:clothing_sales_list")
+                return redirect("verticals:clothing_sales_history")
 
             # Calculate total
             total = Decimal(quantity) * data["unit_price"]
@@ -232,7 +233,7 @@ def sell_clothing(request):
                     f"✅ Sale recorded: {quantity} × {product.name} (Stock remaining: {product.quantity_in_stock})",
                 )
 
-            return redirect("inventory:clothing_sales_list")
+            return redirect("verticals:clothing_sales_history")
     else:
         form = ClothingSellForm(business)
 
@@ -255,18 +256,8 @@ def sell_clothing(request):
 @require_business
 @require_business_kind(BusinessKind.CLOTHING)
 def sales_list(request):
-    """List all clothing sales"""
-    business = get_active_business(request)
-    sales = ClothingSale.objects.filter(business=business).select_related("product", "sold_by").order_by("-sold_at")
-
-    return render(
-        request,
-        "inventory/clothing/sales_list.html",
-        {
-            "sales": sales,
-            "business": business,
-        },
-    )
+    """Old /clothing/sales/ address: the sales history lives in the clothing vertical."""
+    return redirect("verticals:clothing_sales_history")
 
 
 # ==============================================================================
@@ -289,7 +280,7 @@ def clothing_dashboard(request):
 
     # Sales metrics
     all_sales = ClothingSale.objects.filter(business=business)
-    today_sales = all_sales.filter(sold_at__date=now.date())
+    today_sales = all_sales.filter(sold_at__date=timezone.localdate(now))
     last_7_days_sales = all_sales.filter(sold_at__gte=now - timedelta(days=7))
     last_30_days_sales = all_sales.filter(sold_at__gte=now - timedelta(days=30))
 
@@ -328,7 +319,7 @@ def clothing_dashboard(request):
     # Sales by day (last 7 days) for chart
     sales_by_day = []
     for i in range(6, -1, -1):
-        day = now.date() - timedelta(days=i)
+        day = timezone.localdate(now) - timedelta(days=i)
         day_sales = all_sales.filter(sold_at__date=day)
         day_revenue = day_sales.aggregate(Sum("total_price"))["total_price__sum"] or Decimal("0.00")
         day_cost = day_sales.aggregate(Sum("total_cost"))["total_cost__sum"] or Decimal("0.00")

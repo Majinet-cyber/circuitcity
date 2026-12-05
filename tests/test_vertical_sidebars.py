@@ -112,10 +112,10 @@ def test_get_vertical_sidebar_items_phones():
     labels = [item["label"] for item in items]
     
     # Should have phones-specific items
-    assert "Inventory Dashboard" in labels
+    assert "Dashboard" in labels
     assert "Stock" in labels
     assert "Scan IN" in labels
-    assert "Sell" in labels
+    assert "Scan & Sell" in labels
     
     # Should have Layby section
     sections = set(item["section"] for item in items)
@@ -130,9 +130,9 @@ def test_get_vertical_sidebar_items_gym():
     labels = [item["label"] for item in items]
     
     # Should have gym-specific items
-    assert "Gym Hub" in labels
+    assert "Dashboard" in labels
     assert "Members" in labels
-    assert "Check-ins" in labels or "Attendance" in labels
+    assert "Member Check-ins" in labels
     assert "Trainers" in labels
     
     # Should NOT have phones-specific items
@@ -186,8 +186,8 @@ def test_get_vertical_sidebar_items_pharmacy():
     labels = [item["label"] for item in items]
     
     # Should have pharmacy-specific items
-    assert "Pharmacy Hub" in labels
-    assert "Add Medicine" in labels
+    assert "Pharmacy & Cosmetics Hub" in labels
+    assert "Stock In" in labels
     assert "Batches" in labels
     
     # Should NOT have phones inventory items
@@ -210,10 +210,10 @@ class TestPhonesSidebar:
         client.force_login(manager_user)
         set_active_business(client, phone_business)
         
-        response = client.get(reverse("dashboard:home"))
+        response = client.get(reverse("dashboard:home"), follow=True)
         content = response.content.decode()
         
-        assert "Inventory Dashboard" in content
+        assert "Dashboard" in content and "Scan IN" in content
     
     def test_phones_sidebar_shows_scan_in(
         self, client: Client, manager_user, phone_business
@@ -223,7 +223,7 @@ class TestPhonesSidebar:
         client.force_login(manager_user)
         set_active_business(client, phone_business)
         
-        response = client.get(reverse("dashboard:home"))
+        response = client.get(reverse("dashboard:home"), follow=True)
         content = response.content.decode()
         
         assert "Scan IN" in content or "scan" in content.lower()
@@ -236,7 +236,7 @@ class TestPhonesSidebar:
         client.force_login(manager_user)
         set_active_business(client, phone_business)
         
-        response = client.get(reverse("dashboard:home"))
+        response = client.get(reverse("dashboard:home"), follow=True)
         content = response.content.decode()
         
         assert "Stock" in content
@@ -445,7 +445,7 @@ def test_phones_has_layby_others_dont(
     client.force_login(manager_user)
     set_active_business(client, phone_business)
     
-    response_phones = client.get(reverse("dashboard:home"))
+    response_phones = client.get(reverse("dashboard:home"), follow=True)
     content_phones = response_phones.content.decode()
     
     # Phones should have Layby

@@ -195,8 +195,8 @@ class TestCementDashboardCostsFix(TestCase):
         # Should only show today's cost
         assert response.context["total_costs"] == Decimal("10000.00")
 
-        # GET dashboard with "last_7_days" preset
-        response = self.client.get(reverse("cement:dashboard") + "?preset=last_7_days")
+        # GET dashboard with the "7d" (last 7 days) preset
+        response = self.client.get(reverse("cement:dashboard") + "?preset=7d")
         assert response.status_code == 200
         # Should show today + yesterday (not last_week as it's 7 days ago, edge case)
         # Depending on parse_date_range, this should include last 7 days
@@ -364,5 +364,5 @@ class TestCementDashboardEdgeCases(TestCase):
         costs_kpi = next((kpi for kpi in dashboard_config["kpis"] if kpi["title"] == "Costs"), None)
         assert costs_kpi is not None
         # Should format with thousand separators
-        assert "9,999,999" in costs_kpi["value"] or "9999999" in costs_kpi["value"]
+        assert costs_kpi["value"] == "MK 10,000,000"  # whole kwacha, thousands separated
 

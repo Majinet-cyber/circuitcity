@@ -246,17 +246,16 @@ class StockListAssignedRoleVisibilityTest(TestCase):
         # Get indexes for InventoryItem table
         table = InventoryItem._meta.db_table
 
-        with connection.cursor() as cursor:
-            # SQLite specific query for indexes
-            cursor.execute(f"PRAGMA index_list({table})")
-            indexes = cursor.fetchall()
-
-        # Check if any index includes assigned_role
-        # Note: In Django, db_index=True creates a single-column index
-        # The exact index name varies, but it should exist
-
         field = InventoryItem._meta.get_field("assigned_role")
         self.assertTrue(field.db_index, "assigned_role field should have db_index=True for performance")
+
+        # Database-neutral check that the index really exists (SQLite and Postgres)
+        with connection.cursor() as cursor:
+            constraints = connection.introspection.get_constraints(cursor, table)
+        self.assertTrue(
+            any(c.get("index") and c.get("columns") == [field.column] for c in constraints.values()),
+            "assigned_role should have a single-column index in the database",
+        )
 
     def test_stock_assignment_preserves_backward_compatibility(self):
         """

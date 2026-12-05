@@ -65,6 +65,10 @@ def _movement(product, action, user, **changes):
     "Clothing Stock Movements")."""
     from inventory.models_verticals import ClothingProductLog
 
+    if product is None:
+        # Barcode-only units (no catalogue product) have no product trail; the
+        # ClothingSale row itself is the record of the sale.
+        return
     ClothingProductLog.objects.create(product=product, action=action, changes=changes,
                                       performed_by=user if getattr(user, "pk", None) else None)
 
@@ -191,6 +195,9 @@ def sell(*, business, user, lines: List[Dict], payments: Optional[Dict] = None, 
                 raise ValidationError("Product not found.")
             if ClothingVariant.objects.filter(product=product, is_active=True).exists():
                 raise ValidationError(f"Choose the size / colour of {product.name}.")
+            if ClothingBarcodeUnit.objects.filter(product=product, status="IN_STOCK").exists():
+                # Each piece has its own tag: selling by product would leave the tag "in stock".
+                raise ValidationError(f"{product.name} has a barcode tag on each piece: scan the tag to sell it.")
             qty = _qty(line.get("quantity"), product.name)
             if qty > (product.quantity_in_stock or 0):
                 raise ValidationError(f"Insufficient stock: only {product.quantity_in_stock or 0} of {product.name} in stock.")

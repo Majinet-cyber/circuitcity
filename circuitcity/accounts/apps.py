@@ -165,11 +165,11 @@ class AccountsConfig(AppConfig):
             pass
 
         try:
-            user_logged_in.connect(_on_user_logged_in, dispatch_uid="accounts_user_logged_in_harden")
+            user_logged_in.connect(_on_user_logged_in, weak=False, dispatch_uid="accounts_user_logged_in_harden")
         except Exception:
             pass
         try:
-            user_logged_out.connect(_on_user_logged_out, dispatch_uid="accounts_user_logged_out_harden")
+            user_logged_out.connect(_on_user_logged_out, weak=False, dispatch_uid="accounts_user_logged_out_harden")
         except Exception:
             pass
 

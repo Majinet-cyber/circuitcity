@@ -181,8 +181,8 @@ class TestPharmacyStockInNullableCost(TestCase):
         response = self.client.get(url)
         self.assertEqual(response.status_code, 200)
         ctx = response.context
-        self.assertEqual(str(ctx["prefill_cost_price"]), "1500.00")
-        self.assertEqual(str(ctx["prefill_selling_price"]), "2000.00")
+        self.assertEqual(Decimal(str(ctx["prefill_cost_price"])), Decimal("1500.00"))
+        self.assertEqual(Decimal(str(ctx["prefill_selling_price"])), Decimal("2000.00"))
         self.assertEqual(ctx["prefill_supplier"], "Test Supplier")
         self.assertEqual(ctx["prefill_reorder_level"], 5)
 

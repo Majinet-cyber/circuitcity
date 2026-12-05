@@ -540,6 +540,6 @@
 </script>
 
 {% if step == '3' %}
-<link rel="stylesheet" href="{% static 'css/pricing-intelligence.css' %}?v={{ BUILD_ID|default:STATIC_VERSION|default:'1' }}">
+<link rel="stylesheet" href="{% static 'css/pricing-intelligence.css' %}?v={% firstof BUILD_ID STATIC_VERSION "1" %}">
 {% endif %}
 {% endblock %}

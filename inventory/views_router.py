@@ -68,11 +68,11 @@ def _get_vertical_sell_url(vertical: str) -> str:
         elif vertical == GYM:
             return reverse("inventory:scan_sold")  # Gym uses default for now
         elif vertical == PHONES:
-            return reverse("inventory:phone_sale_wizard")
+            return reverse("inventory:phone_pos")
         else:
-            return reverse("inventory:phone_sale_wizard")
+            return reverse("inventory:phone_pos")
     except NoReverseMatch:
-        return reverse("inventory:phone_sale_wizard")
+        return reverse("inventory:phone_pos")
 
 
 def _get_vertical_stock_url(vertical: str) -> str:

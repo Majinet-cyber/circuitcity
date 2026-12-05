@@ -1,302 +1,243 @@
 {% extends "base.html" %}
 {% load static %}
 
-{% block title %}Scan In {{ category_label }} · Inventory{% endblock %}
-{% block header_title %}📦 Scan In {{ category_label }}{% endblock %}
+{% block title %}Stock in {{ category_label }} · {{ business.name }}{% endblock %}
+{% block header_title %}Stock in {{ category_label }}{% endblock %}
 
-{% block extra_css %}
+{% block extra_head %}
+<link rel="stylesheet" href="{% static 'css/em-ui.css' %}">
 <style>
-:root {
-  --e-blue:#3b82f6; --e-blue-rgb:59,130,246;
-  --e-green:#10b981; --e-green-rgb:16,185,129;
-  --e-amber:#f59e0b; --e-red:#ef4444;
-  --e-border:#e2e8f0; --e-bg:#f8fafc;
-  --e-text:#0f172a; --e-muted:#64748b;
-  --e-card:#ffffff; --e-shadow:0 4px 16px rgba(15,23,42,.07);
-}
-.si-page { max-width: 880px; margin: 0 auto; padding: clamp(12px,3vw,24px); padding-bottom: 80px; }
+  .ls{max-width:1180px;margin:0 auto}
+  .ls *{box-sizing:border-box}
+  .ls-hero{position:relative;overflow:hidden;border-radius:20px;padding:20px 22px;color:#fff;margin-bottom:16px;
+    background:linear-gradient(135deg,#0f172a 0%,#1e3a8a 50%,#7c3aed 100%);box-shadow:0 12px 30px rgba(30,58,138,.25)}
+  .ls-hero::after{content:"";position:absolute;right:-50px;top:-60px;width:220px;height:220px;border-radius:50%;background:rgba(255,255,255,.07)}
+  .ls-hero h1{margin:0;font-size:1.5rem;font-weight:800;color:#fff}
+  .ls-hero p{margin:4px 0 0;opacity:.9}
+  .ls-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:14px;position:relative;z-index:1}
+  .ls-s{background:rgba(255,255,255,.13);border:1px solid rgba(255,255,255,.18);border-radius:14px;padding:10px 12px}
+  .ls-s b{display:block;font-size:1.45rem;line-height:1.1;font-variant-numeric:tabular-nums}
+  .ls-s span{font-size:.78rem;opacity:.9}
+  .ls-done{display:flex;gap:14px;align-items:center;background:#ecfdf5;border:1px solid #a7f3d0;border-radius:18px;padding:16px;margin-bottom:16px;position:relative;overflow:hidden;animation:ls-pop .5s ease-out}
+  .ls-done .tick{flex:0 0 52px;height:52px;border-radius:50%;background:#10b981;color:#fff;display:grid;place-items:center;font-size:1.6rem;box-shadow:0 0 0 6px rgba(16,185,129,.18)}
+  .ls-done b{font-size:1.2rem;color:#065f46}
+  .ls-done p{margin:2px 0;color:#065f46}
+  .ls-conf i{position:absolute;top:-12px;width:8px;height:14px;border-radius:2px;animation:ls-fall 1.8s ease-in forwards}
+  @keyframes ls-fall{to{transform:translateY(160px) rotate(540deg);opacity:0}}
+  @keyframes ls-pop{0%{transform:scale(.96);opacity:0}100%{transform:scale(1);opacity:1}}
 
-.cat-chooser { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; margin-bottom: 28px; }
-@media (max-width:520px) { .cat-chooser { grid-template-columns: 1fr; } }
-.cat-card {
-  background: var(--e-card); border: 2.5px solid var(--e-border); border-radius: 18px;
-  padding: 24px 16px; text-align: center; cursor: pointer; transition: all .22s;
-  box-shadow: var(--e-shadow); text-decoration: none; color: inherit; display: block;
-}
-.cat-card:hover { border-color: var(--e-blue); transform: translateY(-4px); box-shadow: 0 10px 24px rgba(var(--e-blue-rgb),.16); }
-.cat-card.selected { border-color: var(--e-blue); background: rgba(var(--e-blue-rgb),.07); }
-.cat-icon { font-size: 2.5rem; margin-bottom: 10px; }
-.cat-name { font-weight: 800; font-size: 1rem; color: var(--e-text); }
-.cat-sub { font-size: .78rem; color: var(--e-muted); margin-top: 2px; }
-
-.si-header {
-  background: linear-gradient(135deg,rgba(59,130,246,.06),rgba(16,185,129,.05));
-  border: 1px solid rgba(0,0,0,.06); border-radius: 16px; padding: 20px; margin-bottom: 24px;
-}
-.si-header h1 { font-size: 1.4rem; font-weight: 800; color: var(--e-text); margin:0 0 4px 0; }
-.si-header p { color: var(--e-muted); margin: 0; font-size: .88rem; }
-
-.model-grid { display: grid; grid-template-columns: repeat(auto-fill,minmax(min(170px, 100%),1fr)); gap: 10px; margin-bottom: 14px; }
-.model-card {
-  background: var(--e-card); border: 2px solid var(--e-border); border-radius: 12px;
-  overflow: hidden; cursor: pointer; transition: all .2s; box-shadow: var(--e-shadow);
-}
-.model-card:hover { border-color: var(--e-blue); transform: translateY(-2px); }
-.model-card.selected { border-color: var(--e-blue); background: rgba(var(--e-blue-rgb),.06); }
-.mc-thumb {
-  height: 100px; overflow: hidden; flex-shrink: 0;
-  display: flex; align-items: center; justify-content: center;
-  background: var(--e-bg); font-size: 1.8rem; color: var(--e-muted);
-  border-radius: 10px 10px 0 0;
-}
-.mc-thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
-.mc-body { padding: 8px 10px; }
-.mc-brand { font-size: .68rem; font-weight: 700; text-transform: uppercase; letter-spacing:.05em; color: var(--e-blue); }
-.mc-model {
-  font-weight: 700; font-size: .82rem; color: var(--e-text);
-  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
-}
-@media (max-width: 576px) {
-  .mc-thumb { height: 80px; }
-  .model-grid { grid-template-columns: repeat(auto-fill,minmax(min(140px, 100%),1fr)); gap: 8px; }
-}
-.mc-specs { font-size: .72rem; color: var(--e-muted); margin-top: 2px; }
-
-.si-card { background: var(--e-card); border: 1px solid var(--e-border); border-radius: 16px; padding: 22px; margin-bottom: 16px; box-shadow: var(--e-shadow); }
-.si-card-title { font-size: .95rem; font-weight: 700; color: var(--e-text); margin: 0 0 14px 0; }
-.si-label { font-size: .8rem; font-weight: 700; color: #334155; margin-bottom: 5px; display: block; }
-.si-input {
-  width: 100%; padding: 11px 14px; border: 1.5px solid var(--e-border); border-radius: 10px;
-  font-size: .93rem; font-family: inherit; transition: border-color .2s;
-}
-.si-input:focus { outline: none; border-color: var(--e-blue); box-shadow: 0 0 0 3px rgba(var(--e-blue-rgb),.1); }
-.si-row { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
-@media (max-width:480px) { .si-row { grid-template-columns: 1fr; } }
-.serial-input { font-family: monospace; font-size: 1rem; letter-spacing: .04em; }
-.btn-si {
-  width: 100%; padding: 14px; background: linear-gradient(135deg,#10b981,#059669);
-  color: #fff; border: none; border-radius: 12px; font-size: 1rem; font-weight: 700;
-  cursor: pointer; transition: all .2s; box-shadow: 0 4px 14px rgba(var(--e-green-rgb),.35); margin-top: 4px;
-}
-.btn-si:hover { transform: translateY(-2px); box-shadow: 0 8px 22px rgba(var(--e-green-rgb),.4); }
-.btn-add { padding: 10px 20px; background: var(--e-blue); color: #fff; border: none; border-radius: 10px; font-weight: 700; cursor: pointer; margin-left: 8px; }
-.btn-add:hover { background: #2563eb; }
-.search-input { position: relative; margin-bottom: 12px; }
-.search-input input { padding-left: 36px; }
-.search-icon { position: absolute; left: 12px; top: 50%; transform: translateY(-50%); color: var(--e-muted); font-size: .9rem; }
-
-.serial-chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; min-height: 36px; }
-.serial-chip {
-  display: inline-flex; align-items: center; gap: 6px;
-  background: rgba(var(--e-blue-rgb),.12); color: var(--e-blue);
-  padding: 6px 12px; border-radius: 8px; font-family: monospace; font-size: .85rem;
-}
-.serial-chip .chip-remove { cursor: pointer; font-weight: 700; opacity: .8; }
-.serial-chip .chip-remove:hover { opacity: 1; color: var(--e-red); }
+  .ls-layout{display:grid;grid-template-columns:minmax(0,1fr) 380px;gap:16px;align-items:start}
+  @media (max-width:980px){.ls-layout{grid-template-columns:minmax(0,1fr)}}
+  .ls-card{background:#fff;border-radius:18px;box-shadow:0 1px 2px rgba(15,23,42,.06),0 6px 20px rgba(15,23,42,.05);padding:16px;min-width:0}
+  .ls-card h2{font-size:1.05rem;margin:0 0 10px;font-weight:800}
+  .ls-chips{display:flex;gap:6px;overflow-x:auto;padding-bottom:4px;scrollbar-width:none;margin:10px 0}
+  .ls-chip{flex:0 0 auto;border:1px solid #e2e8f0;background:#fff;border-radius:999px;padding:6px 12px;font-weight:700;font-size:.82rem;white-space:nowrap;cursor:pointer;color:#334155;display:flex;align-items:center;gap:6px}
+  .ls-chip img{height:16px;width:16px}
+  .ls-chip[aria-pressed="true"]{background:#111827;color:#fff;border-color:#111827}
+  .ls-chip[aria-pressed="true"] img{filter:brightness(0) invert(1)}
+  .ls-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(200px,100%),1fr));gap:10px}
+  @media (max-width:520px){.ls-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.ls-tile{padding:10px 10px 10px 13px}.ls-tile .lg{width:28px;height:28px;flex-basis:28px;padding:5px}}
+  .ls-tile{position:relative;border:2px solid transparent;text-align:left;background:#fff;border-radius:16px;padding:12px 12px 12px 16px;cursor:pointer;overflow:hidden;min-width:0;
+    box-shadow:0 1px 2px rgba(15,23,42,.06),0 4px 14px rgba(15,23,42,.06);transition:transform .15s,box-shadow .15s}
+  .ls-tile:hover{transform:translateY(-2px);box-shadow:0 10px 24px rgba(15,23,42,.1)}
+  .ls-tile::before{content:"";position:absolute;left:0;top:0;bottom:0;width:5px;background:var(--c)}
+  .ls-tile[aria-pressed="true"]{border-color:#7c3aed;box-shadow:0 10px 24px rgba(124,58,237,.18)}
+  .ls-tile .bh{display:flex;align-items:center;gap:8px;margin-bottom:8px;min-width:0}
+  .ls-tile .lg{width:34px;height:34px;flex:0 0 34px;padding:6px;border-radius:10px;object-fit:contain;background:#f8fafc;box-shadow:inset 0 0 0 1px #e2e8f0}
+  .ls-tile .bh .b{margin:0}
+  .ls-tile .b{font-size:.7rem;font-weight:800;letter-spacing:.08em;color:var(--c);text-transform:uppercase;margin-bottom:6px}
+  .ls-tile .m{font-weight:800;color:#0f172a;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .ls-tile .v{font-size:.78rem;color:#64748b;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .ls-tile .cnt{display:inline-block;margin-top:8px;font-weight:800;font-size:.78rem;padding:3px 8px;border-radius:999px;background:#eff6ff;color:#1d4ed8}
+  .ls-tile .cnt.zero{background:#f1f5f9;color:#64748b}
+  .ls-scan{display:flex;gap:8px}
+  .ls-scan input{flex:1;min-width:0;font-family:ui-monospace,monospace;font-size:1.05rem;letter-spacing:.04em;padding:13px 14px;border-radius:14px;border:2px solid #c7d2fe;outline:none}
+  .ls-scan input:focus{border-color:#7c3aed;box-shadow:0 0 0 4px rgba(124,58,237,.15)}
+  .ls-scan button{border:0;border-radius:14px;min-width:56px;padding:0 14px;font-weight:800;color:#fff;cursor:pointer;background:linear-gradient(135deg,#111827,#1e3a8a)}
+  .ls-scan .ls-scanbtn{font-size:1.5rem}
+  .ls-serials{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px;min-height:10px}
+  .ls-sn{display:inline-flex;gap:6px;align-items:center;background:#f5f3ff;color:#5b21b6;border-radius:10px;padding:5px 10px;font-family:ui-monospace,monospace;font-size:.82rem;animation:ls-pop .25s ease-out}
+  .ls-sn button{border:0;background:none;color:#b91c1c;font-weight:800;cursor:pointer;padding:0 2px}
+  .ls-ready{font-weight:800;font-size:1.05rem;margin:12px 0 4px}
+  .ls-msg{min-height:20px;font-size:.86rem;margin:6px 2px 0}
+  .ls-msg.err{color:#b91c1c}.ls-msg.ok{color:#047857}
+  .ls-sticky{position:sticky;top:76px}
+  @media (max-width:980px){.ls-sticky{position:static}}
+  .ls-submit{width:100%;margin-top:14px;border:0;border-radius:14px;padding:15px;font-weight:800;font-size:1.05rem;color:#fff;background:linear-gradient(135deg,#16a34a,#059669);cursor:pointer;box-shadow:0 8px 20px rgba(5,150,105,.25)}
+  .ls-submit:disabled{opacity:.5;cursor:not-allowed;box-shadow:none}
+  .ls-pick{display:flex;gap:10px;align-items:center;padding:10px;border-radius:14px;background:#f8fafc;margin-bottom:10px}
+  .ls-pick img{height:22px;max-width:70px;object-fit:contain}
+  @media (max-width:520px){.ls-s{padding:8px}.ls-s b{font-size:1.15rem}}
 </style>
 {% endblock %}
 
 {% block content %}
-<div class="si-page">
+<div class="ls" data-testid="electronics-stock-in">
+  {% include "partials/electronics_cat_switch.html" with base_url=scan_in_url active=category counts=cat_counts %}
 
-  <div class="si-header">
-    <h1>📦 Scan In</h1>
-    <p>Choose the product category, then add units by serial number.</p>
-  </div>
-
-  <!-- CATEGORY CHOOSER -->
-  <div class="cat-chooser">
-    <a href="{{ scan_in_url }}?category=phones" class="cat-card {% if category == 'phones' %}selected{% endif %}">
-      <div class="cat-icon">📱</div>
-      <div class="cat-name">Phones</div>
-      <div class="cat-sub">IMEI-based stock</div>
-    </a>
-    <a href="{{ scan_in_url }}?category=laptops" class="cat-card {% if category == 'laptops' %}selected{% endif %}">
-      <div class="cat-icon">💻</div>
-      <div class="cat-name">Laptops</div>
-      <div class="cat-sub">Serial number stock</div>
-    </a>
-    <a href="{{ scan_in_url }}?category=desktops" class="cat-card {% if category == 'desktops' %}selected{% endif %}">
-      <div class="cat-icon">🖥️</div>
-      <div class="cat-name">Desktops</div>
-      <div class="cat-sub">Serial number stock</div>
-    </a>
-  </div>
-
-  <!-- LAPTOPS/DESKTOPS STOCK IN -->
-  <div id="flow-electronics">
-    {% if catalog_products %}
-    <div class="si-card">
-      <p class="si-card-title">🔍 Choose a model</p>
-      <div class="search-input">
-        <span class="search-icon">🔍</span>
-        <input type="text" class="si-input" id="model-search" placeholder="Search model name…" oninput="filterModels(this.value)">
-      </div>
-      <div class="model-grid" id="model-grid">
-        {% for p in catalog_products %}
-        <div class="model-card" data-product-id="{{ p.id }}"
-             data-cost="{{ p.default_cost_price|default:0 }}"
-             data-sell="{{ p.default_selling_price|default:0 }}"
-             data-label="{{ p.brand }} {{ p.model_name }}"
-             data-category="{{ p.category }}"
-             onclick="selectModel(this)">
-          <div class="mc-thumb">
-            {% if p.main_image %}
-              <img src="{{ p.main_image.url }}"
-                   alt="{{ p.display_name }}"
-                   width="170" height="100"
-                   onerror="this.onerror=null;this.src='{% static "img/no-product-image.svg" %}'">
-            {% else %}
-              {% if category == 'laptops' %}💻{% else %}🖥️{% endif %}
-            {% endif %}
-          </div>
-          <div class="mc-body">
-            <div class="mc-brand">{{ p.brand }}</div>
-            <div class="mc-model">{{ p.model_name }}</div>
-            <div class="mc-specs">{{ p.ram_str }}{% if p.ram_str and p.storage_str %} · {% endif %}{{ p.storage_str }}</div>
-          </div>
-        </div>
-        {% endfor %}
-      </div>
+  <section class="ls-hero">
+    <h1>{% if category == 'laptops' %}💻{% else %}🖥️{% endif %} Stock in {{ category_label|lower }}</h1>
+    <p>Tap a model, scan the serial numbers, done. Many units of one model in one go.</p>
+    <div class="ls-stats">
+      <div class="ls-s"><b data-testid="stocked-today">{{ stocked_today }}</b><span>Stocked today</span></div>
+      <div class="ls-s"><b>{{ units_in_stock }}</b><span>{{ category_label }} in stock</span></div>
+      <div class="ls-s"><b>{{ models_data|length }}</b><span>Models ready</span></div>
     </div>
+  </section>
 
-    <form method="post" id="stock-in-form" style="display:none">
+  {% if last_stock %}
+  <section class="ls-done" role="status" data-testid="stock-done">
+    <div class="ls-conf" aria-hidden="true"></div>
+    <div class="tick" aria-hidden="true">✓</div>
+    <div><b>{{ last_stock.count }} × {{ last_stock.name }} stocked!</b><p>They are on the Sell screen now.</p></div>
+  </section>
+  {% endif %}
+
+  {% if models_data %}
+  <div class="ls-layout">
+    <section class="ls-card">
+      <h2>1 · Pick the model</h2>
+      <input class="em-input" id="q" type="search" placeholder="Search, e.g. ThinkPad or 250 G9" aria-label="Search models">
+      <div class="ls-chips" id="brands" role="group" aria-label="Brands"></div>
+      <div class="ls-grid" id="grid"></div>
+      <p class="em-empty" id="none" hidden>No model matches. <a href="{% if category == 'laptops' %}{{ add_laptops_url }}{% else %}{{ add_desktops_url }}{% endif %}">Add a new model</a>.</p>
+      <p class="muted" style="font-size:.82rem;margin:12px 0 0">Model not listed? <a href="{% if category == 'laptops' %}{{ add_laptops_url }}{% else %}{{ add_desktops_url }}{% endif %}">Add it with its specs</a>.</p>
+    </section>
+
+    <form method="post" class="ls-card ls-sticky" id="stock-in-form" novalidate>
       {% csrf_token %}
-      <input type="hidden" name="catalog_id" id="catalog_id_input">
-      <input type="hidden" name="serial_numbers" id="serial_numbers_input">
-
-      <div class="si-card" id="selected-summary" style="border-color:var(--e-blue);background:rgba(var(--e-blue-rgb),.03)">
-        <p class="si-card-title">✅ Selected model</p>
-        <div id="selected-model-name" style="font-weight:700;font-size:1rem;color:var(--e-text)"></div>
-        <div id="selected-model-specs" style="font-size:.82rem;color:var(--e-muted);margin-top:4px"></div>
-        <button type="button" onclick="clearModel()" style="margin-top:10px;font-size:.8rem;color:var(--e-blue);background:none;border:none;cursor:pointer;padding:0">
-          ← Change model
-        </button>
+      <input type="hidden" name="catalog_id" id="catalog_id">
+      <input type="hidden" name="serial_numbers" id="serial_numbers">
+      <h2>2 · Scan the serials</h2>
+      <div id="picked" class="ls-pick"><span class="muted">Pick a model first.</span></div>
+      <div class="ls-scan">
+        <input id="sn" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="Scan or type serial, Enter" aria-label="Serial number" disabled>
+        <button type="button" class="ls-scanbtn" id="scan-cam" title="Scan serial barcode" aria-label="Scan serial barcode" disabled><i class="bi bi-upc-scan" aria-hidden="true"></i></button>
       </div>
+      <p class="ls-msg" id="msg" aria-live="polite"></p>
+      <div class="ls-serials" id="serials"></div>
+      <p class="ls-ready" id="ready"></p>
 
-      <div class="si-card">
-        <p class="si-card-title">🔢 Add serial numbers</p>
-        <label class="si-label">Serial number</label>
-        <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
-          <input type="text" id="serial-input" class="si-input serial-input" style="flex:1;min-width:180px"
-                 placeholder="Scan or type serial, then Add"
-                 autocomplete="off" autocorrect="off" spellcheck="false">
-          <button type="button" class="btn-add" onclick="addSerial()">Add</button>
-        </div>
-        <div class="serial-chips" id="serial-chips"></div>
-        <p style="font-size:.75rem;color:var(--e-muted);margin-top:8px">No length limit · must be unique per store</p>
+      <div class="em-row" style="margin-top:6px">
+        <div class="em-field"><label class="em-label" for="cost">Cost each (MK)</label><input class="em-input num" id="cost" name="order_price" inputmode="decimal" placeholder="0"></div>
+        <div class="em-field"><label class="em-label" for="sell">Selling price (MK)</label><input class="em-input num" id="sell" name="selling_price" inputmode="decimal" placeholder="0"></div>
       </div>
-
-      <div class="si-card">
-        <p class="si-card-title">📍 Location &amp; Prices</p>
-        <div style="margin-bottom:14px">
-          <label class="si-label">Location</label>
-          <select name="location_id" class="si-input">
-            {% for loc in locations %}
-            <option value="{{ loc.id }}" {% if default_location and loc.id == default_location.id %}selected{% endif %}>{{ loc.name }}</option>
-            {% endfor %}
-          </select>
-        </div>
-        <div class="si-row">
-          <div>
-            <label class="si-label">Cost price (what you paid)</label>
-            <input type="text" name="order_price" id="si_order_price" class="si-input" placeholder="0.00" inputmode="decimal">
-          </div>
-          <div>
-            <label class="si-label">Selling price</label>
-            <input type="text" name="selling_price" id="si_selling_price" class="si-input" placeholder="0.00" inputmode="decimal">
-          </div>
-        </div>
-      </div>
-
-      <button type="submit" class="btn-si" id="confirm-btn" disabled>📦 Confirm Stock In</button>
+      {% if locations|length > 1 %}
+      <div class="em-field"><label class="em-label" for="loc">Shop</label>
+        <select class="em-input" id="loc" name="location_id">
+          {% for loc in locations %}<option value="{{ loc.id }}" {% if default_location and loc.id == default_location.id %}selected{% endif %}>{{ loc.name }}</option>{% endfor %}
+        </select></div>
+      {% elif default_location %}<input type="hidden" name="location_id" value="{{ default_location.id }}">{% endif %}
+      <p class="em-error" id="err" role="alert" hidden></p>
+      <button type="submit" class="ls-submit" id="go" disabled>Stock in</button>
     </form>
-    {% else %}
-    <div class="si-card" style="text-align:center;padding:32px">
-      <p style="font-size:1.5rem;margin-bottom:8px">📭</p>
-      <p style="font-weight:700;color:var(--e-text);margin-bottom:4px">No {{ category_label|lower }} models in catalog</p>
-      <p style="color:var(--e-muted);margin-bottom:20px">Add {{ category_label|lower }} first to stock in.</p>
-      <a href="{% if category == 'laptops' %}{{ add_laptops_url }}{% else %}{{ add_desktops_url }}{% endif %}" class="btn-si"
-         style="display:inline-block;padding:12px 28px;text-decoration:none;border-radius:12px;width:auto">
-        Add {{ category_label }} →
-      </a>
-    </div>
-    {% endif %}
   </div>
-
+  {% else %}
+  <section class="ls-card" style="text-align:center;padding:32px">
+    <p style="font-size:2rem;margin:0">📭</p>
+    <p><b>No {{ category_label|lower }} models yet.</b></p>
+    <a class="em-btn em-btn-primary" href="{% if category == 'laptops' %}{{ add_laptops_url }}{% else %}{{ add_desktops_url }}{% endif %}">Add {{ category_label|lower }}</a>
+  </section>
+  {% endif %}
 </div>
-{% endblock %}
-
-{% block extra_js %}
+{{ models_data|json_script:"models-data" }}
+<script src="{% static 'js/em-scan.js' %}"></script>
 <script>
-let serials = [];
+(function () {
+  'use strict';
+  var models = JSON.parse(document.getElementById('models-data').textContent) || [];
+  var $ = function (id) { return document.getElementById(id); };
+  if (!$('grid')) return;
+  var brand = 'ALL', picked = null, serials = [];
+  function esc(s) { return String(s).replace(/[&<>"']/g, function (c) { return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); }
+  function beep(ok) {
+    try { var a = new (window.AudioContext || window.webkitAudioContext)(), o = a.createOscillator(), g = a.createGain();
+      o.frequency.value = ok ? 880 : 220; g.gain.value = .06; o.connect(g); g.connect(a.destination); o.start(); o.stop(a.currentTime + (ok ? .12 : .25)); } catch (e) {}
+    if (navigator.vibrate) navigator.vibrate(ok ? 40 : [60, 40, 60]);
+  }
+  function msg(t, ok) { $('msg').textContent = t; $('msg').className = 'ls-msg ' + (ok ? 'ok' : 'err'); }
 
-function chooseCategory(cat) {
-  window.location.href = '{{ scan_in_url|escapejs }}?category=' + cat;
-}
+  function brands() {
+    var counts = {}, logos = {};
+    models.forEach(function (m) { counts[m.brand] = (counts[m.brand] || 0) + m.in_stock; if (m.logo) logos[m.brand] = m.logo; });
+    var html = '<button type="button" class="ls-chip" data-b="ALL" aria-pressed="' + (brand === 'ALL') + '">All</button>';
+    Object.keys(counts).sort().forEach(function (b) {
+      html += '<button type="button" class="ls-chip" data-b="' + esc(b) + '" aria-pressed="' + (brand === b) + '">' +
+        (logos[b] ? '<img src="' + esc(logos[b]) + '" alt="">' : '') + esc(b) + (counts[b] ? ' · ' + counts[b] : '') + '</button>';
+    });
+    $('brands').innerHTML = html;
+  }
+  function grid() {
+    var q = $('q').value.trim().toLowerCase(), html = '', shown = 0;
+    models.forEach(function (m) {
+      if (brand !== 'ALL' && m.brand !== brand) return;
+      if (q && (m.brand + ' ' + m.model + ' ' + m.specs).toLowerCase().indexOf(q) < 0) return;
+      shown++;
+      html += '<button type="button" class="ls-tile" style="--c:' + esc(m.color) + '" data-id="' + m.id + '" aria-pressed="' + (picked && picked.id === m.id) + '">' +
+        '<div class="bh">' + (m.logo ? '<img class="lg" src="' + esc(m.logo) + '" alt="">' : '') + '<div class="b">' + esc(m.brand) + '</div></div>' +
+        '<div class="m">' + esc(m.model) + '</div><div class="v">' + esc(m.specs) + '</div>' +
+        '<span class="cnt' + (m.in_stock ? '' : ' zero') + '">' + m.in_stock + ' in stock</span></button>';
+    });
+    $('grid').innerHTML = html; $('none').hidden = shown > 0;
+  }
+  function pick(m) {
+    picked = m; $('catalog_id').value = m.id;
+    $('picked').innerHTML = (m.logo ? '<img src="' + esc(m.logo) + '" alt="">' : '') + '<div style="min-width:0"><b>' + esc(m.brand + ' ' + m.model) + '</b><br><small class="muted">' + esc(m.specs) + ' · ' + m.in_stock + ' already in stock</small></div>';
+    if (m.cost && !$('cost').value) $('cost').value = Math.round(parseFloat(m.cost));
+    if (m.sell && !$('sell').value) $('sell').value = Math.round(parseFloat(m.sell));
+    $('sn').disabled = false; $('scan-cam').disabled = false; $('sn').focus();
+    grid(); render();
+  }
+  function addSerial(raw) {
+    var v = String(raw || '').trim().toUpperCase();
+    if (!v) return false;
+    if (serials.indexOf(v) >= 0) { msg(v + ' is already on the list.', false); beep(false); return false; }
+    serials.push(v); msg('✓ ' + v + ' added', true); beep(true); render(); return true;
+  }
+  function render() {
+    $('serials').innerHTML = serials.map(function (s, i) { return '<span class="ls-sn">' + esc(s) + '<button type="button" data-i="' + i + '" aria-label="Remove ' + esc(s) + '">×</button></span>'; }).join('');
+    var n = serials.length;
+    $('ready').textContent = n ? (n >= 5 ? '🔥 ' : '✅ ') + n + ' ' + (n === 1 ? 'unit' : 'units') + ' ready' : '';
+    $('go').disabled = !(picked && n);
+    $('go').textContent = picked && n ? 'Stock in ' + n + ' × ' + picked.model : 'Stock in';
+  }
 
-function selectModel(el) {
-  document.querySelectorAll('.model-card').forEach(c => c.classList.remove('selected'));
-  el.classList.add('selected');
-  document.getElementById('catalog_id_input').value = el.dataset.productId;
-  document.getElementById('selected-model-name').textContent = el.dataset.label;
-  const specsEl = el.querySelector('.mc-specs');
-  document.getElementById('selected-model-specs').textContent = specsEl ? specsEl.textContent.trim() : '';
-  const cost = el.dataset.cost;
-  const sell = el.dataset.sell;
-  if (cost && cost !== '0') document.getElementById('si_order_price').value = cost;
-  if (sell && sell !== '0') document.getElementById('si_selling_price').value = sell;
-  serials = [];
-  renderSerials();
-  document.getElementById('stock-in-form').style.display = '';
-  document.getElementById('model-grid').parentElement.style.display = 'none';
-  document.getElementById('model-search').closest('.search-input').style.display = 'none';
-}
-
-function clearModel() {
-  document.getElementById('stock-in-form').style.display = 'none';
-  document.getElementById('model-grid').parentElement.style.display = '';
-  document.getElementById('model-search').closest('.search-input').style.display = '';
-  document.querySelectorAll('.model-card').forEach(c => c.classList.remove('selected'));
-  document.getElementById('catalog_id_input').value = '';
-  serials = [];
-}
-
-function addSerial() {
-  const inp = document.getElementById('serial-input');
-  const v = (inp.value || '').trim();
-  if (!v) return;
-  if (serials.includes(v)) return;
-  serials.push(v);
-  inp.value = '';
-  inp.focus();
-  renderSerials();
-}
-
-function removeSerial(idx) {
-  serials.splice(idx, 1);
-  renderSerials();
-}
-
-function renderSerials() {
-  const container = document.getElementById('serial-chips');
-  container.innerHTML = serials.map((s, i) =>
-    '<span class="serial-chip">' + s + '<span class="chip-remove" onclick="removeSerial(' + i + ')">×</span></span>'
-  ).join('');
-  document.getElementById('serial_numbers_input').value = serials.join(',');
-  document.getElementById('confirm-btn').disabled = serials.length === 0;
-}
-
-document.getElementById('serial-input')?.addEventListener('keydown', function(e) {
-  if (e.key === 'Enter') { e.preventDefault(); addSerial(); }
-});
-
-function filterModels(query) {
-  const q = query.toLowerCase();
-  document.querySelectorAll('.model-card').forEach(card => {
-    const label = card.dataset.label.toLowerCase();
-    card.style.display = label.includes(q) ? '' : 'none';
+  brands(); grid(); render();
+  $('brands').addEventListener('click', function (e) { var b = e.target.closest('[data-b]'); if (!b) return; brand = b.dataset.b; brands(); grid(); });
+  $('q').addEventListener('input', grid);
+  $('grid').addEventListener('click', function (e) {
+    var t = e.target.closest('[data-id]'); if (!t) return;
+    var m = models.filter(function (x) { return String(x.id) === t.dataset.id; })[0];
+    if (m) { pick(m); if (window.innerWidth < 980) $('stock-in-form').scrollIntoView({ behavior: 'smooth' }); }
   });
-}
+  $('sn').addEventListener('keydown', function (e) {
+    if (e.key !== 'Enter') return; e.preventDefault();
+    if (addSerial($('sn').value)) $('sn').value = ''; else $('sn').select();
+  });
+  $('serials').addEventListener('click', function (e) { var b = e.target.closest('[data-i]'); if (!b) return; serials.splice(+b.dataset.i, 1); render(); });
+  $('scan-cam').addEventListener('click', function () {
+    if (!window.EmScan || !picked) return;
+    EmScan.open({ mode: 'barcode', continuous: true, title: 'Scan ' + picked.model,
+      hint: 'Point the back camera at the serial number barcode on each box.',
+      onResult: function (r) {
+        var v = String(r.value || '').trim().toUpperCase();
+        if (serials.indexOf(v) >= 0) return { duplicate: true, message: v + ' is already on the list' };
+        addSerial(v); return { message: serials.length + ' ready' };
+      } });
+  });
+  $('stock-in-form').addEventListener('submit', function (e) {
+    var err = $('err'); err.hidden = true;
+    if ($('sn').value.trim()) { addSerial($('sn').value); $('sn').value = ''; }
+    if (!picked || !serials.length) { e.preventDefault(); err.textContent = 'Pick a model and add at least one serial number.'; err.hidden = false; return; }
+    $('serial_numbers').value = serials.join('\n');
+    $('go').disabled = true; $('go').textContent = 'Saving…';
+  });
+
+  var conf = document.querySelector('.ls-conf');
+  if (conf && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    var colors = ['#10b981', '#2563eb', '#f59e0b', '#ec4899', '#8b5cf6'];
+    for (var i = 0; i < 24; i++) { var c = document.createElement('i'); c.style.left = (Math.random() * 100) + '%'; c.style.background = colors[i % colors.length]; c.style.animationDelay = (Math.random() * .4) + 's'; conf.appendChild(c); }
+  }
+})();
 </script>
 {% endblock %}

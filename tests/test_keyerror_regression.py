@@ -13,7 +13,7 @@ prevents the following KeyError failures from recurring:
 These tests lock in the fixes and prevent regressions.
 """
 import json
-from django.test import TestCase, Client
+from django.test import TestCase, Client, override_settings
 from django.contrib.auth import get_user_model
 from django.urls import reverse
 from django.db import connection
@@ -229,6 +229,7 @@ class KeyErrorContextRegressionTestCase(TestCase):
 # MIGRATION KEYERROR REGRESSION TESTS
 # ============================================================================
 
+@override_settings(MIGRATION_MODULES={})  # read real migration files (tests build tables without them)
 class KeyErrorMigrationRegressionTestCase(TestCase):
     """
     Test that migration KeyErrors are fixed and won't regress.
@@ -322,6 +323,7 @@ class KeyErrorMigrationRegressionTestCase(TestCase):
 # COMPREHENSIVE INTEGRATION TEST
 # ============================================================================
 
+@override_settings(MIGRATION_MODULES={})  # read real migration files (tests build tables without them)
 class KeyErrorComprehensiveRegressionTestCase(TestCase):
     """
     Comprehensive regression test suite covering all KeyError scenarios.

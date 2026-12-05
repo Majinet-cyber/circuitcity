@@ -78,12 +78,12 @@ class RouterEndpointsTestCase(TestCase):
         self.assertEqual(response.status_code, 302)
         self.assertIn('clothing/sell', response.url)
     
-    def test_app_sell_redirects_phones_to_phone_sale_wizard(self):
-        """Test /app/sell/ redirects phones business to phone sale wizard."""
+    def test_app_sell_redirects_phones_to_phone_sell(self):
+        """Test /app/sell/ redirects phones business to the one-screen sell page."""
         self._set_active_business(self.phones_business)
         response = self.client.get(reverse('app_router:sell'))
         self.assertEqual(response.status_code, 302)
-        self.assertIn('phone-sale-wizard', response.url)
+        self.assertIn('/phones/sell/', response.url)
     
     def test_app_stock_redirects_clothing_to_stock_list(self):
         """Test /app/stock/ redirects clothing business to stock list."""

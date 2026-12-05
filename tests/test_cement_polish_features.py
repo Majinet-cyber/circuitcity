@@ -13,7 +13,7 @@ from unittest.mock import patch
 
 import pytest
 from django.contrib.auth import get_user_model
-from django.test import Client, TestCase
+from django.test import Client
 from django.urls import reverse
 
 User = get_user_model()
@@ -116,7 +116,8 @@ def authenticated_client(manager_user, cement_business):
     return client
 
 
-class TestCostsUICardRadios(TestCase):
+@pytest.mark.django_db
+class TestCostsUICardRadios:
     """Tests for costs page with category card radio buttons."""
     
     @pytest.fixture(autouse=True)
@@ -153,7 +154,8 @@ class TestCostsUICardRadios(TestCase):
         assert 'value="other"' in content
 
 
-class TestCementDashboardBlueTheme(TestCase):
+@pytest.mark.django_db
+class TestCementDashboardBlueTheme:
     """Tests for cement dashboard blue theme."""
     
     @pytest.fixture(autouse=True)
@@ -179,7 +181,8 @@ class TestCementDashboardBlueTheme(TestCase):
         assert '#0ea5e9' in content or '0ea5e9' in content.lower()
 
 
-class TestCementSaleEditing(TestCase):
+@pytest.mark.django_db
+class TestCementSaleEditing:
     """Tests for cement sale editing functionality."""
     
     @pytest.fixture(autouse=True)
@@ -312,7 +315,8 @@ class TestCementSaleEditing(TestCase):
         assert response.status_code == 302
 
 
-class TestCementMobileNav(TestCase):
+@pytest.mark.django_db
+class TestCementMobileNav:
     """Tests for cement mobile navigation."""
     
     @pytest.fixture(autouse=True)

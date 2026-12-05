@@ -297,9 +297,9 @@ class PhonesPaymentMixTest(TestCase):
         # Should be zero when no sales
         self.assertEqual(sales_revenue, Decimal('0.00'))
         
-        # The payment card shows its empty message instead of MK 0 bars
+        # Nothing sold: the payment card is hidden rather than drawing MK 0 bars
         self.assertEqual(dashboard_kpis.get('payment_mix'), [])
-        self.assertContains(response, 'No payment data')
+        self.assertNotContains(response, 'class="payment-mix-bar')  # card hidden, no MK 0 bars
     
     def test_payment_mix_scoped_to_active_business(self):
         """Test payment mix only shows sales from active business"""

@@ -464,14 +464,15 @@ class ClothingManualSellExcludesBarcodedRegressionTestCase(TestCase):
             created_by=self.user,
         )
 
-        # GET Manual Sell page
+        # A barcoded product keeps its stock on the units (product quantity 0)
+        MerchProduct.objects.filter(pk=product.pk).update(quantity_in_stock=0)
+
+        # GET the till: the unit is offered by its barcode, never as loose stock
         response = self.client.get(reverse("verticals:clothing_sell"))
         self.assertEqual(response.status_code, 200)
-
-        # Product should NOT be in the form queryset
-        form = response.context["form"]
-        product_ids = [p.id for p in form.fields["product"].queryset]
-        self.assertNotIn(product.id, product_ids)
+        keys = {row["key"] for row in response.context["catalogue"]}
+        self.assertNotIn(f"p{product.id}", keys)
+        self.assertIn("UNIT001", {row.get("barcode") for row in response.context["catalogue"]})
 
     def test_manual_sell_server_side_blocks_barcoded_products(self):
         """
@@ -484,7 +485,7 @@ class ClothingManualSellExcludesBarcodedRegressionTestCase(TestCase):
             business=self.business,
             name="Unique Shoe",
             kind=BusinessKind.CLOTHING,
-            quantity_in_stock=5,
+            quantity_in_stock=0,  # barcoded: the stock is the unit below
             selling_price=Decimal("15000"),
             cost_price=Decimal("10000"),
         )

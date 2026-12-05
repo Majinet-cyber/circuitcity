@@ -6,575 +6,331 @@
 
 {% block content %}
 <style>
-  header.page-header,.page-header,.app-header,.dashboard-header,.dashboard-banner,.header-cloud,.page-head{display:none!important}
-  main,.page,.content{padding-top:12px!important}
-  .tl-shell{max-width:1220px;margin:0 auto;padding:0 12px 28px;color:#0f172a}
-  .tl-top{display:flex;justify-content:space-between;gap:16px;align-items:flex-start;margin:4px 0 16px}
-  .tl-title{margin:0;font-size:1.65rem;font-weight:900;letter-spacing:0}
-  .tl-subtitle{margin:.25rem 0 0;color:#64748b;font-size:.92rem}
-  .tl-toolbar{display:flex;gap:.55rem;align-items:center;justify-content:flex-end;flex-wrap:wrap}
-  .tl-toolbar label{font-size:.78rem;color:#64748b;font-weight:800}
-  .tl-toolbar input{min-width:112px}
-  .tl-action{display:grid;grid-template-columns:minmax(min(240px, 100%),380px) 1fr;gap:16px;align-items:stretch;background:linear-gradient(135deg,#ffffff 0%,#f8fbff 100%);border:1px solid #dbeafe;border-radius:18px;box-shadow:0 18px 42px rgba(15,23,42,.1);padding:18px;margin-bottom:16px}
-  .tl-action-btn{width:100%;min-height:104px;border:0;border-radius:16px;background:#16a34a;color:#fff;font-size:1.6rem;font-weight:950;box-shadow:0 16px 30px rgba(22,163,74,.25);transition:transform .15s ease,box-shadow .15s ease,background .15s ease}
-  .tl-action-btn:hover{transform:translateY(-1px);box-shadow:0 20px 36px rgba(22,163,74,.3)}
-  .tl-action-btn.checkout{background:#f97316;box-shadow:0 16px 30px rgba(249,115,22,.24)}
-  .tl-action-btn:disabled{background:#94a3b8;box-shadow:none;cursor:wait}
-  .tl-action-meta{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;align-content:center}
-  .tl-action-meta div{background:#fff;border:1px solid #e5e7eb;border-radius:12px;padding:12px}
-  .tl-action-meta span{display:block;color:#64748b;font-size:.72rem;font-weight:900;text-transform:uppercase;letter-spacing:.04em}
-  .tl-action-meta strong{display:block;margin-top:5px;font-size:.95rem}
-  .tl-action-status{font-size:.96rem;color:#334155;font-weight:800;margin-top:10px}
-  .tl-gps-warning{display:none;margin:0 0 14px;padding:12px 14px;border-radius:12px;background:#fff7ed;border:1px solid #fed7aa;color:#9a3412;font-weight:800}
-  .tl-gps-warning.show{display:block}
-  .tl-panel{background:#fff;border:1px solid #e5e7eb;border-radius:14px;box-shadow:0 16px 38px rgba(15,23,42,.08);padding:16px;margin-bottom:16px}
-  .tl-kpis{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:12px;margin-bottom:16px}
-  .tl-kpi{background:#fff;border:1px solid #e7edf6;border-radius:14px;box-shadow:0 12px 28px rgba(15,23,42,.07);padding:14px;min-height:92px}
-  .tl-kpi span{display:block;color:#64748b;font-size:.74rem;font-weight:900;text-transform:uppercase;letter-spacing:.04em}
-  .tl-kpi strong{display:block;margin-top:8px;font-size:1.45rem;line-height:1;font-weight:950;color:#111827}
-  .tl-kpi small{display:block;margin-top:7px;color:#94a3b8;font-size:.78rem}
-  .tl-kpi.accent-green{border-top:1px solid #e5e7eb}
-  .tl-kpi.accent-blue{border-top:1px solid #e5e7eb}
-  .tl-kpi.accent-orange{border-top:1px solid #e5e7eb}
-  .tl-kpi.accent-red{border-top:1px solid #e5e7eb}
-  .tl-section-head{display:flex;justify-content:space-between;gap:12px;align-items:center;margin-bottom:12px}
-  .tl-section-head h2{font-size:1.05rem;margin:0;font-weight:900}
-  .tl-section-head p{margin:.2rem 0 0;color:#64748b;font-size:.86rem}
-  .tl-scroll{overflow-x:auto;border-radius:12px}
-  .tl-table{width:100%;border-collapse:separate;border-spacing:0 .55rem;min-width:980px}
-  .tl-table th{font-size:.72rem;text-transform:uppercase;letter-spacing:.04em;color:#64748b;text-align:left;padding:0 .7rem;font-weight:900}
-  .tl-table td{background:#fff;border-top:1px solid #e5e7eb;border-bottom:1px solid #e5e7eb;padding:.8rem .7rem;vertical-align:middle;font-size:.9rem}
-  .tl-table td:first-child{border-left:1px solid #e5e7eb;border-radius:12px 0 0 12px}
-  .tl-table td:last-child{border-right:1px solid #e5e7eb;border-radius:0 12px 12px 0}
-  .tl-name{font-weight:900;color:#111827}
-  .tl-muted{color:#64748b}
-  .tl-mono{font-variant-numeric:tabular-nums}
-  .tl-badge{display:inline-flex;align-items:center;gap:.35rem;border-radius:999px;padding:.24rem .58rem;font-size:.75rem;font-weight:900;white-space:nowrap;border:1px solid transparent}
-  .tl-badge.ok{background:#eafaf1;color:#166534;border-color:#bbf7d0}
-  .tl-badge.info{background:#eff6ff;color:#1d4ed8;border-color:#bfdbfe}
-  .tl-badge.warn{background:#fff7ed;color:#c2410c;border-color:#fed7aa}
-  .tl-badge.bad{background:#fef2f2;color:#b91c1c;border-color:#fecaca}
-  .tl-badge.muted{background:#f8fafc;color:#64748b;border-color:#e2e8f0}
-  .tl-cards{display:none;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:12px}
-  .tl-card{background:#fff;border:1px solid #e5e7eb;border-radius:14px;box-shadow:0 10px 24px rgba(15,23,42,.07);padding:14px}
-  .tl-card-head{display:flex;justify-content:space-between;gap:10px;align-items:flex-start;margin-bottom:10px}
-  .tl-card-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
-  .tl-card-grid span{display:block;color:#64748b;font-size:.72rem;font-weight:900;text-transform:uppercase}
-  .tl-card-grid strong{display:block;margin-top:2px;font-size:.9rem}
-  .tl-insights{display:grid;grid-template-columns:1.2fr .8fr;gap:14px;margin-bottom:16px}
-  .tl-progress{height:12px;border-radius:999px;background:#e2e8f0;overflow:hidden}
-  .tl-progress span{display:block;height:100%;width:0;background:linear-gradient(90deg,#2563eb,#16a34a);border-radius:999px;transition:width .25s ease}
-  .tl-chart{display:flex;align-items:end;gap:8px;height:96px;padding-top:10px}
-  .tl-chart-bar{flex:1;min-width:12px;border-radius:8px 8px 2px 2px;background:linear-gradient(180deg,#60a5fa,#2563eb);height:8px}
-  .tl-timeline{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:12px}
-  .tl-dot{width:12px;height:12px;border-radius:50%;background:#94a3b8}
-  .tl-dot.ok{background:#16a34a}.tl-dot.info{background:#2563eb}.tl-dot.warn{background:#f97316}
-  .tl-line{height:3px;width:54px;background:#dbeafe;border-radius:999px}
-  .tl-empty{text-align:center;color:#64748b;padding:1rem}
-  @media (max-width:1100px){.tl-kpis{grid-template-columns:repeat(4,minmax(0,1fr))}}
-  @media (max-width:760px){
-    .tl-shell{padding-inline:8px}
-    .tl-top{display:block}
-    .tl-toolbar{justify-content:flex-start;margin-top:12px}
-    .tl-action{grid-template-columns:1fr}
-    .tl-action-meta{grid-template-columns:1fr}
-    .tl-insights{grid-template-columns:1fr}
-    .tl-kpis{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
-    .tl-kpi{min-height:84px;padding:12px}
-    .tl-kpi strong{font-size:1.2rem}
-    .tl-cards{display:grid;grid-template-columns:1fr}
-    .tl-summary-table{display:none}
-  }
+.tl{max-width:1220px;margin:0 auto;padding:8px 12px 40px;color:#0f172a;font-variant-numeric:tabular-nums}
+.tl-top{display:flex;justify-content:space-between;align-items:flex-end;gap:12px;flex-wrap:wrap;margin-bottom:14px}
+.tl-top h1{font-size:1.6rem;font-weight:900;margin:0}
+.tl-top p{margin:.2rem 0 0;color:#64748b;font-size:.9rem}
+.tl-tools{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.tl-tools input{border:1px solid #cbd5e1;border-radius:10px;padding:7px 10px}
+.tl-tools a,.tl-tools button{border:1px solid #e2e8f0;background:#fff;border-radius:10px;padding:7px 12px;font-weight:650;color:#334155;text-decoration:none}
+
+/* My shift */
+.me{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:14px;background:#0f172a;color:#e2e8f0;border-radius:22px;padding:18px;box-shadow:0 18px 44px rgba(15,23,42,.2)}
+@media (max-width:760px){.me{grid-template-columns:1fr}}
+.me-state{display:inline-flex;align-items:center;gap:8px;font-weight:800;font-size:.85rem;border-radius:999px;padding:5px 12px;background:rgba(255,255,255,.1)}
+.me-dot{width:9px;height:9px;border-radius:50%;background:#94a3b8}
+.st-on_duty .me-dot{background:#22c55e;box-shadow:0 0 0 4px rgba(34,197,94,.25)}
+.st-break .me-dot{background:#38bdf8}.st-away .me-dot{background:#f59e0b}.st-offsite .me-dot{background:#a78bfa}
+.me-clock{font-size:clamp(2.4rem,9vw,3.4rem);font-weight:900;color:#fff;line-height:1.05;margin:.6rem 0 .2rem;letter-spacing:-.02em}
+.me-sub{color:#94a3b8;font-size:.9rem}
+.me-split{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:12px}
+.me-split div{background:rgba(255,255,255,.06);border-radius:12px;padding:8px 10px}
+.me-split small{display:block;color:#94a3b8;font-size:.72rem}.me-split b{color:#fff}
+.me-actions{display:flex;flex-direction:column;gap:10px;justify-content:center}
+.me-primary{border:0;border-radius:16px;min-height:76px;font-size:1.35rem;font-weight:900;color:#fff;background:#16a34a;box-shadow:0 12px 26px rgba(22,163,74,.35)}
+.me-primary.out{background:#dc2626;box-shadow:0 12px 26px rgba(220,38,38,.35)}
+.me-primary:disabled{opacity:.6}
+.me-row{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px}
+.me-row button{border:1px solid rgba(255,255,255,.18);background:rgba(255,255,255,.06);color:#fff;border-radius:12px;padding:11px;font-weight:700}
+.me-row button:hover{background:rgba(255,255,255,.14)}
+.me-msg{font-size:.88rem;min-height:1.2em}
+.me-msg.ok{color:#86efac}.me-msg.err{color:#fca5a5}
+.me-review{background:#78350f;color:#fde68a;border-radius:12px;padding:10px 12px;font-size:.88rem;margin-top:10px}
+.me-gps{color:#94a3b8;font-size:.78rem}
+
+/* KPIs */
+.k{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px;margin:16px 0}
+.k div{background:#fff;border:1px solid #eef2f7;border-radius:16px;padding:12px 14px}
+.k small{color:#64748b;font-weight:650;font-size:.78rem}.k b{display:block;font-size:1.45rem;font-weight:900}
+.k .warn b{color:#b45309}.k .good b{color:#15803d}
+
+.card{background:#fff;border:1px solid #eef2f7;border-radius:20px;padding:16px;box-shadow:0 8px 22px rgba(15,23,42,.04);margin-bottom:16px}
+.card h2{font-size:1.05rem;font-weight:800;margin:0 0 .2rem}
+.card .hint{color:#64748b;font-size:.84rem;margin:0 0 12px}
+.legend{display:flex;gap:14px;flex-wrap:wrap;font-size:.78rem;color:#475569;margin-bottom:10px}
+.legend span::before{content:"";display:inline-block;width:12px;height:8px;border-radius:3px;margin-right:5px;vertical-align:0}
+.lg-on_duty::before,.iv-on_duty{background:#22c55e}
+.lg-break::before,.iv-break{background:#38bdf8}
+.lg-away::before,.iv-away{background:#f59e0b}
+.lg-offsite::before,.iv-offsite{background:#a78bfa}
+
+/* Timeline */
+.tln{display:flex;flex-direction:column;gap:8px}
+.tln-row{display:grid;grid-template-columns:170px 1fr 92px;gap:10px;align-items:center}
+@media (max-width:640px){.tln-row{grid-template-columns:1fr 70px}.tln-row .tln-track{grid-column:1/-1;order:3}}
+.tln-name b{display:block;font-size:.92rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tln-name small{color:#64748b;font-size:.75rem}
+.tln-track{position:relative;height:22px;background:#f1f5f9;border-radius:8px;overflow:hidden}
+.tln-track i{position:absolute;top:3px;bottom:3px;border-radius:5px}
+.tln-now{position:absolute;top:0;bottom:0;width:2px;background:#0f172a;opacity:.5}
+.tln-hours{position:relative;height:16px;margin-left:180px;margin-right:102px;font-size:.68rem;color:#94a3b8}
+.tln-hours span{position:absolute;transform:translateX(-50%)}
+@media (max-width:640px){.tln-hours{display:none}}
+.tln-total{text-align:right;font-weight:800;font-size:.9rem}
+
+.tbl{width:100%;border-collapse:collapse;font-size:.88rem}
+.tbl th{text-align:left;color:#64748b;font-size:.74rem;text-transform:uppercase;letter-spacing:.03em;padding:8px;border-bottom:1px solid #eef2f7;white-space:nowrap}
+.tbl td{padding:9px 8px;border-bottom:1px solid #f1f5f9;vertical-align:top}
+.wrap{overflow-x:auto}
+.pill{display:inline-block;border-radius:999px;padding:2px 9px;font-size:.74rem;font-weight:800;white-space:nowrap}
+.t-ok{background:#dcfce7;color:#166534}.t-info{background:#e0f2fe;color:#075985}.t-warn{background:#fef3c7;color:#92400e}.t-muted{background:#f1f5f9;color:#64748b}
+.fix{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.fix input,.fix select{border:1px solid #cbd5e1;border-radius:8px;padding:5px 7px;font-size:.82rem}
+.fix button{border:0;background:#0f172a;color:#fff;border-radius:8px;padding:6px 10px;font-weight:700;font-size:.8rem}
+details summary{cursor:pointer;color:#2563eb;font-weight:650;font-size:.84rem}
+.note{color:#64748b;font-size:.8rem;white-space:pre-line}
+.muted{color:#94a3b8}
 </style>
 
-<form id="csrf-form" style="display:none">{% csrf_token %}</form>
-
-<div id="page-data"
-     data-business-id="{{ active_business_id|default:'' }}"
+<div class="tl" id="tl-root"
      data-api-url="{% url 'inventory:time_logs_api' %}"
      data-action-url="{% url 'inventory:time_attendance_action' %}"
-     data-export-url="{% url 'inventory:time_logs_export_csv' %}"></div>
+     data-export-url="{% url 'inventory:time_logs_export_csv' %}">
 
-<div class="tl-shell">
   <div class="tl-top">
     <div>
-      <h1 class="tl-title">Time Logs</h1>
-      <p class="tl-subtitle">Attendance, shift status, lateness, idle time, and GPS signals for the selected day.</p>
+      <h1>Time Logs</h1>
+      <p>Clock in and out, breaks, time away and off-site work. Times are recorded by the server.</p>
     </div>
-    <div class="tl-toolbar">
-      <label for="fDay">Date</label>
-      <input type="date" id="fDay" class="form-control form-control-sm" value="{{ window_start|default:''|slice:':10' }}">
-      <label for="fShift">Shift hours</label>
-      {% with sh=expected_shift_seconds|default:28800 %}
-        {% widthratio sh 3600 1 as shift_hours %}
-        <input type="number" id="fShift" class="form-control form-control-sm" min="0" max="24" step="1" value="{{ shift_hours }}">
-      {% endwith %}
-      <button id="btnApply" type="button" class="btn btn-sm btn-primary">Apply</button>
-      <a id="btnCSV" class="btn btn-sm btn-outline-primary" href="#">Export CSV</a>
-      <button id="btnRefresh" type="button" class="btn btn-sm btn-outline-secondary">Refresh</button>
-      <div class="form-check form-switch m-0">
-        <input class="form-check-input" type="checkbox" id="autoRefresh" checked>
-        <label class="form-check-label small" for="autoRefresh">Auto refresh</label>
-      </div>
-    </div>
+    <form class="tl-tools" method="get">
+      <input type="date" name="day" value="{{ request.GET.day|default:'' }}" aria-label="Day">
+      <button type="submit">Show day</button>
+      <a href="{% url 'inventory:time_logs_export_csv' %}?{{ request.GET.urlencode }}"><i class="bi bi-download"></i> Export</a>
+    </form>
   </div>
 
-  <section class="tl-action" data-testid="attendance-action-panel">
+  {% with st=attendance_status %}
+  {% if st %}
+  <section class="me st-{{ st.state|default:'off' }}" id="me" data-testid="my-shift">
     <div>
-      <button id="attendanceActionBtn"
-              type="button"
-              class="tl-action-btn {% if attendance_status.is_checked_in %}checkout{% endif %}"
-              data-checked-in="{% if attendance_status.is_checked_in %}1{% else %}0{% endif %}">
-        {% if attendance_status.is_checked_in %}Check Out{% else %}Check In{% endif %}
-      </button>
-      <div id="attendanceStatusText" class="tl-action-status">{{ attendance_status.status_text|default:"You are not checked in yet" }}</div>
-      <div id="liveDuration" class="tl-action-status tl-mono">Worked today: 0m</div>
-    </div>
-    <div class="tl-action-meta">
-      <div>
-        <span>Attendance Location</span>
-        <strong id="attendanceLocationName">{{ attendance_location.name|default:"No location configured" }}</strong>
+      <span class="me-state"><span class="me-dot"></span><span id="me-label">{{ st.state_label|default:"Off duty" }}</span></span>
+      <div class="me-clock" id="me-clock" data-worked="{{ st.active_work_seconds|default:0 }}" data-running="{% if st.state == 'on_duty' or st.state == 'offsite' %}1{% endif %}">00:00:00</div>
+      <div class="me-sub" id="me-sub">{{ st.status_text }}</div>
+      <div class="me-split">
+        <div><small>Breaks</small><b id="me-break">{{ st.break_seconds|default:0 }}</b></div>
+        <div><small>Away</small><b id="me-away">{{ st.away_seconds|default:0 }}</b></div>
+        <div><small>Off-site</small><b id="me-off">{{ st.offsite_seconds|default:0 }}</b></div>
       </div>
-      <div>
-        <span>Allowed Radius</span>
-        <strong id="attendanceLocationRadius">{% if attendance_location.radius_m %}{{ attendance_location.radius_m }}m{% else %}-{% endif %}</strong>
-      </div>
-      <div>
-        <span>Last GPS Result</span>
-        <strong id="lastGeoResult">Ready</strong>
+      <div class="me-review" id="me-review" {% if not st.needs_review %}hidden{% endif %}>
+        <i class="bi bi-exclamation-triangle"></i> An earlier shift was never clocked out. Your manager will record the right time.
       </div>
     </div>
+    <div class="me-actions">
+      <button type="button" class="me-primary {% if st.is_checked_in %}out{% endif %}" id="me-primary" data-action="{% if st.is_checked_in %}CHECK_OUT{% else %}CHECK_IN{% endif %}">{% if st.is_checked_in %}Check Out{% else %}Check In{% endif %}</button>
+      <div class="me-row" id="me-more"></div>
+      <div class="me-msg" id="me-msg" role="status" aria-live="polite"></div>
+      <div class="me-gps"><i class="bi bi-geo-alt"></i> Your location is only checked when you tap a button or keep this page open while on duty, to confirm you are at {{ attendance_location.name|default:"the shop" }}. It is never tracked off duty.</div>
+    </div>
   </section>
+  {{ st.actions|json_script:"me-actions-data" }}
+  {% endif %}
+  {% endwith %}
 
-  <div id="gpsWarning" class="tl-gps-warning">Enable location to verify attendance zone.</div>
-
-  <section class="tl-kpis" id="kpiCards" data-testid="inventory-timelog-kpis">
-    <article class="tl-kpi accent-green"><span>Present Today</span><strong id="kPresent">{{ kpis.present_today|default:0 }}</strong><small>Checked in</small></article>
-    <article class="tl-kpi accent-orange"><span>Late Today</span><strong id="kLate">{{ kpis.late_today|default:0 }}</strong><small>After 08:15</small></article>
-    <article class="tl-kpi accent-blue"><span>Active Shifts</span><strong id="kActive">{{ kpis.active_shifts|default:0 }}</strong><small>Still checked in</small></article>
-    <article class="tl-kpi accent-blue"><span>Completed Shifts</span><strong id="kCompleted">{{ kpis.completed_shifts|default:0 }}</strong><small>Checked out</small></article>
-    <article class="tl-kpi accent-red"><span>No Checkout</span><strong id="kNoCheckout">{{ kpis.no_checkout|default:0 }}</strong><small>Needs review</small></article>
-    <article class="tl-kpi accent-green"><span>Total Hours Worked</span><strong id="kWorked">{{ kpis.total_hours_worked|default:"0m" }}</strong><small>Selected date</small></article>
-    <article class="tl-kpi accent-orange"><span>Total Idle Time</span><strong id="kIdle">{{ kpis.total_idle_time|default:"0m" }}</strong><small>Not on shift</small></article>
+  {% if kpis %}
+  <section class="k">
+    <div><small>Present Today</small><b>{{ kpis.present_today }}</b></div>
+    <div class="good"><small>Active Shifts</small><b>{{ kpis.active_shifts }}</b></div>
+    <div class="{% if kpis.late_today %}warn{% endif %}"><small>Late Today</small><b>{{ kpis.late_today }}</b></div>
+    <div><small>On break</small><b>{{ kpis.on_break|default:0 }}</b></div>
+    <div class="{% if kpis.away_now %}warn{% endif %}"><small>Away now</small><b>{{ kpis.away_now|default:0 }}</b></div>
+    <div class="{% if kpis.no_checkout %}warn{% endif %}"><small>No Checkout (review)</small><b>{{ kpis.no_checkout }}</b></div>
+    <div><small>Hours worked</small><b>{{ kpis.total_hours_worked }}</b></div>
+    <div><small>Recorded away</small><b>{{ kpis.total_idle_time }}</b></div>
   </section>
+  {% endif %}
 
-  <section class="tl-insights">
-    <div class="tl-panel">
-      <div class="tl-section-head">
-        <div>
-          <h2>Today at a Glance</h2>
-          <p>Progress uses worked hours against the selected shift target.</p>
+  {% if attendance_rows %}
+  <section class="card">
+    <h2>Today at a Glance</h2>
+    <p class="hint">Each bar is one person's shift. Gaps are time not on shift.</p>
+    <div class="legend"><span class="lg-on_duty">On duty</span><span class="lg-break">Break</span><span class="lg-away">Away</span><span class="lg-offsite">Off-site</span></div>
+    {% if single_day and timeline_hours %}<div class="tln-hours">{% for h in timeline_hours %}<span style="left: {{ h.left }}%">{{ h.label }}</span>{% endfor %}</div>{% endif %}
+    <div class="tln">
+      {% for r in attendance_rows %}
+      <div class="tln-row">
+        <div class="tln-name"><b>{{ r.staff }}</b><small><span class="pill t-{{ r.status_tone }}">{{ r.status }}</span></small></div>
+        <div class="tln-track">
+          {% for iv in r.timeline %}<i class="iv-{{ iv.state }}" style="left: {{ iv.left }}%; width: {{ iv.width }}%" title="{{ iv.label }} {{ iv.from }}–{{ iv.to }}"></i>{% endfor %}
+          {% if single_day %}<span class="tln-now" style="left: {{ now_left }}%"></span>{% endif %}
         </div>
-        <span class="tl-badge info" id="workedProgressLabel">0%</span>
+        <div class="tln-total">{{ r.worked_label }}</div>
       </div>
-      <div class="tl-progress"><span id="workedProgressBar"></span></div>
-      <div class="tl-timeline" id="shiftTimeline">
-        <span class="tl-dot"></span><span class="tl-line"></span><span class="tl-dot"></span>
-      </div>
-    </div>
-    <div class="tl-panel">
-      <div class="tl-section-head">
-        <div>
-          <h2>Attendance Trend</h2>
-          <p>Check-ins by hour for the selected day.</p>
-        </div>
-      </div>
-      <div class="tl-chart" id="attendanceChart" aria-label="Attendance trend chart"></div>
+      {% endfor %}
     </div>
   </section>
 
-  <section class="tl-panel">
-    <div class="tl-section-head">
-      <div>
-        <h2>Staff Attendance Summary</h2>
-        <p>Basic attendance remains valid without GPS; missing location appears as No GPS.</p>
-      </div>
-      <span class="tl-badge info" id="nowClock">--:--:--</span>
-    </div>
-
-    <div class="tl-scroll tl-summary-table">
-      <table class="tl-table" aria-label="Staff attendance summary">
-        <thead>
+  <section class="card">
+    <h2>Staff Attendance Summary</h2>
+    <p class="hint">Worked = on duty plus approved off-site work. Breaks and recorded time away are shown separately, never guessed from app activity.</p>
+    <div class="wrap">
+      <table class="tbl">
+        <thead><tr><th>Staff</th><th>Status</th><th>Check In</th><th>Scheduled</th><th>Check Out</th><th>Worked</th><th>Break</th><th>Away</th><th>Off-site</th><th>GPS/Zone</th></tr></thead>
+        <tbody>
+        {% for r in attendance_rows %}
           <tr>
-            <th>Staff</th>
-            <th>Check In</th>
-            <th>Check Out</th>
-            <th>Worked</th>
-            <th>Idle</th>
-            <th>Late By</th>
-            <th>Status</th>
-            <th>GPS/Zone</th>
-            <th>Distance</th>
-            <th>Notes</th>
+            <td><b>{{ r.staff }}</b>{% if r.role %}<div class="muted">{{ r.role }}</div>{% endif %}</td>
+            <td><span class="pill t-{{ r.status_tone }}">{{ r.status }}</span>
+              {% if r.late_minutes %}<div><span class="pill t-warn">{{ r.late_label }}</span></div>{% endif %}</td>
+            <td>{% if r.check_in %}<span class="js-time" data-ts="{{ r.check_in }}"></span>{% else %}<span class="muted">-</span>{% endif %}</td>
+            <td>{{ r.scheduled|default:"-" }}</td>
+            <td>{% if r.check_out %}<span class="js-time" data-ts="{{ r.check_out }}"></span>{% elif r.on_shift %}<span class="muted">on shift</span>{% else %}<span class="muted">-</span>{% endif %}</td>
+            <td><b>{{ r.worked_label }}</b></td>
+            <td>{{ r.break_label|default:"0m" }}</td>
+            <td>{{ r.idle_label }}</td>
+            <td>{{ r.offsite_label|default:"0m" }}</td>
+            <td><span class="pill t-{{ r.gps_tone|default:'muted' }}">{{ r.gps_zone }}</span>{% if r.distance_m is not None %}<div class="muted">{{ r.distance_label }}</div>{% endif %}</td>
           </tr>
-        </thead>
-        <tbody id="attendanceBody">
-          {% for row in attendance_rows %}
-            <tr>
-              <td><div class="tl-name">{{ row.staff }}</div><div class="tl-muted">{{ row.email }}</div></td>
-              <td class="tl-mono">{{ row.check_in|default:"-"|slice:":16"|cut:"T" }}</td>
-              <td class="tl-mono">{{ row.check_out|default:"-"|slice:":16"|cut:"T" }}</td>
-              <td class="tl-mono">{{ row.worked_label }}</td>
-              <td class="tl-mono">{{ row.idle_label }}</td>
-              <td><span class="tl-badge {{ row.late_tone }}">{{ row.late_label }}</span></td>
-              <td><span class="tl-badge {{ row.status_tone }}">{{ row.status }}</span></td>
-              <td><span class="tl-badge {{ row.gps_tone }}">{{ row.gps_zone }}</span></td>
-              <td class="tl-mono">{{ row.distance_label|default:"-" }}</td>
-              <td>{{ row.notes|default:"-" }}</td>
-            </tr>
-          {% empty %}
-            <tr><td colspan="10" class="tl-empty">No attendance records for this date.</td></tr>
-          {% endfor %}
-        </tbody>
-      </table>
-    </div>
-    <div class="tl-cards" id="attendanceCards"></div>
-  </section>
-
-  <section class="tl-panel">
-    <div class="tl-section-head">
-      <div>
-        <h2>Raw Event Logs / Audit Trail</h2>
-        <p>Original check-in and check-out events are kept for audit and CSV export.</p>
-      </div>
-    </div>
-    <div class="tl-scroll">
-      <table class="tl-table" aria-label="Raw event logs">
-        <thead>
-          <tr>
-            <th>User</th>
-            <th>Logged at</th>
-            <th>Type</th>
-            <th>Location</th>
-            <th>Lat</th>
-            <th>Lon</th>
-            <th>Accuracy</th>
-            <th>Distance</th>
-            <th>Geofence</th>
-            <th>Note</th>
-          </tr>
-        </thead>
-        <tbody id="rawBody">
-          {% for log in raw_logs %}
-            <tr>
-              <td>{{ log.user|default:"-" }}</td>
-              <td class="tl-mono">{{ log.ts|default:"-"|slice:":16"|cut:"T" }}</td>
-              <td><span class="tl-badge info">{{ log.kind|default:"-" }}</span></td>
-              <td>{{ log.location|default:"-" }}</td>
-              <td class="tl-mono">{{ log.lat|default:"-" }}</td>
-              <td class="tl-mono">{{ log.lon|default:"-" }}</td>
-              <td class="tl-mono">{{ log.accuracy_m|default:"-" }}</td>
-              <td class="tl-mono">{{ log.distance_m|default:"-" }}</td>
-              <td>{{ log.geofence|default:"No GPS" }}</td>
-              <td>{{ log.note|default:"-" }}</td>
-            </tr>
-          {% empty %}
-            <tr><td colspan="10" class="tl-empty">No raw event logs for this date.</td></tr>
-          {% endfor %}
+          {% if r.needs_review and can_manage_time_logs %}
+          <tr><td colspan="10">
+            <form class="fix" method="post" action="{% url 'inventory:time_missed_clockout' %}">
+              {% csrf_token %}<input type="hidden" name="user_id" value="{{ r.user_id }}">
+              <span class="pill t-warn">Missed clock-out</span> When did {{ r.staff }} leave?
+              <input type="date" name="date" required><input type="time" name="time" required>
+              <input name="reason" required placeholder="Reason (e.g. forgot to clock out)" style="min-width:200px">
+              <button type="submit">Record clock-out</button>
+            </form>
+          </td></tr>
+          {% endif %}
+        {% endfor %}
         </tbody>
       </table>
     </div>
   </section>
+  {% endif %}
+
+  {% if raw_logs or kpis %}
+  <section class="card">
+    <h2>Raw Event Logs / Audit Trail</h2>
+    <p class="hint">Every event as recorded. Corrections keep the original time in the note.</p>
+    <div class="wrap">
+      <table class="tbl">
+        <thead><tr><th>Time</th><th>Staff</th><th>Event</th><th>GPS/Zone</th><th>Note</th>{% if can_manage_time_logs %}<th>Correct</th>{% endif %}</tr></thead>
+        <tbody>
+        {% for l in raw_logs %}
+          <tr>
+            <td><span class="js-time" data-ts="{{ l.ts }}" data-full="1"></span></td>
+            <td>{{ l.user }}</td>
+            <td><span class="pill t-muted">{{ l.kind }}</span></td>
+            <td>{{ l.geofence|default:"-" }}{% if l.distance_m is not None %} · {{ l.distance_m }}m{% endif %}</td>
+            <td class="note">{{ l.note|default:"" }}</td>
+            {% if can_manage_time_logs %}
+            <td>
+              <details><summary>Correct</summary>
+                <form class="fix" method="post" action="{% url 'inventory:time_log_correct' l.id %}" style="margin-top:6px">
+                  {% csrf_token %}
+                  <select name="kind">
+                    <option value="ARRIVAL" {% if l.kind == "ARRIVAL" %}selected{% endif %}>Arrival</option>
+                    <option value="DEPARTURE" {% if l.kind == "DEPARTURE" %}selected{% endif %}>Departure</option>
+                    <option value="BREAK" {% if l.kind == "BREAK" %}selected{% endif %}>Break started</option>
+                    <option value="BREAK_END" {% if l.kind == "BREAK_END" %}selected{% endif %}>Break ended</option>
+                    <option value="AWAY" {% if l.kind == "AWAY" %}selected{% endif %}>Left premises</option>
+                    <option value="RETURN" {% if l.kind == "RETURN" %}selected{% endif %}>Returned</option>
+                    <option value="OFFSITE" {% if l.kind == "OFFSITE" %}selected{% endif %}>Off-site started</option>
+                    <option value="ONSITE" {% if l.kind == "ONSITE" %}selected{% endif %}>Off-site ended</option>
+                  </select>
+                  <input type="date" name="date" required><input type="time" name="time" required>
+                  <input name="reason" required placeholder="Reason">
+                  <button type="submit">Save</button>
+                </form>
+              </details>
+            </td>
+            {% endif %}
+          </tr>
+        {% empty %}<tr><td colspan="6" class="muted">No events recorded for this day.</td></tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+  {% elif logs %}
+  <section class="card">
+    <h2>My time logs</h2>
+    <table class="tbl"><thead><tr><th>Time</th><th>Event</th><th>Location</th><th>Note</th></tr></thead><tbody>
+      {% for l in logs %}<tr><td>{{ l.ts|date:"D j M H:i" }}</td><td><span class="pill t-muted">{{ l.kind }}</span></td><td>{{ l.location.name|default:"-" }}</td><td class="note">{{ l.note }}</td></tr>{% endfor %}
+    </tbody></table>
+  </section>
+  {% elif not attendance_rows %}
+  <section class="card"><p class="hint" style="margin:0">No time logs for this day yet.</p></section>
+  {% endif %}
 </div>
-{% endblock %}
 
-{% block extra_js %}
 <script>
-  const esc=s=>(s==null?'':String(s)).replace(/[&<>"']/g,m=>({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[m]));
-  const pad=n=>n<10?'0'+n:n;
-  const todayYMD=()=>{const d=new Date(); return `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;};
-  const fmt=iso=>iso ? iso.slice(0,16).replace('T',' ') : '-';
-  const badge=(text,tone='muted')=>`<span class="tl-badge ${esc(tone)}">${esc(text||'-')}</span>`;
-  const root=document.getElementById('page-data');
-  const apiUrl=(root?.dataset.apiUrl||'/inventory/api/time-logs/').trim();
-  const actionUrl=(root?.dataset.actionUrl||'/inventory/api/time-attendance/').trim();
-  const exportUrl=(root?.dataset.exportUrl||'/inventory/api/time-logs/export/').trim();
-  const bizId=(root?.dataset.businessId||'').trim();
-  const fDay=document.getElementById('fDay');
-  const fShift=document.getElementById('fShift');
-  const csrf=document.querySelector('#csrf-form input[name="csrfmiddlewaretoken"]')?.value||'';
-  let liveState={checkedIn:false,checkedInSince:null,baseWorkedSeconds:0,syncedAt:Date.now()};
-  if(fDay && !fDay.value){ fDay.value=todayYMD(); }
+(function () {
+  var root = document.getElementById('tl-root');
+  document.querySelectorAll('.js-time').forEach(function (el) {
+    var d = new Date(el.dataset.ts); if (isNaN(d)) return;
+    el.textContent = el.dataset.full ? d.toLocaleString([], {weekday:'short', day:'numeric', month:'short', hour:'2-digit', minute:'2-digit'})
+                                     : d.toLocaleTimeString([], {hour:'2-digit', minute:'2-digit'});
+  });
+  var me = document.getElementById('me'); if (!me) return;
+  var actionUrl = root.dataset.actionUrl, clock = document.getElementById('me-clock'), msg = document.getElementById('me-msg');
+  var primary = document.getElementById('me-primary'), more = document.getElementById('me-more');
+  var LABEL = {BREAK:'Start break', BREAK_END:'End break', AWAY:'Leaving premises', RETURN:'Back on premises', OFFSITE:'Off-site work', ONSITE:'Back from off-site'};
+  var base = +clock.dataset.worked || 0, t0 = Date.now(), running = !!clock.dataset.running;
+  var fmt = function (s) { s = Math.max(0, Math.floor(s)); var h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60), x = s % 60; return [h, m, x].map(function (n) { return String(n).padStart(2, '0'); }).join(':'); };
+  var hm = function (s) { s = +s || 0; var h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60); return h ? h + 'h ' + String(m).padStart(2, '0') + 'm' : m + 'm'; };
+  function tick() { clock.textContent = fmt(base + (running ? (Date.now() - t0) / 1000 : 0)); }
+  setInterval(tick, 1000); tick();
+  ['me-break', 'me-away', 'me-off'].forEach(function (id) { var e = document.getElementById(id); e.textContent = hm(e.textContent); });
 
-  function query(includeBiz=true){
-    const p=new URLSearchParams({
-      day:(fDay&&fDay.value)||todayYMD(),
-      shift_hours:(fShift&&fShift.value)||'8'
-    });
-    if(includeBiz && bizId) p.set('business_id', bizId);
-    return p.toString();
-  }
-
-  function updateCsv(){
-    const btn=document.getElementById('btnCSV');
-    if(btn) btn.href=`${exportUrl}?${query(true)}`;
-  }
-
-  function renderKpis(k={}){
-    const set=(id,val)=>{const el=document.getElementById(id); if(el) el.textContent=val ?? '0';};
-    set('kPresent',k.present_today);
-    set('kLate',k.late_today);
-    set('kActive',k.active_shifts);
-    set('kCompleted',k.completed_shifts);
-    set('kNoCheckout',k.no_checkout);
-    set('kWorked',k.total_hours_worked||'0m');
-    set('kIdle',k.total_idle_time||'0m');
-  }
-
-  function renderActionStatus(status={}, location={}){
-    const btn=document.getElementById('attendanceActionBtn');
-    const text=document.getElementById('attendanceStatusText');
-    const loc=document.getElementById('attendanceLocationName');
-    const radius=document.getElementById('attendanceLocationRadius');
-    if(btn){
-      const checked=!!status.is_checked_in;
-      btn.dataset.checkedIn=checked?'1':'0';
-      btn.dataset.checkedInSince=status.checked_in_since||'';
-      btn.textContent=checked?'Check Out':'Check In';
-      btn.classList.toggle('checkout', checked);
-      liveState.checkedIn=checked;
-      liveState.checkedInSince=status.checked_in_since||null;
-      liveState.baseWorkedSeconds=parseInt(status.active_work_seconds||0,10)||0;
-      liveState.syncedAt=status.server_now?Date.parse(status.server_now):Date.now();
-    }
-    if(text) text.textContent=status.status_text||'You are not checked in yet';
-    if(loc) loc.textContent=location.name||'No location configured';
-    if(radius) radius.textContent=location.radius_m?`${location.radius_m}m`:'-';
-    updateLiveDuration();
-  }
-
-  function formatDuration(totalSeconds){
-    const s=Math.max(parseInt(totalSeconds||0,10),0);
-    const h=Math.floor(s/3600);
-    const m=Math.floor((s%3600)/60);
-    const sec=s%60;
-    if(h) return `${h}h ${String(m).padStart(2,'0')}m ${String(sec).padStart(2,'0')}s`;
-    return `${m}m ${String(sec).padStart(2,'0')}s`;
-  }
-
-  function currentLiveSeconds(){
-    if(!liveState.checkedIn) return liveState.baseWorkedSeconds||0;
-    const synced=Number.isNaN(liveState.syncedAt)?Date.now():liveState.syncedAt;
-    return Math.max(0,(liveState.baseWorkedSeconds||0)+Math.floor((Date.now()-synced)/1000));
-  }
-
-  function updateLiveDuration(){
-    const el=document.getElementById('liveDuration');
-    if(!el) return;
-    const seconds=currentLiveSeconds();
-    el.textContent=liveState.checkedIn?`Live worked time: ${formatDuration(seconds)}`:`Worked today: ${formatDuration(seconds)}`;
-  }
-
-  function renderInsights(data={}){
-    const k=data.kpis||{};
-    const expected=Math.max(parseInt(data.expected_shift_seconds||0,10),0);
-    const worked=Math.max(parseInt(k.total_work_seconds||0,10),0);
-    const pct=expected>0?Math.min(100,Math.round((worked/expected)*100)):0;
-    const bar=document.getElementById('workedProgressBar');
-    const label=document.getElementById('workedProgressLabel');
-    if(bar) bar.style.width=`${pct}%`;
-    if(label) label.textContent=`${pct}%`;
-
-    const rows=data.attendance_rows||[];
-    const mine=rows[0]||{};
-    const timeline=document.getElementById('shiftTimeline');
-    if(timeline){
-      const checkedIn=mine.check_in?`Check in ${fmt(mine.check_in).slice(11)}`:'No check in';
-      const checkedOut=mine.check_out?`Check out ${fmt(mine.check_out).slice(11)}`:'No checkout yet';
-      timeline.innerHTML=`<span class="tl-dot ${mine.check_in?'ok':''}"></span><strong>${esc(checkedIn)}</strong><span class="tl-line"></span><span class="tl-dot ${mine.check_out?'info':'warn'}"></span><strong>${esc(checkedOut)}</strong>`;
-    }
-
-    const hours=Array.from({length:12},(_,i)=>({hour:i+7,count:0}));
-    rows.forEach(r=>{ if(r.check_in){ const h=parseInt(r.check_in.slice(11,13),10); const item=hours.find(x=>x.hour===h); if(item)item.count++; } });
-    const max=Math.max(...hours.map(h=>h.count),1);
-    const chart=document.getElementById('attendanceChart');
-    if(chart){
-      chart.innerHTML=hours.map(h=>`<div class="tl-chart-bar" title="${h.hour}:00 - ${h.count}" style="height:${Math.max(8,Math.round((h.count/max)*96))}px"></div>`).join('');
-    }
-  }
-
-  function renderAttendance(rows=[]){
-    const body=document.getElementById('attendanceBody');
-    const cards=document.getElementById('attendanceCards');
-    if(!Array.isArray(rows) || rows.length===0){
-      body.innerHTML='<tr><td colspan="10" class="tl-empty">No attendance records for this date.</td></tr>';
-      cards.innerHTML='<div class="tl-card tl-muted">No attendance records for this date.</div>';
-      return;
-    }
-    body.innerHTML=rows.map(r=>`<tr>
-      <td><div class="tl-name">${esc(r.staff)}</div><div class="tl-muted">${esc(r.email||'')}</div></td>
-      <td class="tl-mono">${esc(fmt(r.check_in))}</td>
-      <td class="tl-mono">${esc(fmt(r.check_out))}</td>
-      <td class="tl-mono">${esc(r.worked_label||'0m')}</td>
-      <td class="tl-mono">${esc(r.idle_label||'0m')}</td>
-      <td>${badge(r.late_label||'On Time',r.late_tone||'ok')}</td>
-      <td>${badge(r.status,r.status_tone)}</td>
-      <td>${badge(r.gps_zone||'No GPS',r.gps_tone||'muted')}</td>
-      <td class="tl-mono">${esc(r.distance_label||'-')}</td>
-      <td>${esc(r.notes||'-')}</td>
-    </tr>`).join('');
-    cards.innerHTML=rows.map(r=>`<article class="tl-card">
-      <div class="tl-card-head"><div><div class="tl-name">${esc(r.staff)}</div><div class="tl-muted">${esc(r.email||'')}</div></div>${badge(r.status,r.status_tone)}</div>
-      <div class="tl-card-grid">
-        <div><span>Check In</span><strong>${esc(fmt(r.check_in))}</strong></div>
-        <div><span>Check Out</span><strong>${esc(fmt(r.check_out))}</strong></div>
-        <div><span>Worked</span><strong>${esc(r.worked_label||'0m')}</strong></div>
-        <div><span>Idle</span><strong>${esc(r.idle_label||'0m')}</strong></div>
-        <div><span>Late</span><strong>${esc(r.late_label||'On Time')}</strong></div>
-        <div><span>GPS/Zone</span><strong>${esc(r.gps_zone||'No GPS')}</strong></div>
-        <div><span>Distance</span><strong>${esc(r.distance_label||'-')}</strong></div>
-      </div>
-    </article>`).join('');
-  }
-
-  function renderRaw(logs=[]){
-    const body=document.getElementById('rawBody');
-    if(!Array.isArray(logs) || logs.length===0){
-      body.innerHTML='<tr><td colspan="10" class="tl-empty">No raw event logs for this date.</td></tr>';
-      return;
-    }
-    body.innerHTML=logs.map(l=>`<tr>
-      <td>${esc(l.user||'-')}</td>
-      <td class="tl-mono">${esc(fmt(l.ts||l.logged_at))}</td>
-      <td>${badge(l.kind||l.type||'-','info')}</td>
-      <td>${esc(l.location||'-')}</td>
-      <td class="tl-mono">${esc(l.lat||'-')}</td>
-      <td class="tl-mono">${esc(l.lon||'-')}</td>
-      <td class="tl-mono">${esc(l.accuracy_m||'-')}</td>
-      <td class="tl-mono">${esc(l.distance_m||'-')}</td>
-      <td>${esc(l.geofence||'No GPS')}</td>
-      <td>${esc(l.note||'-')}</td>
-    </tr>`).join('');
-  }
-
-  async function fetchOverview(){
-    updateCsv();
-    try{
-      const res=await fetch(`${apiUrl}?${query(true)}`,{headers:{'X-Requested-With':'XMLHttpRequest'},credentials:'same-origin'});
-      const data=await res.json();
-      if(!res.ok || data.ok===false){ throw new Error(data.error||`status ${res.status}`); }
-      renderKpis(data.kpis||{});
-      renderActionStatus(data.attendance_status||{}, data.attendance_location||{});
-      renderInsights(data);
-      renderAttendance(data.attendance_rows||[]);
-      renderRaw(data.raw_logs||data.logs||data.rows||[]);
-    }catch(err){
-      const msg=esc(err.message||'Failed to load time logs.');
-      document.getElementById('attendanceBody').innerHTML=`<tr><td colspan="10" class="tl-empty">${msg}</td></tr>`;
-      document.getElementById('rawBody').innerHTML=`<tr><td colspan="10" class="tl-empty">${msg}</td></tr>`;
-    }
-  }
-
-  function captureGps(){
-    return new Promise(resolve=>{
-      if(!navigator.geolocation){ resolve({gps_denied:true}); return; }
-      navigator.geolocation.getCurrentPosition(
-        pos=>resolve({
-          latitude:pos.coords.latitude,
-          longitude:pos.coords.longitude,
-          accuracy_m:pos.coords.accuracy
-        }),
-        ()=>resolve({gps_denied:true}),
-        {enableHighAccuracy:true,timeout:9000,maximumAge:30000}
-      );
+  function csrf() { var m = document.cookie.match(/(?:^|;\s*)(?:cc_csrftoken|csrftoken)=([^;]+)/); return m ? decodeURIComponent(m[1]) : ''; }
+  function where() {
+    return new Promise(function (res) {
+      if (!navigator.geolocation) return res({});
+      navigator.geolocation.getCurrentPosition(function (p) { res({latitude: p.coords.latitude, longitude: p.coords.longitude, accuracy_m: Math.round(p.coords.accuracy)}); },
+        function () { res({}); }, {enableHighAccuracy: true, timeout: 8000, maximumAge: 60000});
     });
   }
-
-  function setGpsWarning(show,message='Enable location to verify attendance zone.'){
-    const box=document.getElementById('gpsWarning');
-    if(!box) return;
-    box.textContent=message;
-    box.classList.toggle('show',!!show);
+  function render(st) {
+    me.className = 'me st-' + (st.state || 'off');
+    document.getElementById('me-label').textContent = st.state_label || 'Off duty';
+    document.getElementById('me-sub').textContent = st.status_text || '';
+    document.getElementById('me-break').textContent = hm(st.break_seconds);
+    document.getElementById('me-away').textContent = hm(st.away_seconds);
+    document.getElementById('me-off').textContent = hm(st.offsite_seconds);
+    document.getElementById('me-review').hidden = !st.needs_review;
+    base = +st.active_work_seconds || 0; t0 = Date.now(); running = st.state === 'on_duty' || st.state === 'offsite'; tick();
+    primary.dataset.action = st.is_checked_in ? 'CHECK_OUT' : 'CHECK_IN';
+    primary.textContent = st.is_checked_in ? 'Check Out' : 'Check In';
+    primary.classList.toggle('out', !!st.is_checked_in);
+    more.innerHTML = '';
+    (st.actions || []).forEach(function (a) {
+      if (a.action === 'ARRIVAL' || a.action === 'DEPARTURE') return;
+      var b = document.createElement('button'); b.type = 'button'; b.dataset.action = a.action; b.textContent = LABEL[a.action] || a.label; more.appendChild(b);
+    });
   }
-
-  async function submitAttendance(){
-    const btn=document.getElementById('attendanceActionBtn');
-    const geoText=document.getElementById('lastGeoResult');
-    if(!btn) return;
-    const checked=btn.dataset.checkedIn==='1';
-    const action=checked?'CHECK_OUT':'CHECK_IN';
-    btn.disabled=true;
-    btn.textContent=checked?'Checking out...':'Checking in...';
-    if(geoText) geoText.textContent='Requesting GPS...';
-    const gps=await captureGps();
-    setGpsWarning(!!gps.gps_denied);
-    if(geoText) geoText.textContent=gps.latitude?'GPS captured':'No GPS';
-    try{
-      const res=await fetch(actionUrl,{
-        method:'POST',
-        headers:{'Content-Type':'application/json','X-CSRFToken':csrf,'X-Requested-With':'XMLHttpRequest'},
-        credentials:'same-origin',
-        body:JSON.stringify({action,...gps})
-      });
-      const data=await res.json();
-      if(!res.ok || data.ok===false){ throw new Error(data.error||`status ${res.status}`); }
-      if(geoText) geoText.textContent=data.geofence?.status||'Recorded';
-      if(data.geofence?.distance_m!=null && geoText) geoText.textContent=`${data.geofence.status} (${data.geofence.distance_m}m)`;
-      renderActionStatus(data.status||{}, data.location||{});
-      await fetchOverview();
-    }catch(err){
-      if(geoText) geoText.textContent=err.message==='already_checked_in'?'Already checked in':(err.message==='not_checked_in'?'Not checked in':'Failed');
-      setGpsWarning(false);
-      await fetchOverview();
-    }finally{
-      btn.disabled=false;
-    }
+  async function act(action, extra) {
+    if (action === 'CHECK_OUT' && !confirm('Clock out now?')) return;
+    var note = '';
+    if (action === 'OFFSITE') { note = prompt('Where are you going? (e.g. delivery to Area 47)') || ''; if (!note.trim()) return; }
+    msg.className = 'me-msg'; msg.textContent = 'Saving…'; primary.disabled = true;
+    try {
+      var body = Object.assign({action: action, note: note}, extra || await where());
+      var r = await fetch(actionUrl, {method: 'POST', credentials: 'same-origin', headers: {'Content-Type': 'application/json', 'X-CSRFToken': csrf()}, body: JSON.stringify(body)});
+      var d = await r.json();
+      if (d.status) render(d.status);
+      msg.className = 'me-msg ' + (r.ok ? 'ok' : 'err');
+      msg.textContent = d.message || (r.ok ? 'Saved.' : 'Could not save. Try again.');
+    } catch (e) { msg.className = 'me-msg err'; msg.textContent = 'No connection. Nothing was saved; try again when you are back online.'; }
+    finally { primary.disabled = false; }
   }
+  me.addEventListener('click', function (e) { var b = e.target.closest('[data-action]'); if (b) act(b.dataset.action); });
+  try { render({state: '{{ attendance_status.state|default:"off" }}', state_label: document.getElementById('me-label').textContent,
+    status_text: document.getElementById('me-sub').textContent, break_seconds: {{ attendance_status.break_seconds|default:0 }},
+    away_seconds: {{ attendance_status.away_seconds|default:0 }}, offsite_seconds: {{ attendance_status.offsite_seconds|default:0 }},
+    needs_review: {% if attendance_status.needs_review %}true{% else %}false{% endif %}, is_checked_in: {% if attendance_status.is_checked_in %}true{% else %}false{% endif %},
+    active_work_seconds: base, actions: JSON.parse(document.getElementById('me-actions-data').textContent) }); } catch (e) {}
 
-  async function checkActiveGeofence(){
-    const btn=document.getElementById('attendanceActionBtn');
-    const geoText=document.getElementById('lastGeoResult');
-    if(!btn || btn.dataset.checkedIn!=='1') return;
-    const gps=await captureGps();
-    if(gps.gps_denied){
-      setGpsWarning(true);
-      if(geoText) geoText.textContent='No GPS';
-      return;
-    }
-    setGpsWarning(false);
-    try{
-      const res=await fetch(actionUrl,{
-        method:'POST',
-        headers:{'Content-Type':'application/json','X-CSRFToken':csrf,'X-Requested-With':'XMLHttpRequest'},
-        credentials:'same-origin',
-        body:JSON.stringify({action:'GPS_CHECK',...gps})
-      });
-      const data=await res.json();
-      if(!res.ok || data.ok===false) return;
-      if(geoText){
-        geoText.textContent=data.geofence?.distance_m!=null?`${data.geofence.status} (${data.geofence.distance_m}m)`:data.geofence?.status||'No GPS';
-      }
-      if(data.warning) setGpsWarning(true,data.warning);
-      renderActionStatus(data.status||{}, data.location||{});
-      if(data.auto_checked_out) await fetchOverview();
-    }catch(_){}
-  }
-
-  (function clock(){
-    const el=document.getElementById('nowClock');
-    function tick(){const d=new Date(); if(el) el.textContent=`${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`;}
-    tick(); setInterval(tick,1000);
-  })();
-
-  document.getElementById('btnApply')?.addEventListener('click',fetchOverview);
-  document.getElementById('btnRefresh')?.addEventListener('click',fetchOverview);
-  document.getElementById('attendanceActionBtn')?.addEventListener('click',submitAttendance);
-  fDay?.addEventListener('change',updateCsv);
-  fShift?.addEventListener('change',updateCsv);
-  updateCsv();
-  fetchOverview();
-  setInterval(updateLiveDuration,1000);
-
-  (function autoRefresh(){
-    const chk=document.getElementById('autoRefresh');
-    let timer=null;
-    function stop(){if(timer){clearInterval(timer);timer=null;}}
-    function start(){stop();timer=setInterval(fetchOverview,30000);}
-    chk?.addEventListener('change',()=>chk.checked?start():stop());
-    document.addEventListener('visibilitychange',()=>document.visibilityState==='visible'?start():stop());
-    start();
-  })();
-
-  setInterval(checkActiveGeofence,60000);
+  // While on duty and this page is open, check the zone every 5 minutes (only if location is already allowed).
+  setInterval(async function () {
+    if (!(me.className.indexOf('st-on_duty') >= 0 || me.className.indexOf('st-away') >= 0)) return;
+    try { var p = navigator.permissions && await navigator.permissions.query({name: 'geolocation'}); if (!p || p.state !== 'granted') return; } catch (e) { return; }
+    var pos = await where(); if (pos.latitude == null) return;
+    try {
+      var r = await fetch(actionUrl, {method: 'POST', credentials: 'same-origin', headers: {'Content-Type': 'application/json', 'X-CSRFToken': csrf()}, body: JSON.stringify(Object.assign({action: 'GPS_CHECK'}, pos))});
+      var d = await r.json(); if (d.status) render(d.status);
+    } catch (e) {}
+  }, 300000);
+})();
 </script>
 {% endblock %}

@@ -65,15 +65,31 @@ class MigrationConsistencyTests(TestCase):
                         migration_numbers[number] = []
                     migration_numbers[number].append(migration_file.name)
             
-            # Check for pure duplicates (not 0019/0019a which is intentional)
+            # Check for pure duplicates (not 0019/0019a which is intentional).
+            # These pairs are already applied in production and joined by merge
+            # migrations; renaming them would break the recorded history. Only a
+            # NEW duplicate fails.
+            historical = {
+                ('inventory', '0040'), ('inventory', '0042'), ('inventory', '0054'),
+                ('inventory', '0111'), ('tenants', '0019'),
+            }
             for number, files in migration_numbers.items():
                 # Filter to only files with exact number (not 0019a, 0019b, etc.)
                 pure_matches = [f for f in files if re.match(rf'{number}_', f)]
-                
+                if (app, number) in historical:
+                    continue
                 self.assertLessEqual(
                     len(pure_matches), 1,
                     f"App '{app}' has multiple migrations with number {number}: {pure_matches}"
                 )
+
+    def test_migration_graph_has_no_conflicts(self):
+        """Every app has a single leaf migration (duplicates are merged)."""
+        from django.db import connection
+        from django.db.migrations.loader import MigrationLoader
+
+        conflicts = MigrationLoader(connection, ignore_no_migrations=True).detect_conflicts()
+        self.assertEqual(conflicts, {}, f"Conflicting migrations: {conflicts}")
 
 
 class CementSaleMigrationTests(TestCase):

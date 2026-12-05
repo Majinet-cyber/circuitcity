@@ -218,6 +218,16 @@
 
   /* ===== IMEI Picker Panel ===== */
   .batch-box{border:1px solid #e5e5e5;border-radius:10px;padding:12px 14px;margin:4px 0 16px;background:#fafafa}
+  .stock-pill{display:inline-block;margin:6px 0 0;padding:3px 10px;border-radius:999px;background:#ecfdf5;color:#047857;font-size:12px;font-weight:700}
+  .stock-pill.none{background:#f1f5f9;color:#64748b}
+  .model-stock{display:inline-block;margin-top:6px;padding:2px 9px;border-radius:999px;background:#eff6ff;color:#1d4ed8;font-size:12px;font-weight:700}
+  .model-stock.low{background:#fff7ed;color:#c2410c}
+  .model-stock.none{background:#f1f5f9;color:#64748b}
+  .qty-switch{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:4px 0 16px}
+  .qty-switch button{border:2px solid #e2e8f0;background:#fff;border-radius:14px;padding:12px 10px;font-weight:800;font-size:15px;cursor:pointer;color:#334155}
+  .qty-switch button small{display:block;font-weight:600;font-size:11px;color:#64748b}
+  .qty-switch button[aria-checked="true"]{border-color:#2563eb;background:#eff6ff;color:#1d4ed8;box-shadow:0 0 0 4px rgba(37,99,235,.12)}
+  .batch-summary{font-size:15px !important;font-weight:800 !important;color:#047857 !important}
   .batch-toggle{display:flex;gap:8px;align-items:flex-start;font-weight:600;cursor:pointer;line-height:1.35}
   .batch-toggle input{margin-top:3px}
   #batch-input{white-space:pre;overflow-x:auto;width:100%;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:15px;padding:10px;border:1px solid #d4d4d8;border-radius:8px;box-sizing:border-box}
@@ -414,30 +424,13 @@
   }
 </style>
 
-<link rel="stylesheet" href="{% static 'css/imei-scanner-modal.css' %}?v={{ BUILD_ID|default:STATIC_VERSION|default:'1' }}">
+<link rel="stylesheet" href="{% static 'css/imei-scanner-modal.css' %}?v={% firstof BUILD_ID STATIC_VERSION "1" %}">
 {% endblock %}
 
 {% block content %}
 <div class="page">
   {% if show_category_selector %}
-  <!-- Category selector (unified scan-in: Phones / Laptops / Desktops) -->
-  <div class="cat-chooser" style="display:grid;grid-template-columns:repeat(3, minmax(0, 1fr));gap:14px;margin-bottom:24px">
-    <a href="{{ scan_in_url }}?category=phones" class="cat-card" style="background:var(--cc-panel);border:2.5px solid var(--cc-accent);border-radius:18px;padding:20px;text-align:center;text-decoration:none;color:inherit;background:linear-gradient(135deg,rgba(31,111,235,0.07),rgba(31,111,235,0.02))">
-      <div style="font-size:2.5rem;margin-bottom:8px">📱</div>
-      <div style="font-weight:800;font-size:1rem">Phones</div>
-      <div style="font-size:.78rem;color:var(--cc-muted);margin-top:2px">IMEI-based stock</div>
-    </a>
-    <a href="{{ scan_in_url }}?category=laptops" class="cat-card" style="background:var(--cc-panel);border:2.5px solid var(--cc-border);border-radius:18px;padding:20px;text-align:center;text-decoration:none;color:inherit">
-      <div style="font-size:2.5rem;margin-bottom:8px">💻</div>
-      <div style="font-weight:800;font-size:1rem">Laptops</div>
-      <div style="font-size:.78rem;color:var(--cc-muted);margin-top:2px">Serial number stock</div>
-    </a>
-    <a href="{{ scan_in_url }}?category=desktops" class="cat-card" style="background:var(--cc-panel);border:2.5px solid var(--cc-border);border-radius:18px;padding:20px;text-align:center;text-decoration:none;color:inherit">
-      <div style="font-size:2.5rem;margin-bottom:8px">🖥️</div>
-      <div style="font-weight:800;font-size:1rem">Desktops</div>
-      <div style="font-size:.78rem;color:var(--cc-muted);margin-top:2px">Serial number stock</div>
-    </a>
-  </div>
+  {% include "partials/electronics_cat_switch.html" with base_url=scan_in_url active="phones" counts=cat_counts %}
   {% endif %}
   <!-- Today's real activity (no invented target) -->
   <div class="gamification-bar">
@@ -481,6 +474,7 @@
       </div>
       <h3>{{ brand.name }}</h3>
       <p class="tagline">{{ brand.tagline }}</p>
+      <p class="stock-pill{% if not brand.in_stock %} none{% endif %}" data-testid="brand-stock">{% if brand.in_stock %}📦 {{ brand.in_stock }} in stock{% else %}None in stock{% endif %}</p>
       <p class="tap-hint">👆 Tap to select</p>
     </div>
     {% endfor %}
@@ -505,6 +499,10 @@
         
         <input type="hidden" name="catalog_product_id" id="catalog-product-id-input" required>
 
+        <div class="qty-switch" role="radiogroup" aria-label="How many phones of this model?">
+          <button type="button" role="radio" aria-checked="true" data-many="0">📱 One phone</button>
+          <button type="button" role="radio" aria-checked="false" data-many="1">📦 Many phones <small>same model</small></button>
+        </div>
         <div class="field" style="min-width:0;">
           <label>IMEI (15 digits)</label>
           <input type="text" name="imei" id="imei-input" maxlength="15" pattern="\d{15}" placeholder="Enter 15-digit IMEI" inputmode="numeric" required>
@@ -523,7 +521,7 @@
 
         <!-- Several phones of the same model: pick the model once, scan each phone -->
         <div class="batch-box" id="batch-box">
-          <label class="batch-toggle"><input type="checkbox" id="batch-toggle"> Receiving several phones of this model</label>
+          <label class="batch-toggle" hidden><input type="checkbox" id="batch-toggle"> Receiving several phones of this model</label>
           <div id="batch-area" hidden>
             <label for="batch-input" style="display:block;font-weight:600;margin:10px 0 4px;">IMEIs, one phone per line</label>
             <textarea name="imeis" id="batch-input" rows="6" wrap="off" inputmode="numeric" autocomplete="off" spellcheck="false"
@@ -710,6 +708,9 @@
             cardHTML += `<div class="model-card-variant">${esc(variantInfo)}</div>`;
           }
           
+          const n = model.in_stock || 0;
+          cardHTML += `<div class="model-stock${n ? '' : ' none'}${n && n <= 2 ? ' low' : ''}">${n ? '📦 ' + n + ' in stock' : 'None in stock'}</div>`;
+
           if (model.default_cost_price) {
             cardHTML += `<div class="model-card-price">Cost: MWK ${parseFloat(model.default_cost_price).toFixed(2)}</div>`;
           }
@@ -834,7 +835,7 @@
 </script>
 
 {{ draft|json_script:"scan-in-draft" }}
-<script src="{% static 'js/em-scan.js' %}?v={{ BUILD_ID|default:STATIC_VERSION|default:'1' }}"></script>
+<script src="{% static 'js/em-scan.js' %}?v={% firstof BUILD_ID STATIC_VERSION "1" %}"></script>
 <script>
 (function () {
   var toggle = document.getElementById('batch-toggle'); if (!toggle) return;
@@ -867,7 +868,7 @@
       p.imeis.forEach(function (v) { if (seen[v]) { errs.push('Line ' + n + ': ' + v + ' is already on line ' + seen[v] + '.'); dup = true; } else seen[v] = n; if (!luhn(v)) warns.push('Line ' + n + ': ' + v + ' fails the IMEI check digit.'); });
       if (!dup) phones++;
     });
-    summary.textContent = lines.length ? phones + (phones === 1 ? ' phone' : ' phones') + ' ready' : '';
+    summary.textContent = lines.length ? (phones >= 5 ? '🔥 ' : '✅ ') + phones + (phones === 1 ? ' phone' : ' phones') + ' ready' : '';
     issues.innerHTML = '';
     errs.concat(warns).forEach(function (t, i) { var li = document.createElement('li'); li.textContent = t; if (i >= errs.length) li.className = 'warn'; issues.appendChild(li); });
     badWrap.hidden = !warns.length; if (!warns.length) badCk.checked = false;
@@ -884,7 +885,10 @@
     if (on) { if (single.value && !box.value) box.value = single.value; check(); box.focus(); }
     else { submit.disabled = single.value.replace(/\D/g, '').length !== 15; submit.textContent = 'Add phone to stock'; }
   }
-  toggle.addEventListener('change', function () { setMode(toggle.checked); });
+  toggle.addEventListener('change', function () { setMode(toggle.checked); syncSwitch(); });
+  var sw = document.querySelectorAll('.qty-switch [data-many]');
+  function syncSwitch() { sw.forEach(function (b) { b.setAttribute('aria-checked', String((b.dataset.many === '1') === toggle.checked)); }); }
+  sw.forEach(function (b) { b.addEventListener('click', function () { setMode(b.dataset.many === '1'); syncSwitch(); }); });
   box.addEventListener('input', check); badCk.addEventListener('change', check);
   document.getElementById('scan-form').addEventListener('submit', function (e) {
     if (toggle.checked && !check()) { e.preventDefault(); return; }
@@ -919,7 +923,7 @@
   var draft = {}; try { draft = JSON.parse(document.getElementById('scan-in-draft').textContent) || {}; } catch (e) {}
   if (draft.imeis) {
     var many = draft.imeis.split(/\n/).filter(function (l) { return l.trim(); }).length > 1;
-    if (many) { box.value = draft.imeis; setMode(true); } else { single.value = draft.imeis.replace(/\D/g, '').slice(-15); single.dispatchEvent(new Event('input')); }
+    if (many) { box.value = draft.imeis; setMode(true); syncSwitch(); } else { single.value = draft.imeis.replace(/\D/g, '').slice(-15); single.dispatchEvent(new Event('input')); }
     if (draft.imei2) document.getElementById('imei2-input').value = draft.imei2;
     if (draft.order_price) document.getElementById('order-price-input').value = draft.order_price;
     if (draft.selling_price) document.getElementById('sell-price-input').value = draft.selling_price;
@@ -936,7 +940,7 @@
   }
 })();
 </script>
-<link rel="stylesheet" href="{% static 'css/imei-scanner-modal.css' %}?v={{ BUILD_ID|default:STATIC_VERSION|default:'1' }}">
-<script src="{% static 'js/phones-imei-scanner.js' %}?v={{ BUILD_ID|default:STATIC_VERSION|default:'1' %}"></script>
+<link rel="stylesheet" href="{% static 'css/imei-scanner-modal.css' %}?v={% firstof BUILD_ID STATIC_VERSION "1" %}">
+<script src="{% static 'js/phones-imei-scanner.js' %}?v={% firstof BUILD_ID STATIC_VERSION "1" %}"></script>
 {% endblock %}
 

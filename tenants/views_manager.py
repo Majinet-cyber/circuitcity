@@ -832,7 +832,7 @@ def manager_agents_earnings(request: HttpRequest) -> HttpResponse:
     # Parse date range from query params
     from datetime import datetime, date
     
-    now = timezone.now()
+    now = timezone.localtime()
     today_start = now.replace(hour=0, minute=0, second=0, microsecond=0)
     
     range_param = request.GET.get('range', 'month').lower()

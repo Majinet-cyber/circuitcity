@@ -50,7 +50,7 @@ def car_dealer_dashboard(request: HttpRequest) -> HttpResponse:
     CarMake, CarModel, CarDealerVehicle = _get_car_models()
 
     now = timezone.now()
-    today = now.date()
+    today = timezone.localdate(now)
 
     stats = {
         "total": 0,

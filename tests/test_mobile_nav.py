@@ -62,156 +62,67 @@ class MobileNavTestCase(TestCase):
         request.business_id = business.id
         request.business = business
     
+    # Current bottom bar: Home, Analytics, one vertical action, Sell, Menu.
+    # Manager-only shortcuts (stock in, add product) are dropped for agents.
+
+    def _items(self, business, manager=True):
+        request = self.factory.get('/')
+        request.user = self.user
+        self._set_active_business(request, business)
+        request.is_manager_plus = manager
+        return get_mobile_nav_items(request)
+
     def test_phones_nav_items(self):
-        """Phones should have: Home, Scan, Sell, Stock, Menu"""
-        request = self.factory.get('/')
-        request.user = self.user
-        self._set_active_business(request, self.phones_business)
-        
-        items = get_mobile_nav_items(request)
-        keys = [item['key'] for item in items]
-        
-        self.assertIn('home', keys)
-        self.assertIn('scan', keys)
-        self.assertIn('sell', keys)
-        self.assertIn('stock', keys)
-        self.assertIn('menu', keys)
-        self.assertEqual(len(items), 5)
-        
-        # Verify labels
-        labels = [item['label'] for item in items]
-        self.assertIn('Home', labels)
-        self.assertIn('Scan', labels)
-        self.assertIn('Sell', labels)
-        self.assertIn('Stock', labels)
-        self.assertIn('Menu', labels)
-    
+        keys = [i['key'] for i in self._items(self.phones_business)]
+        self.assertEqual(keys, ['home', 'analytics', 'scan', 'sell', 'menu'])
+
     def test_clothing_nav_items(self):
-        """Clothing should have: Home, Add Product, Scan In, Sell, Menu"""
-        request = self.factory.get('/')
-        request.user = self.user
-        self._set_active_business(request, self.clothing_business)
-        
-        items = get_mobile_nav_items(request)
-        keys = [item['key'] for item in items]
-        
-        self.assertIn('home', keys)
-        self.assertIn('add_product', keys)
-        self.assertIn('scan_in', keys)
-        self.assertIn('sell', keys)
-        self.assertIn('menu', keys)
-        self.assertEqual(len(items), 5)
-        
-        # Should NOT have phone-only items
-        self.assertNotIn('scan', keys)  # Should be 'scan_in' not 'scan'
-        
-        # Verify labels
-        labels = [item['label'] for item in items]
-        self.assertIn('Add Product', labels)
-        self.assertIn('Scan In', labels)
-    
+        items = self._items(self.clothing_business)
+        keys = [i['key'] for i in items]
+        self.assertEqual(keys, ['home', 'analytics', 'add_product', 'sell', 'menu'])
+        self.assertNotIn('scan', keys)
+        self.assertIn('Add Product', [i['label'] for i in items])
+
     def test_pharmacy_nav_items(self):
-        """Pharmacy should have: Home, Stock In, Sell, Stock, Menu"""
-        request = self.factory.get('/')
-        request.user = self.user
-        self._set_active_business(request, self.pharmacy_business)
-        
-        items = get_mobile_nav_items(request)
-        keys = [item['key'] for item in items]
-        
-        self.assertIn('home', keys)
-        self.assertIn('stock_in', keys)
-        self.assertIn('sell', keys)
-        self.assertIn('stock', keys)
-        self.assertIn('menu', keys)
-        self.assertEqual(len(items), 5)
-        
-        # Verify labels
-        labels = [item['label'] for item in items]
-        self.assertIn('Stock In', labels)
-    
+        items = self._items(self.pharmacy_business)
+        self.assertEqual([i['key'] for i in items], ['home', 'analytics', 'stock_in', 'sell', 'menu'])
+        self.assertIn('Stock In', [i['label'] for i in items])
+
     def test_liquor_nav_items(self):
-        """Liquor should have: Home, Stock In, Sell, Stock, Menu"""
-        request = self.factory.get('/')
-        request.user = self.user
-        self._set_active_business(request, self.liquor_business)
-        
-        items = get_mobile_nav_items(request)
-        keys = [item['key'] for item in items]
-        
-        self.assertIn('home', keys)
-        self.assertIn('stock_in', keys)
+        keys = [i['key'] for i in self._items(self.liquor_business)]
+        self.assertEqual(keys, ['home', 'analytics', 'stock_in', 'sell', 'menu'])
+
+    def test_liquor_agent_does_not_get_stock_in(self):
+        keys = [i['key'] for i in self._items(self.liquor_business, manager=False)]
+        self.assertNotIn('stock_in', keys)
         self.assertIn('sell', keys)
-        self.assertIn('stock', keys)
-        self.assertIn('menu', keys)
-        self.assertEqual(len(items), 5)
-    
+
+    def test_clothing_agent_does_not_get_add_product(self):
+        keys = [i['key'] for i in self._items(self.clothing_business, manager=False)]
+        self.assertNotIn('add_product', keys)
+
     def test_gym_nav_items(self):
-        """Gym should have: Home, Add Member, Members, Payments, Menu"""
-        request = self.factory.get('/')
-        request.user = self.user
-        self._set_active_business(request, self.gym_business)
-        
-        items = get_mobile_nav_items(request)
-        keys = [item['key'] for item in items]
-        
-        self.assertIn('home', keys)
-        self.assertIn('add_member', keys)
-        self.assertIn('members', keys)
-        self.assertIn('payments', keys)
-        self.assertIn('menu', keys)
-        self.assertEqual(len(items), 5)
-        
-        # Should NOT have phone-only items
+        items = self._items(self.gym_business)
+        keys = [i['key'] for i in items]
+        self.assertEqual(keys, ['home', 'analytics', 'members', 'payments', 'menu'])
         self.assertNotIn('scan', keys)
         self.assertNotIn('stock', keys)
-        
-        # Verify labels
-        labels = [item['label'] for item in items]
-        self.assertIn('Add Member', labels)
-        self.assertIn('Members', labels)
-        self.assertIn('Payments', labels)
-    
+
     def test_clothing_no_phone_items(self):
-        """Clothing nav should NOT contain phone-specific items like 'Scan' (should be 'Scan In')"""
-        request = self.factory.get('/')
-        request.user = self.user
-        self._set_active_business(request, self.clothing_business)
-        
-        items = get_mobile_nav_items(request)
-        labels = [item['label'] for item in items]
-        
-        # Should not have generic "Scan" (phones-specific)
-        # Should have "Scan In" instead
-        self.assertNotIn('Scan', [l for l in labels if l == 'Scan'])
-        self.assertIn('Scan In', labels)
-    
+        labels = [i['label'] for i in self._items(self.clothing_business)]
+        self.assertNotIn('Scan', labels)
+
     def test_gym_no_phone_items(self):
-        """Gym nav should NOT contain phone-specific items"""
-        request = self.factory.get('/')
-        request.user = self.user
-        self._set_active_business(request, self.gym_business)
-        
-        items = get_mobile_nav_items(request)
-        labels = [item['label'] for item in items]
-        
-        # Should not have phone-specific labels
+        labels = [i['label'] for i in self._items(self.gym_business)]
         self.assertNotIn('Scan', labels)
         self.assertNotIn('Stock', labels)
         self.assertNotIn('Sell', labels)  # Gym uses different terminology
-    
+
     def test_pharmacy_no_phone_items(self):
-        """Pharmacy nav should NOT contain phone-specific wording"""
-        request = self.factory.get('/')
-        request.user = self.user
-        self._set_active_business(request, self.pharmacy_business)
-        
-        items = get_mobile_nav_items(request)
-        labels = [item['label'] for item in items]
-        
-        # Should have "Stock In" not generic phone terms
+        labels = [i['label'] for i in self._items(self.pharmacy_business)]
         self.assertIn('Stock In', labels)
-    
+        self.assertNotIn('Scan', labels)
+
     def test_all_items_have_required_fields(self):
         """All nav items should have required fields: key, label, icon_class, url"""
         request = self.factory.get('/')
@@ -291,19 +202,12 @@ class MobileNavTestCase(TestCase):
                     f"Sell URL should start with /verticals/clothing/sell, got {item['url']}"
                 )
     
-    def test_clothing_scan_in_url_is_correct(self):
-        """Clothing Scan In should link to /verticals/clothing/scan-in/"""
-        request = self.factory.get('/')
-        request.user = self.user
-        self._set_active_business(request, self.clothing_business)
-        
-        items = get_mobile_nav_items(request)
-        scan_in_item = next((item for item in items if item['key'] == 'scan_in'), None)
-        
-        self.assertIsNotNone(scan_in_item, "Scan In item should exist")
-        self.assertEqual(scan_in_item['url'], '/verticals/clothing/scan-in/')
-        self.assertEqual(scan_in_item['active_prefix'], '/verticals/clothing/scan-in')
-    
+    def test_clothing_add_product_url_is_correct(self):
+        """Clothing Add Product links to the product wizard."""
+        item = next((i for i in self._items(self.clothing_business) if i['key'] == 'add_product'), None)
+        self.assertIsNotNone(item, "Add Product item should exist")
+        self.assertTrue(item['url'].startswith('/inventory/clothing/products/new'), item['url'])
+
     def test_pharmacy_urls_use_vertical_prefix(self):
         """Pharmacy nav items should use pharmacy URLs, not phones routes"""
         request = self.factory.get('/')
@@ -483,6 +387,8 @@ class MobileNavIntegrationTestCase(TestCase):
     def test_clothing_dashboard_renders_correct_nav(self):
         """Clothing dashboard should render clothing-specific nav items"""
         self._set_active_business(self.clothing_business)
+        from tenants.models import Membership
+        Membership.objects.create(user=self.user, business=self.clothing_business, role="MANAGER", status="ACTIVE")
         
         # Access clothing dashboard
         response = self.client.get(reverse('verticals:clothing_dashboard'), follow=True)
@@ -490,9 +396,8 @@ class MobileNavIntegrationTestCase(TestCase):
         self.assertEqual(response.status_code, 200)
         content = response.content.decode()
         
-        # Should contain clothing-specific nav items
+        # Should contain the clothing manager's Add Product shortcut
         self.assertIn('Add Product', content)
-        self.assertIn('Scan In', content)
         
         # Should NOT contain phone-only items
         # Note: This is a basic check - actual rendering depends on template structure

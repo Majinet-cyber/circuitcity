@@ -132,10 +132,10 @@ class TestGymDashboardPolish(TestCase):
         self.assertEqual(response.status_code, 200)
         content = response.content.decode('utf-8')
         
-        # Check for member count in "Manage members" button
-        self.assertIn("Manage members", content)
+        # Members shortcut in the hero shows the member count badge
+        self.assertIn('data-testid="hero-members"', content)
         # Badge should show count (2 active members)
-        self.assertIn("badge", content)
+        self.assertIn("gym-action-badge", content)
 
     def test_month_filter_param_changes_date_range(self):
         """Test that month filter parameter changes the query range"""
@@ -244,8 +244,8 @@ class TestGymDashboardPolish(TestCase):
         self.assertEqual(response.status_code, 200)
         
         # Should fall back to MTD
-        self.assertEqual(response.context["range_key"], "mtd")
-        self.assertEqual(response.context["range_label"], "Month to Date")
+        self.assertEqual(response.context["range_key"], "this_month")
+        self.assertEqual(response.context["range_label"], "This Month")
 
     def test_month_picker_without_month_param_falls_back_to_mtd(self):
         """Test that month picker without month param falls back to MTD"""
@@ -255,8 +255,8 @@ class TestGymDashboardPolish(TestCase):
         self.assertEqual(response.status_code, 200)
         
         # Should fall back to MTD
-        self.assertEqual(response.context["range_key"], "mtd")
-        self.assertEqual(response.context["range_label"], "Month to Date")
+        self.assertEqual(response.context["range_key"], "this_month")
+        self.assertEqual(response.context["range_label"], "This Month")
 
     def test_selected_month_in_context(self):
         """Test that selected_month is included in context for month picker"""
@@ -273,6 +273,6 @@ class TestGymDashboardPolish(TestCase):
         response = self.client.get(url)
         
         self.assertEqual(response.status_code, 200)
-        self.assertEqual(response.context["range_key"], "mtd")
-        self.assertEqual(response.context["range_label"], "Month to Date")
+        self.assertEqual(response.context["range_key"], "this_month")
+        self.assertEqual(response.context["range_label"], "This Month")
 

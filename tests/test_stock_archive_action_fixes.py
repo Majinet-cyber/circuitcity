@@ -5,7 +5,7 @@ import pytest
 from django.test import TestCase, Client
 from django.contrib.auth import get_user_model
 from tenants.models import Business, Membership
-from inventory.models import InventoryItem, Location
+from inventory.models import InventoryItem, Location, Product
 
 User = get_user_model()
 
@@ -58,7 +58,7 @@ class TestStockArchiveActionVisibility(TestCase):
         self.stock_item = InventoryItem.objects.create(
             business=self.business,
             current_location=self.location,
-            product='Test Phone',
+            product=Product.objects.get_or_create(brand='TECNO', model='Test Phone')[0],
             imei='123456789012345',
             status='IN_STOCK',
             order_price=100,
@@ -70,7 +70,7 @@ class TestStockArchiveActionVisibility(TestCase):
         self.client.login(username='manager', password='testpass123')
         
         # Get stock list page
-        response = self.client.get('/inventory/stock-list/')
+        response = self.client.get('/inventory/list/')
         
         self.assertEqual(response.status_code, 200)
         
@@ -94,7 +94,7 @@ class TestStockArchiveActionVisibility(TestCase):
         self.client.login(username='agent', password='testpass123')
         
         # Get stock list page
-        response = self.client.get('/inventory/stock-list/')
+        response = self.client.get('/inventory/list/')
         
         self.assertEqual(response.status_code, 200)
         
@@ -141,7 +141,7 @@ class TestStockArchiveActionVisibility(TestCase):
         self.client.post(f'/inventory/stock/{self.stock_item.pk}/archive/')
         
         # Get stock list with archived items shown
-        response = self.client.get('/inventory/stock-list/?archived=1')
+        response = self.client.get('/inventory/list/?archived=1')
         
         self.assertEqual(response.status_code, 200)
         
@@ -189,12 +189,12 @@ class TestStockArchiveNoRegressions(TestCase):
         item = InventoryItem.objects.create(
             business=self.business,
             current_location=self.location,
-            product='Phone',
+            product=Product.objects.get_or_create(brand='TECNO', model='Phone')[0],
             imei='111111111111111',
             status='IN_STOCK'
         )
         
-        response = self.client.get('/inventory/stock-list/')
+        response = self.client.get('/inventory/list/')
         
         # Check that Transfer action is still present
         self.assertContains(response, 'stock-transfer-btn')

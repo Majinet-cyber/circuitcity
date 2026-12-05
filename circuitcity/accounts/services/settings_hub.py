@@ -63,7 +63,7 @@ KEY_GROUP = {
     "wallet": "money", "admin_wallet": "money", "costs": "money", "billing": "money",
     "billing_history": "money", "credits": "money", "dealer_credit": "money", "reconciliation": "money",
     "agents": "team", "locations": "team", "assignments": "team", "performance": "team", "time_logs": "team",
-    "data_correction": "safety", "backups": "safety",
+    "data_correction": "safety", "backups": "safety", "fix_mistakes": "safety",
 }
 BLURBS = {
     "costs": "Rent, salaries and bills that come off your profit.",
@@ -81,6 +81,7 @@ BLURBS = {
     "time_logs": "Clock-in history for your team.",
     "data_correction": "Undo a wrong sale or entry, with a full record.",
     "backups": "Download a copy of all your business data.",
+    "fix_mistakes": "Undo a wrong sale or delivery. Stock and cash are put right.",
     "marketplace": "Your public listings on Emajinet.",
     "reports": "Profit & loss and exports.",
     "simulator": "Try price and cost changes before you make them.",
@@ -155,7 +156,8 @@ def build_settings_hub(request) -> dict:
     monthly = []
     if is_manager:
         from wallet.services_costs import monthly_costs_qs, recurring_stop
-        today = date.today()
+        from django.utils import timezone as _tz
+        today = _tz.localdate()
         monthly = _safe(lambda: [c for c in monthly_costs_qs(business)
                                  if not recurring_stop(c) or recurring_stop(c) >= today], []) or []
     hub["snapshot"] = [

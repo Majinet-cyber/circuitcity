@@ -303,7 +303,7 @@ def get_fast_sell_kpis(
         return {"ok": False, "error": f"Fast Sell is not enabled for {vertical}."}
 
     try:
-        now = timezone.now()
+        now = timezone.localtime()
         today_start = now.replace(hour=0, minute=0, second=0, microsecond=0)
         today_end = today_start + timedelta(days=1)
 

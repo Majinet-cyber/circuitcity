@@ -7,6 +7,7 @@ Ensures the view:
 - Contains expected page elements
 """
 import pytest
+from freezegun import freeze_time
 import json
 from datetime import datetime, time, timedelta
 from django.urls import reverse
@@ -162,6 +163,11 @@ def _login_with_business(client, user, business):
     session.save()
 
 
+# Mid-afternoon in Blantyre (12:00 UTC): "08:00 today" is in the past and
+# "two hours ago" is still today, whatever time the suite runs.
+MIDDAY = freeze_time("2026-06-17 12:00:00", tz_offset=0)
+
+
 def _local_dt(hour, minute=0):
     today = timezone.localdate()
     return timezone.make_aware(datetime.combine(today, time(hour, minute)), timezone.get_current_timezone())
@@ -264,6 +270,7 @@ def test_check_in_creates_arrival_with_no_gps_allowed(client):
     assert log.lon is None
 
 
+@MIDDAY
 @pytest.mark.django_db
 def test_check_out_creates_departure_after_active_check_in(client):
     staff = User.objects.create_user(username="checkout_staff", password="testpass123")
@@ -278,6 +285,7 @@ def test_check_out_creates_departure_after_active_check_in(client):
     assert TimeLog.objects.filter(user=staff, business=business, kind="DEPARTURE").exists()
 
 
+@MIDDAY
 @pytest.mark.django_db
 def test_duplicate_check_in_is_prevented(client):
     staff = User.objects.create_user(username="duplicate_checkin", password="testpass123")
@@ -408,7 +416,7 @@ def test_time_logs_csv_exports_attendance_fields(client):
 
 
 @pytest.mark.django_db
-def test_auto_checkout_outside_geofence_creates_departure_once(client):
+def test_leaving_geofence_records_away_not_checkout(client):
     staff = User.objects.create_user(username="auto_outside_staff", password="testpass123")
     business = Business.objects.create(name="Auto Outside Biz", slug="auto-outside-biz", business_kind=BusinessKind.PHONES)
     Membership.objects.create(business=business, user=staff, role="AGENT", status="ACTIVE")
@@ -426,13 +434,19 @@ def test_auto_checkout_outside_geofence_creates_departure_once(client):
     response = _post_attendance(client, "GPS_CHECK", latitude=-13.9700, longitude=33.7800, accuracy_m=10)
     second = _post_attendance(client, "GPS_CHECK", latitude=-13.9700, longitude=33.7800, accuracy_m=10)
 
+    # Leaving the zone is recorded once as time away; nobody is clocked out by GPS.
     assert response.status_code == 200
-    assert response.json()["auto_checked_out"] is True
+    assert response.json()["auto_checked_out"] is False
     assert second.status_code == 200
-    assert second.json()["auto_checked_out"] is False
-    departures = TimeLog.objects.filter(business=business, user=staff, kind="DEPARTURE")
-    assert departures.count() == 1
-    assert departures.get().note == "Auto checkout: outside geofence"
+    assert not TimeLog.objects.filter(business=business, user=staff, kind="DEPARTURE").exists()
+    away = TimeLog.objects.filter(business=business, user=staff, kind="AWAY")
+    assert away.count() == 1
+    assert "(GPS)" in away.get().note
+    assert response.json()["status"]["state"] == "away"
+    # Coming back inside the zone records the return
+    back = _post_attendance(client, "GPS_CHECK", latitude=-13.960000, longitude=33.770000, accuracy_m=10)
+    assert back.json()["status"]["state"] == "on_duty"
+    assert TimeLog.objects.filter(business=business, user=staff, kind="RETURN").count() == 1
 
 
 @pytest.mark.django_db
@@ -452,6 +466,7 @@ def test_gps_check_without_gps_does_not_auto_checkout(client):
     assert not TimeLog.objects.filter(business=business, user=staff, kind="DEPARTURE").exists()
 
 
+@MIDDAY
 @pytest.mark.django_db
 def test_worked_duration_counts_while_active_and_idle_does_not_exceed_worked(client):
     staff = User.objects.create_user(username="active_duration_staff", password="testpass123")
@@ -470,6 +485,7 @@ def test_worked_duration_counts_while_active_and_idle_does_not_exceed_worked(cli
     assert response.json()["attendance_status"]["active_work_seconds"] >= 7100
 
 
+@MIDDAY
 @pytest.mark.django_db
 def test_checkout_duration_freezes_after_departure(client):
     staff = User.objects.create_user(username="frozen_duration_staff", password="testpass123")

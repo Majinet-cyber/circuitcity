@@ -1704,7 +1704,8 @@ def stock_list(request: HttpRequest, *args, **kwargs) -> HttpResponse:
     suspicious_count = 0
     if user_is_manager:
         try:
-            from decimal import Decimal
+            # Decimal is imported at module level (a local import here made it
+            # unbound earlier in this function, breaking ?format=json).
 
             from django.conf import settings
 
@@ -7881,7 +7882,7 @@ def inventory_dashboard(request):
         period_start = month_start
         period_end = tomorrow
     elif period == "7d":
-        period_start = (timezone.now() - timedelta(days=7)).date()
+        period_start = timezone.localdate() - timedelta(days=7)
         period_end = tomorrow
     else:
         # "all" or unknown

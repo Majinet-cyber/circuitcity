@@ -249,8 +249,11 @@ def activate_mine(request: HttpRequest) -> HttpResponse:
     # If the user is a MANAGER/OWNER anywhere (even non-active), never show agent join
     role = (user_highest_role(user) or "").upper()
     if role in {"OWNER", "MANAGER", "ADMIN"}:
-        messages.info(request, "Select or set up your business to continue.")
-        return redirect_manager_safe_choose(request)
+        # No ACTIVE membership here (e.g. still pending approval). Redirecting to
+        # the dashboard or chooser would send them straight back: show the
+        # chooser page (create / join) instead of looping.
+        messages.info(request, "Your access is not active yet. Set up a business or ask your manager to approve you.")
+        return render(request, "tenants/choose_business.html", {"memberships": [], "all_active_businesses": None})
 
     # True blank-slate agent
     messages.info(request, "Join an existing business to get started.")

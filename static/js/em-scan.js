@@ -181,18 +181,26 @@
       this.fail('This browser cannot use the camera here. Take a photo with “Photo”, or type the number.');
       return;
     }
+    // Back camera ONLY: the front (selfie) camera is never opened.
+    var NO_BACK = 'No back camera found on this device. Use “Photo” or “Type it”.';
+    function isFront(t) { var st = (t && t.getSettings) ? t.getSettings() : {}; return st.facingMode === 'user' || /front|user|selfie|facetime/i.test((t && t.label) || ''); }
+    function isBack(t) { var st = (t && t.getSettings) ? t.getSettings() : {}; return st.facingMode === 'environment' || /back|rear|environment/i.test((t && t.label) || ''); }
+    var exactBack = false;
     try {
       var cons = {audio: false, video: {width: {ideal: 1920}, height: {ideal: 1080}}};
       var dev = this.devices[this.deviceIdx];
-      if (dev) cons.video.deviceId = {exact: dev.deviceId}; else cons.video.facingMode = {ideal: 'environment'};
+      if (dev) cons.video.deviceId = {exact: dev.deviceId}; else { cons.video.facingMode = {exact: 'environment'}; exactBack = true; }
       this.stream = await navigator.mediaDevices.getUserMedia(cons);
     } catch (e) {
       var denied = e && (e.name === 'NotAllowedError' || e.name === 'SecurityError');
+      var noBack = e && (e.name === 'OverconstrainedError' || e.name === 'ConstraintNotSatisfiedError' || e.name === 'NotFoundError');
       this.fail(denied
         ? 'Camera access is blocked. Allow the camera for this site in your browser settings, or use “Photo” or “Type it”.'
-        : 'The camera could not start. Close other apps using it, or use “Photo” or “Type it”.');
+        : (noBack ? NO_BACK : 'The camera could not start. Close other apps using it, or use “Photo” or “Type it”.'));
       return;
     }
+    var t0 = this.stream.getVideoTracks()[0];
+    if (!t0 || isFront(t0) || !(exactBack || isBack(t0))) { this.stopStream(); this.fail(NO_BACK); return; }
     if (this.closed) { this.stopStream(); return; }
     this.video.srcObject = this.stream;
     try { await this.video.play(); } catch (e) { /* autoplay policies: muted video normally plays */ }
@@ -204,7 +212,8 @@
     }
     try {
       var all = await navigator.mediaDevices.enumerateDevices();
-      this.devices = all.filter(function (d) { return d.kind === 'videoinput'; });
+      // Only back cameras can be switched between (phones with several lenses).
+      this.devices = all.filter(function (d) { return d.kind === 'videoinput' && /back|rear|environment/i.test(d.label || '') && !/front|selfie/i.test(d.label || ''); });
       if (this.devices.length > 1) this.switchBtn.hidden = false;
     } catch (e) { /* optional */ }
     await this.initEngine();

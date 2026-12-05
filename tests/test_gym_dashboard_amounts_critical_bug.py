@@ -1,3 +1,4 @@
+import re
 """
 CRITICAL BUG TEST: Gym dashboard ALWAYS shows MWK 0 for Revenue/Costs/Profit/MRR
 Even after creating brand-new gym and recording payments.
@@ -141,9 +142,10 @@ class GymDashboardAmountsBugTest(TestCase):
         self.assertEqual(metrics["payments_count"], 1, "Should have 1 payment")
 
         # Check payment mix
-        self.assertEqual(len(metrics["payment_mix"]), 1, "Should have 1 payment method in mix")
+        used = [pm for pm in metrics["payment_mix"] if pm["count"]]
+        self.assertEqual(len(used), 1, "Should have 1 payment method used in mix")
         self.assertEqual(
-            metrics["payment_mix"][0]["amount"],
+            used[0]["amount"],
             Decimal("75000.00"),
             "Payment mix amount should be 75000",
         )
@@ -190,8 +192,8 @@ class GymDashboardAmountsBugTest(TestCase):
         )
 
         # Check payment_mix
-        payment_mix = response.context.get("payment_mix", [])
-        self.assertEqual(len(payment_mix), 1, "Should have 1 payment method in mix")
+        payment_mix = [pm for pm in response.context.get("payment_mix", []) if pm.get("count")]
+        self.assertEqual(len(payment_mix), 1, "Should have 1 payment method used in mix")
         if payment_mix:
             self.assertGreater(
                 payment_mix[0].get("amount", Decimal("0.00")),
@@ -219,10 +221,9 @@ class GymDashboardAmountsBugTest(TestCase):
         html = response.content.decode("utf-8")
 
         # CRITICAL ASSERTION: HTML should NOT contain "MWK 0.00" for revenue when payments exist
-        # We check for "MWK 0.00</p>" to avoid false positives from "MWK 0.00" in other contexts
-        self.assertNotIn(
-            "MWK 0.00</p>",
-            html,
+        # Only the Revenue card is checked: costs and unused payment methods are legitimately 0
+        self.assertIsNone(
+            re.search(r'<h3>Revenue</h3>\s*<p[^>]*>MWK 0\.00<', html),
             "CRITICAL BUG: HTML contains 'MWK 0.00</p>' when payments exist! "
             "This suggests the money filter is returning 0 due to comma-separated string input.",
         )
@@ -310,8 +311,8 @@ class GymDashboardAmountsBugTest(TestCase):
         self.assertEqual(payment_count, 2, "Should have 2 payments")
 
         # Payment mix should have 2 methods
-        payment_mix = response.context.get("payment_mix", [])
-        self.assertEqual(len(payment_mix), 2, "Should have 2 payment methods in mix")
+        payment_mix = [pm for pm in response.context.get("payment_mix", []) if pm.get("count")]
+        self.assertEqual(len(payment_mix), 2, "Should have 2 payment methods used in mix")
 
     def test_sanity_log_triggers_when_payment_count_nonzero_but_revenue_zero(self):
         """

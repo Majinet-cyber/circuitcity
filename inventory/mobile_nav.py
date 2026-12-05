@@ -123,8 +123,8 @@ def _vertical_nav_items(request: HttpRequest) -> List[Dict[str, Any]]:
                 "key": "sell",
                 "label": "Sell",
                 "icon_class": "bi-cart-check",
-                "url": _safe_reverse("app_router:sell", "/inventory/phone-sale-wizard/"),
-                "active_prefix": "/inventory/phone-sale-wizard",
+                "url": _safe_reverse("app_router:sell", "/inventory/phones/sell/"),
+                "active_prefix": "/inventory/phones/sell",
                 "is_menu": False,
             },
             {
@@ -617,8 +617,8 @@ def _vertical_nav_items(request: HttpRequest) -> List[Dict[str, Any]]:
                 "key": "sell",
                 "label": "Sell",
                 "icon_class": "bi-cart-check",
-                "url": _safe_reverse("app_router:sell", "/inventory/phone-sale-wizard/"),
-                "active_prefix": "/inventory/phone-sale-wizard",
+                "url": _safe_reverse("app_router:sell", "/inventory/phones/sell/"),
+                "active_prefix": "/inventory/phones/sell",
                 "is_menu": False,
             },
             {

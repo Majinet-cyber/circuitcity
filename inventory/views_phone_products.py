@@ -112,6 +112,14 @@ PHONE_BRANDS = [
         "icon": "img/brands/itel.svg",
     },
     {
+        "key": "infinix",
+        "name": "Infinix",
+        "display": "INFINIX",
+        "color": "#16a34a",  # green
+        "description": "Big screens, big batteries",
+        "icon": "img/brands/infinix.svg",
+    },
+    {
         "key": "samsung",
         "name": "Samsung",
         "display": "SAMSUNG",
@@ -149,7 +157,7 @@ PHONE_BRANDS = [
         "display": "HUAWEI",
         "color": "#dc2626",  # red
         "description": "Innovation leader",
-        "icon": "img/brands/default.svg",
+        "icon": "img/brands/huawei.svg",
     },
 ]
 
@@ -200,6 +208,10 @@ def add_phone_products(request: HttpRequest) -> HttpResponse:
     if getattr(business, "business_kind", None) != BusinessKind.PHONES:
         messages.warning(request, "This page is for phone businesses only.")
         return redirect("inventory:inventory_dashboard")
+
+    from inventory.phone_catalog_seed import ensure_phone_catalog
+
+    ensure_phone_catalog(business, created_by=request.user)
 
     # Handle POST: Add a new phone model
     if request.method == "POST":

@@ -50,7 +50,7 @@ class TestManagerRolePrecedence:
             business=business,
             name="Downtown Branch"
         )
-        location.agents.add(user)
+        Membership.objects.filter(user=user, business=business).update(location=location)
         
         # Login and set active business
         client.force_login(user)
@@ -171,9 +171,11 @@ class TestManagerRolePrecedence:
         assert response.status_code == 200
         
         # Check that agent_performance_url template tag is loaded
-        content = response.content.decode('utf-8')
-        assert 'agent_links' in content or 'agent_performance' in content.lower(), \
-            "Agent links should be available for managers"
+        # Managers get the manager flag, which turns each Top Agents name
+        # into a link to that agent's performance page.
+        assert response.context.get('IS_MANAGER') is True
+        from inventory.templatetags.agent_links import agent_performance_url
+        assert agent_performance_url(user.pk) == reverse('inventory:agent_performance', kwargs={'agent_id': user.pk})
 
 
 @pytest.mark.django_db
@@ -233,7 +235,7 @@ class TestPharmacyFastSell:
         session.save()
         
         # Access fast sell
-        url = reverse('inventory_verticals:pharmacy_fast_sell')
+        url = reverse('pharmacy:fast_sell')
         response = client.get(url)
         
         # Must return 200

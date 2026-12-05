@@ -62,8 +62,8 @@ class TestFarmVerticalRegistration(TestCase):
         # New structure uses "sales" and "expenses" instead of single "ledger"
         self.assertIn("sales", item_keys, "Farm sidebar must have sales")
         self.assertIn("expenses", item_keys, "Farm sidebar must have expenses")
-        self.assertIn("add_expense", item_keys, "Farm sidebar must have add_expense")
-        self.assertIn("add_sale", item_keys, "Farm sidebar must have add_sale")
+        self.assertIn("crops", item_keys, "Farm sidebar must have crops")
+        self.assertIn("livestock", item_keys, "Farm sidebar must have livestock")
     
     def test_farm_display_name(self):
         """Farm must have a display name in get_vertical_display_name."""
@@ -320,7 +320,7 @@ class TestNoRegressionsOtherVerticals(TestCase):
         from inventory.utils_verticals import get_vertical_dashboard_url
         
         url_name = get_vertical_dashboard_url("pharmacy")
-        self.assertEqual(url_name, "verticals:pharmacy_hub")
+        self.assertEqual(url_name, "verticals:pharmacy_dashboard")
     
     def test_cement_still_routes_correctly(self):
         """Cement vertical routing must not be broken."""

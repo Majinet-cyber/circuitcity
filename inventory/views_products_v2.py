@@ -860,7 +860,10 @@ class ClothingProductForm(forms.Form):
         from decimal import Decimal
 
         price = self.cleaned_data.get("price")
-        confirm = self.cleaned_data.get("confirm_high_price", False)
+        # confirm_high_price is declared after price, so it is not in cleaned_data yet:
+        # read the submitted tick-box directly.
+        field = self.fields["confirm_high_price"]
+        confirm = field.clean(field.widget.value_from_datadict(self.data, self.files, self.add_prefix("confirm_high_price")))
 
         # Define maximum reasonable price for clothing
         MAX_REASONABLE_PRICE = Decimal("1000000.00")  # MK 1 million

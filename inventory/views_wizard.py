@@ -572,8 +572,6 @@ def clothing_wizard_submit(request):
                 name_parts.append(brand)
             if product_name_input:
                 name_parts.append(product_name_input)
-            elif brand:
-                name_parts.append(brand)  # Use brand as name if no name provided
             if size:
                 name_parts.append(f"Size {size}")
             product_name = " - ".join(name_parts) if name_parts else "Shoe"

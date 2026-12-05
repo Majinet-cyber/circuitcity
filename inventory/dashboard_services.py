@@ -93,6 +93,35 @@ def get_stock_alerts(business, location=None, threshold: int = 5) -> List[Dict[s
                     }
                 )
 
+        # Sold out: products this shop has stocked here before but has none of now.
+        # (They have no IN_STOCK rows, so the grouping above never sees them.)
+        in_stock_ids = {row["product_id"] for row in product_counts}
+        history_qs = InventoryItem.objects.filter(business=business, is_active=True)
+        if location:
+            history_qs = history_qs.filter(current_location=location)
+        sold_out = (
+            history_qs.exclude(product_id__in=in_stock_ids)
+            .exclude(product_id__isnull=True)
+            .values("product_id", "product__brand", "product__model", "product__variant",
+                    "product__low_stock_threshold")
+            .distinct()
+        )
+        stockouts = []
+        for item in sold_out:
+            product_name = f"{item['product__brand']} {item['product__model']}"
+            if item["product__variant"]:
+                product_name += f" {item['product__variant']}"
+            stockouts.append(
+                {
+                    "product_name": product_name,
+                    "on_hand": 0,
+                    "threshold": item.get("product__low_stock_threshold") or threshold,
+                    "severity": "critical",
+                    "message": f"{product_name} is OUT OF STOCK!",
+                }
+            )
+        alerts = stockouts + alerts  # most urgent first
+
     except Exception as e:
         # Gracefully handle errors
         import logging
@@ -347,7 +376,7 @@ def get_revenue_profit_summary(business, location=None, period="this_month") -> 
         }
 
     try:
-        now = timezone.now()
+        now = timezone.localtime()
         today_start = now.replace(hour=0, minute=0, second=0, microsecond=0)
 
         # Determine date range

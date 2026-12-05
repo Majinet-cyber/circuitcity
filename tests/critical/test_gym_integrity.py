@@ -18,7 +18,8 @@ from wallet.models import CashBankTransaction
 
 pytestmark = pytest.mark.critical
 D = Decimal
-TODAY = timezone.localdate()
+def _today():
+    return timezone.localdate()  # per call: a run may cross midnight
 
 
 def _cash(business, direction="cash_in"):
@@ -40,13 +41,13 @@ def test_plan_payment_grants_plan_days_and_posts_cash(gym):
     user, business, _, x = gym
     r = svc.record_membership(business=business, user=user, member_id=x["member"].pk, plan_id=x["monthly"].pk)
     p = r["payment"]
-    assert (p.amount, p.start_date, p.end_date) == (D("55000.00"), TODAY, TODAY + timedelta(days=29))
+    assert (p.amount, p.start_date, p.end_date) == (D("55000.00"), _today(), _today() + timedelta(days=29))
     assert _cash(business) == D("55000.00")
     # renewal extends from the current end date, not from today
     r2 = svc.record_membership(business=business, user=user, member_id=x["member"].pk, plan_id=x["monthly"].pk)
-    assert r2["payment"].start_date == TODAY + timedelta(days=30)
+    assert r2["payment"].start_date == _today() + timedelta(days=30)
     x["member"].refresh_from_db()
-    assert x["member"].membership_end == TODAY + timedelta(days=59)
+    assert x["member"].membership_end == _today() + timedelta(days=59)
 
 
 def test_partial_payment_leaves_balance_not_cash_and_balance_is_not_revenue(gym):
@@ -109,7 +110,7 @@ def test_plans_page_manager_only_and_payment_over_http(gym):
     client.post("/gym/plans/", {"name": "Student 3 months", "duration_days": "90", "price": "120000"})
     plan = GymPlan.objects.get(business=business, name="Student 3 months")
     client.post("/gym/payment/add/", {"member": x["member"].pk, "plan": plan.pk, "periods": 1,
-                                      "payment_method": "cash", "start_date": TODAY.isoformat()})
+                                      "payment_method": "cash", "start_date": _today().isoformat()})
     p = GymPayment.objects.get(member=x["member"])
     assert (p.amount, (p.end_date - p.start_date).days + 1) == (D("120000.00"), 90)
 

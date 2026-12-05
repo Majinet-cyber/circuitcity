@@ -77,6 +77,17 @@ class PhoneStockEditRequest(models.Model):
     def __str__(self):
         return f"Edit request #{self.pk} for {self.stock} by {self.requested_by.username} ({self.status})"
 
+    # Only these stock fields can be changed through an edit request.
+    EDITABLE_FIELDS = ("selling_price", "order_price", "imei", "imei2")
+
+    def save(self, *args, **kwargs):
+        # Prices arrive as Decimal; store them as text so the JSON is valid.
+        if isinstance(self.payload, dict):
+            from decimal import Decimal
+
+            self.payload = {k: (str(v) if isinstance(v, Decimal) else v) for k, v in self.payload.items()}
+        super().save(*args, **kwargs)
+
     def approve(self, manager_user, reason: str = "") -> None:
         """
         Apply the proposed changes to the stock item and mark as approved.
@@ -86,7 +97,7 @@ class PhoneStockEditRequest(models.Model):
 
         # Apply changes to the stock item
         for field, value in self.payload.items():
-            if hasattr(self.stock, field):
+            if field in self.EDITABLE_FIELDS and hasattr(self.stock, field):
                 setattr(self.stock, field, value)
 
         self.stock.save()

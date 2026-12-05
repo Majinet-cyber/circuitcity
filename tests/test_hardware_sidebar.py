@@ -110,8 +110,8 @@ class HardwareSidebarTestCase(TestCase):
         self.assertIn("Dashboard", items_by_label)
         self.assertEqual(
             items_by_label["Dashboard"]["url"],
-            "inventory:generic_dashboard",
-            "Dashboard button must route to inventory:generic_dashboard",
+            "cement:dashboard",
+            "Hardware uses the cement/bulk-goods dashboard",
         )
 
     def test_hardware_dashboard_renders_with_sidebar(self):

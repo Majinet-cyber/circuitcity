@@ -34,7 +34,7 @@ Parameters:
 
 {# Ensure smart_scanner.js is loaded (only once per page) #}
 {% if not smart_scanner_js_loaded %}
-<script src="{% static 'js/smart_scanner.js' %}?v={{ BUILD_ID|default:STATIC_VERSION|default:'1' }}"></script>
+<script src="{% static 'js/smart_scanner.js' %}?v={% firstof BUILD_ID STATIC_VERSION "1" %}"></script>
 <script>window._smartScannerJsLoaded = true;</script>
 {% endif %}
 

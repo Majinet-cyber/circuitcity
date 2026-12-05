@@ -74,7 +74,7 @@ class DashboardMetricsTestCase(TestCase):
         )
 
         # Date range for tests (today)
-        now = timezone.now()
+        now = timezone.localtime()  # the shop's day starts at Blantyre midnight
         self.start_date = now.replace(hour=0, minute=0, second=0, microsecond=0)
         self.end_date = self.start_date + timedelta(days=1)
 

@@ -31,12 +31,44 @@ def django_db_keepdb():
     return False
 
 
+# --- Uploaded / generated files go to a temp folder, never the real media/ -----
+@pytest.fixture(autouse=True)
+def _isolated_media_root(settings, tmp_path):
+    settings.MEDIA_ROOT = str(tmp_path / "media")
+
+
+# --- Start every test with an empty cache -------------------------------------
+# Analytics answers are cached per business id for 30s. SQLite reuses ids after a
+# test rolls back, so without this a test could read the previous test's numbers.
+@pytest.fixture(autouse=True)
+def _clear_cache():
+    from django.core.cache import cache
+    cache.clear()
+    yield
+
+
 # --- Give every test DB access by default ------------------------------------
 @pytest.fixture(autouse=True)
 def _enable_db_for_all_tests(db):
     # Depending on the db fixture is enough to trigger DB setup
     # (tables created once per session in syncdb mode).
     pass
+
+
+# --- Reset the tenant thread-local around every test ----------------------
+# Logging a user in (force_login) stores the active business id in a
+# thread-local. Without a reset it leaks into the next test, where models that
+# auto-fill business_id pick up a business that no longer exists.
+@pytest.fixture(autouse=True)
+def _reset_current_business():
+    try:
+        from tenants.models import set_current_business_id
+    except Exception:
+        yield
+        return
+    set_current_business_id(None)
+    yield
+    set_current_business_id(None)
 
 
 # --- Relax settings so Client() requests are resilient in tests --------------

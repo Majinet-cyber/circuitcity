@@ -1,4 +1,4 @@
-﻿# inventory/auto_location.py
+# inventory/auto_location.py
 from django.apps import apps
 from django.db.models.signals import post_save
 from django.dispatch import receiver
@@ -27,7 +27,7 @@ def register():
         except Exception:
             pass
 
-    @receiver(post_save, sender=Business, dispatch_uid="inventory.ensure_default_location_for_business")
+    @receiver(post_save, sender=Business, weak=False, dispatch_uid="inventory.ensure_default_location_for_business")
     def ensure_default_location_for_business(sender, instance, created, **kwargs):
         if not created:
             return
@@ -71,3 +71,36 @@ def register():
         except Exception:
             # If creation fails (e.g., duplicate), that's OK - location already exists
             pass
+
+    @receiver(post_save, sender=Business, weak=False, dispatch_uid="inventory.seed_starter_catalog_for_business")
+    def seed_starter_catalog_for_business(sender, instance, created, **kwargs):
+        """A new phone shop or bar starts with the standard products already
+        set up (names and sizes only, no prices), instead of an empty list.
+        Runs after the business is saved, and never blocks its creation."""
+        if not created or kwargs.get("raw"):
+            return
+        from django.db import transaction
+
+        kind = str(getattr(instance, "business_kind", "") or "").upper()
+        pk = instance.pk
+
+        def _seed():
+            import logging
+
+            try:
+                biz = Business.objects.get(pk=pk)
+                if kind == "PHONES":
+                    from inventory.phone_catalog_seed import ensure_phone_catalog
+
+                    ensure_phone_catalog(biz)
+                elif kind == "LIQUOR":
+                    from inventory.liquor_seed import create_default_liquor_catalog, should_seed_liquor_products
+
+                    if should_seed_liquor_products(biz):
+                        create_default_liquor_catalog(biz)
+            except Exception:
+                logging.getLogger(__name__).exception("starter catalog seeding failed for business %s", pk)
+
+        if kind in ("PHONES", "LIQUOR"):
+            transaction.on_commit(_seed)
+

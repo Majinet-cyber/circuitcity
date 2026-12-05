@@ -148,7 +148,7 @@ class WizardLocationResolverRegressionTests(TestCase):
         )
         
         url = reverse('inventory:liquor_wizard')
-        response = self.client.get(url)
+        response = self.client.get(url, follow=True)  # old address -> liquor product page
         
         self.assertEqual(response.status_code, 200)
 
