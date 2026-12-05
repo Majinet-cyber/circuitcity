@@ -3445,10 +3445,35 @@ SETTINGS_TOOLS_ITEM = {
 }
 
 
+COSTS_ITEM = {
+    "section": "MAIN", "key": "costs", "url": "wallet:admin_cost_list", "label": "Costs",
+    "icon": "bi-cash-stack", "active_prefix": "/wallet/admin/costs/",
+    "active_pattern": "/wallet/admin/costs/", "require_manager": True, "is_menu": False,
+    "is_header": False, "testid": "nav-costs",
+}
+
+
+def _with_costs_in_main(items: list[dict]) -> list[dict]:
+    """Every vertical shows Costs in the main sidebar for managers (rent, wages,
+    transport... feed real profit). Any older copy under More is dropped so it
+    appears once, placed after the last everyday screen."""
+    items = [i for i in items if i.get("key") != "costs"]
+    stop = next((n for n, i in enumerate(items) if i.get("key") == "settings_tools"), None)
+    if stop is None:
+        mains = [n for n, i in enumerate(items) if i.get("section") == "MAIN" and not i.get("hub_only")]
+        stop = (mains[-1] + 1) if mains else len(items)
+    items.insert(stop, dict(COSTS_ITEM))
+    return items
+
+
 def get_vertical_sidebar_items(business_kind: str) -> list[dict]:
     """Sidebar items for a business kind (see _raw_vertical_sidebar_items for the
     full lists). For kinds in SIMPLE_SIDEBARS the everyday screens come first in
-    MAIN and the rest are marked hub_only."""
+    MAIN and the rest are marked hub_only. Every kind gets Costs in MAIN."""
+    return _with_costs_in_main(_simple_sidebar_items(business_kind))
+
+
+def _simple_sidebar_items(business_kind: str) -> list[dict]:
     items = _raw_vertical_sidebar_items(business_kind)
     plan = SIMPLE_SIDEBARS.get((business_kind or "").lower())
     if not plan:

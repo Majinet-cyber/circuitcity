@@ -1,38 +1,58 @@
-# Landing page: content inventory and new locations (5 Dec 2026)
+# Landing page: what is on the homepage and where everything else lives (5 Dec 2026)
 
-The homepage (`/landing/`) was one 6,600-line page with 20 sections. It is now a
-short page built on the brief's architecture (navigation, hero, credibility,
-four outcomes, marketplace, customer story, explore, final call to action).
-Detailed sections moved, unchanged and with their scripts, to their own pages,
-rendered by `staticpages/templates/staticpages/explore.html`
-(`EXPLORE_PAGES` in `staticpages/views.py`).
+The owner rejected the short minimalist homepage (commit 03544ef1). The homepage
+(`/landing/`, `staticpages/templates/staticpages/home.html`) is the original
+Emajinet design again, restored from commit 8d2e8a6d, then refined:
 
-| Former homepage section | Now |
+- Hero: "Stop losing money blindly. Know your real profit every day." with the
+  animated product mock-ups and the real business and team counts (shown only
+  above the existing threshold). On phones the headline now comes before the
+  mock-up.
+- Design layer (end of the main `<style>` block, also in `explore.html`): one
+  typeface (Schibsted Grotesk), one warm neutral palette plus Emajinet orange,
+  flat solid buttons, hairline borders instead of card shadows, open ruled
+  columns instead of boxed card grids, quiet sentence-case section labels, and
+  charcoal bands for the product video, renewable energy and developers.
+- No stock indigo/violet accents, gradient text, glows, rainbow cards or emoji
+  (tested in `tests/test_landing_owner_direction.py`).
+- Four-card sections lay out 2 x 2 on tablets and 4 across on wide screens.
+
+## Section order on the homepage
+
+Hero and live counts, product video, the problem, features, how it works,
+recommendations, Business Simulator, marketplace, renewable energy, energy
+simulation, pricing, team, mission, quote, developers, final call to action.
+
+## Removed from the homepage at the owner's request (5 Dec 2026)
+
+| Section | Where it is now |
 | --- | --- |
-| Hero ("Stop losing money blindly") with laptop mock-ups and live platform averages | Replaced by the new hero: one promise, one action, one demo labelled "Example figures". The mock-ups were removed (the brief rules them out). The live averages are no longer shown publicly; their API `/landing/api/landing-metrics/` is unchanged |
-| Credibility strip | Replaced by three facts: real active-business count (shown only above the threshold, as before), number of industries, runs in the browser |
-| Watch Emajinet in action (video) | `/landing/demo/` |
-| Most businesses operate blind (problem) | `/landing/product/#problem` |
-| MSME statistic (FinScope 2019) | Removed at the owner's request (5 Dec 2026) |
-| Visibility. Intelligence. Control. (features) | `/landing/product/#features`; summarised as the four outcomes on the homepage |
-| Trusted Infrastructure | `/landing/product/#trusted-infrastructure` |
-| How It Works | `/landing/product/#how-it-works` |
-| Operations + Marketplace | Homepage marketplace section, rewritten (search box, steps, browse and list links) |
-| Business Health Score | `/landing/product/#business-health`; outcome 04 on the homepage |
-| Renewable energy (engineering) | `/landing/energy/` |
-| Energy demo simulation | `/landing/energy/#energy-demo-simulation` (works as before) |
-| Smart recommendations | `/landing/product/#smart-recommendations` |
-| Business Simulator | `/landing/product/#business-simulator`; advanced simulator unchanged at `/landing/simulator/` |
-| Built for your industry | `/landing/solutions/` |
-| Pricing snapshot (30-day trial) | `/landing/pricing/` (unchanged); trial terms repeated in the hero and final call to action |
-| Team | `/landing/team/` |
-| Impact stories (Promise Fitness & Gym, pharmacy) | `/landing/stories/`; the gym story leads on the homepage with its real dashboard screenshot |
-| Testimonials (Yohane Kajanga, Zaina) | Removed at the owner's request (5 Dec 2026); originals in git history (commit 31c821f9's parent) |
-| Mission and T.S. Eliot quote | `/landing/team/` |
-| Developers & integrations | `/landing/product/#developers` and `/landing/developers/` |
-| Final call to action | New final call to action on the homepage |
-| Footer | New footer: Product, Solutions, Resources, Company, Legal, support email |
+| Testimonials (Yohane Kajanga, Zaina) | Not on the homepage. Originals in git history (8d2e8a6d) |
+| Industry verticals strip ("Built for your industry") | `/landing/solutions/` |
+| Business Health Score | `/landing/product/#business-health` |
+| MSME statistic (FinScope 2019) | Removed |
+| Customer stories ("Real businesses. Real proof.") | `/landing/stories/` only |
+| Trusted Infrastructure (PayChangu, Twilio, SendGrid) | Removed from the homepage and the product page |
 
-Old links keep working: `/landing/#renewable-energy`, `#business-simulator`,
-`#industry-solutions`, `#impact-stories`, `#team`, `#product-demo`, `#features`
-and the rest forward to the section's new page (script at the end of `home.html`).
+## Explore pages
+
+`/landing/product/`, `/landing/energy/`, `/landing/solutions/`,
+`/landing/stories/`, `/landing/team/` and `/landing/demo/` remain. They render
+`staticpages/templates/staticpages/explore.html` (`EXPLORE_PAGES` in
+`staticpages/views.py`) with the shared navigation and footer partials, and
+follow the same colour and no-emoji rules.
+
+## Search (SEO)
+
+- Homepage title and description name what Emajinet is and where
+  ("Inventory, Sales & Business Management Software in Malawi").
+- Each explore page has its own description (`meta_description` in
+  `EXPLORE_PAGES`).
+- Share image: `static/img/og-emajinet.png` (1200 x 630).
+- Structured data: Organization, SoftwareApplication, WebSite.
+- `robots.txt` no longer blocks `/static/` (Google must load CSS, JS and
+  images). `/media/` uploads stay blocked.
+- `sitemap.xml` lists only final URLs (not `/`, which redirects) and now
+  includes the explore pages, developers and the marketplace.
+- Owner step: verify the domain in Google Search Console and submit
+  `https://www.emajinet.africa/sitemap.xml`.

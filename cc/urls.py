@@ -28,7 +28,8 @@ def robots_txt(request):
     robots.txt strategy (2025-12-25):
     - Allow public marketing pages
     - Allow private UI pages (so Google can crawl them and see X-Robots-Tag: noindex)
-    - Block only truly sensitive endpoints (admin, api, static, media)
+    - Block only truly sensitive endpoints (admin, api, media uploads)
+    - Never block /static/: Google must load CSS, JS and images to render and rank pages
 
     Why allow private UI pages?
     Google needs to crawl them to see the noindex directive (from SEONoIndexMiddleware).
@@ -46,7 +47,6 @@ Allow: /
 # Disallow sensitive endpoints only (do NOT crawl or index)
 Disallow: /admin/
 Disallow: /api/
-Disallow: /static/
 Disallow: /media/
 
 # NOTE: We intentionally DO NOT block private UI pages here (inventory, dashboard, etc.)

@@ -145,7 +145,7 @@
 </div>
 
 <!-- Toast Notification -->
-<div class="toast" id="toast">
+<div class="toast" id="toast" data-cc-keep>
   <strong id="toastTitle"></strong>
   <p id="toastMessage" style="margin:6px 0 0;font-size:0.9rem;opacity:0.9"></p>
 </div>
@@ -394,7 +394,13 @@ function showToast(title, message, type) {
   const toast = document.getElementById('toast');
   const toastTitle = document.getElementById('toastTitle');
   const toastMessage = document.getElementById('toastMessage');
-  
+  // Never let a missing toast break the sale flow (it used to leave the
+  // button on "Processing..." after a successful sale).
+  if (!toast || !toastTitle || !toastMessage) {
+    if (typeof window.ccToast === 'function') window.ccToast(title + ': ' + message, type === 'error' ? 'danger' : type);
+    return;
+  }
+
   toastTitle.textContent = title;
   toastMessage.textContent = message;
   
