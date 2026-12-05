@@ -109,6 +109,7 @@ jobs:
   cypress:
     runs-on: ubuntu-24.04
     needs: python-tests
+    timeout-minutes: 120
 
     env:
       DJANGO_SETTINGS_MODULE: cc.settings
@@ -124,7 +125,10 @@ jobs:
 
 
       # Base URL for e2e
-      CYPRESS_BASE_URL: http://localhost:8000
+      # 127.0.0.1, not localhost: on ubuntu-24.04 localhost resolves to ::1 first while
+      # runserver listens on IPv4, and Node then fails with "Socket closed before the
+      # connection was established".
+      CYPRESS_BASE_URL: http://127.0.0.1:8000
 
       ENABLE_EMAIL_OTP: "0"
       DEBUG: "0"
@@ -186,8 +190,8 @@ jobs:
         uses: cypress-io/github-action@v6
         with:
           # Start Django, wait for it, then run Cypress
-          start: python manage.py runserver 0.0.0.0:8000
-          wait-on: http://localhost:8000/healthz/
+          start: python manage.py runserver 127.0.0.1:8000
+          wait-on: http://127.0.0.1:8000/healthz/
           wait-on-timeout: 120
           browser: chrome
           # If you want to be extra explicit about baseUrl:
