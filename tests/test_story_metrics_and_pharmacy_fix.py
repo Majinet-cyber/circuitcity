@@ -245,7 +245,7 @@ class LandingPageStoryMetricsContextTest(TestCase):
     def test_home_page_renders_metrics_panel_html(self):
         """Template renders sc-metrics panels for both stories."""
         client = Client()
-        response = client.get(reverse("staticpages:home"))
+        response = client.get(reverse("staticpages:stories"))
         content = response.content.decode()
         self.assertIn("sc-metrics--gym", content)
         self.assertIn("sc-metrics--pharmacy", content)

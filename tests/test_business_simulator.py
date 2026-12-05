@@ -24,7 +24,7 @@ pytestmark = pytest.mark.django_db
 
 def test_home_page_contains_business_simulator(client):
     """Test that the home page contains the business simulator section."""
-    url = reverse("staticpages:home")
+    url = reverse("staticpages:product")
     response = client.get(url)
     
     assert response.status_code == 200
@@ -39,7 +39,7 @@ def test_home_page_contains_business_simulator(client):
     
 def test_simulator_has_all_input_elements(client):
     """Test that the simulator contains all required input elements."""
-    url = reverse("staticpages:home")
+    url = reverse("staticpages:product")
     response = client.get(url)
     
     assert response.status_code == 200
@@ -53,7 +53,7 @@ def test_simulator_has_all_input_elements(client):
 
 def test_simulator_has_all_display_elements(client):
     """Test that the simulator contains all KPI display elements."""
-    url = reverse("staticpages:home")
+    url = reverse("staticpages:product")
     response = client.get(url)
     
     assert response.status_code == 200
@@ -67,7 +67,7 @@ def test_simulator_has_all_display_elements(client):
 
 def test_simulator_has_descriptive_labels(client):
     """Test that the simulator has clear, user-friendly labels."""
-    url = reverse("staticpages:home")
+    url = reverse("staticpages:product")
     response = client.get(url)
     
     assert response.status_code == 200
@@ -86,7 +86,7 @@ def test_simulator_has_descriptive_labels(client):
 
 def test_simulator_has_educational_hint(client):
     """Test that the simulator includes educational hints for users."""
-    url = reverse("staticpages:home")
+    url = reverse("staticpages:product")
     response = client.get(url)
     
     assert response.status_code == 200
@@ -292,7 +292,7 @@ def test_simulator_functions_are_pure():
 
 def test_simulator_does_not_break_home_page(client):
     """Test that adding the simulator doesn't break the home page."""
-    url = reverse("staticpages:home")
+    url = reverse("staticpages:product")
     response = client.get(url)
     
     assert response.status_code == 200
@@ -300,14 +300,14 @@ def test_simulator_does_not_break_home_page(client):
     
     # Ensure other sections still exist
     assert "How It Works" in content
-    assert "Powerful Features" in content or "Features" in content
-    assert "Our Mission" in content
+    assert "Visibility. Intelligence. Control." in content
+    assert "Business Health Score" in content
     assert "Emajinet" in content
 
 
 def test_home_page_has_simulator_javascript(client):
     """Test that the home page includes the simulator JavaScript."""
-    url = reverse("staticpages:home")
+    url = reverse("staticpages:product")
     response = client.get(url)
     
     assert response.status_code == 200
@@ -321,7 +321,7 @@ def test_home_page_has_simulator_javascript(client):
 
 def test_simulator_inputs_have_default_values(client):
     """Test that simulator inputs have sensible default values."""
-    url = reverse("staticpages:home")
+    url = reverse("staticpages:product")
     response = client.get(url)
     
     assert response.status_code == 200

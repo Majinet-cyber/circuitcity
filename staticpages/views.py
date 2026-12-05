@@ -245,8 +245,7 @@ def get_platform_live_metrics():
     return result
 
 
-@never_cache
-def home(request):
+def _landing_context(request):
     """
     Public home page with hero section and marketing copy.
     Never cached to ensure template updates are visible immediately.
@@ -324,7 +323,7 @@ def home(request):
     except Exception:
         billing_plans = []
 
-    return render(request, 'staticpages/home.html', {
+    return {
         'hide_nav': True,
         'total_merchants': total_merchants,
         'total_agents': total_agents,
@@ -341,7 +340,78 @@ def home(request):
         'industry_solutions': INDUSTRY_SOLUTIONS,
         'whatsapp_benefits': WHATSAPP_BENEFITS,
         'testimonials': TESTIMONIALS,
-    })
+    }
+
+
+@never_cache
+def home(request):
+    """Public homepage: one promise, the product, the marketplace, real stories.
+
+    Detailed content lives on the explore pages below (nothing was dropped):
+    see docs/LANDING_CONTENT_MAP.md for where every former section went.
+    """
+    return render(request, 'staticpages/home.html', _landing_context(request))
+
+
+# Former homepage sections, each on its own page (same markup, scripts and simulations).
+EXPLORE_PAGES = {
+    "product": {
+        "show": ["problem", "features", "how-it-works", "business-health", "smart-recommendations",
+                 "business-simulator", "trusted-infrastructure", "developers"],
+        "page_eyebrow": "Product",
+        "page_title": "How Emajinet works",
+        "page_intro": "Record stock and sales, see your real profit, and know what needs attention, "
+                      "from one connected platform.",
+    },
+    "energy": {
+        "show": ["renewable-energy", "energy-demo-simulation"],
+        "page_eyebrow": "Solutions",
+        "page_title": "Renewable energy",
+        "page_intro": None,
+    },
+    "solutions": {
+        "show": ["industry-solutions"],
+        "page_eyebrow": "Solutions",
+        "page_title": "Industry solutions",
+        "page_intro": None,
+    },
+    "stories": {
+        "show": ["impact-stories"],
+        "page_eyebrow": "Resources",
+        "page_title": "Customer stories",
+        "page_intro": None,
+    },
+    "team": {
+        "show": ["mission-section", "team", "quote-section"],
+        "page_eyebrow": "Company",
+        "page_title": "The team behind Emajinet",
+        "page_intro": None,
+    },
+    "demo": {
+        "show": ["product-demo"],
+        "page_eyebrow": "Demo",
+        "page_title": "See Emajinet in action",
+        "page_intro": None,
+    },
+}
+
+
+def _explore(page):
+    @never_cache
+    def view(request):
+        ctx = _landing_context(request)
+        ctx.update(EXPLORE_PAGES[page])
+        return render(request, 'staticpages/explore.html', ctx)
+    view.__name__ = f"explore_{page}"
+    return view
+
+
+product = _explore("product")
+energy = _explore("energy")
+solutions = _explore("solutions")
+stories = _explore("stories")
+team = _explore("team")
+demo = _explore("demo")
 
 
 def privacy(request):
