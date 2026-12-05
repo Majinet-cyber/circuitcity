@@ -5,92 +5,161 @@
 
 {% block extra_css %}
 <style>
-/* Farm dashboard. Neutral surfaces, one green accent, hairline cards.
-   Every figure on this page comes from the farm's own records. */
-.fd{--farm-primary:#15803d;--ink:#14201a;--muted:#5f6b64;--line:#e3e8e4;--soft:#f5f7f5;--accent:#15803d;--accent-soft:#e9f5ee;
-    --bad:#b42318;--bad-soft:#fdf0ee;--warn:#b54708;--warn-soft:#fdf5e8;--info:#1d4ed8;--info-soft:#eef3fd;
-    --radius:14px;--surface:#fff;--border:var(--line);
-    color:var(--ink);font-variant-numeric:tabular-nums;max-width:1280px;margin:0 auto;padding:8px 4px 40px}
+/* Farm Command Center. Forest hero, warm paper surfaces, real artwork for crops,
+   animals and equipment. Every figure comes from the farm's own records. */
+.fd{--farm-primary:#166534;--ink:#13201a;--muted:#5d6a62;--line:#e6e2d8;--paper:#fbfaf6;--soft:#f3f1ea;
+    --accent:#166534;--accent-2:#22c55e;--gold:#d4a017;--gold-soft:#fdf6e0;--accent-soft:#e8f3ec;
+    --bad:#b42318;--bad-soft:#fdf0ee;--warn:#b54708;--warn-soft:#fdf5e8;--info:#1e4e8c;--info-soft:#eef3fb;
+    color:var(--ink);font-variant-numeric:tabular-nums;max-width:1280px;margin:0 auto;padding:4px 2px 48px;container:fd/inline-size}
 .fd *{box-sizing:border-box}
 .fd a{color:inherit}
-.fd-top{display:flex;flex-wrap:wrap;gap:16px;align-items:flex-end;justify-content:space-between;margin:4px 0 18px;text-align:left;background:none;box-shadow:none;padding:0}
-.fd-eyebrow{font-size:.75rem;font-weight:600;color:var(--muted);margin:0 0 4px}
-.fd-title{font-size:clamp(1.45rem,2.6vw,1.9rem);font-weight:750;letter-spacing:-.015em;margin:0;line-height:1.15}
-.fd-sub{color:var(--muted);margin:6px 0 0;font-size:.92rem}
-.fd-actions{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
-.fd-btn{display:inline-flex;align-items:center;gap:7px;border-radius:10px;padding:9px 14px;font-weight:650;font-size:.88rem;
-        text-decoration:none;border:1px solid var(--line);background:#fff;color:var(--ink);white-space:nowrap}
-.fd-btn:hover{border-color:#c8d1cb;background:var(--soft)}
-.fd-btn.primary{background:var(--accent);border-color:var(--accent);color:#fff}
-.fd-btn.primary:hover{background:#116b33}
-.fd-card{background:#fff;border:1px solid var(--line);border-radius:var(--radius);padding:18px 20px;min-width:0}
-.fd-h{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:0 0 12px}
-.fd-h h2{font-size:1rem;font-weight:700;margin:0;display:flex;align-items:center;gap:8px}
-.fd-h a{font-size:.82rem;font-weight:600;color:var(--accent);text-decoration:none}
-.fd-k{font-size:.72rem;font-weight:600;letter-spacing:.05em;text-transform:uppercase;color:var(--muted);margin:0 0 8px;display:flex;align-items:center;gap:6px}
-.fd-v{font-size:1.5rem;font-weight:750;margin:0;letter-spacing:-.01em;line-height:1.15}
+.ui-art{display:block;flex:0 0 auto}
+
+/* Hero */
+.fd-hero{position:relative;overflow:hidden;border-radius:22px;padding:26px 28px 74px;color:#f3f7f2;text-align:left;
+  background:radial-gradient(120% 140% at 100% 0%,#2f6b3f 0%,rgba(47,107,63,0) 55%),
+             radial-gradient(90% 120% at 0% 100%,#3d5a1e 0%,rgba(61,90,30,0) 60%),linear-gradient(135deg,#0d2418,#14361f 55%,#1d4426);
+  box-shadow:0 18px 40px -24px rgba(13,36,24,.8)}
+.fd-hero::after{content:"";position:absolute;inset:auto -40px -60px auto;width:340px;height:200px;border-radius:50%;
+  background:repeating-linear-gradient(170deg,rgba(255,255,255,.05) 0 2px,transparent 2px 14px);transform:rotate(-8deg);pointer-events:none}
+.fd-hero-grid{position:relative;z-index:1;display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:24px;align-items:center}
+.fd-eyebrow{font-size:.78rem;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:#b9d3bf;margin:0 0 6px}
+.fd-title{font-size:clamp(1.6rem,3vw,2.3rem);font-weight:800;letter-spacing:-.02em;margin:0;line-height:1.1;color:#fff}
+.fd-sub{color:#cfe0d3;margin:8px 0 0;font-size:.95rem;max-width:52ch}
+.fd-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:18px;align-items:center}
+.fd-btn{display:inline-flex;align-items:center;gap:7px;border-radius:12px;padding:10px 16px;font-weight:650;font-size:.9rem;
+  text-decoration:none;border:1px solid rgba(255,255,255,.22);background:rgba(255,255,255,.08);color:#fff!important;white-space:nowrap;backdrop-filter:blur(6px)}
+.fd-btn:hover{background:rgba(255,255,255,.16)}
+.fd-btn.primary{background:var(--gold);border-color:var(--gold);color:#1b1404!important}
+.fd-btn.primary:hover{background:#e3b021}
+.fd-hero .farm-filter-panel,.fd-hero .filter-panel{color:var(--ink)}
+.fd-level{background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.16);border-radius:18px;padding:18px;display:flex;gap:16px;align-items:center;backdrop-filter:blur(8px)}
+.fd-ring{flex:0 0 112px;height:112px;position:relative}
+.fd-ring svg{width:112px;height:112px;transform:rotate(-90deg)}
+.fd-ring .bg{stroke:rgba(255,255,255,.14);stroke-width:9;fill:none}
+.fd-ring .fg{stroke:url(#fdGold);stroke-width:9;fill:none;stroke-linecap:round;transition:stroke-dashoffset 1s ease}
+.fd-ring .lbl{position:absolute;inset:0;display:grid;place-items:center;text-align:center}
+.fd-ring .lbl b{font-size:1.7rem;display:block;line-height:1;color:#fff} .fd-ring .lbl span{font-size:.7rem;color:#b9d3bf}
+.fd-level h3{margin:0;font-size:1.1rem;font-weight:750;color:#fff}
+.fd-level .lv{font-size:.74rem;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--gold)}
+.fd-xp{height:7px;border-radius:99px;background:rgba(255,255,255,.14);overflow:hidden;margin:10px 0 6px}
+.fd-xp i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,var(--gold),#f6d365)}
+.fd-level small{color:#cfe0d3;font-size:.78rem}
+.fd-level a{color:#f6d365!important;font-weight:650;text-decoration:none;font-size:.8rem}
+
+/* KPI strip overlapping the hero */
+.fd-kpis{position:relative;z-index:2;display:grid;gap:12px;grid-template-columns:repeat(5,minmax(0,1fr));margin:-52px 14px 18px}
+.fd-kpi{background:#fff;border:1px solid var(--line);border-radius:16px;padding:14px 16px;box-shadow:0 10px 24px -18px rgba(19,32,26,.45);min-width:0}
+.fd-k{font-size:.72rem;font-weight:650;letter-spacing:.05em;text-transform:uppercase;color:var(--muted);margin:0 0 6px;display:flex;align-items:center;gap:6px}
+.fd-v{font-size:1.45rem;font-weight:800;margin:0;letter-spacing:-.01em;line-height:1.15;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .fd-v.neg{color:var(--bad)} .fd-v.pos{color:var(--accent)}
-.fd-s{font-size:.8rem;color:var(--muted);margin:6px 0 0}
-.fd-chip{display:inline-flex;align-items:center;gap:3px;font-size:.74rem;font-weight:650;padding:2px 8px;border-radius:999px;background:var(--soft);color:var(--muted)}
+.fd-s{font-size:.8rem;color:var(--muted);margin:5px 0 0}
+.fd-chip{display:inline-flex;align-items:center;gap:3px;font-size:.74rem;font-weight:650;padding:2px 9px;border-radius:999px;background:var(--soft);color:var(--muted)}
 .fd-chip.up{background:var(--accent-soft);color:var(--accent)} .fd-chip.down{background:var(--bad-soft);color:var(--bad)}
-.fd-chip.warn{background:var(--warn-soft);color:var(--warn)}
-.fd-kpis{display:grid;gap:12px;grid-template-columns:repeat(5,minmax(0,1fr));margin-bottom:14px}
-.fd-grid2{display:grid;gap:14px;grid-template-columns:1.35fr 1fr;margin-bottom:14px}
-.fd-grid3{display:grid;gap:14px;grid-template-columns:repeat(3,minmax(0,1fr));margin-bottom:14px}
-.fd-setup{display:grid;gap:10px;grid-template-columns:repeat(4,minmax(0,1fr));margin-top:4px}
-.fd-step{display:flex;gap:10px;align-items:center;border:1px solid var(--line);border-radius:12px;padding:12px;text-decoration:none;font-weight:600;font-size:.88rem}
-.fd-step .n{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;background:var(--soft);color:var(--muted);flex:0 0 30px}
-.fd-step.done .n{background:var(--accent);color:#fff}
-.fd-step.done{color:var(--muted)}
+.fd-chip.warn{background:var(--warn-soft);color:var(--warn)} .fd-chip.gold{background:var(--gold-soft);color:#8a6508}
+
+/* Cards and layout */
+.fd-card{background:#fff;border:1px solid var(--line);border-radius:18px;padding:18px 20px;min-width:0}
+.fd-h{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:0 0 14px}
+.fd-h h2{font-size:1.02rem;font-weight:750;margin:0;display:flex;align-items:center;gap:8px}
+.fd-h h2 .bi,.fd-h h2 .ui-icon{color:var(--accent)}
+.fd-h a{font-size:.82rem;font-weight:650;color:var(--accent);text-decoration:none}
+.fd-grid2{display:grid;gap:16px;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);margin-bottom:16px}
+.fd-grid2.even{grid-template-columns:repeat(2,minmax(0,1fr))}
+.fd-grid2.money{grid-template-columns:minmax(0,1.35fr) minmax(0,1fr)}
+.fd-empty{color:var(--muted);font-size:.88rem;margin:4px 0 0}
+.fd-empty a{color:var(--accent);font-weight:650;text-decoration:none}
+.fd-note{font-size:.74rem;color:var(--muted);margin:10px 0 0}
+
+/* Setup */
+.fd-setup{display:grid;gap:10px;grid-template-columns:repeat(4,minmax(0,1fr))}
+.fd-step{display:flex;gap:10px;align-items:center;border:1px solid var(--line);border-radius:14px;padding:12px;text-decoration:none;font-weight:650;font-size:.88rem;background:var(--paper)}
+.fd-step .n{width:32px;height:32px;border-radius:50%;display:grid;place-items:center;background:#fff;border:1px solid var(--line);color:var(--muted);flex:0 0 32px}
+.fd-step.done{color:var(--muted)} .fd-step.done .n{background:var(--accent);border-color:var(--accent);color:#fff}
+
+/* Quests */
+.fd-quests{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}
+.fd-quests li a{display:flex;align-items:center;gap:12px;padding:11px 12px;border:1px solid var(--line);border-radius:14px;text-decoration:none;background:var(--paper)}
+.fd-quests li a:hover{border-color:#c9c3b3}
+.fd-quests .chk{width:26px;height:26px;border-radius:50%;border:2px solid #cfc8b8;display:grid;place-items:center;flex:0 0 26px;color:#fff;font-size:.8rem}
+.fd-quests li.done .chk{background:var(--accent);border-color:var(--accent)}
+.fd-quests li.done .q{color:var(--muted);text-decoration:line-through}
+.fd-quests .q{flex:1;font-weight:650;font-size:.9rem}
+.fd-quests .xp{font-size:.74rem;font-weight:750;color:#8a6508;background:var(--gold-soft);border-radius:99px;padding:3px 9px}
+.fd-qbar{height:8px;border-radius:99px;background:var(--soft);overflow:hidden;margin:2px 0 12px}
+.fd-qbar i{display:block;height:100%;background:linear-gradient(90deg,var(--accent),var(--accent-2));border-radius:99px}
+
+/* Brain */
+.fd-brain{display:grid;gap:10px;grid-template-columns:repeat(2,minmax(0,1fr))}
+.fd-insight{display:flex;gap:12px;align-items:flex-start;padding:14px;border-radius:14px;border:1px solid var(--line);background:var(--paper);text-decoration:none;position:relative}
+.fd-insight:hover{border-color:#c9c3b3}
+.fd-insight::before{content:"";position:absolute;left:0;top:14px;bottom:14px;width:3px;border-radius:0 3px 3px 0;background:var(--info)}
+.fd-insight.good::before{background:var(--accent)} .fd-insight.bad::before{background:var(--bad)} .fd-insight.warn::before{background:var(--warn)}
+.fd-insight .t{font-size:.8rem;font-weight:650;color:var(--muted);margin:0}
+.fd-insight .f{font-size:1.2rem;font-weight:800;margin:2px 0 0;letter-spacing:-.01em}
+.fd-insight.bad .f{color:var(--bad)} .fd-insight.good .f{color:var(--accent)}
+.fd-insight .fl{font-size:.74rem;color:var(--muted)}
+.fd-insight p.x{font-size:.82rem;margin:6px 0 0;color:var(--ink);line-height:1.4}
+
+/* Focus list */
 .fd-focus{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}
-.fd-focus li{display:flex;gap:10px;align-items:flex-start;padding:10px 12px;border-radius:10px;background:var(--soft);font-size:.88rem;line-height:1.4}
+.fd-focus li{display:flex;gap:10px;align-items:flex-start;padding:10px 12px;border-radius:12px;background:var(--soft);font-size:.87rem;line-height:1.4}
 .fd-focus li .ic{flex:0 0 auto;margin-top:1px}
 .fd-focus li.critical{background:var(--bad-soft)} .fd-focus li.critical .ic{color:var(--bad)}
 .fd-focus li.warning{background:var(--warn-soft)} .fd-focus li.warning .ic{color:var(--warn)}
 .fd-focus li.tip .ic{color:var(--info)} .fd-focus li.opportunity .ic{color:var(--accent)}
 .fd-focus b{display:block;font-weight:650}
-.fd-focus a{font-weight:600;color:var(--accent);text-decoration:none;white-space:nowrap}
-.fd-score{display:flex;gap:18px;align-items:center}
-.fd-ring{flex:0 0 104px;height:104px;position:relative}
-.fd-ring svg{width:104px;height:104px;transform:rotate(-90deg)}
-.fd-ring .bg{stroke:var(--soft);stroke-width:9;fill:none} .fd-ring .fg{stroke:var(--accent);stroke-width:9;fill:none;stroke-linecap:round}
-.fd-ring .lbl{position:absolute;inset:0;display:grid;place-items:center;text-align:center}
-.fd-ring .lbl b{font-size:1.45rem;display:block;line-height:1} .fd-ring .lbl span{font-size:.7rem;color:var(--muted)}
-.fd-parts{display:grid;grid-template-columns:1fr auto;gap:4px 12px;font-size:.8rem;margin-top:12px;color:var(--muted)}
-.fd-parts b{color:var(--ink);font-weight:650;text-align:right}
-.fd-list{list-style:none;margin:0;padding:0}
-.fd-list li{display:flex;align-items:center;gap:12px;padding:10px 0;border-top:1px solid var(--line)}
-.fd-list li:first-child{border-top:0;padding-top:2px}
-.fd-ico{width:38px;height:38px;border-radius:10px;background:var(--accent-soft);color:var(--accent);display:grid;place-items:center;flex:0 0 38px;font-size:1.15rem}
-.fd-row-main{flex:1;min-width:0}
-.fd-row-main .t{font-weight:650;font-size:.9rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.fd-row-main .m{font-size:.78rem;color:var(--muted);margin-top:2px}
-.fd-row-end{text-align:right;font-size:.85rem;font-weight:650;white-space:nowrap}
-.fd-row-end small{display:block;font-weight:500;color:var(--muted);font-size:.74rem}
-.fd-empty{color:var(--muted);font-size:.88rem;margin:4px 0 0}
-.fd-empty a{color:var(--accent);font-weight:600;text-decoration:none}
-.fd-bars{display:flex;flex-direction:column;gap:10px}
+.fd-focus a{font-weight:650;color:var(--accent);text-decoration:none;white-space:nowrap}
+
+/* Enterprise tiles */
+.fd-tiles{display:grid;gap:10px;grid-template-columns:repeat(auto-fill,minmax(220px,1fr))}
+.fd-tile{display:flex;gap:12px;align-items:center;padding:12px;border:1px solid var(--line);border-radius:16px;background:var(--paper);text-decoration:none;min-width:0}
+.fd-tile:hover{border-color:#c9c3b3;background:#fff}
+.fd-tile .art{width:56px;height:56px;border-radius:14px;background:#fff;border:1px solid var(--line);display:grid;place-items:center;flex:0 0 56px}
+.fd-tile .body{flex:1;min-width:0}
+.fd-tile .t{font-weight:700;font-size:.92rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fd-tile .m{font-size:.76rem;color:var(--muted);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fd-tile .pbar{height:5px;border-radius:99px;background:#e9e5da;overflow:hidden;margin-top:7px}
+.fd-tile .pbar i{display:block;height:100%;background:var(--accent);border-radius:99px}
+.fd-tile .end{text-align:right;font-size:.84rem;font-weight:750;white-space:nowrap}
+.fd-tile .end small{display:block;font-weight:500;color:var(--muted);font-size:.72rem}
+.fd-strip{margin-top:12px;padding-top:12px;border-top:1px dashed var(--line);display:grid;gap:12px;grid-template-columns:1fr 1fr}
+.fd-strip p{margin:0}
+
+/* Trophy shelf */
+.fd-shelf{display:grid;gap:10px;grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}
+.fd-trophy{border:1px solid var(--line);border-radius:14px;padding:12px;text-align:center;background:var(--paper)}
+.fd-trophy .medal{width:44px;height:44px;margin:0 auto 6px;border-radius:50%;display:grid;place-items:center;font-size:1.2rem;
+  background:radial-gradient(circle at 30% 30%,#fff3c4,#e0b12a 70%);color:#5a4103;box-shadow:inset 0 -3px 0 rgba(0,0,0,.12)}
+.fd-trophy b{display:block;font-size:.82rem}
+.fd-trophy small{display:block;font-size:.72rem;color:var(--muted);margin-top:3px;line-height:1.3}
+.fd-trophy.locked .medal{background:#ebe8df;color:#aaa395;box-shadow:none}
+.fd-trophy.locked b{color:var(--muted)}
+
+/* Money, assets, tools, records */
+.fd-bars{display:flex;flex-direction:column;gap:11px}
 .fd-bar{font-size:.82rem}
 .fd-bar .lab{display:flex;justify-content:space-between;margin-bottom:4px}
 .fd-bar .track{height:8px;border-radius:99px;background:var(--soft);overflow:hidden}
-.fd-bar .track i{display:block;height:100%;background:var(--accent);border-radius:99px}
-.fd-chart{position:relative;height:240px}
-.fd-tools{display:grid;gap:10px;grid-template-columns:repeat(6,minmax(0,1fr));margin-bottom:14px}
-.fd-tool{display:flex;flex-direction:column;gap:6px;align-items:flex-start;border:1px solid var(--line);border-radius:12px;padding:12px;text-decoration:none;font-size:.84rem;font-weight:650;background:#fff}
-.fd-tool:hover{border-color:#c8d1cb;background:var(--soft)}
-.fd-tool .ui-icon,.fd-tool .bi{font-size:1.25rem;color:var(--accent)}
+.fd-bar .track i{display:block;height:100%;background:linear-gradient(90deg,#8a6508,var(--gold));border-radius:99px}
+.fd-chart{position:relative;height:250px}
+.fd-tools{display:grid;gap:10px;grid-template-columns:repeat(6,minmax(0,1fr));margin-bottom:16px}
+.fd-tool{display:flex;flex-direction:column;gap:8px;align-items:flex-start;border:1px solid var(--line);border-radius:14px;padding:12px;text-decoration:none;font-size:.85rem;font-weight:650;background:#fff}
+.fd-tool:hover{border-color:#c9c3b3;background:var(--paper)}
 .fd-advice{display:grid;gap:10px;grid-template-columns:repeat(2,minmax(0,1fr))}
-.fd-advice article{border:1px solid var(--line);border-radius:12px;padding:12px 14px}
-.fd-advice h3{font-size:.9rem;font-weight:650;margin:0 0 4px}
+.fd-advice article{border:1px solid var(--line);border-radius:14px;padding:12px 14px;background:var(--paper)}
+.fd-advice h3{font-size:.9rem;font-weight:700;margin:0 0 4px}
 .fd-advice p{font-size:.82rem;color:var(--muted);margin:0}
-.fd-note{font-size:.74rem;color:var(--muted);margin:10px 0 0}
-.fd-act{display:flex;justify-content:space-between;gap:10px;padding:9px 0;border-top:1px solid var(--line);font-size:.86rem}
+.fd-act{display:flex;justify-content:space-between;gap:10px;padding:10px 0;border-top:1px solid var(--line);font-size:.86rem}
 .fd-act:first-child{border-top:0}
 .fd-act .amt.exp{color:var(--bad)} .fd-act .amt.inc{color:var(--accent)}
-@media (max-width:1100px){.fd-kpis{grid-template-columns:repeat(3,minmax(0,1fr))}.fd-tools{grid-template-columns:repeat(3,minmax(0,1fr))}}
-@media (max-width:860px){.fd-grid2,.fd-grid3,.fd-advice{grid-template-columns:1fr}.fd-setup{grid-template-columns:1fr 1fr}}
-@media (max-width:560px){.fd-kpis{grid-template-columns:1fr 1fr}.fd-v{font-size:1.15rem}.fd-card{padding:14px}.fd-setup{grid-template-columns:1fr}.fd-tools{grid-template-columns:1fr 1fr}
-  .fd-actions{width:100%}.fd-actions .fd-btn{flex:1 1 auto;justify-content:center}}
+.fd-section{margin-bottom:16px}
+
+@container fd (max-width:1100px){.fd-kpis{grid-template-columns:repeat(3,minmax(0,1fr))}.fd-tools{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.fd-x{}@container fd (max-width:900px){.fd-hero-grid,.fd-grid2,.fd-grid2.even,.fd-grid2.money,.fd-advice{grid-template-columns:1fr}.fd-setup{grid-template-columns:1fr 1fr}}
+@container fd (max-width:560px){.fd-hero{padding:20px 18px 66px;border-radius:18px}.fd-kpis{grid-template-columns:1fr 1fr;margin:-48px 6px 16px}.fd-kpis>:first-child{grid-column:1/-1}
+  .fd-v{font-size:1.12rem}.fd-card{padding:14px}.fd-setup,.fd-brain,.fd-strip{grid-template-columns:1fr}.fd-tools{grid-template-columns:1fr 1fr}
+  .fd-level{padding:14px}.fd-ring,.fd-ring svg{width:92px;height:92px;flex-basis:92px}.fd-actions .fd-btn{flex:1 1 auto;justify-content:center}}
 </style>
 {% endblock %}
 
@@ -98,118 +167,242 @@
 {% load identity_tags %}{% identity_card %}
 <div class="fd farm-dashboard" data-vertical="farm" data-testid="farm-dashboard-container">
 
-  <header class="fd-top vertical-hero" data-testid="farm-hero-card">
-    <div data-testid="farm-dashboard">
-      <p class="fd-eyebrow">{{ business.name }} · {% now "l j F Y" %}</p>
-      <h1 class="fd-title">Farm Command Center</h1>
-      <p class="fd-sub">
-        {% if is_new_farm %}Set up your farm in four steps. Your figures appear as you record them.
-        {% elif days_since_last_sale is None %}No sales recorded yet.
-        {% elif days_since_last_sale == 0 %}You recorded a sale today.
-        {% else %}Last sale {{ days_since_last_sale }} day{{ days_since_last_sale|pluralize }} ago.{% endif %}
-      </p>
-    </div>
-    <div class="fd-actions">
-      {% include "partials/farm_filter_panel.html" with filter_state=filter_state filter_options=filter_options %}
-      <a class="fd-btn" href="{% url 'verticals:farm_add_expense' %}">{% icon "receipt" %} Record Expense</a>
-      <a class="fd-btn primary" href="{% url 'verticals:farm_sales' %}">{% icon "cash-coin" %} Record Sale</a>
+  {# ---------- Hero: who, how the farm stands, level ---------- #}
+  <header class="fd-hero vertical-hero" data-testid="farm-hero-card">
+    <div class="fd-hero-grid">
+      <div data-testid="farm-dashboard">
+        <p class="fd-eyebrow">{{ business.name }} · {% now "l j F Y" %}</p>
+        <h1 class="fd-title">Farm Command Center</h1>
+        <p class="fd-sub">
+          {% if is_new_farm %}Set up your farm in four steps. Your figures appear as you record them.
+          {% elif brain %}{{ brain.0.title }}. {{ brain.0.text }}
+          {% elif days_since_last_sale is None %}No sales recorded yet.
+          {% elif days_since_last_sale == 0 %}You recorded a sale today.
+          {% else %}Last sale {{ days_since_last_sale }} day{{ days_since_last_sale|pluralize }} ago.{% endif %}
+        </p>
+        <div class="fd-actions">
+          <a class="fd-btn primary" href="{% url 'verticals:farm_sales' %}">{% icon "cash-coin" %} Record Sale</a>
+          <a class="fd-btn" href="{% url 'verticals:farm_add_expense' %}">{% icon "receipt" %} Record Expense</a>
+          {% include "partials/farm_filter_panel.html" with filter_state=filter_state filter_options=filter_options %}
+        </div>
+      </div>
+
+      {% if farm_score and level %}
+      <div class="fd-level" data-testid="farm-score">
+        <div class="fd-ring" role="img" aria-label="Farm score {{ farm_score.score }} out of 100">
+          <svg viewBox="0 0 104 104"><defs><linearGradient id="fdGold" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f6d365"/><stop offset="1" stop-color="#d4a017"/></linearGradient></defs>
+            <circle class="bg" cx="52" cy="52" r="44"/><circle class="fg" cx="52" cy="52" r="44" stroke-dasharray="276.5" stroke-dashoffset="{{ score_dash_offset }}"/></svg>
+          <div class="lbl"><div><b>{{ farm_score.score }}</b><span>farm score</span></div></div>
+        </div>
+        <div style="min-width:0;flex:1">
+          <span class="lv">Level {{ level.number }} of {{ level.of }} · {{ level.xp|intcomma }} XP</span>
+          <h3>{{ level.name }}</h3>
+          <div class="fd-xp" role="progressbar" aria-valuenow="{{ level.progress }}" aria-valuemin="0" aria-valuemax="100"><i style="width:{{ level.progress }}%"></i></div>
+          <small>{% if level.next %}{{ level.to_next }} point{{ level.to_next|pluralize }} to {{ level.next }}{% else %}Top level reached{% endif %} · {{ badges_earned|default:0 }} badge{{ badges_earned|pluralize }}</small>
+          {% if farm_score.next_action %}<p style="margin:8px 0 0;font-size:.82rem;color:#e7efe9"><b style="color:#fff">Next move:</b> {{ farm_score.next_action }}</p>{% endif %}
+          <a href="{% url 'verticals:farm_business_health' %}">How the score works</a>
+        </div>
+      </div>
+      {% endif %}
     </div>
   </header>
 
+  {# ---------- Key figures for the selected period ---------- #}
+  <section class="fd-kpis" data-testid="farm-kpis" aria-label="Key figures">
+    <div class="fd-kpi kpi-card">
+      <p class="fd-k">{% icon "graph-up-arrow" %} Net profit</p>
+      <p class="fd-v {% if snapshot.net_profit_mwk < 0 %}neg{% elif snapshot.net_profit_mwk > 0 %}pos{% endif %}">MK {{ snapshot.net_profit_mwk|floatformat:0|intcomma }}</p>
+      <p class="fd-s">{% if snapshot.profit_change_pct is not None %}<span class="fd-chip {% if snapshot.profit_trend == 'up' %}up{% elif snapshot.profit_trend == 'down' %}down{% endif %}">{% if snapshot.profit_trend == 'up' %}{% icon "arrow-up" %}{% elif snapshot.profit_trend == 'down' %}{% icon "arrow-down" %}{% endif %}{{ snapshot.profit_change_pct|floatformat:0 }}%</span> vs last period{% else %}{{ filter_state.range_label|default:snapshot.month_name }}{% endif %}</p>
+    </div>
+    <div class="fd-kpi kpi-card">
+      <p class="fd-k">{% icon "arrow-down-left-circle" %} Income</p>
+      <p class="fd-v">MK {{ snapshot.total_income_mwk|floatformat:0|intcomma }}</p>
+      <p class="fd-s">{{ snapshot.sales_count }} sale{{ snapshot.sales_count|pluralize }}</p>
+    </div>
+    <div class="fd-kpi kpi-card">
+      <p class="fd-k">{% icon "arrow-up-right-circle" %} Expenses</p>
+      <p class="fd-v">MK {{ snapshot.total_expenses_mwk|floatformat:0|intcomma }}</p>
+      <p class="fd-s">{% if snapshot.top_cost_driver_amount > 0 %}Most on {{ snapshot.top_cost_driver_name|lower }} ({{ snapshot.top_cost_driver_pct|floatformat:0 }}%){% else %}{{ snapshot.expense_count }} expense{{ snapshot.expense_count|pluralize }}{% endif %}</p>
+    </div>
+    <div class="fd-kpi kpi-card">
+      <p class="fd-k">{% icon "cow" %} Livestock</p>
+      <p class="fd-v">{{ snapshot.total_livestock_count|intcomma }} head</p>
+      <p class="fd-s">{% if livestock_survival_pct is not None %}{{ livestock_survival_pct }}% survival{% elif snapshot.total_livestock_count %}{{ livestock_batches.count }} batch{{ livestock_batches.count|pluralize:"es" }}{% else %}<a href="{% url 'verticals:farm_livestock_create' %}" style="color:var(--accent);font-weight:650;text-decoration:none">Add animals</a>{% endif %}</p>
+    </div>
+    <div class="fd-kpi kpi-card">
+      <p class="fd-k">{% icon "sprout" %} Crops</p>
+      <p class="fd-v">{{ snapshot.active_seasons_count }} field{{ snapshot.active_seasons_count|pluralize }}</p>
+      <p class="fd-s">{% if snapshot.active_seasons_count %}{{ crop_area_label }}{% if snapshot.projected_crop_income %} · MK {{ snapshot.projected_crop_income|floatformat:0|intcomma }} expected{% endif %}{% else %}<a href="{% url 'verticals:farm_crop_create' %}" style="color:var(--accent);font-weight:650;text-decoration:none">Add a field</a>{% endif %}</p>
+    </div>
+  </section>
+
   {% if is_new_farm %}
-  <section class="fd-card" style="margin-bottom:14px" data-testid="farm-setup">
-    <div class="fd-h"><h2>{% icon "sprout" %} Get your farm started</h2><span class="fd-chip">{{ setup_done }} of {{ setup_steps|length }} done</span></div>
+  <section class="fd-card fd-section" data-testid="farm-setup">
+    <div class="fd-h"><h2>{% icon "flag" %} Get your farm started</h2><span class="fd-chip gold">{{ setup_done }} of {{ setup_steps|length }} done</span></div>
     <div class="fd-setup">
       {% for s in setup_steps %}
-      <a class="fd-step{% if s.done %} done{% endif %}" href="{{ s.url }}">
-        <span class="n">{% if s.done %}{% icon "check-lg" %}{% else %}{% icon s.icon %}{% endif %}</span>{{ s.label }}
-      </a>
+      <a class="fd-step{% if s.done %} done{% endif %}" href="{{ s.url }}"><span class="n">{% if s.done %}{% icon "check-lg" %}{% else %}{% art s.icon 22 %}{% endif %}</span>{{ s.label }}</a>
       {% endfor %}
     </div>
   </section>
   {% endif %}
 
-  {# ---------- Key figures for the selected period ---------- #}
-  <section class="fd-kpis" data-testid="farm-kpis" aria-label="Key figures">
-    <div class="fd-card">
-      <p class="fd-k">{% icon "graph-up-arrow" %} Net profit</p>
-      <p class="fd-v {% if snapshot.net_profit_mwk < 0 %}neg{% elif snapshot.net_profit_mwk > 0 %}pos{% endif %}">MK {{ snapshot.net_profit_mwk|floatformat:0|intcomma }}</p>
-      <p class="fd-s">
-        {% if snapshot.profit_change_pct is not None %}<span class="fd-chip {% if snapshot.profit_trend == 'up' %}up{% elif snapshot.profit_trend == 'down' %}down{% endif %}">{% if snapshot.profit_trend == 'up' %}{% icon "arrow-up" %}{% elif snapshot.profit_trend == 'down' %}{% icon "arrow-down" %}{% endif %}{{ snapshot.profit_change_pct|floatformat:0 }}%</span> vs last period{% else %}{{ filter_state.range_label|default:snapshot.month_name }}{% endif %}
-      </p>
-    </div>
-    <div class="fd-card">
-      <p class="fd-k">{% icon "arrow-down-left-circle" %} Income</p>
-      <p class="fd-v">MK {{ snapshot.total_income_mwk|floatformat:0|intcomma }}</p>
-      <p class="fd-s">{{ snapshot.sales_count }} sale{{ snapshot.sales_count|pluralize }}</p>
-    </div>
-    <div class="fd-card">
-      <p class="fd-k">{% icon "arrow-up-right-circle" %} Expenses</p>
-      <p class="fd-v">MK {{ snapshot.total_expenses_mwk|floatformat:0|intcomma }}</p>
-      <p class="fd-s">{% if snapshot.top_cost_driver_amount > 0 %}Most on {{ snapshot.top_cost_driver_name|lower }} ({{ snapshot.top_cost_driver_pct|floatformat:0 }}%){% else %}{{ snapshot.expense_count }} expense{{ snapshot.expense_count|pluralize }}{% endif %}</p>
-    </div>
-    <div class="fd-card">
-      <p class="fd-k">{% icon "cow" %} Livestock</p>
-      <p class="fd-v">{{ snapshot.total_livestock_count|intcomma }}</p>
-      <p class="fd-s">{% if livestock_survival_pct is not None %}{{ livestock_survival_pct }}% survival{% if snapshot.total_livestock_value %} · MK {{ snapshot.total_livestock_value|floatformat:0|intcomma }}{% endif %}{% elif snapshot.total_livestock_count %}{{ livestock_batches.count }} batch{{ livestock_batches.count|pluralize:"es" }}{% else %}<a href="{% url 'verticals:farm_livestock_create' %}" style="color:var(--accent);font-weight:600;text-decoration:none">Add animals</a>{% endif %}</p>
-    </div>
-    <div class="fd-card">
-      <p class="fd-k">{% icon "sprout" %} Crops</p>
-      <p class="fd-v">{{ snapshot.active_seasons_count }} active</p>
-      <p class="fd-s">{% if snapshot.active_seasons_count %}{{ crop_area_label }}{% if snapshot.projected_crop_income %} · MK {{ snapshot.projected_crop_income|floatformat:0|intcomma }} expected{% endif %}{% else %}<a href="{% url 'verticals:farm_crop_create' %}" style="color:var(--accent);font-weight:600;text-decoration:none">Add a field</a>{% endif %}</p>
-    </div>
-  </section>
-
-  {# ---------- What needs attention + farm score ---------- #}
+  {# ---------- This week's quests + the farm brain ---------- #}
   <section class="fd-grid2">
-    <div class="fd-card upcoming-farm-tasks" data-testid="farm-focus">
-      <div class="fd-h"><h2>{% icon "bullseye" %} What needs your attention</h2>{% if focus_more %}<span class="fd-chip">+{{ focus_more }} more</span>{% endif %}</div>
-      {% if focus_items %}
-      <ul class="fd-focus">
-        {% for f in focus_items %}
-        <li class="{{ f.tone }}">
-          <span class="ic">{% if f.tone == 'critical' %}{% icon "exclamation-octagon" %}{% elif f.tone == 'warning' %}{% icon "exclamation-triangle" %}{% elif f.tone == 'opportunity' %}{% icon "graph-up-arrow" %}{% else %}{% icon "lightbulb" %}{% endif %}</span>
-          <span style="flex:1">{% if f.title %}<b>{{ f.title }}</b>{% endif %}{{ f.text }}</span>
-          {% if f.url %}<a href="{{ f.url }}">Open</a>{% endif %}
-        </li>
+    {% if quests %}
+    <div class="fd-card" data-testid="farm-quests">
+      <div class="fd-h"><h2>{% icon "flag" %} This week's quests</h2><span class="fd-chip gold">{{ quests.xp }} / {{ quests.xp_total }} XP</span></div>
+      <div class="fd-qbar" role="progressbar" aria-valuenow="{{ quests.progress }}" aria-valuemin="0" aria-valuemax="100"><i style="width:{{ quests.progress }}%"></i></div>
+      <ul class="fd-quests">
+        {% for q in quests.items %}
+        <li class="{% if q.done %}done{% endif %}"><a href="{{ q.url }}">
+          <span class="chk">{% if q.done %}{% icon "check-lg" %}{% endif %}</span>
+          <span class="q">{{ q.label }}</span><span class="xp">+{{ q.xp }} XP</span></a></li>
         {% endfor %}
       </ul>
-      {% else %}
-      <p class="fd-empty">{% icon "check-circle" %} Nothing urgent. Keep recording sales, spending and animal events so the advice stays accurate.</p>
-      {% endif %}
+      <p class="fd-note">{{ quests.done }} of {{ quests.total }} done. New quests on {{ quests.resets|date:"l j M" }}.</p>
     </div>
+    {% endif %}
 
-    <div class="fd-card" data-testid="farm-score">
-      <div class="fd-h"><h2>{% icon "speedometer" %} Farm score</h2><a href="{% url 'verticals:farm_business_health' %}">Details</a></div>
-      {% if farm_score %}
-      <div class="fd-score">
-        <div class="fd-ring" role="img" aria-label="Farm score {{ farm_score.score }} out of 100">
-          <svg viewBox="0 0 104 104"><circle class="bg" cx="52" cy="52" r="44"/>
-            <circle class="fg" cx="52" cy="52" r="44" stroke-dasharray="276.5" stroke-dashoffset="{{ score_dash_offset }}"/></svg>
-          <div class="lbl"><div><b>{{ farm_score.score }}</b><span>of 100</span></div></div>
-        </div>
-        <div>
-          <p style="font-weight:700;margin:0">{{ farm_score.rank }}</p>
-          {% if farm_score.next_action %}<p class="fd-s" style="margin-top:4px"><b style="color:var(--ink)">Next:</b> {{ farm_score.next_action }}</p>{% endif %}
-        </div>
+    <div class="fd-card" data-testid="farm-brain">
+      <div class="fd-h"><h2>{% icon "cpu" %} Farm intelligence</h2><a href="{% url 'verticals:farm_reports' %}">Reports</a></div>
+      {% if brain %}
+      <div class="fd-brain">
+        {% for b in brain %}
+        <a class="fd-insight {{ b.tone }}" href="{{ b.url }}">
+          {% art b.art 40 %}
+          <div style="min-width:0">
+            <p class="t">{{ b.title }}</p>
+            <p class="f">MK {{ b.figure|floatformat:0|intcomma }}</p>
+            <span class="fl">{{ b.figure_label }}</span>
+            <p class="x">{{ b.text }}</p>
+          </div>
+        </a>
+        {% endfor %}
       </div>
-      {% if score_parts %}
-      <div class="fd-parts">
-        {% for part in score_parts %}<span>{{ part.label }}</span><b>{{ part.points }}</b>{% endfor %}
-      </div>
-      {% endif %}
       {% else %}
-      <p class="fd-empty">The score appears once there are records to judge.</p>
+      <p class="fd-empty">Insights appear as you record costs, sales, sale prices and expected yields. Each one is worked out from your own figures.</p>
       {% endif %}
     </div>
   </section>
 
-  {# ---------- Sales game (shared with the other verticals) ---------- #}
+  {# ---------- Alerts and advice that need action ---------- #}
+  {% if focus_items %}
+  <section class="fd-card fd-section upcoming-farm-tasks" data-testid="farm-focus">
+    <div class="fd-h"><h2>{% icon "bullseye" %} What needs your attention</h2>{% if focus_more %}<span class="fd-chip">+{{ focus_more }} more</span>{% endif %}</div>
+    <ul class="fd-focus">
+      {% for f in focus_items %}
+      <li class="{{ f.tone }}">
+        <span class="ic">{% if f.tone == 'critical' %}{% icon "exclamation-octagon" %}{% elif f.tone == 'warning' %}{% icon "exclamation-triangle" %}{% elif f.tone == 'opportunity' %}{% icon "graph-up-arrow" %}{% else %}{% icon "lightbulb" %}{% endif %}</span>
+        <span style="flex:1">{% if f.title %}<b>{{ f.title }}</b>{% endif %}{{ f.text }}</span>
+        {% if f.url %}<a href="{{ f.url }}">Open</a>{% endif %}
+      </li>
+      {% endfor %}
+    </ul>
+  </section>
+  {% else %}
+  <div class="upcoming-farm-tasks" hidden></div>
+  {% endif %}
+
+  {# ---------- Fields and herds ---------- #}
+  <section class="fd-grid2 even" data-testid="farm-snapshot-section">
+    <div class="fd-card" data-testid="crops-breakdown-card">
+      <div class="fd-h"><h2>{% art "seedling" 22 %} Fields</h2><a href="{% url 'verticals:farm_crops_list' %}">All crops</a></div>
+      {% if crops_breakdown %}
+      <div class="fd-tiles">
+        {% for crop in crops_breakdown %}
+        <a class="fd-tile" href="{% url 'verticals:farm_crop_detail' crop.id %}">
+          <span class="art">{% art crop.crop_type|default:crop.emoji 40 %}</span>
+          <span class="body">
+            <span class="t" data-testid="crop-name" style="display:block">{{ crop.name }}</span>
+            <span class="m" style="display:block">{{ crop.crop_type|capfirst }} · {{ crop.area }} {{ crop.area_unit }} · week {{ crop.weeks_since_planting }}</span>
+            {% if crop.intel.days_to_harvest is not None and crop.intel.days_to_harvest >= 0 %}
+            <span class="m" style="display:block">Harvest in {{ crop.intel.days_to_harvest }} days</span>
+            {% elif crop.intel.harvest_readiness == 'ready' %}<span class="m" style="display:block;color:var(--accent);font-weight:650">Ready to harvest</span>{% endif %}
+          </span>
+          <span class="end">{% if crop.intel.projected_profit_mwk is not None %}MK {{ crop.intel.projected_profit_mwk|floatformat:0|intcomma }}<small>expected profit</small>{% elif crop.intel %}<span class="fd-chip warn">Add yield</span>{% else %}{{ crop.status }}{% endif %}</span>
+        </a>
+        {% endfor %}
+      </div>
+      <div class="fd-strip">
+        <div class="harvest-forecast-card" data-testid="harvest-forecast-card">
+          <p class="fd-k">{% icon "calendar-check" %} Harvest Forecast</p>
+          <p class="fd-s" style="color:var(--ink)">
+            {% if harvest.ready %}{{ harvest.ready|length }} field{{ harvest.ready|length|pluralize }} ready to harvest now.
+            {% elif harvest.next %}Next: {{ harvest.next.season_name }} in {{ harvest.next.days_to_harvest }} day{{ harvest.next.days_to_harvest|pluralize }}.
+            {% else %}Add expected harvest dates to see what is coming.{% endif %}
+          </p>
+        </div>
+        <div>
+          <p class="fd-k">{% icon "cash-stack" %} Expected crop income</p>
+          <p class="fd-s" style="color:var(--ink)">{% if harvest.expected_income %}MK {{ harvest.expected_income|floatformat:0|intcomma }} from {{ crop_area_label }}{% else %}Add expected yield and price to each field.{% endif %}</p>
+        </div>
+      </div>
+      {% else %}<p class="fd-empty">No active fields. <a href="{% url 'verticals:farm_crop_create' %}">Add a crop season</a></p>{% endif %}
+    </div>
+
+    <div class="fd-card" data-testid="livestock-breakdown-card">
+      <div class="fd-h"><h2>{% art "cow" 22 %} Herds and flocks</h2><a href="{% url 'verticals:farm_livestock_list' %}">All batches</a></div>
+      {% if livestock_by_type %}
+      <div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px">
+        {% for animal_type, data in livestock_by_type.items %}<span class="fd-chip" data-testid="livestock-type-count">{{ animal_type }} · {{ data.count }}</span>{% endfor %}
+      </div>
+      {% endif %}
+      {% if livestock_rows %}
+      <div class="fd-tiles">
+        {% for b in livestock_rows %}
+        <a class="fd-tile" href="{% url 'verticals:farm_livestock_detail' b.batch_id %}">
+          <span class="art">{% art b.animal_type 40 %}</span>
+          <span class="body">
+            <span class="t" style="display:block">{{ b.batch_name }}</span>
+            <span class="m" style="display:block">{{ b.count_current }} head{% if b.survival_rate is not None %} · {{ b.survival_rate|floatformat:0 }}% survival{% endif %}{% if b.days_in_cycle %} · day {{ b.days_in_cycle }}{% endif %}</span>
+            <span class="pbar" title="Health {{ b.batch_health_score }} of 100"><i style="width:{{ b.batch_health_score }}%"></i></span>
+          </span>
+          <span class="end">
+            {% if b.mortality_risk_level == 'critical' or b.mortality_risk_level == 'high_risk' %}<span class="fd-chip down">High deaths</span>
+            {% elif b.mortality_risk_level == 'watch' %}<span class="fd-chip warn">Watch</span>
+            {% elif b.profit_per_animal_mwk is not None %}MK {{ b.profit_per_animal_mwk|floatformat:0|intcomma }}<small>profit per head</small>
+            {% elif b.break_even_price_mwk %}MK {{ b.break_even_price_mwk|floatformat:0|intcomma }}<small>break-even a head</small>
+            {% else %}<span class="fd-chip up">On track</span>{% endif %}
+          </span>
+        </a>
+        {% endfor %}
+      </div>
+      <div class="fd-strip farm-health-pulse" data-testid="farm-health-pulse">
+        <div>
+          <p class="fd-k">{% icon "heart-pulse" %} Livestock Health</p>
+          <p class="fd-s" style="color:var(--ink)">{% if livestock_survival_pct is not None %}{{ livestock_survival_pct }}% survival{% else %}Survival shows once births and deaths are recorded{% endif %} · {{ snapshot.livestock_births_this_month }} born, {{ snapshot.livestock_deaths_this_month }} died this month</p>
+        </div>
+        <div class="feed-planning-card" data-testid="feed-planning-card">
+          <p class="fd-k">{% icon "basket" %} Feed</p>
+          <p class="fd-s" style="color:var(--ink)">{% if feed.total %}MK {{ feed.total|floatformat:0|intcomma }} recorded{% if feed.per_head %} · MK {{ feed.per_head|intcomma }} per head{% endif %}{% else %}Record feed purchases as expenses to plan feed costs.{% endif %}</p>
+        </div>
+      </div>
+      {% elif not livestock_by_type %}<p class="fd-empty" data-testid="empty-livestock-cta">No animals yet. <a href="{% url 'verticals:farm_livestock_create' %}">Add a batch</a></p>{% endif %}
+    </div>
+  </section>
+
+  {# ---------- Sales pace (shared game engine) ---------- #}
   {% include "partials/dashboard_game.html" %}
 
+  {# ---------- Trophy shelf ---------- #}
+  {% if achievements %}
+  <section class="fd-card fd-section" data-testid="farm-achievements">
+    <div class="fd-h"><h2>{% icon "award" %} Achievements</h2><span class="fd-chip gold">{{ badges_earned }} of {{ achievements|length }} earned</span></div>
+    <div class="fd-shelf">
+      {% for a in achievements %}
+      <div class="fd-trophy{% if not a.earned %} locked{% endif %}" title="{{ a.how }}">
+        <span class="medal">{% if a.earned %}{% icon a.icon %}{% else %}{% icon "lock" %}{% endif %}</span>
+        <b>{{ a.label }}</b><small>{% if a.earned %}Earned{% else %}{{ a.how }}{% endif %}</small>
+      </div>
+      {% endfor %}
+    </div>
+  </section>
+  {% endif %}
+
   {# ---------- Money over time ---------- #}
-  <section class="fd-grid2">
-    <div class="fd-card">
+  <section class="fd-grid2 money">
+    <div class="fd-card chart-card">
       <div class="fd-h"><h2>{% icon "graph-up" %} Profit over time</h2><a href="{% url 'verticals:farm_reports' %}">Reports</a></div>
       {% if snapshot.profit_trend_data %}
       <div class="fd-chart"><canvas id="profitTrendChart" aria-label="Monthly income, expenses and profit"></canvas></div>
@@ -220,7 +413,7 @@
       {% if snapshot.expense_breakdown %}
       <div class="fd-bars">
         {% for cat in snapshot.expense_breakdown|slice:":6" %}
-        <div class="fd-bar"><div class="lab"><span>{{ cat.category|capfirst }}</span><b>MK {{ cat.amount|floatformat:0|intcomma }} · {{ cat.percentage|floatformat:0 }}%</b></div>
+        <div class="fd-bar"><div class="lab"><span style="display:flex;align-items:center;gap:6px">{% art cat.category 20 %}{{ cat.category|capfirst }}</span><b>MK {{ cat.amount|floatformat:0|intcomma }} · {{ cat.percentage|floatformat:0 }}%</b></div>
           <div class="track"><i style="width:{{ cat.percentage|floatformat:0 }}%"></i></div></div>
         {% endfor %}
       </div>
@@ -228,110 +421,36 @@
     </div>
   </section>
 
-  {# ---------- Fields, animals, equipment ---------- #}
-  <section class="fd-grid3" data-testid="farm-snapshot-section">
-    <div class="fd-card" data-testid="crops-breakdown-card">
-      <div class="fd-h"><h2>{% icon "sprout" %} Crops</h2><a href="{% url 'verticals:farm_crops_list' %}">All crops</a></div>
-      {% if crops_breakdown %}
-      <ul class="fd-list">
-        {% for crop in crops_breakdown %}
-        <li>
-          <span class="fd-ico">{% icon crop.emoji %}</span>
-          <div class="fd-row-main">
-            <div class="t" data-testid="crop-name"><a href="{% url 'verticals:farm_crop_detail' crop.id %}" style="text-decoration:none">{{ crop.name }}</a></div>
-            <div class="m">{{ crop.crop_type }} · {{ crop.area }} {{ crop.area_unit }} · week {{ crop.weeks_since_planting }}{% if crop.intel.days_to_harvest is not None and crop.intel.days_to_harvest >= 0 %} · harvest in {{ crop.intel.days_to_harvest }} days{% elif crop.intel.harvest_readiness == 'ready' %} · ready to harvest{% endif %}</div>
-          </div>
-          <div class="fd-row-end">
-            {% if crop.intel.projected_profit_mwk is not None %}MK {{ crop.intel.projected_profit_mwk|floatformat:0|intcomma }}<small>expected profit</small>
-            {% elif crop.intel %}<span class="fd-chip warn">Add yield</span>{% else %}{{ crop.status }}{% endif %}
-          </div>
-        </li>
-        {% endfor %}
-      </ul>
-      <div class="harvest-forecast-card" data-testid="harvest-forecast-card" style="margin-top:12px;padding-top:12px;border-top:1px solid var(--line)">
-        <p class="fd-k" style="margin-bottom:4px">{% icon "calendar-check" %} Harvest Forecast</p>
-        <p class="fd-s" style="margin:0;color:var(--ink)">
-          {% if harvest.ready %}{{ harvest.ready|length }} field{{ harvest.ready|length|pluralize }} ready to harvest now.
-          {% elif harvest.next %}Next: {{ harvest.next.season_name }} in {{ harvest.next.days_to_harvest }} day{{ harvest.next.days_to_harvest|pluralize }}.
-          {% else %}Add expected harvest dates to see what is coming.{% endif %}
-          {% if harvest.expected_income %} Expected income MK {{ harvest.expected_income|floatformat:0|intcomma }}.{% endif %}
-        </p>
+  {# ---------- Equipment and land ---------- #}
+  <section class="fd-card fd-section" data-testid="assets-preview-card">
+    <div class="fd-h"><h2>{% art "tractor" 22 %} Equipment and land</h2><a href="{% url 'verticals:farm_assets' %}">Assets</a></div>
+    {% if assets_preview %}
+    <div class="fd-tiles">
+      {% for asset in assets_preview|slice:":6" %}
+      <div class="fd-tile">
+        <span class="art">{% art asset.asset_type 40 %}</span>
+        <span class="body"><span class="t" style="display:block">{{ asset.name }}</span><span class="m" style="display:block">{{ asset.condition|capfirst }}</span></span>
+        <span class="end">{% if asset.value_mwk %}MK {{ asset.value_mwk|floatformat:0|intcomma }}<small>value</small>{% endif %}</span>
       </div>
-      {% else %}<p class="fd-empty">No active fields. <a href="{% url 'verticals:farm_crop_create' %}">Add a crop season</a></p>{% endif %}
+      {% endfor %}
     </div>
-
-    <div class="fd-card" data-testid="livestock-breakdown-card">
-      <div class="fd-h"><h2>{% icon "cow" %} Livestock</h2><a href="{% url 'verticals:farm_livestock_list' %}">All batches</a></div>
-      {% if livestock_by_type %}
-      <div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px">
-        {% for animal_type, data in livestock_by_type.items %}
-        <span class="fd-chip" data-testid="livestock-type-count">{% icon data.icon %} {{ animal_type }} · {{ data.count }}</span>
-        {% endfor %}
-      </div>
-      {% endif %}
-      {% if livestock_rows %}
-      <ul class="fd-list">
-        {% for b in livestock_rows %}
-        <li>
-          <span class="fd-ico">{% icon b.animal_type %}</span>
-          <div class="fd-row-main">
-            <div class="t"><a href="{% url 'verticals:farm_livestock_detail' b.batch_id %}" style="text-decoration:none">{{ b.batch_name }}</a></div>
-            <div class="m">{{ b.count_current }} head{% if b.survival_rate is not None %} · {{ b.survival_rate|floatformat:0 }}% survival{% endif %}{% if b.days_in_cycle %} · day {{ b.days_in_cycle }}{% endif %}</div>
-          </div>
-          <div class="fd-row-end">
-            {% if b.mortality_risk_level == 'critical' or b.mortality_risk_level == 'high_risk' %}<span class="fd-chip down">High deaths</span>
-            {% elif b.mortality_risk_level == 'watch' %}<span class="fd-chip warn">Watch</span>
-            {% elif b.profit_per_animal_mwk is not None %}MK {{ b.profit_per_animal_mwk|floatformat:0|intcomma }}<small>profit per head</small>
-            {% else %}<span class="fd-chip up">On track</span>{% endif %}
-          </div>
-        </li>
-        {% endfor %}
-      </ul>
-      {% endif %}
-      {% if livestock_rows %}
-      <div class="farm-health-pulse" data-testid="farm-health-pulse" style="margin-top:12px;padding-top:12px;border-top:1px solid var(--line);display:grid;grid-template-columns:1fr 1fr;gap:10px">
-        <div>
-          <p class="fd-k" style="margin-bottom:4px">{% icon "heart-pulse" %} Livestock Health</p>
-          <p class="fd-s" style="margin:0;color:var(--ink)">{% if livestock_survival_pct is not None %}{{ livestock_survival_pct }}% survival{% else %}Survival shows once births and deaths are recorded{% endif %} · {{ snapshot.livestock_births_this_month }} born, {{ snapshot.livestock_deaths_this_month }} died this month</p>
-        </div>
-        <div class="feed-planning-card" data-testid="feed-planning-card">
-          <p class="fd-k" style="margin-bottom:4px">{% icon "basket" %} Feed</p>
-          <p class="fd-s" style="margin:0;color:var(--ink)">{% if feed.total %}MK {{ feed.total|floatformat:0|intcomma }} recorded{% if feed.per_head %} · MK {{ feed.per_head|intcomma }} per head{% endif %}{% else %}Record feed purchases as expenses to plan feed costs.{% endif %}</p>
-        </div>
-      </div>
-      {% elif not livestock_by_type %}<p class="fd-empty" data-testid="empty-livestock-cta">No animals yet. <a href="{% url 'verticals:farm_livestock_create' %}">Add a batch</a></p>{% endif %}
-    </div>
-
-    <div class="fd-card" data-testid="assets-preview-card">
-      <div class="fd-h"><h2>{% icon "tractor" %} Equipment and land</h2><a href="{% url 'verticals:farm_assets' %}">Assets</a></div>
-      {% if assets_preview %}
-      <ul class="fd-list">
-        {% for asset in assets_preview|slice:":5" %}
-        <li>
-          <span class="fd-ico">{% if asset.asset_type == 'tractor' %}{% icon "tractor" %}{% elif asset.asset_type == 'pump' %}{% icon "droplet" %}{% elif asset.asset_type == 'truck' %}{% icon "truck" %}{% elif asset.asset_type == 'storage' %}{% icon "house" %}{% else %}{% icon "tools" %}{% endif %}</span>
-          <div class="fd-row-main"><div class="t">{{ asset.name }}</div><div class="m">{{ asset.condition|capfirst }}</div></div>
-          <div class="fd-row-end">{% if asset.value_mwk %}MK {{ asset.value_mwk|floatformat:0|intcomma }}{% endif %}</div>
-        </li>
-        {% endfor %}
-      </ul>
-      <p class="fd-note">{{ assets_count }} asset{{ assets_count|pluralize }} worth MK {{ total_assets_value|floatformat:0|intcomma }}</p>
-      {% else %}<p class="fd-empty">Record tractors, pumps, tanks and land to track what the farm owns. <a href="{% url 'verticals:farm_assets' %}">Add an asset</a></p>{% endif %}
-    </div>
+    <p class="fd-note">{{ assets_count }} asset{{ assets_count|pluralize }} worth MK {{ total_assets_value|floatformat:0|intcomma }}</p>
+    {% else %}<p class="fd-empty">Record tractors, pumps, tanks and land to track what the farm owns. <a href="{% url 'verticals:farm_assets' %}">Add an asset</a></p>{% endif %}
   </section>
 
   {# ---------- Everyday tools ---------- #}
   <nav class="fd-tools" data-testid="farm-quick-actions" aria-label="Farm tools">
-    <a class="fd-tool" href="{% url 'verticals:farm_crop_create' %}">{% icon "sprout" %} Add crop</a>
-    <a class="fd-tool" href="{% url 'verticals:farm_livestock_create' %}">{% icon "cow" %} Add animals</a>
-    <a class="fd-tool" href="{% url 'verticals:farm_livestock_add_event' %}">{% icon "journal-plus" %} Animal event</a>
-    <a class="fd-tool" href="{% url 'verticals:farm_egg_tracking' %}">{% icon "egg" %} Eggs</a>
-    <a class="fd-tool" href="{% url 'verticals:farm_ledger_list' %}">{% icon "journal-text" %} Ledger</a>
-    {% if IS_MANAGER %}<a class="fd-tool" href="{% url 'inventory:manage_listings' %}">{% icon "shop" %} Sell online</a>{% endif %}
+    <a class="fd-tool" href="{% url 'verticals:farm_crop_create' %}">{% art "seedling" 30 %} Add crop</a>
+    <a class="fd-tool" href="{% url 'verticals:farm_livestock_create' %}">{% art "cow" 30 %} Add animals</a>
+    <a class="fd-tool" href="{% url 'verticals:farm_livestock_add_event' %}">{% art "hatching_chick" 30 %} Animal event</a>
+    <a class="fd-tool" href="{% url 'verticals:farm_egg_tracking' %}">{% art "egg" 30 %} Eggs</a>
+    <a class="fd-tool" href="{% url 'verticals:farm_ledger_list' %}">{% art "package" 30 %} Ledger</a>
+    {% if IS_MANAGER %}<a class="fd-tool" href="{% url 'inventory:manage_listings' %}">{% art "pickup_truck" 30 %} Sell online</a>{% endif %}
   </nav>
 
   {# ---------- Field advice from the agronomy engine ---------- #}
   {% if ai_insights %}
-  <section class="fd-card" style="margin-bottom:14px" data-testid="farm-advice">
+  <section class="fd-card fd-section" data-testid="farm-advice">
     <div class="fd-h"><h2>{% icon "lightbulb" %} Advice for your fields and animals</h2></div>
     <div class="fd-advice">
       {% for insight in ai_insights|slice:":6" %}
@@ -339,8 +458,8 @@
         <h3>{{ insight.title }}</h3>
         <p>{{ insight.reason }}</p>
         {% if insight.suggested_quantities %}<p style="margin-top:6px;color:var(--ink)"><b>Suggested:</b> {{ insight.suggested_quantities }}</p>{% endif %}
-        {% if insight.season_id %}<p style="margin-top:6px"><a href="{% url 'verticals:farm_crop_detail' insight.season_id %}" style="color:var(--accent);font-weight:600;text-decoration:none">Open field</a></p>
-        {% elif insight.batch_id %}<p style="margin-top:6px"><a href="{% url 'verticals:farm_livestock_detail' insight.batch_id %}" style="color:var(--accent);font-weight:600;text-decoration:none">Open batch</a></p>{% endif %}
+        {% if insight.season_id %}<p style="margin-top:6px"><a href="{% url 'verticals:farm_crop_detail' insight.season_id %}" style="color:var(--accent);font-weight:650;text-decoration:none">Open field</a></p>
+        {% elif insight.batch_id %}<p style="margin-top:6px"><a href="{% url 'verticals:farm_livestock_detail' insight.batch_id %}" style="color:var(--accent);font-weight:650;text-decoration:none">Open batch</a></p>{% endif %}
       </article>
       {% endfor %}
     </div>
@@ -377,17 +496,17 @@ document.addEventListener('DOMContentLoaded', function () {
     data: {
       labels: data.map(function (d) { return d.label || d.month; }),
       datasets: [
-        { type: 'line', label: 'Profit', data: data.map(function (d) { return d.net_profit; }), borderColor: '#15803d',
-          backgroundColor: '#15803d', tension: .35, pointRadius: 3, borderWidth: 2, order: 0 },
-        { label: 'Income', data: data.map(function (d) { return d.income; }), backgroundColor: '#cfe8d8', borderRadius: 4, order: 1 },
-        { label: 'Expenses', data: data.map(function (d) { return d.expenses; }), backgroundColor: '#f3d3cf', borderRadius: 4, order: 2 }
+        { type: 'line', label: 'Profit', data: data.map(function (d) { return d.net_profit; }), borderColor: '#166534',
+          backgroundColor: '#166534', tension: .35, pointRadius: 3, borderWidth: 2.5, order: 0 },
+        { label: 'Income', data: data.map(function (d) { return d.income; }), backgroundColor: '#bfe0c9', borderRadius: 6, order: 1 },
+        { label: 'Expenses', data: data.map(function (d) { return d.expenses; }), backgroundColor: '#ecd9a6', borderRadius: 6, order: 2 }
       ]
     },
     options: {
       responsive: true, maintainAspectRatio: false, interaction: { mode: 'index', intersect: false },
       plugins: { legend: { position: 'bottom', labels: { usePointStyle: true, boxWidth: 8, font: { size: 11 } } },
         tooltip: { callbacks: { label: function (c) { return c.dataset.label + ': MK ' + Math.round(c.parsed.y).toLocaleString(); } } } },
-      scales: { x: { grid: { display: false } }, y: { grid: { color: 'rgba(0,0,0,.05)' }, ticks: { callback: fmt } } }
+      scales: { x: { grid: { display: false } }, y: { beginAtZero: true, grid: { color: 'rgba(0,0,0,.05)' }, ticks: { callback: fmt } } }
     }
   });
 });

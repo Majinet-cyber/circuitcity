@@ -196,3 +196,87 @@ def _clean_cls(cls: str) -> str:
 def icon(name, size=18, cls=""):
     """Render an icon by name (``cow``, ``maize``, ``dot-red`` or any Bootstrap icon)."""
     return render_icon(str(name or ""), size=size, cls=cls)
+
+
+# ---------------------------------------------------------------------------
+# Full-colour artwork for farm things: ``{% art "maize" 40 %}``.
+# Files are Microsoft Fluent Emoji (Flat), MIT licence, vendored unchanged in
+# static/vendor/fluent-emoji (see LICENSE there). Served as <img>, so they are
+# cached and never run as markup inside the page.
+# ---------------------------------------------------------------------------
+ART_FILES = {
+    "cow", "ox", "water_buffalo", "pig", "goat", "ewe", "chicken", "rooster", "duck", "rabbit", "fish",
+    "egg", "hatching_chick", "honeybee", "ear_of_corn", "sheaf_of_rice", "peanuts", "beans", "potato",
+    "tomato", "leafy_green", "seedling", "herb", "sunflower", "banana", "onion", "carrot", "hot_pepper",
+    "tractor", "pickup_truck", "delivery_truck", "fuel_pump", "droplet", "potable_water", "hut",
+    "house_with_garden", "package", "hammer_and_wrench", "toolbox", "sun",
+}
+ART_ALIASES = {
+    # livestock (FarmLivestockBatch.animal_type and friendly names)
+    "pigs": "pig", "cattle": "cow", "cows": "cow", "dairy": "cow", "beef": "ox", "oxen": "ox",
+    "goats": "goat", "sheep": "ewe", "chickens": "chicken", "poultry": "chicken", "layers": "chicken",
+    "broilers": "chicken", "chicks": "hatching_chick", "turkeys": "rooster", "guinea_fowl": "rooster",
+    "ducks": "duck", "rabbits": "rabbit", "bees": "honeybee", "beekeeping": "honeybee", "livestock": "cow",
+    "paw": "cow",
+    # crops (FarmCrop.crop_type)
+    "maize": "ear_of_corn", "corn": "ear_of_corn", "rice": "sheaf_of_rice", "wheat": "sheaf_of_rice",
+    "sorghum": "sheaf_of_rice", "millet": "sheaf_of_rice", "grain": "sheaf_of_rice",
+    "groundnuts": "peanuts", "groundnut": "peanuts", "soya": "beans", "soybeans": "beans", "bean": "beans",
+    "pigeon_peas": "beans", "cowpeas": "beans", "potatoes": "potato", "irish_potato": "potato",
+    "sweet_potato": "potato", "cassava": "potato", "tomatoes": "tomato", "vegetables": "leafy_green",
+    "cabbage": "leafy_green", "basket": "leafy_green", "tobacco": "herb", "tea": "herb", "cotton": "seedling",
+    "sunflowers": "sunflower", "bananas": "banana", "onions": "onion", "carrots": "carrot",
+    "pepper": "hot_pepper", "chilli": "hot_pepper", "paprika": "hot_pepper", "sprout": "seedling",
+    "crop": "seedling", "crops": "seedling", "maize_field": "ear_of_corn",
+    # equipment and land (FarmAsset.asset_type)
+    "truck": "pickup_truck", "vehicle": "pickup_truck", "lorry": "delivery_truck", "pump": "potable_water",
+    "irrigation": "potable_water", "borehole": "potable_water", "water": "droplet", "generator": "fuel_pump",
+    "barn": "hut", "storage": "hut", "greenhouse": "house_with_garden", "house": "house_with_garden",
+    "land": "seedling", "fencing": "hammer_and_wrench", "hoe": "hammer_and_wrench", "panga": "hammer_and_wrench",
+    "rake": "hammer_and_wrench", "tools": "hammer_and_wrench", "sprayer": "toolbox", "wheelbarrow": "toolbox",
+    "sacks": "package", "feed": "package", "seed": "seedling", "seeds": "seedling", "fertiliser": "package",
+    "fertilizer": "package", "chemicals": "toolbox", "transport": "pickup_truck", "fuel": "fuel_pump",
+    "repairs": "hammer_and_wrench", "maintenance": "hammer_and_wrench",
+}
+# Things with no artwork: a matching line icon instead of a blank.
+ART_ICON_FALLBACK = {
+    "labour": "people", "labor": "people", "wages": "people", "vet": "capsule", "veterinary": "capsule",
+    "medicine": "capsule", "vaccines": "capsule", "utilities": "lightning-charge", "electricity": "lightning-charge",
+    "rent": "house", "land_rent": "house", "other": "three-dots", "misc": "three-dots",
+}
+
+
+def art_name(name: str) -> str | None:
+    raw = (name or "").strip()
+    emoji = _EMOJI_RE.search(raw)
+    if emoji:
+        raw = EMOJI_TO_ICON.get(emoji.group(0), "")
+    key = raw.lower().replace(" ", "_").replace("-", "_")
+    if key.startswith("bi_"):
+        key = key[3:]
+    key = ART_ALIASES.get(key, key)
+    if key in ART_FILES:
+        return key
+    # Display labels such as "Soya Beans" or "Irish Potatoes": try each word.
+    for word in key.split("_"):
+        word = ART_ALIASES.get(word, word)
+        if word in ART_FILES:
+            return word
+        if word.endswith("s") and ART_ALIASES.get(word[:-1], word[:-1]) in ART_FILES:
+            return ART_ALIASES.get(word[:-1], word[:-1])
+    return None
+
+
+@register.simple_tag
+def art(name, size=40, cls=""):
+    """Colour artwork for a crop, animal or piece of equipment; falls back to the line icon."""
+    from django.templatetags.static import static
+
+    key = art_name(str(name or ""))
+    if key is None:
+        raw = str(name or "").strip().lower().replace(" ", "_")
+        return render_icon(ART_ICON_FALLBACK.get(raw, raw or "dot"), size=int(int(size) * 0.6), cls=cls)
+    return format_html(
+        '<img src="{}" width="{}" height="{}" alt="" class="ui-art {}" loading="lazy" decoding="async">',
+        static(f"vendor/fluent-emoji/{key}_flat.svg"), int(size), int(size), _clean_cls(cls),
+    )

@@ -271,370 +271,112 @@
   .trend-down { background:#fef2f2; color:#dc2626; }
 </style>
 
-<div class="container-fluid py-4">
+<style>
+  .en-tools{display:grid;gap:.6rem;grid-template-columns:repeat(auto-fill,minmax(min(190px,100%),1fr))}
+  .en-tool{display:flex;gap:.65rem;align-items:center;padding:.7rem .8rem;border:1px solid var(--en-border);border-radius:12px;text-decoration:none;color:var(--en-slate);background:#fff}
+  .en-tool:hover{border-color:#93c5fd;background:#f8fbff}
+  .en-tool .ti{width:34px;height:34px;border-radius:9px;background:#eff6ff;color:#1d4ed8;display:grid;place-items:center;font-size:1.05rem;flex:0 0 34px}
+  .en-tool b{display:block;font-size:.84rem}
+  .en-tool small{display:block;font-size:.7rem;color:var(--en-muted)}
+  .en-chipset{display:flex;flex-wrap:wrap;gap:.45rem;margin-top:.8rem;padding-top:.8rem;border-top:1px solid #f1f5f9}
+  .en-chip{display:inline-flex;align-items:center;gap:.35rem;font-size:.76rem;font-weight:600;padding:.35rem .7rem;border:1px solid var(--en-border);border-radius:999px;text-decoration:none;color:#334155;background:#fff}
+  .en-chip:hover{border-color:#93c5fd;color:#1d4ed8}
+  .en-setup{display:grid;gap:.6rem;grid-template-columns:repeat(auto-fill,minmax(min(200px,100%),1fr))}
+  .en-step{display:flex;gap:.6rem;align-items:center;padding:.7rem .8rem;border:1px solid var(--en-border);border-radius:12px;text-decoration:none;color:var(--en-slate);font-size:.84rem;font-weight:600;background:#fff}
+  .en-step .n{width:26px;height:26px;border-radius:50%;border:2px solid #cbd5e1;display:grid;place-items:center;flex:0 0 26px;font-size:.75rem}
+  .en-step.done{color:var(--en-muted)} .en-step.done .n{background:var(--en-green);border-color:var(--en-green);color:#fff}
+  .en-attn{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:.45rem}
+  .en-attn li{display:flex;gap:.55rem;align-items:flex-start;padding:.55rem .7rem;border-radius:9px;font-size:.82rem;background:#f8fafc;color:#334155}
+  .en-attn li.risk{background:#fff1f2;color:#991b1b} .en-attn li.warning{background:#fff7ed;color:#9a3412} .en-attn li.success{background:#f0fdf4;color:#166534}
+  .en-mini{display:grid;gap:.75rem;grid-template-columns:repeat(4,minmax(0,1fr))}
+  @media(max-width:768px){.en-mini{grid-template-columns:repeat(2,minmax(0,1fr))}}
+  .en-mini .v{font-size:1.15rem;font-weight:800;color:var(--en-slate)} .en-mini .l{font-size:.66rem;font-weight:700;color:var(--en-muted);text-transform:uppercase;letter-spacing:.04em}
+  .en-mini .s{font-size:.7rem;color:#94a3b8}
+</style>
 
-  {# ── HERO: Command Center ── #}
+<div class="container-fluid py-4" data-vertical="energy" data-testid="energy-dashboard">
+
+  {# ── 1. HERO ── #}
   <div class="en-hero mb-4">
     <div class="en-hero-inner">
       <div class="d-flex align-items-start justify-content-between gap-3 flex-wrap">
         <div style="flex:1; min-width:220px;">
-          <div class="en-hero-eyebrow">
-            <span class="cc-live-dot" style="display:inline-block;width:7px;height:7px;border-radius:50%;background:#10b981;position:relative;"></span>
-            Live &nbsp;·&nbsp; {{ business.name }}
-          </div>
-          <h1 class="en-hero-title">{% icon "lightning-charge" %} Command Center</h1>
-          <div class="en-hero-sub">Renewable Energy — real-time monitoring &amp; intelligence</div>
+          <div class="en-hero-eyebrow">{{ business.name }} &nbsp;·&nbsp; {% now "j F Y" %}</div>
+          <h1 class="en-hero-title">Energy Command Center</h1>
+          <div class="en-hero-sub">Sites, systems and sales in one place</div>
           <div class="en-hero-stats">
-            <div>
-              <div class="en-hero-stat-val">{{ stats.active_sites|default:0 }}</div>
-              <div class="en-hero-stat-lbl">Active Sites</div>
-            </div>
-            <div>
-              <div class="en-hero-stat-val">{{ stats.installed_capacity|default:0|floatformat:1 }} kW</div>
-              <div class="en-hero-stat-lbl">Installed Capacity</div>
-            </div>
-            <div>
-              <div class="en-hero-stat-val">{{ stats.avg_asset_health|default:0 }}%</div>
-              <div class="en-hero-stat-lbl">System Health</div>
-            </div>
-            {% if commerce and commerce.revenue_this_month %}
-            <div>
-              <div class="en-hero-stat-val">MWK {{ commerce.revenue_this_month|floatformat:0|intcomma }}</div>
-              <div class="en-hero-stat-lbl">Revenue (Month)</div>
-            </div>
-            {% endif %}
+            <div><div class="en-hero-stat-val">{{ stats.active_sites|default:0 }}</div><div class="en-hero-stat-lbl">Active sites</div></div>
+            <div><div class="en-hero-stat-val">{{ stats.installed_capacity|default:0|floatformat:1 }} kW</div><div class="en-hero-stat-lbl">Installed</div></div>
+            <div><div class="en-hero-stat-val">{{ stats.generation_this_month|default:0|floatformat:0|intcomma }} kWh</div><div class="en-hero-stat-lbl">Generated this month</div></div>
+            {% if commerce %}<div><div class="en-hero-stat-val">MWK {{ commerce.revenue_this_month|default:0|floatformat:0|intcomma }}</div><div class="en-hero-stat-lbl">Sales this month</div></div>{% endif %}
           </div>
           <div class="en-hero-actions">
-            <a href="{% url 'verticals:energy_site_create' %}" class="en-hero-btn-primary">
-              <i class="bi bi-plus-lg"></i> Add Site
-            </a>
-            <a href="{% url 'verticals:energy_asset_create' %}" class="en-hero-btn-ghost">
-              <i class="bi bi-cpu"></i> Register Asset
-            </a>
-            <a href="{% url 'verticals:energy_sizing_create' %}" class="en-hero-btn-ghost">
-              <i class="bi bi-calculator"></i> System Sizing
-            </a>
-            <a href="{% url 'verticals:energy_alerts' %}" class="en-hero-btn-ghost">
-              <i class="bi bi-bell"></i> Alerts{% if stats.critical_alerts %}<span style="background:#ef4444;color:#fff;font-size:.6rem;font-weight:700;padding:.1rem .4rem;border-radius:999px;margin-left:.3rem;">{{ stats.critical_alerts }}</span>{% endif %}
-            </a>
+            <a href="{% url 'verticals:energy_sell' %}" class="en-hero-btn-primary"><i class="bi bi-cart-plus"></i> Sell</a>
+            <a href="{% url 'verticals:energy_site_create' %}" class="en-hero-btn-ghost"><i class="bi bi-geo-alt"></i> Add site</a>
+            <a href="{% url 'verticals:energy_sizing_create' %}" class="en-hero-btn-ghost"><i class="bi bi-calculator"></i> Size a system</a>
+            <a href="{% url 'verticals:energy_alerts' %}" class="en-hero-btn-ghost"><i class="bi bi-bell"></i> Alerts{% if stats.critical_alerts %}<span style="background:#ef4444;color:#fff;font-size:.6rem;font-weight:700;padding:.1rem .4rem;border-radius:999px;margin-left:.3rem;">{{ stats.critical_alerts }}</span>{% endif %}</a>
           </div>
         </div>
-
-        {# Mini hero chart — shows recent generation trend #}
+        {% if recent_readings %}
         <div style="width:200px; flex-shrink:0; display:flex; flex-direction:column; align-items:flex-end;">
           <canvas id="heroMiniChart" height="80" style="width:200px;max-width:200px;"></canvas>
-          <div style="font-size:.68rem;color:rgba(255,255,255,.45);margin-top:.35rem;">Last 7-day output (kWh)</div>
+          <div style="font-size:.68rem;color:rgba(255,255,255,.55);margin-top:.35rem;">Last 7 days generation (kWh)</div>
         </div>
+        {% endif %}
       </div>
     </div>
   </div>
 
-  {# ── MESSAGES ── #}
-  {% if messages %}
-    {% for m in messages %}
-      <div class="alert alert-{{ m.tags|default:'info' }} rounded-3 mb-3 py-2">{{ m }}</div>
-    {% endfor %}
-  {% endif %}
-
-  {# ── NEW WORKSPACE GUIDE ── #}
-  {% if is_new_workspace %}
-  <div style="background:linear-gradient(135deg,#f0fdf4,#ecfdf5);border:1.5px solid #6ee7b7;border-radius:14px;padding:1.35rem 1.5rem;margin-bottom:1.5rem;">
-    <div style="display:flex;align-items:flex-start;gap:.75rem;margin-bottom:.85rem;flex-wrap:wrap;">
-      <span style="font-size:1.5rem;flex-shrink:0;">{% icon "rocket" %}</span>
-      <div style="flex:1;min-width:200px;">
-        <div style="font-size:.95rem;font-weight:800;color:#064e3b;">Welcome to your Renewable Energy workspace!</div>
-        <div style="font-size:.82rem;color:#065f46;margin-top:.15rem;">Next best action: <strong>run system sizing with your real appliances.</strong></div>
-      </div>
-      <a href="{% url 'verticals:energy_sizing_create' %}" style="background:#059669;color:#fff;border-radius:999px;padding:.42rem 1rem;font-size:.8rem;font-weight:700;text-decoration:none;white-space:nowrap;flex-shrink:0;">
-        {% icon "lightning-charge" %} Start Sizing →
-      </a>
-    </div>
-    <ol style="margin:0;padding-left:1.25rem;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(210px, 100%),1fr));gap:.3rem .7rem;font-size:.82rem;color:#047857;">
-      <li><a href="{% url 'verticals:energy_site_create' %}" style="color:#059669;font-weight:600;">Register a site</a> — add location &amp; capacity</li>
-      <li><a href="{% url 'verticals:energy_asset_create' %}" style="color:#059669;font-weight:600;">Add assets</a> — panels, batteries, inverters</li>
-      <li><a href="{% url 'verticals:energy_sizing_create' %}" style="color:#059669;font-weight:600;">Run system sizing</a> — get recommendations</li>
-      <li>Generate technical schematic from sizing result</li>
-      <li>Use energy flow simulation to test your design</li>
-      <li>View ROI, payback period, and Costs &amp; Savings</li>
-    </ol>
-    <div style="margin-top:.75rem;font-size:.7rem;color:#065f46;background:rgba(255,255,255,.5);border-radius:7px;padding:.45rem .7rem;">
-      {% icon "info-circle" %} KPI cards below show <strong>sample demo values</strong> — replaced by your real data once you add a site.
-    </div>
-  </div>
-
-  {# Demo preview for new workspaces #}
-  <div class="en-card mb-4" style="border:1.5px dashed #10b981;">
-    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:.85rem;flex-wrap:wrap;gap:.5rem;">
-      <div>
-        <span style="background:#f0fdf4;color:#065f46;font-size:.67rem;font-weight:700;padding:.18rem .5rem;border-radius:20px;text-transform:uppercase;letter-spacing:.06em;">{% icon "bar-chart" %} Sample Preview</span>
-        <div style="font-size:.78rem;color:#64748b;margin-top:.25rem;">Based on a 5.2 kW demo system.</div>
-      </div>
-      <a href="{% url 'verticals:energy_site_create' %}" class="en-hero-btn-primary" style="background:#059669;color:#fff;font-size:.77rem;">+ Add Real Site</a>
-    </div>
-    <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(min(140px, 100%),1fr));gap:.65rem;">
-      {% for demo in demo_site_preview %}
-      <div style="background:{% if demo.highlight %}linear-gradient(135deg,#ecfdf5,#d1fae5){% else %}#f8fafc{% endif %};border:1px solid #e2e8f0;border-radius:10px;padding:.75rem;text-align:center;">
-        <div style="font-size:.58rem;font-weight:700;color:#f59e0b;text-transform:uppercase;letter-spacing:.05em;margin-bottom:.2rem;">DEMO</div>
-        <div style="font-size:1.25rem;font-weight:800;color:#0f172a;">{{ demo.value }}</div>
-        <div style="font-size:.62rem;font-weight:700;color:#64748b;text-transform:uppercase;letter-spacing:.04em;margin-top:.12rem;">{{ demo.label }}</div>
-        {% if demo.note %}<div style="font-size:.6rem;color:#94a3b8;margin-top:.1rem;">{{ demo.note }}</div>{% endif %}
-      </div>
+  {# ── 2. SETUP (until the four basics exist) ── #}
+  {% if setup_done < 4 %}
+  <div class="en-card mb-4" data-testid="energy-setup">
+    <div class="en-section-hdr"><p class="en-section-title mb-0"><i class="bi bi-flag"></i> Set up your workspace</p><span style="font-size:.75rem;color:var(--en-muted)">{{ setup_done }} of 4 done</span></div>
+    <div class="en-setup">
+      {% for st in setup_steps %}
+      <a class="en-step{% if st.done %} done{% endif %}" href="{% url st.url %}"><span class="n">{% if st.done %}<i class="bi bi-check-lg"></i>{% else %}{{ forloop.counter }}{% endif %}</span>{{ st.label }}</a>
       {% endfor %}
     </div>
   </div>
   {% endif %}
 
-  {# ── INTELLIGENT INSIGHTS ── #}
-  {% if intelligent_insights %}
-  <div class="mb-4">
-    {% for ins in intelligent_insights %}
-      <div class="insight-pill insight-{{ ins.type }}">
-        {% if ins.type == "warning" %}{% icon "exclamation-triangle" %}{% elif ins.type == "success" %}{% icon "check-circle" %}{% else %}{% icon "lightbulb" %}{% endif %}
-        {{ ins.text }}
-      </div>
-    {% endfor %}
-  </div>
-  {% endif %}
-
-  {# ── DECISION RECOMMENDATIONS ── #}
-  {% if decision_recommendations %}
-  <div class="en-card mb-4" style="border-color:#6366f1;background:linear-gradient(135deg,#fff,#faf5ff);">
-    <div class="en-section-hdr mb-2">
-      <p class="en-section-title mb-0" style="color:#4f46e5;">{% icon "bullseye" %} Decision Recommendations</p>
-      <span style="font-size:.68rem;color:#94a3b8;">Based on your energy data</span>
-    </div>
-    <div class="d-flex flex-column gap-2">
-      {% for rec in decision_recommendations %}
-      <div style="padding:.45rem .7rem;border-radius:8px;font-size:.82rem;
-        {% if rec.type == 'warning' %}background:#fff7ed;border:1px solid #fed7aa;color:#9a3412;
-        {% elif rec.type == 'risk' %}background:#fff1f2;border:1px solid #fca5a5;color:#991b1b;
-        {% else %}background:#eff6ff;border:1px solid #bfdbfe;color:#1e40af;{% endif %}">
-        {% if rec.type == 'warning' %}{% icon "exclamation-triangle" %}{% elif rec.type == 'risk' %}{% icon "dot-red" %}{% else %}{% icon "lightbulb" %}{% endif %} {{ rec.text }}
-      </div>
-      {% endfor %}
-    </div>
-  </div>
-  {% endif %}
-
-  {# ── FINANCIAL OPPORTUNITY ── #}
-  {% if financial_opportunity %}
-  <div class="en-card mb-4" style="border-color:#10b981;background:linear-gradient(135deg,#f0fdf4,#ecfdf5);">
-    <div class="en-section-hdr mb-2">
-      <p class="en-section-title mb-0" style="color:#059669;">{% icon "cash-coin" %} Financial Opportunity</p>
-    </div>
-    <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(min(130px, 100%),1fr));gap:.6rem;">
-      {% for fo in financial_opportunity %}
-      <div style="text-align:center;">
-        <div style="font-size:1.1rem;font-weight:800;color:{{ fo.color|default:'#059669' }};">{{ fo.value }}</div>
-        <div style="font-size:.62rem;font-weight:700;color:#64748b;text-transform:uppercase;letter-spacing:.04em;">{{ fo.label }}</div>
-        {% if fo.note %}<div style="font-size:.6rem;color:#94a3b8;margin-top:.1rem;">{{ fo.note }}</div>{% endif %}
-      </div>
-      {% endfor %}
-    </div>
-  </div>
-  {% endif %}
-
-  {# ── SECTION 1: KEY METRICS (3 major cards) ── #}
-  {% if is_new_workspace %}
-  <div style="display:flex;align-items:center;gap:.5rem;margin-bottom:.6rem;">
-    <span style="background:#fef3c7;color:#92400e;font-size:.65rem;font-weight:700;padding:.18rem .5rem;border-radius:20px;text-transform:uppercase;letter-spacing:.06em;">Sample Estimates</span>
-    <span style="font-size:.72rem;color:#94a3b8;">Add a site and assets to see your real data.</span>
-  </div>
-  {% endif %}
-
+  {# ── 3. KEY FIGURES ── #}
+  {% if not is_new_workspace %}
   <div class="en-kpi3 mb-4">
     <div class="en-kpi3-card accent-green">
       <div class="kv green">{{ stats.active_sites|default:0 }}</div>
-      <div class="kl">Active Sites{% if is_new_workspace %} <span style="font-size:.55rem;color:#f59e0b;">▲sample</span>{% endif %}</div>
-      <div class="ks">{% if is_new_workspace %}sample site{% else %}of {{ stats.total_sites|default:0 }} total · {{ stats.operational_assets|default:0 }} live assets{% endif %}</div>
+      <div class="kl">Active sites</div>
+      <div class="ks">of {{ stats.total_sites|default:0 }} · {{ stats.operational_assets|default:0 }} assets running</div>
     </div>
     <div class="en-kpi3-card accent-green">
-      <div class="kv money green">{{ stats.installed_capacity|default:0|floatformat:1 }} <small style="font-size:.75rem;">kW</small></div>
-      <div class="kl">Installed Capacity{% if is_new_workspace %} <span style="font-size:.55rem;color:#f59e0b;">▲sample</span>{% endif %}</div>
-      <div class="ks">{{ stats.generation_this_month|default:0|floatformat:1 }} kWh this month</div>
+      <div class="kv money green">MWK {{ stats.savings_this_month|default:0|floatformat:0|intcomma }}</div>
+      <div class="kl">Customer savings this month</div>
+      <div class="ks">MWK {{ stats.cumulative_savings|default:0|floatformat:0|intcomma }} to date</div>
     </div>
     <div class="en-kpi3-card {% if stats.critical_alerts > 0 %}accent-red{% elif stats.maintenance_overdue > 0 %}accent-amber{% else %}accent-green{% endif %}">
-      <div class="kv {% if stats.critical_alerts > 0 %}red{% elif stats.maintenance_overdue > 0 %}amber{% else %}green{% endif %}">
-        {% if stats.critical_alerts > 0 %}{{ stats.critical_alerts }}{% else %}{{ stats.maintenance_overdue|default:0 }}{% endif %}
-      </div>
-      <div class="kl">
-        {% if stats.critical_alerts > 0 %}Critical Alerts{% elif stats.maintenance_overdue > 0 %}Maintenance Due{% else %}All Clear{% endif %}
-      </div>
-      <div class="ks">
-        {% if stats.critical_alerts > 0 %}{{ stats.high_alerts|default:0 }} high · {{ stats.maintenance_overdue|default:0 }} maintenance due
-        {% elif stats.maintenance_overdue > 0 %}{{ stats.critical_alerts|default:0 }} critical alerts
-        {% else %}System healthy · {{ stats.total_assets|default:0 }} asset{{ stats.total_assets|default:0|pluralize }} monitored{% endif %}
-      </div>
-    </div>
-  </div>
-
-  {# Secondary metrics row #}
-  <div class="en-kpi-row mb-4">
-    <div class="en-kpi-sm">
-      <div class="kv" style="font-size:1.25rem;color:{% if stats.avg_battery_health >= 60 %}#059669{% elif stats.avg_battery_health >= 40 %}#d97706{% else %}#dc2626{% endif %};">{{ stats.avg_battery_health|default:0 }}%</div>
-      <div class="kl">Battery Health{% if is_new_workspace %} <span style="font-size:.5rem;color:#f59e0b;">▲</span>{% endif %}</div>
-    </div>
-    <div class="en-kpi-sm">
-      <div class="kv" style="font-size:1.25rem;color:{% if stats.avg_asset_health >= 60 %}#059669{% elif stats.avg_asset_health >= 40 %}#d97706{% else %}#dc2626{% endif %};">{{ stats.avg_asset_health|default:0 }}%</div>
-      <div class="kl">Asset Health{% if is_new_workspace %} <span style="font-size:.5rem;color:#f59e0b;">▲</span>{% endif %}</div>
-    </div>
-    <div class="en-kpi-sm">
-      <div class="kv" style="font-size:1.15rem;color:#0f172a;">{{ stats.consumption_this_month|default:0|floatformat:1 }}<small style="font-size:.7rem;"> kWh</small></div>
-      <div class="kl">Consumption (Month){% if is_new_workspace %} <span style="font-size:.5rem;color:#f59e0b;">▲</span>{% endif %}</div>
-    </div>
-    <div class="en-kpi-sm">
-      <div class="kv money" style="font-size:1.15rem;color:#4d7c0f;">MWK {{ stats.savings_this_month|default:0|floatformat:0|intcomma }}</div>
-      <div class="kl">Est. Savings (Month){% if is_new_workspace %} <span style="font-size:.5rem;color:#f59e0b;">▲</span>{% endif %}</div>
-    </div>
-  </div>
-
-  {# ── SECTION 2: ENERGY OUTPUT GRAPH (always visible) ── #}
-  <div class="en-card mb-4">
-    <div class="en-section-hdr mb-3">
-      <div>
-        <p class="en-section-title mb-0">Energy Output</p>
-        {% if recent_readings %}
-          <div style="font-size:.72rem;color:#64748b;margin-top:.2rem;">
-            Generation &amp; Consumption — last 30 days
-            <span class="trend-badge trend-up ms-2">↑ Live data</span>
-          </div>
-        {% else %}
-          <div style="font-size:.72rem;color:#64748b;margin-top:.2rem;">Demo preview — add a site to see real output</div>
-        {% endif %}
-      </div>
-      <div class="d-flex align-items-center gap-2">
-        <div class="chart-toggles">
-          <button class="ct-pill active" onclick="setChartPeriod('month',this)">Month</button>
-          <button class="ct-pill" onclick="setChartPeriod('week',this)">Week</button>
-          <button class="ct-pill" onclick="setChartPeriod('day',this)">Day</button>
-        </div>
-        <a href="{% url 'verticals:energy_forecasting' %}" class="en-section-link">Forecasting →</a>
-      </div>
-    </div>
-    <div class="chart-container-lg">
-      <canvas id="energyOutputChart"></canvas>
-    </div>
-  </div>
-
-  {# ── SECTION 3: SYSTEM HEALTH (status rows) ── #}
-  {% if not is_new_workspace and stats.total_sites > 0 or sites_needing_attention %}
-  <div class="row g-4 mb-4">
-    <div class="col-12 col-lg-6">
-      <div class="en-card h-100">
-        <div class="en-section-hdr">
-          <p class="en-section-title mb-0">System Health</p>
-          <a href="{% url 'verticals:energy_assets' %}" class="en-section-link">All assets →</a>
-        </div>
-        {# System health score row #}
-        {% with health=stats.avg_asset_health %}
-        <div class="health-row" style="border-bottom:1px solid #f1f5f9;">
-          <span class="health-name">Overall System</span>
-          <div class="health-bar">
-            <div class="health-bar-fill" style="width:{{ health }}%;background:{% if health >= 80 %}#10b981{% elif health >= 60 %}#f59e0b{% else %}#ef4444{% endif %};"></div>
-          </div>
-          <span class="health-pct" style="color:{% if health >= 80 %}#059669{% elif health >= 60 %}#d97706{% else %}#dc2626{% endif %};">{{ health }}%</span>
-          <span class="health-badge {% if health >= 80 %}hb-healthy{% elif health >= 60 %}hb-warning{% else %}hb-offline{% endif %}">
-            {% if health >= 80 %}Healthy{% elif health >= 60 %}Warning{% else %}Critical{% endif %}
-          </span>
-        </div>
-        {% endwith %}
-        {# Battery health row #}
-        {% with bh=stats.avg_battery_health %}
-        <div class="health-row">
-          <span class="health-name">{% icon "battery-half" %} Battery Banks</span>
-          <div class="health-bar">
-            <div class="health-bar-fill" style="width:{{ bh }}%;background:{% if bh >= 80 %}#10b981{% elif bh >= 60 %}#f59e0b{% else %}#ef4444{% endif %};"></div>
-          </div>
-          <span class="health-pct" style="color:{% if bh >= 80 %}#059669{% elif bh >= 60 %}#d97706{% else %}#dc2626{% endif %};">{{ bh }}%</span>
-          <span class="health-badge {% if bh >= 80 %}hb-healthy{% elif bh >= 60 %}hb-warning{% else %}hb-offline{% endif %}">
-            {% if bh >= 80 %}Good{% elif bh >= 60 %}Monitor{% else %}Replace{% endif %}
-          </span>
-        </div>
-        {% endwith %}
-        {# Sites needing attention #}
-        {% for site in sites_needing_attention %}
-        <div class="health-row">
-          <span class="health-name"><a href="{% url 'verticals:energy_site_detail' site.id %}" style="color:inherit;text-decoration:none;">{% icon "house" %} {{ site.name }}</a></span>
-          <div class="health-bar">
-            <div class="health-bar-fill" style="width:30%;background:#ef4444;"></div>
-          </div>
-          <span class="health-pct" style="color:#dc2626;">{{ site.alert_count }} alerts</span>
-          <span class="health-badge hb-offline">Attention</span>
-        </div>
-        {% endfor %}
-        {# If no issues #}
-        {% if not sites_needing_attention and stats.critical_alerts == 0 %}
-        <div style="padding:.75rem .5rem;text-align:center;font-size:.82rem;color:#64748b;">
-          {% icon "check-circle" %} All systems performing well
-        </div>
-        {% endif %}
-        {# Load risk #}
-        <div style="margin-top:.75rem;padding:.55rem .7rem;border-radius:8px;font-size:.79rem;
-          {% if stats.critical_alerts > 0 %}background:#fff1f2;border:1px solid #fca5a5;color:#991b1b;
-          {% elif stats.maintenance_overdue > 0 %}background:#fff7ed;border:1px solid #fed7aa;color:#9a3412;
-          {% else %}background:#f0fdf4;border:1px solid #bbf7d0;color:#166534;{% endif %}">
-          {% if stats.critical_alerts > 0 %}{% icon "dot-red" %} <strong>{{ stats.critical_alerts }} critical alert{{ stats.critical_alerts|pluralize }}</strong> — action required.
-          {% elif stats.maintenance_overdue > 0 %}{% icon "exclamation-triangle" %} <strong>{{ stats.maintenance_overdue }} overdue</strong> maintenance item{{ stats.maintenance_overdue|pluralize }}.
-          {% else %}{% icon "check-circle" %} No load risks detected. <a href="{% url 'verticals:energy_load_management' %}" style="color:#059669;font-weight:600;">Load Analysis →</a>{% endif %}
-        </div>
-      </div>
-    </div>
-
-    <div class="col-12 col-lg-6">
-      <div class="en-card h-100">
-        <div class="en-section-hdr">
-          <p class="en-section-title mb-0">{% icon "exclamation-triangle" %} Assets at Risk</p>
-          <a href="{% url 'verticals:energy_assets' %}" class="en-section-link">All assets →</a>
-        </div>
-        {% if high_risk_assets %}
-          {% for asset in high_risk_assets %}
-            <div class="risk-row">
-              <div class="risk-icon">
-                {% if asset.asset_type == "solar_panel" %}{% icon "sun" %}{% elif asset.asset_type == "battery" %}{% icon "battery-half" %}{% elif asset.asset_type == "inverter" %}{% icon "lightning-charge" %}{% elif asset.asset_type == "charge_controller" %}{% icon "plug" %}{% else %}{% icon "nut" %}{% endif %}
-              </div>
-              <div style="flex:1;min-width:0;">
-                <div style="font-size:.82rem;font-weight:600;color:#0f172a;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">{{ asset }}</div>
-                <div class="risk-bar mt-1">
-                  <div class="risk-fill" style="width:{{ asset.risk_score }}%;background:{% if asset.risk_score >= 75 %}#ef4444{% elif asset.risk_score >= 50 %}#f97316{% else %}#f59e0b{% endif %};"></div>
-                </div>
-              </div>
-              <span style="font-size:.68rem;font-weight:700;padding:.15rem .45rem;border-radius:999px;color:#fff;background:{% if asset.risk_score >= 75 %}#ef4444{% elif asset.risk_score >= 50 %}#f97316{% else %}#f59e0b{% endif %};">{{ asset.risk_score }}%</span>
-            </div>
-          {% endfor %}
-        {% elif demo_risks %}
-          <div style="margin-bottom:.55rem;padding:.3rem .55rem;background:#fef3c7;border-radius:6px;font-size:.68rem;color:#92400e;">
-            {% icon "bar-chart" %} <strong>Demo preview</strong> — sample asset risk for a 5.2 kW system.
-          </div>
-          {% for dr in demo_risks %}
-            <div class="risk-row" style="opacity:.9;">
-              <div class="risk-icon">{% icon dr.icon %}</div>
-              <div style="flex:1;min-width:0;">
-                <div style="font-size:.82rem;font-weight:600;color:#0f172a;">{{ dr.name }}</div>
-                <div style="font-size:.7rem;color:#64748b;">{{ dr.note }}</div>
-                <div class="risk-bar mt-1">
-                  <div class="risk-fill" style="width:{{ dr.risk_score }}%;background:{{ dr.risk_color }};"></div>
-                </div>
-              </div>
-              <span style="font-size:.68rem;font-weight:700;padding:.15rem .45rem;border-radius:999px;color:#fff;background:{{ dr.risk_color }};">{{ dr.risk_score }}%</span>
-            </div>
-          {% endfor %}
-        {% else %}
-          <div class="cc-empty-state">
-            <div class="cc-empty-icon">{% icon "check-circle" %}</div>
-            <div class="cc-empty-msg">All assets healthy</div>
-          </div>
-        {% endif %}
-      </div>
+      <div class="kv {% if stats.critical_alerts > 0 %}red{% elif stats.maintenance_overdue > 0 %}amber{% else %}green{% endif %}">{% if stats.critical_alerts > 0 %}{{ stats.critical_alerts }}{% else %}{{ stats.maintenance_overdue|default:0 }}{% endif %}</div>
+      <div class="kl">{% if stats.critical_alerts > 0 %}Critical alerts{% elif stats.maintenance_overdue > 0 %}Maintenance due{% else %}All clear{% endif %}</div>
+      <div class="ks">Battery {{ stats.avg_battery_health|default:0 }}% · assets {{ stats.avg_asset_health|default:0 }}% healthy</div>
     </div>
   </div>
   {% endif %}
 
-  {# ── SECTION 4: ALERTS (sharp list format) ── #}
+  {# ── 4. WHAT NEEDS ATTENTION + ALERTS ── #}
+  {% if intelligent_insights or decision_recommendations or recent_alerts %}
   <div class="row g-4 mb-4">
     <div class="col-12 col-lg-6">
       <div class="en-card h-100">
+        <div class="en-section-hdr"><p class="en-section-title mb-0"><i class="bi bi-bullseye"></i> What needs attention</p><a href="{% url 'verticals:energy_copilot' %}" class="en-section-link">Copilot →</a></div>
+        <ul class="en-attn">
+          {% for rec in decision_recommendations %}<li class="{{ rec.type }}"><i class="bi {% if rec.type == 'risk' %}bi-exclamation-octagon{% elif rec.type == 'warning' %}bi-exclamation-triangle{% else %}bi-lightbulb{% endif %}"></i><span>{{ rec.text }}</span></li>{% endfor %}
+          {% for ins in intelligent_insights %}<li class="{{ ins.type }}"><i class="bi {% if ins.type == 'warning' %}bi-exclamation-triangle{% elif ins.type == 'success' %}bi-check-circle{% else %}bi-lightbulb{% endif %}"></i><span>{{ ins.text }}</span></li>{% endfor %}
+          {% if not decision_recommendations and not intelligent_insights %}<li class="success"><i class="bi bi-check-circle"></i><span>Nothing needs action right now.</span></li>{% endif %}
+        </ul>
+      </div>
+    </div>
+    <div class="col-12 col-lg-6">
+      <div class="en-card h-100">
         <div class="en-section-hdr">
-          <p class="en-section-title mb-0">{% icon "bell" %} Active Alerts</p>
+          <p class="en-section-title mb-0"><i class="bi bi-bell"></i> Active alerts</p>
           <div class="d-flex align-items-center gap-2">
             <form method="post" action="{% url 'verticals:energy_trigger_alerts' %}" style="display:inline;">{% csrf_token %}
               <button type="submit" class="btn btn-outline-secondary btn-sm rounded-pill" style="font-size:.7rem;padding:.2rem .65rem;"><i class="bi bi-arrow-clockwise me-1"></i>Scan</button>
@@ -643,323 +385,136 @@
           </div>
         </div>
         {% if recent_alerts %}
-          <div>
           {% for alert in recent_alerts %}
           <div class="al-row">
             <span class="al-sev {{ alert.severity }}"></span>
-            <div class="al-icon {{ alert.severity }}">
-              {% if alert.severity == "critical" %}{% icon "dot-red" %}{% elif alert.severity == "high" %}{% icon "dot-orange" %}{% elif alert.severity == "medium" %}{% icon "dot-amber" %}{% else %}{% icon "dot-green" %}{% endif %}
-            </div>
-            <div style="flex:1;min-width:0;">
-              <div class="al-msg">{{ alert.title }}</div>
-              {% if alert.site %}<div class="al-sub">{{ alert.site.name }}</div>{% endif %}
-            </div>
+            <div class="al-icon {{ alert.severity }}">{% if alert.severity == "critical" %}{% icon "dot-red" %}{% elif alert.severity == "high" %}{% icon "dot-orange" %}{% elif alert.severity == "medium" %}{% icon "dot-amber" %}{% else %}{% icon "dot-green" %}{% endif %}</div>
+            <div style="flex:1;min-width:0;"><div class="al-msg">{{ alert.title }}</div>{% if alert.site %}<div class="al-sub">{{ alert.site.name }}</div>{% endif %}</div>
             <div class="al-time">{{ alert.created_at|timesince }} ago</div>
           </div>
           {% endfor %}
-          </div>
-        {% elif demo_alerts %}
-          <div style="margin-bottom:.55rem;padding:.3rem .55rem;background:#fef3c7;border-radius:6px;font-size:.68rem;color:#92400e;">
-            {% icon "bar-chart" %} <strong>Demo preview</strong> — real alerts appear when you add a site.
-          </div>
-          <div>
-          {% for da in demo_alerts|slice:":4" %}
-          <div class="al-row" style="opacity:.9;">
-            <span class="al-sev {{ da.severity }}"></span>
-            <div class="al-icon {{ da.severity }}">{% icon da.icon %}</div>
-            <div style="flex:1;min-width:0;">
-              <div class="al-msg">{{ da.title }}</div>
-              <div class="al-sub">{{ da.type_label }} · Demo Preview</div>
-            </div>
-            <a href="{% url 'verticals:energy_alerts' %}" style="font-size:.67rem;color:#94a3b8;white-space:nowrap;text-decoration:none;">View →</a>
-          </div>
-          {% endfor %}
-          </div>
         {% else %}
-          <div class="cc-empty-state">
-            <div class="cc-empty-icon">{% icon "check-circle" %}</div>
-            <div class="cc-empty-msg">No active alerts — all systems healthy</div>
-          </div>
+          <div class="cc-empty-state"><div class="cc-empty-icon"><i class="bi bi-check-circle"></i></div><div class="cc-empty-msg">No active alerts</div></div>
         {% endif %}
-      </div>
-    </div>
-
-    {# Demand forecast #}
-    <div class="col-12 col-lg-6">
-      <div class="en-card h-100">
-        <div class="en-section-hdr mb-2">
-          <p class="en-section-title mb-0">{% icon "graph-up-arrow" %} Demand Forecast</p>
-          <a href="{% url 'verticals:energy_forecasting' %}" class="en-section-link">Detailed →</a>
-        </div>
-        {% if demo_forecast %}
-        <div style="margin-bottom:.55rem;padding:.3rem .55rem;background:#fef3c7;border-radius:6px;font-size:.68rem;color:#92400e;">
-          {% icon "bar-chart" %} <strong>Demo preview</strong> — sample forecast for a 5.2 kW system.
-        </div>
-        {% endif %}
-        <div class="row g-3">
-          <div class="col-6">
-            <div style="font-size:.65rem;color:#64748b;text-transform:uppercase;font-weight:700;letter-spacing:.05em;">Next 7 Days</div>
-            <div style="font-size:1.5rem;font-weight:800;color:#0f172a;margin-top:.15rem;">
-              {% if demo_forecast %}{{ demo_forecast.next_7_day_demand_kwh }}{% elif forecast_summary.next_7_day_demand_kwh %}{{ forecast_summary.next_7_day_demand_kwh }}{% else %}—{% endif %}
-              <small style="font-size:.58rem;color:#64748b;"> kWh</small>
-            </div>
-          </div>
-          <div class="col-6">
-            <div style="font-size:.65rem;color:#64748b;text-transform:uppercase;font-weight:700;letter-spacing:.05em;">Next 30 Days</div>
-            <div style="font-size:1.5rem;font-weight:800;color:#0f172a;margin-top:.15rem;">
-              {% if demo_forecast %}{{ demo_forecast.next_30_day_demand_kwh }}{% elif forecast_summary.next_30_day_demand_kwh %}{{ forecast_summary.next_30_day_demand_kwh }}{% else %}—{% endif %}
-              <small style="font-size:.58rem;color:#64748b;"> kWh</small>
-            </div>
-          </div>
-          <div class="col-12">
-            <div style="font-size:.8rem;color:#475569;line-height:1.5;">
-              {% if demo_forecast %}{{ demo_forecast.explanation }}{% else %}{{ forecast_summary.explanation }}{% endif %}
-            </div>
-          </div>
-        </div>
-        <div class="mt-3 pt-2 border-top" style="font-size:.7rem;color:#94a3b8;">
-          {% icon "cpu" %} Connect IoT sensors for AI-precision forecasting.
-        </div>
       </div>
     </div>
   </div>
+  {% endif %}
 
-  {# ── SECTION 5: SIMULATION PANEL ── #}
-  <div class="sim-panel mb-4">
-    <div class="en-section-hdr mb-3">
-      <div>
-        <p class="en-section-title mb-0" style="color:#7c3aed;">{% icon "cpu" %} Scenario Simulator</p>
-        <div style="font-size:.75rem;color:#7c3aed;opacity:.7;margin-top:.2rem;">
-          What happens if… — explore energy scenarios{% if is_new_workspace %} · Sample estimates{% endif %}
+  {# ── 5. SALES GAME (energy product sales) ── #}
+  {% include "partials/dashboard_game.html" %}
+
+  {# ── 6. OUTPUT + SYSTEM HEALTH ── #}
+  <div class="row g-4 mb-4">
+    <div class="col-12 {% if not is_new_workspace %}col-lg-7{% endif %}">
+      <div class="en-card h-100">
+        <div class="en-section-hdr mb-3">
+          <div>
+            <p class="en-section-title mb-0">Energy output</p>
+            <div style="font-size:.72rem;color:#64748b;margin-top:.2rem;">Generation and consumption from meter readings, last 30 days</div>
+          </div>
+          {% if recent_readings %}
+          <div class="chart-toggles">
+            <button class="ct-pill active" onclick="setChartPeriod('month',this)">Month</button>
+            <button class="ct-pill" onclick="setChartPeriod('week',this)">Week</button>
+            <button class="ct-pill" onclick="setChartPeriod('day',this)">Day</button>
+          </div>
+          {% endif %}
         </div>
+        <div class="chart-container-lg"><canvas id="energyOutputChart"></canvas></div>
+        {% if forecast_summary.next_7_day_demand_kwh %}
+        <div class="en-mini mt-3 pt-3 border-top">
+          <div><div class="v">{{ forecast_summary.next_7_day_demand_kwh }} kWh</div><div class="l">Next 7 days</div></div>
+          <div><div class="v">{{ forecast_summary.next_30_day_demand_kwh }} kWh</div><div class="l">Next 30 days</div></div>
+          <div style="grid-column:span 2"><div class="s">{{ forecast_summary.explanation }} <a href="{% url 'verticals:energy_forecasting' %}">Forecasting →</a></div></div>
+        </div>
+        {% endif %}
       </div>
     </div>
-    <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(min(210px, 100%),1fr));gap:.75rem;">
-      <div class="sim-card" onclick="toggleSim('battery')">
-        <div class="sim-card-title">{% icon "battery-half" %} Add one more battery</div>
-        <div class="sim-card-desc">Extends night autonomy by ~4h. Reduces blackout risk to Low.</div>
-        <div id="sim-battery" class="sim-result sim-green">
-          {% icon "check-circle" %} With 2× 200Ah batteries: night autonomy ~8h. Cost: MWK 1,300,000. Extra monthly savings: ~MWK 45,000.
+
+    {% if not is_new_workspace %}
+    <div class="col-12 col-lg-5">
+      <div class="en-card h-100">
+        <div class="en-section-hdr"><p class="en-section-title mb-0">System health</p><a href="{% url 'verticals:energy_assets' %}" class="en-section-link">All assets →</a></div>
+        {% with health=stats.avg_asset_health %}
+        <div class="health-row">
+          <span class="health-name">Overall system</span>
+          <div class="health-bar"><div class="health-bar-fill" style="width:{{ health }}%;background:{% if health >= 80 %}#10b981{% elif health >= 60 %}#f59e0b{% else %}#ef4444{% endif %};"></div></div>
+          <span class="health-pct">{{ health }}%</span>
         </div>
-      </div>
-      <div class="sim-card" onclick="toggleSim('load')">
-        <div class="sim-card-title">{% icon "alarm" %} Shift loads to daytime</div>
-        <div class="sim-card-desc">Ironing, pumping, washing moved to 10:00–15:00 solar hours.</div>
-        <div id="sim-load" class="sim-result sim-blue">
-          {% icon "lightbulb" %} Daytime load shift reduces battery draw by ~30%. Night blackout risk drops from Medium to Low. No extra cost.
+        {% endwith %}
+        {% with bh=stats.avg_battery_health %}
+        <div class="health-row">
+          <span class="health-name"><i class="bi bi-battery-half"></i> Battery banks</span>
+          <div class="health-bar"><div class="health-bar-fill" style="width:{{ bh }}%;background:{% if bh >= 80 %}#10b981{% elif bh >= 60 %}#f59e0b{% else %}#ef4444{% endif %};"></div></div>
+          <span class="health-pct">{{ bh }}%</span>
         </div>
-      </div>
-      <div class="sim-card" onclick="toggleSim('panels')">
-        <div class="sim-card-title">{% icon "sun" %} Increase panel size</div>
-        <div class="sim-card-desc">Add 2 more panels — more generation, faster battery charge.</div>
-        <div id="sim-panels" class="sim-result sim-amber">
-          {% icon "graph-up-arrow" %} +400W capacity: generation → ~830 kWh/month. Payback improved by ~3 months. Cost: ~MWK 1,200,000.
+        {% endwith %}
+        {% for site in sites_needing_attention %}
+        <div class="health-row">
+          <span class="health-name"><a href="{% url 'verticals:energy_site_detail' site.id %}" style="color:inherit;text-decoration:none;"><i class="bi bi-geo-alt"></i> {{ site.name }}</a></span>
+          <span class="health-pct" style="color:#dc2626;">{{ site.alert_count }} alert{{ site.alert_count|pluralize }}</span>
+          <span class="health-badge hb-offline">Attention</span>
         </div>
+        {% endfor %}
+        {% for asset in high_risk_assets %}
+        <div class="risk-row">
+          <div class="risk-icon"><i class="bi {% if asset.asset_type == 'solar_panel' %}bi-sun{% elif asset.asset_type == 'battery' %}bi-battery-half{% elif asset.asset_type == 'inverter' %}bi-lightning-charge{% elif asset.asset_type == 'charge_controller' %}bi-plug{% else %}bi-cpu{% endif %}"></i></div>
+          <div style="flex:1;min-width:0;">
+            <div style="font-size:.82rem;font-weight:600;color:#0f172a;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">{{ asset }}</div>
+            <div class="risk-bar mt-1"><div class="risk-fill" style="width:{{ asset.risk_score }}%;background:{% if asset.risk_score >= 75 %}#ef4444{% elif asset.risk_score >= 50 %}#f97316{% else %}#f59e0b{% endif %};"></div></div>
+          </div>
+          <span style="font-size:.68rem;font-weight:700;color:#475569;">{{ asset.risk_score }}% risk</span>
+        </div>
+        {% endfor %}
+        {% if not sites_needing_attention and not high_risk_assets %}<div style="padding:.75rem .5rem;font-size:.82rem;color:#64748b;"><i class="bi bi-check-circle text-success"></i> No sites or assets at risk.</div>{% endif %}
       </div>
-    </div>
-    {% if is_new_workspace %}
-    <div style="margin-top:.85rem;font-size:.72rem;color:#7c3aed;background:rgba(255,255,255,.5);border-radius:7px;padding:.45rem .7rem;">
-      {% icon "heart" %} These scenarios use sample estimates. Run system sizing with your real appliances for accurate projections.
     </div>
     {% endif %}
   </div>
 
-  {# ── COMMERCE KPIs ── #}
+  {# ── 7. SHOP: products, stock and recent sales ── #}
   {% if commerce %}
-  <div class="en-card mb-4">
-    <div class="en-section-hdr mb-3">
-      <p class="en-section-title mb-0">{% icon "cart" %} Energy Commerce</p>
-      <a href="{% url 'verticals:energy_catalog' %}" class="en-section-link">Product catalog →</a>
+  <div class="en-card mb-4" data-testid="energy-shop">
+    <div class="en-section-hdr"><p class="en-section-title mb-0"><i class="bi bi-shop"></i> Shop</p><a href="{% url 'verticals:energy_catalog' %}" class="en-section-link">Products →</a></div>
+    <div class="en-mini mb-3">
+      <div><div class="v">MWK {{ commerce.revenue_this_month|default:0|floatformat:0|intcomma }}</div><div class="l">Sales this month</div><div class="s">{{ commerce.sales_this_month }} sale{{ commerce.sales_this_month|pluralize }}</div></div>
+      <div><div class="v">MWK {{ commerce.profit_this_month|default:0|floatformat:0|intcomma }}</div><div class="l">Gross profit</div></div>
+      <div><div class="v">{{ commerce.total_products|default:0 }}</div><div class="l">Products</div>{% if commerce.low_stock_products %}<div class="s" style="color:#d97706">{{ commerce.low_stock_products }} low stock</div>{% endif %}</div>
+      <div><div class="v">MWK {{ commerce.inventory_value|default:0|floatformat:0|intcomma }}</div><div class="l">Stock at cost</div></div>
     </div>
-    <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(min(150px, 100%),1fr));gap:.75rem;margin-bottom:1rem;">
-      <div style="text-align:center;">
-        <div style="font-size:1.2rem;font-weight:800;color:#059669;">
-          {% if commerce.revenue_this_month %}{{ business.currency|default:"MWK" }} {{ commerce.revenue_this_month|floatformat:0|intcomma }}{% else %}—{% endif %}
-        </div>
-        <div style="font-size:.62rem;font-weight:700;color:#64748b;text-transform:uppercase;letter-spacing:.04em;">Revenue (Month)</div>
-        <div style="font-size:.7rem;color:#94a3b8;margin-top:.1rem;">{{ commerce.sales_this_month }} sale{{ commerce.sales_this_month|pluralize }}</div>
-      </div>
-      <div style="text-align:center;">
-        <div style="font-size:1.2rem;font-weight:800;color:#4f46e5;">
-          {% if commerce.profit_this_month %}{{ business.currency|default:"MWK" }} {{ commerce.profit_this_month|floatformat:0|intcomma }}{% else %}—{% endif %}
-        </div>
-        <div style="font-size:.62rem;font-weight:700;color:#64748b;text-transform:uppercase;letter-spacing:.04em;">Gross Profit</div>
-      </div>
-      <div style="text-align:center;">
-        <div style="font-size:1.2rem;font-weight:800;color:#0f172a;">{{ commerce.total_products|default:0 }}</div>
-        <div style="font-size:.62rem;font-weight:700;color:#64748b;text-transform:uppercase;letter-spacing:.04em;">Products</div>
-        {% if commerce.low_stock_products > 0 %}
-          <div style="font-size:.7rem;color:#d97706;">{{ commerce.low_stock_products }} low stock</div>
-        {% endif %}
-      </div>
-      <div style="text-align:center;">
-        <div style="font-size:1.1rem;font-weight:800;color:#0891b2;">
-          {% if commerce.inventory_value %}{{ business.currency|default:"MWK" }} {{ commerce.inventory_value|floatformat:0|intcomma }}{% else %}—{% endif %}
-        </div>
-        <div style="font-size:.62rem;font-weight:700;color:#64748b;text-transform:uppercase;letter-spacing:.04em;">Inventory Value</div>
-      </div>
+    {% if recent_energy_sales %}
+    {% for sale in recent_energy_sales|slice:":5" %}
+    <div class="al-row">
+      <div class="al-icon"><i class="bi bi-receipt"></i></div>
+      <div style="flex:1;min-width:0;"><div class="al-msg">{{ sale.product.name }}</div><div class="al-sub">×{{ sale.quantity }} {{ sale.product.unit }} · {{ sale.payment_method }}{% if sale.sold_by %} · {{ sale.sold_by.get_full_name|default:sale.sold_by.username }}{% endif %}</div></div>
+      <div style="text-align:right"><div style="font-size:.84rem;font-weight:700;color:#059669;">MWK {{ sale.total_amount|floatformat:0|intcomma }}</div><div class="al-time">{{ sale.sold_at|timesince }} ago</div></div>
     </div>
+    {% endfor %}
+    {% else %}<div style="font-size:.82rem;color:#64748b;">No sales yet. <a href="{% url 'verticals:energy_sell' %}">Record the first one</a>.</div>{% endif %}
   </div>
   {% endif %}
 
-  {# ── COMMERCE QUICK ACTIONS ── #}
-  <div class="en-card mb-4">
-    <div class="en-section-hdr">
-      <p class="en-section-title mb-0">{% icon "lightning-charge" %} Quick Actions</p>
+  {# ── 8. TOOLS (one place) ── #}
+  <div class="en-card mb-4" data-testid="energy-tools">
+    <div class="en-section-hdr"><p class="en-section-title mb-0"><i class="bi bi-tools"></i> Engineering tools</p></div>
+    <div class="en-tools">
+      <a class="en-tool" href="{% url 'verticals:energy_sizing_create' %}"><span class="ti"><i class="bi bi-calculator"></i></span><span><b>System sizing</b><small>Loads to panels, battery, inverter</small></span></a>
+      <a class="en-tool" href="{% url 'verticals:energy_wiring_intelligence' %}"><span class="ti"><i class="bi bi-diagram-3"></i></span><span><b>Wiring</b><small>12/24/48 V, series and parallel</small></span></a>
+      <a class="en-tool" href="{% url 'verticals:energy_cable_sizing' %}"><span class="ti"><i class="bi bi-rulers"></i></span><span><b>Cable sizing</b><small>Voltage drop to IEC</small></span></a>
+      <a class="en-tool" href="{% url 'verticals:energy_simulations' %}"><span class="ti"><i class="bi bi-sliders"></i></span><span><b>Simulations</b><small>What-if on your own systems</small></span></a>
+      <a class="en-tool" href="{% url 'verticals:energy_smart_grid' %}"><span class="ti"><i class="bi bi-grid-3x3-gap"></i></span><span><b>Mini-grid planner</b><small>Feeders and reliability</small></span></a>
+      <a class="en-tool" href="{% url 'verticals:energy_monitoring' %}"><span class="ti"><i class="bi bi-activity"></i></span><span><b>Monitoring</b><small>Live site readings</small></span></a>
     </div>
-    <div class="row g-2">
-      <div class="col-6 col-md-3 col-lg">
-        <a href="{% url 'verticals:energy_site_create' %}" class="d-flex align-items-center gap-2 p-2 rounded-3 text-decoration-none" style="background:#f0fdf4;border:1px solid #bbf7d0;">
-          <span style="font-size:1.3rem;">{% icon "house" %}</span>
-          <div><div class="fw-bold" style="color:#15803d;font-size:.8rem;">Add Site</div><div class="text-muted" style="font-size:.66rem;">New installation</div></div>
-        </a>
-      </div>
-      <div class="col-6 col-md-3 col-lg">
-        <a href="{% url 'verticals:energy_stock_in' %}" class="d-flex align-items-center gap-2 p-2 rounded-3 text-decoration-none" style="background:#f0fdf4;border:1px solid #bbf7d0;">
-          <span style="font-size:1.3rem;">{% icon "box-seam" %}</span>
-          <div><div class="fw-bold" style="color:#15803d;font-size:.8rem;">Stock In</div><div class="text-muted" style="font-size:.66rem;">Record goods</div></div>
-        </a>
-      </div>
-      <div class="col-6 col-md-3 col-lg">
-        <a href="{% url 'verticals:energy_sell' %}" class="d-flex align-items-center gap-2 p-2 rounded-3 text-decoration-none" style="background:#f0fdf4;border:1px solid #bbf7d0;">
-          <span style="font-size:1.3rem;">{% icon "cart" %}</span>
-          <div><div class="fw-bold" style="color:#15803d;font-size:.8rem;">Sell Products</div><div class="text-muted" style="font-size:.66rem;">Record a sale</div></div>
-        </a>
-      </div>
-      <div class="col-6 col-md-3 col-lg">
-        <a href="{% url 'verticals:energy_maintenance_create' %}" class="d-flex align-items-center gap-2 p-2 rounded-3 text-decoration-none" style="background:#fff7ed;border:1px solid #fed7aa;">
-          <span style="font-size:1.3rem;">{% icon "wrench" %}</span>
-          <div><div class="fw-bold" style="color:#c2410c;font-size:.8rem;">Log Maintenance</div><div class="text-muted" style="font-size:.66rem;">Service record</div></div>
-        </a>
-      </div>
-      <div class="col-6 col-md-3 col-lg">
-        <a href="{% url 'verticals:energy_sizing_create' %}" class="d-flex align-items-center gap-2 p-2 rounded-3 text-decoration-none" style="background:#eff6ff;border:1px solid #bfdbfe;">
-          <span style="font-size:1.3rem;">{% icon "rulers" %}</span>
-          <div><div class="fw-bold" style="color:#1d4ed8;font-size:.8rem;">System Sizing</div><div class="text-muted" style="font-size:.66rem;">Design a system</div></div>
-        </a>
-      </div>
-      <div class="col-6 col-md-3 col-lg">
-        <a href="{% url 'verticals:energy_monitoring' %}" class="d-flex align-items-center gap-2 p-2 rounded-3 text-decoration-none" style="background:#ecfdf5;border:1px solid #a7f3d0;">
-          <span style="font-size:1.3rem;">{% icon "display" %}</span>
-          <div><div class="fw-bold" style="color:#065f46;font-size:.8rem;">Monitoring</div><div class="text-muted" style="font-size:.66rem;">Live dashboard</div></div>
-        </a>
-      </div>
+    <div class="en-chipset" aria-label="Register equipment">
+      <span style="font-size:.74rem;color:var(--en-muted);align-self:center">Register equipment:</span>
+      <a class="en-chip" href="{% url 'verticals:energy_asset_create' %}?prefill_type=solar_panel"><i class="bi bi-sun"></i> Solar panel</a>
+      <a class="en-chip" href="{% url 'verticals:energy_asset_create' %}?prefill_type=battery"><i class="bi bi-battery-charging"></i> Battery</a>
+      <a class="en-chip" href="{% url 'verticals:energy_asset_create' %}?prefill_type=inverter"><i class="bi bi-lightning-charge"></i> Inverter</a>
+      <a class="en-chip" href="{% url 'verticals:energy_asset_create' %}?prefill_type=charge_controller"><i class="bi bi-plug"></i> Charge controller</a>
+      <a class="en-chip" href="{% url 'verticals:energy_maintenance_create' %}"><i class="bi bi-wrench-adjustable"></i> Log maintenance</a>
     </div>
   </div>
-
-  {# ── EQUIPMENT REGISTRATION ── #}
-  <div class="en-card mb-4">
-    <div class="en-section-hdr">
-      <div>
-        <p class="en-section-title mb-0">{% icon "buildings" %} Equipment Registration</p>
-        <div style="font-size:.78rem;color:#64748b;margin-top:.15rem;">Register installed equipment at customer sites</div>
-      </div>
-      <a href="{% url 'verticals:energy_assets' %}" class="en-section-link">View all assets →</a>
-    </div>
-    <div class="stock-in-grid">
-      <a href="{% url 'verticals:energy_asset_create' %}?prefill_type=solar_panel" class="stock-card">
-        <span class="stock-card-icon">{% icon "sun" %}</span>
-        <span class="stock-card-label">Solar Panels</span>
-        <span class="stock-card-sub">Register asset</span>
-      </a>
-      <a href="{% url 'verticals:energy_asset_create' %}?prefill_type=battery" class="stock-card">
-        <span class="stock-card-icon">{% icon "battery-half" %}</span>
-        <span class="stock-card-label">Battery Banks</span>
-        <span class="stock-card-sub">Register asset</span>
-      </a>
-      <a href="{% url 'verticals:energy_asset_create' %}?prefill_type=inverter" class="stock-card">
-        <span class="stock-card-icon">{% icon "lightning-charge" %}</span>
-        <span class="stock-card-label">Inverters</span>
-        <span class="stock-card-sub">Register asset</span>
-      </a>
-      <a href="{% url 'verticals:energy_asset_create' %}?prefill_type=charge_controller" class="stock-card">
-        <span class="stock-card-icon">{% icon "plug" %}</span>
-        <span class="stock-card-label">Charge Controllers</span>
-        <span class="stock-card-sub">Register asset</span>
-      </a>
-      <a href="{% url 'verticals:energy_catalog' %}" class="stock-card primary">
-        <span class="stock-card-icon">{% icon "clipboard" %}</span>
-        <span class="stock-card-label">Product Catalog</span>
-        <span class="stock-card-sub">View &amp; manage</span>
-      </a>
-      <a href="{% url 'verticals:energy_seed_catalog' %}" class="stock-card"
-         onclick="return confirm('Seed the default energy catalog?')">
-        <span class="stock-card-icon">{% icon "sprout" %}</span>
-        <span class="stock-card-label">Seed Catalog</span>
-        <span class="stock-card-sub">Add defaults</span>
-      </a>
-    </div>
-  </div>
-
-  {# ── FLAGSHIP ENGINEERING TOOLS ── #}
-  <div class="en-card mb-4" style="border:2px solid #c4b5fd;background:linear-gradient(135deg,#faf5ff 0%,#eff6ff 100%);">
-    <div class="en-section-hdr" style="border-bottom-color:#ddd6fe;">
-      <div>
-        <p class="en-section-title mb-0" style="color:#6d28d9;">{% icon "lightning-charge" %} Flagship Engineering Tools</p>
-        <div style="font-size:.78rem;color:#7c3aed;margin-top:.15rem;">University-grade · Industry-standard · Real-time calculations</div>
-      </div>
-    </div>
-    <div class="stock-in-grid">
-      <a href="{% url 'verticals:energy_wiring_intelligence' %}" class="stock-card" style="border-color:#ddd6fe;background:#fff;">
-        <span class="stock-card-icon">{% icon "lightning-charge" %}</span>
-        <span class="stock-card-label" style="color:#6d28d9;">Wiring Intelligence</span>
-        <span class="stock-card-sub">12V · 24V · 48V · Series/Parallel</span>
-      </a>
-      <a href="{% url 'verticals:energy_cable_sizing' %}" class="stock-card" style="border-color:#ddd6fe;background:#fff;">
-        <span class="stock-card-icon">{% icon "rulers" %}</span>
-        <span class="stock-card-label" style="color:#6d28d9;">Cable Sizing</span>
-        <span class="stock-card-sub">Voltage drop · IEC standard</span>
-      </a>
-      <a href="{% url 'verticals:energy_smart_grid' %}" class="stock-card" style="border-color:#ddd6fe;background:#fff;">
-        <span class="stock-card-icon">{% icon "battery-half" %}</span>
-        <span class="stock-card-label" style="color:#6d28d9;">Smart Grid Planner</span>
-        <span class="stock-card-sub">Mini-grid · Feeder · Reliability</span>
-      </a>
-      <a href="{% url 'verticals:energy_simulations' %}" class="stock-card" style="border-color:#ddd6fe;background:#fff;">
-        <span class="stock-card-icon">{% icon "eyedropper" %}</span>
-        <span class="stock-card-label" style="color:#6d28d9;">Simulation Center</span>
-        <span class="stock-card-sub">What-if scenarios · Forecasting</span>
-      </a>
-      <a href="{% url 'verticals:energy_sizing_create' %}" class="stock-card primary" style="background:linear-gradient(135deg,#6d28d9,#4f46e5);">
-        <span class="stock-card-icon">{% icon "buildings" %}</span>
-        <span class="stock-card-label" style="color:#fff;">System Sizing</span>
-        <span class="stock-card-sub" style="color:rgba(255,255,255,.75);">New engineering proposal</span>
-      </a>
-      <a href="{% url 'verticals:energy_copilot' %}" class="stock-card" style="border-color:#ddd6fe;background:#fff;">
-        <span class="stock-card-icon">{% icon "cpu" %}</span>
-        <span class="stock-card-label" style="color:#6d28d9;">AI Copilot</span>
-        <span class="stock-card-sub">Intelligence insights</span>
-      </a>
-    </div>
-  </div>
-
-  {# ── RECENT ENERGY SALES ── #}
-  {% if recent_energy_sales %}
-  <div class="en-card mb-4">
-    <div class="en-section-hdr">
-      <p class="en-section-title mb-0">{% icon "receipt" %} Recent Sales</p>
-      <a href="{% url 'verticals:energy_catalog' %}" class="en-section-link">Products →</a>
-    </div>
-    <div class="d-flex flex-column gap-2">
-      {% for sale in recent_energy_sales %}
-      <div class="d-flex align-items-center gap-3 p-2 rounded-3" style="background:#f8fafc;border:1px solid #e2e8f0;">
-        <div style="width:34px;height:34px;border-radius:7px;background:linear-gradient(135deg,#ecfdf5,#d1fae5);display:flex;align-items:center;justify-content:center;font-size:1rem;flex-shrink:0;">{% icon "lightning-charge" %}</div>
-        <div style="flex:1;min-width:0;">
-          <div class="fw-semibold text-truncate" style="font-size:.83rem;">{{ sale.product.name }}</div>
-          <div class="text-muted" style="font-size:.7rem;">
-            ×{{ sale.quantity }} {{ sale.product.unit }} · {{ sale.payment_method }}
-            {% if sale.sold_by %} · {{ sale.sold_by.get_full_name|default:sale.sold_by.username }}{% endif %}
-          </div>
-        </div>
-        <div style="text-align:right;flex-shrink:0;">
-          <div class="fw-bold" style="font-size:.86rem;color:#059669;">{{ business.currency|default:"MWK" }} {{ sale.total_amount|floatformat:0|intcomma }}</div>
-          <div class="text-muted" style="font-size:.68rem;">{{ sale.sold_at|timesince }} ago</div>
-        </div>
-      </div>
-      {% endfor %}
-    </div>
-  </div>
-  {% endif %}
 
 </div>
 
@@ -1084,12 +639,7 @@
 
 })();
 
-/* Simulation toggle */
-function toggleSim(key) {
-  var el = document.getElementById('sim-' + key);
-  if (!el) return;
-  el.classList.toggle('show');
-}
+
 </script>
 
 {% endblock %}

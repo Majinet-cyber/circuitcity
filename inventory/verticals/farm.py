@@ -610,6 +610,7 @@ def dashboard(request: HttpRequest) -> HttpResponse:
         crop_intelligences=crop_intelligences, livestock_intelligences=livestock_intelligences,
         categorized_alerts=categorized_alerts, recommendations=recommendations, snapshot=snapshot,
         days_since_last_sale=days_since_last_sale, ctx_score=farm_score,
+        listings=demo_marketplace_extras.get("marketplace_farm_live_count", 0),
     ))
     return render(request, "verticals/farm/dashboard.html", ctx)
 
@@ -648,7 +649,7 @@ def _ring_offset(score, circumference=276.5) -> str:
 def _farm_dashboard_extras(request, business, today, *, is_new_farm, ledger_qs, batches,
                            active_seasons_count, crops_breakdown, crop_intelligences,
                            livestock_intelligences, categorized_alerts, recommendations,
-                           snapshot, days_since_last_sale, ctx_score=None):
+                           snapshot, days_since_last_sale, ctx_score=None, listings=0):
     """What the dashboard shows on top of the snapshot: the setup list for a new
     farm, one "needs attention" list, per-field and per-batch intelligence, real
     livestock survival and the sales game. All from recorded data."""
@@ -674,18 +675,26 @@ def _farm_dashboard_extras(request, business, today, *, is_new_farm, ledger_qs, 
         for a in items:
             link = None
             batch_id = (a.data or {}).get("batch_id")
+            season_id = (a.data or {}).get("season_id")
             if batch_id:
                 link = reverse("verticals:farm_livestock_detail", args=[batch_id])
+            elif season_id:
+                link = reverse("verticals:farm_crop_detail", args=[season_id])
+            elif "marketplace" in f"{a.title} {a.message}".lower() and is_manager(request.user, business):
+                link = reverse("inventory:manage_listings")
             focus.append({"tone": tone, "title": a.title, "text": a.message, "url": link})
     said = " ".join(f"{f['title']} {f['text']}" for f in focus).lower()
     for text in recommendations or []:
         text = str(text)
         # Skip advice that repeats an alert already listed (same batch or field named).
         names = [n.strip(" '").lower() for n in text.replace(":", ",").split(",")[1:]]
-        if ("sale price" in text.lower() and "no sale price" in said) or ("yield" in text.lower() and "yield" in said)                 or any(n and n in said for n in names):
+        low = text.lower()
+        if ("sale price" in low and "no sale price" in said) or ("yield" in low and "yield" in said)                 or ("marketplace" in low and "marketplace" in said) or any(n and n in said for n in names):
             continue
         focus.append({"tone": "tip", "title": "", "text": text, "url": None})
     for a in categorized_alerts.opportunities:
+        if a.title and a.title.lower() in said:
+            continue
         focus.append({"tone": "opportunity", "title": a.title, "text": a.message, "url": None})
 
     # Per-field intelligence beside each crop row.
@@ -725,7 +734,36 @@ def _farm_dashboard_extras(request, business, today, *, is_new_farm, ledger_qs, 
         __import__("logging").getLogger(__name__).exception("farm game summary failed")
         game = None
 
+    from inventory.services import farm_play
+
+    urls = {
+        "sale": reverse("verticals:farm_sales"), "expense": reverse("verticals:farm_add_expense"),
+        "event": reverse("verticals:farm_livestock_add_event"), "livestock": reverse("verticals:farm_livestock_list"),
+        "crops": reverse("verticals:farm_crops_list"), "market": reverse("inventory:manage_listings"),
+        "expenses": reverse("verticals:farm_expenses"), "reports": reverse("verticals:farm_reports"),
+        "crop": lambda pk: reverse("verticals:farm_crop_detail", args=[pk]),
+        "batch": lambda pk: reverse("verticals:farm_livestock_detail", args=[pk]),
+    }
+    play = {}
+    try:
+        crops_i = crop_intelligences or []
+        play["level"] = farm_play.level_for(getattr(ctx_score, "score", 0))
+        play["achievements"] = farm_play.achievements(getattr(ctx_score, "badges", []) or [])
+        play["badges_earned"] = sum(1 for a in play["achievements"] if a["earned"])
+        play["quests"] = farm_play.weekly_quests(
+            today=today, ledger_qs=ledger_qs,
+            events_qs=FarmLivestockEvent.objects.filter(batch__business=business),
+            has_batches=bool(li), has_crops=bool(crops_i),
+            missing_price=sum(1 for i in li if not i.has_asking_price),
+            missing_yield=sum(1 for c in crops_i if c.projected_income_mwk is None),
+            listings=int(listings or 0), is_manager=manager, urls=urls)
+        play["brain"] = farm_play.farm_brain(snapshot=snapshot, crop_intelligences=crops_i,
+                                             livestock_intelligences=li, urls=urls)
+    except Exception:  # the game layer must never break the dashboard
+        __import__("logging").getLogger(__name__).exception("farm play layer failed")
+
     return {
+        **play,
         "is_new_farm": is_new_farm,
         "setup_steps": setup_steps,
         "setup_done": sum(1 for s in setup_steps if s["done"]),
