@@ -1486,6 +1486,21 @@ class AdminBudgetsView(LoginRequiredMixin, TemplateView):
             ).values_list("user_id", flat=True)
             b = get_object_or_404(BudgetRequest, id=bid, agent_id__in=list(agent_ids))
 
+        from django.db import transaction as _tx
+
+        S = BudgetRequest.Status
+        allowed_from = {"approve": {S.PENDING}, "reject": {S.PENDING, S.APPROVED}, "pay": {S.PENDING, S.APPROVED}}
+        with _tx.atomic():
+            # Lock the request and re-check its status: a double tap or a resubmitted
+            # form must never pay twice, and a rejected budget can never be paid.
+            b = BudgetRequest.objects.select_for_update().get(pk=b.pk)
+            if action not in allowed_from or b.status not in allowed_from[action]:
+                messages.warning(request, f"This budget is already {b.get_status_display().lower()}; nothing was changed.")
+                return redirect("wallet:admin_budgets")
+            self._decide(request, b, action, biz)
+        return redirect("wallet:admin_budgets")
+
+    def _decide(self, request, b, action, biz):
         if action == "approve":
             b.status = BudgetRequest.Status.APPROVED
         elif action == "reject":
@@ -1513,7 +1528,6 @@ class AdminBudgetsView(LoginRequiredMixin, TemplateView):
         b.decided_by = request.user
         b.decided_at = timezone.now()
         b.save()
-        return redirect("wallet:admin_budgets")
 
 
 # ---------------------------------------------------------------------
