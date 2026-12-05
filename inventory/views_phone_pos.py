@@ -263,6 +263,7 @@ def phone_pos(request):
         "groups": groups + egroups, "in_stock": len(items) + len(extra), "phones_in_stock": len(items),
         "cats": cats, "has_computers": bool(extra),
         "models_in_stock": len(groups) + len(egroups), "game": game_stats(business, request.user), "last_sale": last,
+        "active_tab": "sell",
     })
 
 

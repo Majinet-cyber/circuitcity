@@ -53,9 +53,9 @@ class ScannerPageTests(TestCase):
         """Test that scan-sold page loads successfully."""
         try:
             url = reverse('inventory:scan_sold')
-            response = self.client.get(url)
-            
-            # Should return 200
+            # Retired for phones shops: it opens the phones till, which has the scanner.
+            response = self.client.get(url, follow=True)
+            self.assertEqual(response.redirect_chain[-1][0].split("?")[0], "/inventory/phones/sell/")
             self.assertEqual(response.status_code, 200)
             
             # Should contain scanner-related content
@@ -393,11 +393,10 @@ class ScannerIntegrationTests(TestCase):
         try:
             # Get scan-sold page
             url = reverse('inventory:scan_sold')
-            response = self.client.get(url)
+            response = self.client.get(url, follow=True)
+            self.assertEqual(response.redirect_chain[-1][0].split("?")[0], "/inventory/phones/sell/")
             self.assertEqual(response.status_code, 200)
-            
-            # Page should be accessible
-            self.assertIsNotNone(response.content)
+            self.assertIn("imei", response.content.decode().lower())
         except Exception as e:
             if 'reverse' not in str(e).lower():
                 self.fail(f"Scan-sold workflow failed: {e}")

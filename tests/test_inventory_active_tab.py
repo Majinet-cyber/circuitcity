@@ -148,9 +148,9 @@ class TestInventoryActiveTab:
             # Fallback to phone_sale_wizard if scan_sold doesn't exist
             url = reverse("inventory:phone_sale_wizard")
         
-        response = client.get(url)
-        
-        # Assert 200 OK
+        # scan-sold is retired for phones shops: it opens the phones till.
+        response = client.get(url, follow=True)
+        assert response.redirect_chain and response.redirect_chain[-1][0].split("?")[0] == "/inventory/phones/sell/"
         assert response.status_code == 200, f"Expected 200, got {response.status_code}"
         
         # Assert active_tab is in context
