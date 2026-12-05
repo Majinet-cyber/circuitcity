@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% load ui_icons %}
 {% load humanize %}
 {% load static %}
 
@@ -131,12 +132,12 @@
         <div class="section-head"><i class="bi bi-lightbulb me-2" style="color:#f59e0b;"></i>Recommendations & Warnings</div>
         {% if run.warnings %}
           {% for w in run.warnings %}
-            <div class="rec-item rec-warn">⚠ {{ w }}</div>
+            <div class="rec-item rec-warn">{% icon "exclamation-triangle" %} {{ w }}</div>
           {% endfor %}
         {% endif %}
         {% if run.recommendations %}
           {% for r in run.recommendations %}
-            <div class="rec-item rec-ok">✓ {{ r }}</div>
+            <div class="rec-item rec-ok">{% icon "check2" %} {{ r }}</div>
           {% endfor %}
         {% endif %}
         {% if not run.recommendations and not run.warnings %}
@@ -216,7 +217,7 @@
       <div class="col-6 col-md-3 text-center">
         <div style="font-size:1.5rem;font-weight:800;color:#059669;">{{ run.inverter_loading_pct|floatformat:0 }}%</div>
         <div style="font-size:.72rem;color:#64748b;text-transform:uppercase;">Inverter Loading</div>
-        <div style="font-size:.7rem;color:{% if run.inverter_loading_pct >= 85 %}#dc2626{% elif run.inverter_loading_pct >= 70 %}#d97706{% else %}#059669{% endif %};">{% if run.inverter_loading_pct >= 85 %}⚠ High — consider upsizing{% elif run.inverter_loading_pct >= 70 %}Moderate{% else %}Healthy margin{% endif %}</div>
+        <div style="font-size:.7rem;color:{% if run.inverter_loading_pct >= 85 %}#dc2626{% elif run.inverter_loading_pct >= 70 %}#d97706{% else %}#059669{% endif %};">{% if run.inverter_loading_pct >= 85 %}{% icon "exclamation-triangle" %} High — consider upsizing{% elif run.inverter_loading_pct >= 70 %}Moderate{% else %}Healthy margin{% endif %}</div>
       </div>
     </div>
   </div>
@@ -270,7 +271,7 @@
 
     {# Why this design? rationale panel #}
     <div id="designRationale" class="d-none mt-3 p-3 rounded-3" style="background:#f0fdf4;border:1.5px solid #6ee7b7;">
-      <div style="font-weight:700;color:#064e3b;font-size:.9rem;margin-bottom:.75rem;">💡 Why this design?</div>
+      <div style="font-weight:700;color:#064e3b;font-size:.9rem;margin-bottom:.75rem;">{% icon "lightbulb" %} Why this design?</div>
       <div id="rationaleContent" style="font-size:.83rem;color:#065f46;line-height:1.7;"></div>
     </div>
   </div>
@@ -297,21 +298,21 @@
     <div class="row g-2 mb-3">
       <div class="col-6 col-md">
         <div class="en-kpi" style="border-color:#f59e0b;padding:.6rem .5rem;text-align:center;">
-          <div id="simSolarIcon" style="font-size:1.1rem;margin-bottom:.1rem;">🌙</div>
+          <div id="simSolarIcon" style="font-size:1.1rem;margin-bottom:.1rem;">{% icon "moon" %}</div>
           <div id="simSolar" style="font-size:1.3rem;font-weight:800;color:#d97706;">0 W</div>
           <div style="font-size:.65rem;color:#64748b;text-transform:uppercase;letter-spacing:.04em;">Solar Output</div>
         </div>
       </div>
       <div class="col-6 col-md">
         <div class="en-kpi" style="border-color:#6366f1;padding:.6rem .5rem;text-align:center;">
-          <div style="font-size:1.1rem;margin-bottom:.1rem;">⚡</div>
+          <div style="font-size:1.1rem;margin-bottom:.1rem;">{% icon "lightning-charge" %}</div>
           <div id="simLoad" style="font-size:1.3rem;font-weight:800;color:#4f46e5;">0 W</div>
           <div style="font-size:.65rem;color:#64748b;text-transform:uppercase;letter-spacing:.04em;">Load Demand</div>
         </div>
       </div>
       <div class="col-6 col-md">
         <div class="en-kpi" style="border-color:#10b981;padding:.6rem .5rem;text-align:center;">
-          <div id="simBatIcon" style="font-size:1.1rem;margin-bottom:.1rem;">🔋</div>
+          <div id="simBatIcon" style="font-size:1.1rem;margin-bottom:.1rem;">{% icon "battery-half" %}</div>
           <div id="simBattery" style="font-size:1.3rem;font-weight:800;color:#059669;">70%</div>
           <div style="font-size:.65rem;color:#64748b;text-transform:uppercase;letter-spacing:.04em;">Battery State</div>
           <div id="simBatBar" style="height:4px;border-radius:2px;background:#e2e8f0;margin-top:.25rem;overflow:hidden;">
@@ -321,14 +322,14 @@
       </div>
       <div class="col-6 col-md">
         <div class="en-kpi" style="border-color:#22d3ee;padding:.6rem .5rem;text-align:center;">
-          <div style="font-size:1.1rem;margin-bottom:.1rem;">🔁</div>
+          <div style="font-size:1.1rem;margin-bottom:.1rem;">{% icon "arrow-repeat" %}</div>
           <div id="simNet" style="font-size:1.3rem;font-weight:800;color:#0891b2;">0 W</div>
           <div style="font-size:.65rem;color:#64748b;text-transform:uppercase;letter-spacing:.04em;">Net Power</div>
         </div>
       </div>
       <div class="col-6 col-md">
         <div class="en-kpi" style="border-color:#ef4444;padding:.6rem .5rem;text-align:center;">
-          <div style="font-size:1.1rem;margin-bottom:.1rem;">🛡️</div>
+          <div style="font-size:1.1rem;margin-bottom:.1rem;">{% icon "shield-check" %}</div>
           <div id="simStatus" style="font-size:.95rem;font-weight:700;color:#059669;line-height:1.2;">OK</div>
           <div style="font-size:.65rem;color:#64748b;text-transform:uppercase;letter-spacing:.04em;">System State</div>
         </div>
@@ -345,7 +346,7 @@
     {# Chart #}
     <div style="position:relative;height:180px;background:#f8fafc;border-radius:12px;border:1.5px solid #e2e8f0;overflow:hidden;">
       <canvas id="simChart" style="width:100%;height:100%;"></canvas>
-      <div style="position:absolute;bottom:4px;left:50%;transform:translateX(-50%);font-size:.65rem;color:#94a3b8;">← Solar (amber) · Load (indigo) · Battery % (green) · 📍 Current Time Marker (cyan) →</div>
+      <div style="position:absolute;bottom:4px;left:50%;transform:translateX(-50%);font-size:.65rem;color:#94a3b8;">← Solar (amber) · Load (indigo) · Battery % (green) · {% icon "geo-alt" %} Current Time Marker (cyan) →</div>
     </div>
 
     {# Warning messages #}
@@ -653,7 +654,7 @@
     svg += '<text x="' + (batX+batW/2) + '" y="' + (batY+batH-3) + '" text-anchor="middle" font-size="8" fill="#4338ca">' + batKwh.toFixed(1) + ' kWh · ' + batV + 'V</text>';
 
     // Inverter/Hybrid
-    svg += box(invX, invY, invW, invH, '#fff1f2', '#ef4444', '⚡', 'Hybrid Inverter',
+    svg += box(invX, invY, invW, invH, '#fff1f2', '#ef4444', '', 'Hybrid Inverter',
                invKw.toFixed(0) + ' kW', 'DC→AC converter');
 
     // AC Distribution Board
@@ -661,7 +662,7 @@
                'MCB Protection', 'Distribution');
 
     // AC Loads
-    svg += box(loadX, loadY, loadW, loadH, '#f0fdf4', '#22c55e', '🏠', 'AC Loads',
+    svg += box(loadX, loadY, loadW, loadH, '#f0fdf4', '#22c55e', '', 'AC Loads',
                'Appliances', 'Critical + non-critical');
 
     // Earthing symbol
@@ -671,14 +672,14 @@
 
     // Generator (if present)
     if (hasGen) {
-      svg += box(genX, genY, genW, genH, '#fff7ed', '#ea580c', '🔌', 'Generator',
+      svg += box(genX, genY, genW, genH, '#fff7ed', '#ea580c', '', 'Generator',
                  genKva.toFixed(1) + ' kVA', 'AC backup');
       svg += wire(genX+genW, genY+genH/2, acdbX, acdbY+acdbH/2+8, '#ea580c', 'AC backup', null, true, 2);
     }
 
     // Grid input (dashed — optional)
     {% if run.has_grid_access %}
-    svg += box(gridX, gridY, gridW, gridH, '#fafafa', '#94a3b8', '🔌', 'Grid Input',
+    svg += box(gridX, gridY, gridW, gridH, '#fafafa', '#94a3b8', '', 'Grid Input',
                'Utility backup', 'dashed = optional');
     svg += wire(gridX, gridY+gridH/2, acdbX+acdbW/2, acdbY+acdbH, '#94a3b8', 'Grid', null, true, 1.5);
     {% endif %}
@@ -899,7 +900,7 @@
 
     // Update solar icon (day/night)
     if (simSolarIcon) {
-      simSolarIcon.textContent = h >= 6.5 && h <= 18.5 ? (solar > peakW * 0.3 ? '☀️' : '⛅') : '🌙';
+      simSolarIcon.textContent = h >= 6.5 && h <= 18.5 ? (solar > peakW * 0.3 ? '' : '') : '';
     }
 
     simSolar.textContent = (solar >= 1000 ? (solar/1000).toFixed(1)+' kW' : Math.round(solar)+' W');
@@ -913,32 +914,32 @@
     simBatt.style.color = batColor;
     if (simBatFill) { simBatFill.style.width = batPct + '%'; simBatFill.style.background = batColor; }
     if (simBatIcon) {
-      simBatIcon.textContent = batPct >= 70 ? '🔋' : batPct >= 40 ? '🪫' : '⚡';
+      simBatIcon.textContent = batPct >= 70 ? '' : batPct >= 40 ? '' : '';
     }
 
     // Status and warnings
     var warnings = [];
     var recs = [];
-    var status = '✅ Normal', statColor = '#059669';
+    var status = 'Normal', statColor = '#059669';
 
     if (batWh <= 50 && solar < load) {
-      status = '🔴 BLACKOUT RISK';
+      status = 'BLACKOUT RISK';
       statColor = '#dc2626';
-      warnings.push('<strong>⚠ Battery depleted — blackout risk at ' + simTime.textContent + '!</strong> Unless grid/generator backup is active, loads will be interrupted.');
+      warnings.push('<strong>Battery depleted — blackout risk at ' + simTime.textContent + '!</strong> Unless grid/generator backup is active, loads will be interrupted.');
     } else if (batPct < 20) {
-      status = '🟠 Low Battery';
+      status = 'Low Battery';
       statColor = '#f97316';
-      warnings.push('🪫 Battery below 20% at ' + simTime.textContent + '. Evening loads may cause blackout. Reduce non-critical loads or activate backup.');
+      warnings.push('Battery below 20% at ' + simTime.textContent + '. Evening loads may cause blackout. Reduce non-critical loads or activate backup.');
     } else if (load > invKw * 1000 * 0.88) {
-      status = '🟡 Inverter Stressed';
+      status = 'Inverter Stressed';
       statColor = '#d97706';
-      warnings.push('⚠ Load (' + Math.round(load) + ' W) is approaching inverter comfort zone (' + (invKw*1000*0.88).toFixed(0) + ' W). Peak demand may cause tripping.');
+      warnings.push('Load (' + Math.round(load) + ' W) is approaching inverter comfort zone (' + (invKw*1000*0.88).toFixed(0) + ' W). Peak demand may cause tripping.');
     } else if (solar > load * 1.4 && batPct > 95) {
-      status = '⚡ Exporting Surplus';
+      status = 'Exporting Surplus';
       statColor = '#6366f1';
-      recs.push('☀️ Solar surplus! Consider connecting a water heater or other resistive loads to absorb excess generation during peak sun hours.');
+      recs.push('Solar surplus! Consider connecting a water heater or other resistive loads to absorb excess generation during peak sun hours.');
     } else if (h >= 6.5 && h <= 18.5 && solar < load * 0.3) {
-      status = '⛅ Low Generation';
+      status = 'Low Generation';
       statColor = '#d97706';
     }
 
@@ -956,17 +957,17 @@
       }
       if (depletionHr !== null) {
         var dh = Math.floor(depletionHr/60), dm = depletionHr % 60;
-        recs.push('📉 At ' + (dh<10?'0'+dh:dh) + ':' + (dm<10?'0'+dm:dm)
+        recs.push('At ' + (dh<10?'0'+dh:dh) + ':' + (dm<10?'0'+dm:dm)
           + ' battery is projected to reach 0%. Expect blackout unless backup source or load reduction applied.');
       }
     }
 
     // Solar vs load insight
     if (h >= 10 && h <= 15 && solar > load) {
-      recs.push('🌞 Solar covers daytime demand. This is the ideal window to run high-consumption appliances (washing, ironing, water heating).');
+      recs.push('Solar covers daytime demand. This is the ideal window to run high-consumption appliances (washing, ironing, water heating).');
     }
     if (h >= 17 && h <= 21) {
-      recs.push('🌆 Evening peak — solar output dropping. Battery is supplying the deficit. Reduce non-critical loads to extend battery runtime.');
+      recs.push('Evening peak — solar output dropping. Battery is supplying the deficit. Reduce non-critical loads to extend battery runtime.');
     }
 
     // Display warnings and recommendations
@@ -1064,7 +1065,7 @@
         playBtn.textContent = '▶ Play';
         playBtn.style.background = '#10b981';
       } else {
-        playBtn.textContent = '⏸ Pause';
+        playBtn.textContent = 'Pause';
         playBtn.style.background = '#6366f1';
         playInterval = setInterval(function() {
           var v = parseInt(slider.value) + 15;

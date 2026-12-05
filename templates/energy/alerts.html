@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% load ui_icons %}
 {% load static %}
 {% block title %}Energy Alerts – {{ business.name }}{% endblock %}
 {% block content %}
@@ -12,7 +13,7 @@
 <div class="container-fluid py-4">
   <div class="d-flex align-items-center justify-content-between mb-4 flex-wrap gap-2">
     <div>
-      <h4 class="fw-bold mb-0">🔔 Energy Alerts</h4>
+      <h4 class="fw-bold mb-0">{% icon "bell" %} Energy Alerts</h4>
       <div class="text-muted small">{{ business.name }}</div>
     </div>
     <div class="d-flex gap-2">
@@ -27,7 +28,7 @@
   {% if is_demo_alerts %}
   {# ── Demo alert intelligence for new workspaces ── #}
   <div style="background:#fef3c7;border:1.5px solid #fde68a;border-radius:12px;padding:.85rem 1.1rem;margin-bottom:1.25rem;display:flex;align-items:center;gap:.75rem;flex-wrap:wrap;">
-    <span style="font-size:1.25rem;">📊</span>
+    <span style="font-size:1.25rem;">{% icon "bar-chart" %}</span>
     <div style="flex:1;">
       <div style="font-size:.85rem;font-weight:700;color:#92400e;">Demo Preview — Sample Intelligence for a 5.2 kW System</div>
       <div style="font-size:.78rem;color:#92400e;margin-top:.15rem;">These are not real alerts. They show what the system monitors once you add real sites and assets. Add a site to activate real monitoring.</div>
@@ -37,7 +38,7 @@
   {% for da in demo_alerts %}
   <div class="alert-card sev-{{ da.severity }}" style="opacity:.92;">
     <div class="d-flex align-items-start gap-3">
-      <div style="font-size:1.3rem;flex-shrink:0;">{{ da.icon }}</div>
+      <div style="font-size:1.3rem;flex-shrink:0;">{% icon da.icon %}</div>
       <div style="flex:1;min-width:0;">
         <div class="d-flex align-items-center gap-2 flex-wrap">
           <span class="fw-bold" style="font-size:.92rem;">{{ da.title }}</span>
@@ -60,7 +61,7 @@
     <div class="alert-card sev-{{ alert.severity }}">
       <div class="d-flex align-items-start gap-3">
         <div style="font-size:1.3rem;flex-shrink:0;">
-          {% if alert.severity == "critical" %}🔴{% elif alert.severity == "high" %}🟠{% elif alert.severity == "medium" %}🟡{% else %}🟢{% endif %}
+          {% if alert.severity == "critical" %}{% icon "dot-red" %}{% elif alert.severity == "high" %}{% icon "dot-orange" %}{% elif alert.severity == "medium" %}{% icon "dot-amber" %}{% else %}{% icon "dot-green" %}{% endif %}
         </div>
         <div style="flex:1;min-width:0;">
           <div class="d-flex align-items-center gap-2 flex-wrap">
@@ -86,7 +87,7 @@
     {% endfor %}
   {% else %}
   <div style="max-width:460px;margin:3rem auto;text-align:center;">
-    <div style="font-size:3.5rem;margin-bottom:1rem;">✅</div>
+    <div style="font-size:3.5rem;margin-bottom:1rem;">{% icon "check-circle" %}</div>
     <h5 class="fw-bold mb-2" style="color:#0f172a;">All clear — no active alerts</h5>
     <p class="text-muted" style="font-size:.88rem;">Alerts are generated automatically when asset health drops, maintenance is overdue, or anomalies are detected in energy readings. Register assets and log readings to enable monitoring.</p>
     <a href="{% url 'verticals:energy_assets' %}" class="btn btn-outline-success rounded-pill px-4 mt-2">View Assets</a>

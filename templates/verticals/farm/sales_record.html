@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% load ui_icons %}
 {% load humanize %}
 
 {% block title %}Record Sale - {{ business.name }}{% endblock %}
@@ -89,7 +90,7 @@
 <div class="sale-record-page container-fluid py-3" data-vertical="farm" data-testid="sale-record-page">
     <div class="mb-4">
         <a href="{% url 'verticals:farm_sales' %}" class="text-decoration-none mb-2 d-inline-block">&larr; Back to Sales</a>
-        <h1 class="h3 mb-1"><span class="me-2">💰</span>{{ hero_title }}</h1>
+        <h1 class="h3 mb-1"><span class="me-2">{% icon "cash-coin" %}</span>{{ hero_title }}</h1>
     </div>
     
     <div class="card" style="max-width: 600px;">
@@ -97,7 +98,7 @@
             <!-- Show selected item badge -->
             {% if selected_crop %}
             <div class="sale-item-badge" data-testid="selected-crop-badge">
-                <span class="emoji">{{ selected_crop.emoji }}</span>
+                <span class="emoji">{% icon selected_crop.emoji 22 %}</span>
                 <span>{{ selected_crop.name }}</span>
                 {% if selected_crop.quantity_available > 0 %}
                 <small class="text-success ms-2">({{ selected_crop.quantity_available|floatformat:0 }} available)</small>
@@ -106,7 +107,7 @@
             {% elif selected_batch %}
             <div class="sale-item-badge" data-testid="selected-batch-badge">
                 <span class="emoji">
-                    {% if selected_batch.animal_type == 'chickens' %}🐔{% elif selected_batch.animal_type == 'pigs' %}🐖{% elif selected_batch.animal_type == 'goats' %}🐐{% elif selected_batch.animal_type == 'cattle' %}🐄{% else %}🐾{% endif %}
+                    {% if selected_batch.animal_type == 'chickens' %}{% icon "chicken" %}{% elif selected_batch.animal_type == 'pigs' %}{% icon "pig" %}{% elif selected_batch.animal_type == 'goats' %}{% icon "goat" %}{% elif selected_batch.animal_type == 'cattle' %}{% icon "cow" %}{% else %}{% icon "paw" %}{% endif %}
                 </span>
                 <span>{{ selected_batch.name }}</span>
                 <small class="text-success ms-2">({{ selected_batch.count_current }} head available)</small>
@@ -159,27 +160,27 @@
                     <div class="payment-cards-grid" data-testid="payment-method-cards">
                         <label class="payment-card selected" data-value="cash">
                             <input type="radio" name="payment_method" value="cash" checked>
-                            <span class="icon">💵</span>
+                            <span class="icon">{% icon "cash" %}</span>
                             <span class="label">Cash</span>
                         </label>
                         <label class="payment-card" data-value="mobile_money">
                             <input type="radio" name="payment_method" value="mobile_money">
-                            <span class="icon">📱</span>
+                            <span class="icon">{% icon "phone" %}</span>
                             <span class="label">Mobile Money</span>
                         </label>
                         <label class="payment-card" data-value="bank">
                             <input type="radio" name="payment_method" value="bank">
-                            <span class="icon">🏦</span>
+                            <span class="icon">{% icon "bank" %}</span>
                             <span class="label">Bank</span>
                         </label>
                         <label class="payment-card" data-value="credit">
                             <input type="radio" name="payment_method" value="credit">
-                            <span class="icon">📝</span>
+                            <span class="icon">{% icon "pencil-square" %}</span>
                             <span class="label">Credit</span>
                         </label>
                         <label class="payment-card" data-value="barter">
                             <input type="radio" name="payment_method" value="barter">
-                            <span class="icon">🤝</span>
+                            <span class="icon">{% icon "people" %}</span>
                             <span class="label">Barter</span>
                         </label>
                     </div>

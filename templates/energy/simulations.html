@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% load ui_icons %}
 {% load static %}
 <!-- energy-simulations:v1-animation-center -->
 {% block title %}Simulation Center – {{ business.name }}{% endblock %}
@@ -499,9 +500,9 @@
 {# ============================================================ #}
 <div class="video-modal-backdrop" id="videoModalBackdrop">
   <div class="video-modal" id="videoModal">
-    <button class="video-modal-close" onclick="closeVideoModal()">✕</button>
+    <button class="video-modal-close" onclick="closeVideoModal()">{% icon "x-lg" %}</button>
     <div class="d-flex align-items-center gap-2 mb-3">
-      <div style="background:linear-gradient(135deg,#7c3aed,#4f46e5);border-radius:10px;padding:.6rem;color:#fff;font-size:1.2rem;">🎬</div>
+      <div style="background:linear-gradient(135deg,#7c3aed,#4f46e5);border-radius:10px;padding:.6rem;color:#fff;font-size:1.2rem;">{% icon "film" %}</div>
       <div>
         <h5 class="fw-bold mb-0" id="video_modal_title">Generate Client Video</h5>
         <div class="text-muted small" id="video_modal_sub">Professional proposal animation for client presentation</div>
@@ -561,9 +562,9 @@
 {# ============================================================ #}
 <div class="video-modal-backdrop" id="proposalImgModal">
   <div class="video-modal">
-    <button class="video-modal-close" onclick="document.getElementById('proposalImgModal').classList.remove('open')">✕</button>
+    <button class="video-modal-close" onclick="document.getElementById('proposalImgModal').classList.remove('open')">{% icon "x-lg" %}</button>
     <div class="d-flex align-items-center gap-2 mb-3">
-      <div style="background:linear-gradient(135deg,#10b981,#3b82f6);border-radius:10px;padding:.65rem;color:#fff;font-size:1.2rem;">🖼️</div>
+      <div style="background:linear-gradient(135deg,#10b981,#3b82f6);border-radius:10px;padding:.65rem;color:#fff;font-size:1.2rem;">{% icon "image" %}</div>
       <div>
         <h5 class="fw-bold mb-0">Generate Proposal Image</h5>
         <div class="text-muted small">AI-rendered realistic scene for client presentations &amp; grant proposals</div>
@@ -629,28 +630,28 @@
     <div class="row g-3" style="position:relative;z-index:1;">
       <div class="col-6 col-md-3">
         <div class="hero-kpi green">
-          <div class="ki">⚡</div>
+          <div class="ki">{% icon "lightning-charge" %}</div>
           <div class="kv">10</div>
           <div class="kl">Active Simulations</div>
         </div>
       </div>
       <div class="col-6 col-md-3">
         <div class="hero-kpi amber">
-          <div class="ki">💰</div>
+          <div class="ki">{% icon "cash-coin" %}</div>
           <div class="kv">MWK 4.8M</div>
           <div class="kl">Est. Monthly Savings</div>
         </div>
       </div>
       <div class="col-6 col-md-3">
         <div class="hero-kpi blue">
-          <div class="ki">🛡️</div>
+          <div class="ki">{% icon "shield-check" %}</div>
           <div class="kv">14 hrs</div>
           <div class="kl">Downtime Prevented</div>
         </div>
       </div>
       <div class="col-6 col-md-3">
         <div class="hero-kpi purple">
-          <div class="ki">📈</div>
+          <div class="ki">{% icon "graph-up-arrow" %}</div>
           <div class="kv">+23%</div>
           <div class="kl">Efficiency Gain</div>
         </div>
@@ -671,7 +672,7 @@
     <div class="col-6 col-md-4 col-xl-2">
       <div class="sim-gallery-card gc-green" onclick="showSim('household')">
         <span class="gc-badge badge-live">LIVE</span>
-        <span class="gc-icon">🏠</span>
+        <span class="gc-icon">{% icon "house" %}</span>
         <div class="gc-title">Household Energy Flow</div>
         <div class="gc-desc">Solar + battery + grid flow for home backup</div>
       </div>
@@ -679,7 +680,7 @@
     <div class="col-6 col-md-4 col-xl-2">
       <div class="sim-gallery-card gc-blue" onclick="showSim('irrigation')">
         <span class="gc-badge badge-live">LIVE</span>
-        <span class="gc-icon">🌾</span>
+        <span class="gc-icon">{% icon "grain" %}</span>
         <div class="gc-title">Irrigation Water Flow</div>
         <div class="gc-desc">Water source → pump → field with solar power</div>
       </div>
@@ -687,7 +688,7 @@
     <div class="col-6 col-md-4 col-xl-2">
       <div class="sim-gallery-card gc-amber" onclick="showSim('solar')">
         <span class="gc-badge badge-live">LIVE</span>
-        <span class="gc-icon">☀️</span>
+        <span class="gc-icon">{% icon "sun" %}</span>
         <div class="gc-title">Solar Plant Performance</div>
         <div class="gc-desc">Generation curve, capacity factor, load coverage</div>
       </div>
@@ -695,7 +696,7 @@
     <div class="col-6 col-md-4 col-xl-2">
       <div class="sim-gallery-card gc-teal" onclick="showSim('wind')">
         <span class="gc-badge badge-live">LIVE</span>
-        <span class="gc-icon">💨</span>
+        <span class="gc-icon">{% icon "wind" %}</span>
         <div class="gc-title">Wind Turbine Generation</div>
         <div class="gc-desc">Power curve, capacity factor, annual yield</div>
       </div>
@@ -703,7 +704,7 @@
     <div class="col-6 col-md-4 col-xl-2">
       <div class="sim-gallery-card gc-purple" onclick="showSim('hybrid')">
         <span class="gc-badge badge-pro">PRO</span>
-        <span class="gc-icon">⚡</span>
+        <span class="gc-icon">{% icon "lightning-charge" %}</span>
         <div class="gc-title">Hybrid Solar + Wind + Generator</div>
         <div class="gc-desc">Multi-source energy balance and coverage</div>
       </div>
@@ -711,7 +712,7 @@
     <div class="col-6 col-md-4 col-xl-2">
       <div class="sim-gallery-card gc-red" onclick="showSim('blackout')">
         <span class="gc-badge badge-live">LIVE</span>
-        <span class="gc-icon">🔋</span>
+        <span class="gc-icon">{% icon "battery-half" %}</span>
         <div class="gc-title">Battery + Blackout Prediction</div>
         <div class="gc-desc">Autonomy hours, SOC timeline, survival analysis</div>
       </div>
@@ -719,7 +720,7 @@
     <div class="col-6 col-md-4 col-xl-2">
       <div class="sim-gallery-card gc-amber" onclick="showSim('diesel')">
         <span class="gc-badge badge-live">LIVE</span>
-        <span class="gc-icon">⛽</span>
+        <span class="gc-icon">{% icon "fuel-pump" %}</span>
         <div class="gc-title">Diesel Replacement ROI</div>
         <div class="gc-desc">Month-by-month savings vs diesel spend</div>
       </div>
@@ -727,7 +728,7 @@
     <div class="col-6 col-md-4 col-xl-2">
       <div class="sim-gallery-card gc-green" onclick="showSim('minigrid')">
         <span class="gc-badge badge-new">NEW</span>
-        <span class="gc-icon">🏘️</span>
+        <span class="gc-icon">{% icon "houses" %}</span>
         <div class="gc-title">Mini-grid Community</div>
         <div class="gc-desc">Village-scale shared solar + distribution network</div>
       </div>
@@ -735,7 +736,7 @@
     <div class="col-6 col-md-4 col-xl-2">
       <div class="sim-gallery-card gc-blue" onclick="showSim('coldroom')">
         <span class="gc-badge badge-new">NEW</span>
-        <span class="gc-icon">🧊</span>
+        <span class="gc-icon">{% icon "snow" %}</span>
         <div class="gc-title">Cold Room / Refrigeration</div>
         <div class="gc-desc">Cooling load, solar sizing, savings vs diesel</div>
       </div>
@@ -743,7 +744,7 @@
     <div class="col-6 col-md-4 col-xl-2">
       <div class="sim-gallery-card gc-teal" onclick="showSim('borehole')">
         <span class="gc-badge badge-new">NEW</span>
-        <span class="gc-icon">💧</span>
+        <span class="gc-icon">{% icon "droplet" %}</span>
         <div class="gc-title">Borehole Water + Solar Pump</div>
         <div class="gc-desc">Deep borehole pumping, submersible pump sizing</div>
       </div>
@@ -924,7 +925,7 @@
               {# Blackout Zone warning (conditional, shown via JS) #}
               <g id="hh_blackout_zone" style="display:none;">
                 <rect x="500" y="170" width="120" height="24" rx="6" fill="#fef2f2" stroke="#ef4444" stroke-width="1.5" opacity=".95"/>
-                <text x="560" y="186" text-anchor="middle" fill="#dc2626" font-size="9" font-weight="bold" style="animation:blink 1s infinite;">⚠ BLACKOUT RISK 22:30</text>
+                <text x="560" y="186" text-anchor="middle" fill="#dc2626" font-size="9" font-weight="bold" style="animation:blink 1s infinite;">{% icon "exclamation-triangle" %} BLACKOUT RISK 22:30</text>
               </g>
 
               {# Grid backup #}
@@ -938,7 +939,7 @@
               <line x1="565" y1="175" x2="565" y2="202" stroke="#94a3b8" stroke-width="1.5" stroke-dasharray="4 3" class="flow-line-slow"/>
 
               {# Legend #}
-              <text x="10" y="264" fill="#374151" font-size="8">⚡ DC flow &nbsp;—&nbsp; 🔋 Battery buffer &nbsp;—&nbsp; 🏠 AC loads &nbsp;—&nbsp; 🔌 Grid backup</text>
+              <text x="10" y="264" fill="#374151" font-size="8">{% icon "lightning-charge" %} DC flow &nbsp;—&nbsp; {% icon "battery-half" %} Battery buffer &nbsp;—&nbsp; {% icon "house" %} AC loads &nbsp;—&nbsp; {% icon "plug" %} Grid backup</text>
             </svg>
           </div>
 
@@ -957,7 +958,7 @@
           <h5><i class="bi bi-card-text me-2"></i>Scenario Summary &amp; Recommendation</h5>
           <div id="hh_summary" class="small"></div>
 
-          {# ⭐ PROPOSAL VISUAL PANEL — Household #}
+          {# PROPOSAL VISUAL PANEL — Household #}
           <div class="proposal-visual-panel" data-realistic-visual-container="household">
             <div class="d-flex align-items-start justify-content-between flex-wrap gap-2 mb-2">
               <div>
@@ -1068,12 +1069,12 @@
           <div class="sim-input-group">
             <label>Power Source / System Type</label>
             <div class="d-flex gap-2 flex-wrap" id="irr_sys_selector">
-              <div class="sys-type-btn active" data-sys="solar_dc" onclick="selectIrrSys('solar_dc')"><span class="stb-icon">☀️</span>Solar DC Pump</div>
-              <div class="sys-type-btn" data-sys="solar_ac" onclick="selectIrrSys('solar_ac')"><span class="stb-icon">⚡</span>Solar AC VFD</div>
-              <div class="sys-type-btn" data-sys="generator" onclick="selectIrrSys('generator')"><span class="stb-icon">⛽</span>Generator</div>
-              <div class="sys-type-btn" data-sys="hybrid" onclick="selectIrrSys('hybrid')"><span class="stb-icon">🔋</span>Hybrid</div>
+              <div class="sys-type-btn active" data-sys="solar_dc" onclick="selectIrrSys('solar_dc')"><span class="stb-icon">{% icon "sun" %}</span>Solar DC Pump</div>
+              <div class="sys-type-btn" data-sys="solar_ac" onclick="selectIrrSys('solar_ac')"><span class="stb-icon">{% icon "lightning-charge" %}</span>Solar AC VFD</div>
+              <div class="sys-type-btn" data-sys="generator" onclick="selectIrrSys('generator')"><span class="stb-icon">{% icon "fuel-pump" %}</span>Generator</div>
+              <div class="sys-type-btn" data-sys="hybrid" onclick="selectIrrSys('hybrid')"><span class="stb-icon">{% icon "battery-half" %}</span>Hybrid</div>
             </div>
-            <div class="arch-badge mt-2" id="irr_arch_badge">☀️ Solar DC: Panels → Controller → DC Pump → Water (no inverter)</div>
+            <div class="arch-badge mt-2" id="irr_arch_badge">{% icon "sun" %} Solar DC: Panels → Controller → DC Pump → Water (no inverter)</div>
           </div>
 
           <div class="sim-input-group">
@@ -1160,7 +1161,7 @@
           <h5><i class="bi bi-droplet-half me-2" style="color:var(--energy-amber);"></i>Water Flow — Adaptive Animation</h5>
           <div class="row g-2 mb-3" id="irr_results"></div>
 
-          {# ⭐ REALISTIC Farm Irrigation SVG — Level 1 Upgrade #}
+          {# REALISTIC Farm Irrigation SVG — Level 1 Upgrade #}
           <div class="anim-box mb-3" style="min-height:270px;" id="irr_anim_box">
             <svg viewBox="0 0 640 270" xmlns="http://www.w3.org/2000/svg" id="irr_svg">
               <defs>
@@ -1359,7 +1360,7 @@
                 <ellipse cx="-8" cy="-8" rx="22" ry="7" fill="#60a5fa" opacity="0.4"/>
                 <path d="M -38 4 Q -18 -4 2 4 Q 22 12 42 4" stroke="#93c5fd" stroke-width="1.5" fill="none" opacity="0.7" stroke-dasharray="4 4" class="flow-line-slow"/>
                 <path d="M -30 10 Q -5 2 20 10 Q 38 16 48 10" stroke="#93c5fd" stroke-width="1" fill="none" opacity="0.4" stroke-dasharray="3 5" class="flow-line-slow"/>
-                <text y="32" text-anchor="middle" fill="#93c5fd" font-size="8.5" font-weight="bold">🌊 RIVER</text>
+                <text y="32" text-anchor="middle" fill="#93c5fd" font-size="8.5" font-weight="bold">{% icon "water" %} RIVER</text>
               </g>
               {# Borehole #}
               <g id="irr_src_borehole" transform="translate(72, 190)" style="display:none;">
@@ -1376,7 +1377,7 @@
                 <ellipse cx="0" cy="-24" rx="35" ry="12" fill="#1d4ed8" opacity="0.7"/>
                 <ellipse cx="5" cy="-26" rx="22" ry="7" fill="#3b82f6" opacity="0.5"/>
                 <rect x="-4" y="0" width="8" height="15" fill="#1d4ed8" opacity="0.7"/>
-                <text y="20" text-anchor="middle" fill="#93c5fd" font-size="8.5" font-weight="bold">🏞 DAM</text>
+                <text y="20" text-anchor="middle" fill="#93c5fd" font-size="8.5" font-weight="bold">{% icon "image" %} DAM</text>
               </g>
               {# Well #}
               <g id="irr_src_well" transform="translate(72, 205)" style="display:none;">
@@ -1386,7 +1387,7 @@
                 <line x1="-12" y1="-24" x2="-12" y2="-38" stroke="#92400e" stroke-width="2.5" stroke-linecap="round"/>
                 <line x1="12" y1="-24" x2="12" y2="-38" stroke="#92400e" stroke-width="2.5" stroke-linecap="round"/>
                 <line x1="-12" y1="-38" x2="12" y2="-38" stroke="#92400e" stroke-width="3.5" stroke-linecap="round"/>
-                <text y="36" text-anchor="middle" fill="#93c5fd" font-size="8.5" font-weight="bold">🪣 WELL</text>
+                <text y="36" text-anchor="middle" fill="#93c5fd" font-size="8.5" font-weight="bold">{% icon "bucket" %} WELL</text>
               </g>
 
               {# Suction pipe: SOURCE → PUMP (thick blue outer, animated inner) #}
@@ -1479,13 +1480,13 @@
               </g>
 
               {# Legend #}
-              <text x="10" y="263" fill="#64748b" font-size="7.5">⚡ <tspan id="irr_sys_label_svg">Solar DC (no inverter)</tspan> &nbsp;|&nbsp; 💧 Source: <tspan id="irr_src_label_svg">River</tspan> → Pump → Field</text>
+              <text x="10" y="263" fill="#64748b" font-size="7.5">{% icon "lightning-charge" %} <tspan id="irr_sys_label_svg">Solar DC (no inverter)</tspan> &nbsp;|&nbsp; {% icon "droplet" %} Source: <tspan id="irr_src_label_svg">River</tspan> → Pump → Field</text>
             </svg>
           </div>
 
           <div id="irr_summary" class="small mt-2"></div>
 
-          {# ⭐ PROPOSAL VISUAL PANEL — Irrigation #}
+          {# PROPOSAL VISUAL PANEL — Irrigation #}
           <div class="proposal-visual-panel" data-realistic-visual-container="irrigation">
             <div class="d-flex align-items-start justify-content-between flex-wrap gap-2 mb-2">
               <div>
@@ -1761,7 +1762,7 @@
 
               {# === OUTPUT DISPLAY PANEL (right side) === #}
               <rect x="360" y="70" width="175" height="165" rx="12" fill="white" fill-opacity=".88" stroke="#e2e8f0" stroke-width="1.5"/>
-              <text x="447" y="94" text-anchor="middle" fill="#1e40af" font-size="10" font-weight="800">⚡ TURBINE OUTPUT</text>
+              <text x="447" y="94" text-anchor="middle" fill="#1e40af" font-size="10" font-weight="800">{% icon "lightning-charge" %} TURBINE OUTPUT</text>
               <line x1="375" y1="100" x2="520" y2="100" stroke="#e2e8f0" stroke-width="1"/>
               {# Output value #}
               <text x="447" y="125" text-anchor="middle" fill="#0f172a" font-size="22" font-weight="800" id="wind_kw_label">2.0 kW</text>
@@ -2121,7 +2122,7 @@
               {# Pump → tank pipe (surface) #}
               <path d="M 270 110 Q 320 75 398 90" stroke="#3b82f6" stroke-width="4" fill="none" class="flow-line-water"/>
               {# Labels #}
-              <text x="10" y="235" fill="#374151" font-size="8">💧 Submersible pump · No inverter needed · Solar DC direct drive · <tspan id="bh_sys_note">45m depth</tspan></text>
+              <text x="10" y="235" fill="#374151" font-size="8">{% icon "droplet" %} Submersible pump · No inverter needed · Solar DC direct drive · <tspan id="bh_sys_note">45m depth</tspan></text>
             </svg>
           </div>
           <div id="bh_summary" class="small"></div>
@@ -2145,7 +2146,7 @@
     {# Top move — scenario-aware, updated by updateROIGuide() #}
     <div id="roi_top_move" style="margin-bottom:1rem;">
       <div style="background:linear-gradient(90deg,#f0fdf4,#dbeafe);border:2px solid #10b981;border-radius:14px;padding:1rem 1.1rem;display:flex;align-items:flex-start;gap:.8rem;">
-        <div style="font-size:1.5rem;min-width:2rem;">🏆</div>
+        <div style="font-size:1.5rem;min-width:2rem;">{% icon "trophy" %}</div>
         <div>
           <div style="font-size:.85rem;font-weight:800;color:#0f172a;margin-bottom:.2rem;">Best ROI Move: Pump during solar hours — store water, not electricity</div>
           <div style="font-size:.75rem;color:#374151;">Scheduling irrigation between 08:00–16:00 eliminates the need for battery storage entirely. Water tanks cost 5–10× less than batteries and never degrade. This single change can cut payback from 7 to 4 years.</div>
@@ -2161,7 +2162,7 @@
       {# Move 1 #}
       <div class="col-12 col-md-6">
         <div class="roi-move-card">
-          <div class="roi-move-icon">🔋</div>
+          <div class="roi-move-icon">{% icon "battery-half" %}</div>
           <div>
             <div class="roi-move-title">Reduce battery bank size</div>
             <div class="roi-move-desc">Oversized batteries are the #1 payback killer. Right-size to 1.5–2 nights of essential load only.</div>
@@ -2181,7 +2182,7 @@
       {# Move 2 #}
       <div class="col-12 col-md-6">
         <div class="roi-move-card">
-          <div class="roi-move-icon">☀️</div>
+          <div class="roi-move-icon">{% icon "sun" %}</div>
           <div>
             <div class="roi-move-title">Increase solar array size</div>
             <div class="roi-move-desc">More panels = more free energy during the day. Panels now cost less than batteries per kWh stored.</div>
@@ -2201,7 +2202,7 @@
       {# Move 3 #}
       <div class="col-12 col-md-6">
         <div class="roi-move-card">
-          <div class="roi-move-icon">💧</div>
+          <div class="roi-move-icon">{% icon "droplet" %}</div>
           <div>
             <div class="roi-move-title">Switch to drip irrigation</div>
             <div class="roi-move-desc">Drip reduces water demand by 40–60% vs flood/sprinkler. Less water = smaller pump = less energy = smaller solar.</div>
@@ -2225,7 +2226,7 @@
       {# Move 4 #}
       <div class="col-12 col-md-6">
         <div class="roi-move-card">
-          <div class="roi-move-icon">⛽</div>
+          <div class="roi-move-icon">{% icon "fuel-pump" %}</div>
           <div>
             <div class="roi-move-title">Replace diesel run hours</div>
             <div class="roi-move-desc">Every hour of diesel replaced by solar saves MWK 400–800. Diesel cost is the fastest ROI lever.</div>
@@ -2244,7 +2245,7 @@
       {# Move 5 #}
       <div class="col-12 col-md-6">
         <div class="roi-move-card">
-          <div class="roi-move-icon">🌬️</div>
+          <div class="roi-move-icon">{% icon "wind" %}</div>
           <div>
             <div class="roi-move-title">Raise wind tower height</div>
             <div class="roi-move-desc">Wind speed increases ~10–15% per 10m of tower height. Higher tower = exponentially more energy.</div>
@@ -2263,7 +2264,7 @@
       {# Move 6 #}
       <div class="col-12 col-md-6">
         <div class="roi-move-card">
-          <div class="roi-move-icon">⏰</div>
+          <div class="roi-move-icon">{% icon "alarm" %}</div>
           <div>
             <div class="roi-move-title">Shift loads to daytime</div>
             <div class="roi-move-desc">Iron, freezer, water heater, grinder, pumps — run these 09:00–15:00 to use direct solar instead of battery.</div>
@@ -2285,7 +2286,7 @@
       {# Move 7 #}
       <div class="col-12 col-md-6">
         <div class="roi-move-card">
-          <div class="roi-move-icon">🔧</div>
+          <div class="roi-move-icon">{% icon "wrench" %}</div>
           <div>
             <div class="roi-move-title">Reduce pipe head/distance</div>
             <div class="roi-move-desc">Every 10m of pipe friction head adds ~0.15 kW to pump requirements. Relocate pump closer or use wider pipes.</div>
@@ -2304,7 +2305,7 @@
       {# Move 8 — generator as backup only #}
       <div class="col-12 col-md-6">
         <div class="roi-move-card">
-          <div class="roi-move-icon">🏭</div>
+          <div class="roi-move-icon">{% icon "buildings" %}</div>
           <div>
             <div class="roi-move-title">Generator as backup only (&lt; 20% hours)</div>
             <div class="roi-move-desc">Running generator 2 hrs/day instead of 8 hrs/day saves MWK 400K+ per month. Size solar to cover 80%+ of load.</div>
@@ -2493,10 +2494,10 @@ function selectIrrSys(sys) {
 
   // Update architecture badge
   var badges = {
-    solar_dc: '☀️ Solar DC: Panels → MPPT Controller → DC Pump → Water (no inverter)',
-    solar_ac: '⚡ Solar AC: Panels → Pump VFD → AC Motor Pump → Water',
-    generator: '⛽ Generator: Gen Set → AC Pump → Water (diesel powered)',
-    hybrid: '🔋 Hybrid: Solar + Generator + Controller → Pump → Water'
+    solar_dc: 'Solar DC: Panels → MPPT Controller → DC Pump → Water (no inverter)',
+    solar_ac: 'Solar AC: Panels → Pump VFD → AC Motor Pump → Water',
+    generator: 'Generator: Gen Set → AC Pump → Water (diesel powered)',
+    hybrid: 'Hybrid: Solar + Generator + Controller → Pump → Water'
   };
   var badge = document.getElementById('irr_arch_badge');
   if (badge) badge.textContent = badges[sys] || '';
@@ -2530,7 +2531,7 @@ function updateIRR() {
   const suctionOver = suctionLift > 7;
   if (suctionAlertBox) suctionAlertBox.style.display = suctionOver ? 'block' : 'none';
   if (suctionWarnBadge) {
-    suctionWarnBadge.textContent = suctionOver ? ' ⚠️ Exceeds 7 m limit' : '';
+    suctionWarnBadge.textContent = suctionOver ? ' Exceeds 7 m limit' : '';
     suctionWarnBadge.style.display = suctionOver ? 'inline' : 'none';
   }
 
@@ -2734,35 +2735,35 @@ function windViabilityBand(effSpd, cutIn) {
   const STRONG_WIND   = 6.5;
   if (effSpd < cutIn) return {
     cls: 'wvb-not-viable', badge: 'wind-interp-idle', label: 'Not viable — below cut-in',
-    badgeTxt: '⛔ Below cut-in speed — turbine not generating',
+    badgeTxt: 'Below cut-in speed — turbine not generating',
     detail: 'Wind speed is below turbine cut-in. Output is zero. Do not present this as a generation asset.',
     rec: 'Use solar as primary system. Measure wind for ≥12 months at mast height before considering any turbine investment.',
     standalone: false
   };
   if (effSpd < MIN_VIABLE) return {
     cls: 'wvb-marginal', badge: 'wind-interp-marginal', label: 'Marginal — weak wind',
-    badgeTxt: '⚠ Marginal wind — not suitable as primary system',
+    badgeTxt: 'Marginal wind — not suitable as primary system',
     detail: 'Wind is above cut-in but too weak for reliable generation. Output is low and intermittent.',
     rec: 'Solar-first is strongly preferred. Consider wind only after verified 12-month site measurements show average ≥ 4.5 m/s.',
     standalone: false
   };
   if (effSpd < GOOD_WIND) return {
     cls: 'wvb-moderate', badge: 'wind-interp-ok', label: 'Moderate wind — hybrid support only',
-    badgeTxt: '🔶 Moderate wind — hybrid support possible, not standalone',
+    badgeTxt: 'Moderate wind — hybrid support possible, not standalone',
     detail: 'Wind resource can contribute to a hybrid solar+wind system but is insufficient as a standalone source.',
     rec: 'Verify with 12-month mast data. Pair with solar. Do not size standalone wind below 5.5 m/s average.',
     standalone: false
   };
   if (effSpd < STRONG_WIND) return {
     cls: 'wvb-good', badge: 'wind-interp-good', label: 'Good wind — hybrid viable',
-    badgeTxt: '✅ Good wind — viable for hybrid system',
+    badgeTxt: 'Good wind — viable for hybrid system',
     detail: 'Wind resource is adequate for a hybrid system contribution. Standalone wind requires confirmed 12-month data.',
     rec: 'Hybrid solar+wind is viable here. Confirm with site survey and met-mast before standalone wind investment.',
     standalone: false
   };
   return {
     cls: 'wvb-strong', badge: 'wind-interp-strong', label: 'Strong wind — promising resource',
-    badgeTxt: '🌬️ Strong wind — promising resource, pending site survey',
+    badgeTxt: 'Strong wind — promising resource, pending site survey',
     detail: 'Wind resource appears strong. Subject to 12-month met-mast verification and structural site assessment.',
     rec: 'Wind or hybrid system is a strong candidate. Commission site survey, wind shear analysis, and mast data before procurement.',
     standalone: true
@@ -2982,7 +2983,7 @@ function updateBO() {
   document.getElementById('bo_results').innerHTML =
     resultCard(fmt(autonomyHrs, 1) + ' hrs', 'Battery Autonomy') +
     resultCard(fmt(usableKwh, 1) + ' kWh', 'Usable Capacity') +
-    resultCard(canSurvive ? '✓ YES' : '✗ NO', canSurvive ? 'Survives Blackout' : 'Battery Insufficient', canSurvive ? '' : 'amber') +
+    resultCard(canSurvive ? 'YES' : 'NO', canSurvive ? 'Survives Blackout' : 'Battery Insufficient', canSurvive ? '' : 'amber') +
     resultCard(fmt(solarRechargeHrs, 1) + ' hrs', 'Solar Recharge', 'blue');
 
   const ticks = Array.from({length: Math.min(50, Math.ceil(Math.max(autonomyHrs, cutLen)) + 2)}, (_, h) => {
@@ -2994,12 +2995,12 @@ function updateBO() {
     <div style="display:flex;align-items:flex-end;gap:3px;height:70px;background:#f8fafc;border-radius:8px;padding:.5rem;">
     ${ticks.map((soc,h)=>`<div style="flex:1;height:${(soc/100*58).toFixed(0)}px;background:${soc>50?'#10b981':soc>20?'#f59e0b':'#ef4444'};border-radius:2px 2px 0 0;" title="${h}h: ${soc.toFixed(0)}% SOC"></div>`).join('')}
     </div>
-    <div style="font-size:.7rem;color:#6b7280;margin-top:.3rem;">Hours into blackout → 🟢 Safe &nbsp; 🟡 Low &nbsp; 🔴 Critical</div>`;
+    <div style="font-size:.7rem;color:#6b7280;margin-top:.3rem;">Hours into blackout → Safe &nbsp; Low &nbsp; Critical</div>`;
 
   document.getElementById('bo_summary').innerHTML = `
     <strong>Analysis:</strong> ${canSurvive ?
-      `Battery survives a ${cutLen}h blackout with ${fmt(surplusHrs,1)} hours to spare. ✓` :
-      `⚠ Battery lasts only ${fmt(autonomyHrs,1)}h — insufficient for a typical ${cutLen}h outage. Increase capacity.`}
+      `Battery survives a ${cutLen}h blackout with ${fmt(surplusHrs,1)} hours to spare. ` :
+      `Battery lasts only ${fmt(autonomyHrs,1)}h — insufficient for a typical ${cutLen}h outage. Increase capacity.`}
     <br>Essential load: ${load}W &nbsp;|&nbsp; Battery: ${batt} kWh &nbsp;|&nbsp; DoD: ${dod}%
     <br>Solar recharge: ${fmt(solarRechargeHrs,1)} hours at ${solar} kW after power returns.
     <br><strong>Priority loads:</strong> Fridge, lights, phone charging, router.
@@ -3045,7 +3046,7 @@ function updateDIE() {
         <div style="width:${100-offset}%;height:100%;background:#10b981;border-radius:6px;"></div>
       </div>
       <div class="scenario-pct">MWK ${fmtK(spend*12*(1-offset/100))}</div></div>
-    <div style="font-size:.73rem;color:#065f46;margin-top:.5rem;">💚 Saving MWK ${fmtK(annualDieselSave)}/yr &nbsp;|&nbsp; CO₂ avoided: ${(co2SavedKg/1000).toFixed(1)} tonnes/yr</div>`;
+    <div style="font-size:.73rem;color:#065f46;margin-top:.5rem;">Saving MWK ${fmtK(annualDieselSave)}/yr &nbsp;|&nbsp; CO₂ avoided: ${(co2SavedKg/1000).toFixed(1)} tonnes/yr</div>`;
 
   // Month-by-month ROI (36 months)
   const months = Array.from({length:36}, (_, i) => {
@@ -3067,7 +3068,7 @@ function updateDIE() {
       <span>Month 1</span><span>Month 12</span><span>Month 24</span><span>Month 36</span>
     </div>
     <div style="font-size:.7rem;margin-top:.3rem;">
-      🔵 Building savings &nbsp; 🟡 Approaching payback &nbsp; 🟢 Paid off — pure profit
+      Building savings &nbsp; Approaching payback &nbsp; Paid off — pure profit
       &nbsp;|&nbsp; Payback at month ~${Math.ceil(paybackYrs*12)}
     </div>`;
 
@@ -3324,7 +3325,7 @@ function downloadHHReport() {
   .arch{background:#f0fdf4;border:1px solid #bbf7d0;border-radius:8px;padding:1rem;margin:1rem 0;font-family:monospace;font-size:.85rem;}
   .disclaimer{background:#f9fafb;border:1px solid #d1d5db;border-radius:8px;padding:.8rem;font-size:.8rem;color:#6b7280;margin-top:2rem;}
   @media print{body{margin:.5rem;}}</style></head><body>
-  <h1>⚡ Household Energy System Proposal</h1>
+  <h1>Household Energy System Proposal</h1>
   <p><strong>Generated by Emajinet Energy Intelligence Platform</strong> &nbsp;|&nbsp; ${new Date().toLocaleDateString()}</p>
   <h2>Recommended System</h2>
   <div class="kpi-row">
@@ -3345,7 +3346,7 @@ function downloadHHReport() {
   <h2>Assumptions</h2>
   <ul><li>Location: Malawi (Southern Hemisphere, North-facing panels, ${psh} PSH)</li>
   <li>Panel derating: 85%</li><li>Battery DoD: 80%</li><li>Grid tariff: MWK 185/kWh (ESCOM)</li></ul>
-  <div class="disclaimer">⚠ Estimates for planning purposes. Verify with a qualified energy engineer before installation.<br>Emajinet Energy Intelligence Platform</div>
+  <div class="disclaimer">Estimates for planning purposes. Verify with a qualified energy engineer before installation.<br>Emajinet Energy Intelligence Platform</div>
   <script>window.print();<\/script></body></html>`);
 }
 
@@ -3377,7 +3378,7 @@ function downloadIRRReport() {
   .arch{background:#fffbeb;border:1px solid #fde68a;border-radius:8px;padding:1rem;margin:1rem 0;font-family:monospace;font-size:.85rem;}
   .disclaimer{background:#f9fafb;border:1px solid #d1d5db;border-radius:8px;padding:.8rem;font-size:.8rem;color:#6b7280;margin-top:2rem;}
   @media print{body{margin:.5rem;}}</style></head><body>
-  <h1>🌾 Solar Irrigation System Proposal</h1>
+  <h1>Solar Irrigation System Proposal</h1>
   <p><strong>Generated by Emajinet Energy Intelligence Platform</strong> &nbsp;|&nbsp; ${new Date().toLocaleDateString()}</p>
   <h2>Farm Overview</h2>
   <p>Land: ${land} acres &nbsp;|&nbsp; Crop: ${crop} &nbsp;|&nbsp; Head: ${head}m &nbsp;|&nbsp; System: ${sys[_irrSys]||'Solar DC'}</p>
@@ -3393,7 +3394,7 @@ function downloadIRRReport() {
   <ul><li>Verify pump head, flow rate, and pipe sizing with a qualified irrigation engineer</li>
   <li>DC pump does not require an inverter — reducing cost and maintenance</li>
   <li>Schedule irrigation during solar peak hours for maximum efficiency</li></ul>
-  <div class="disclaimer">⚠ Estimates for planning purposes. Verify with qualified engineer before installation.<br>Emajinet Energy Intelligence Platform</div>
+  <div class="disclaimer">Estimates for planning purposes. Verify with qualified engineer before installation.<br>Emajinet Energy Intelligence Platform</div>
   <script>window.print();<\/script></body></html>`);
 }
 
@@ -3423,7 +3424,7 @@ function downloadStoryboard() {
   .ft{font-weight:700;margin-bottom:.3rem;} .fd{font-size:.8rem;color:rgba(255,255,255,.7);}
   .footer{font-size:.75rem;color:#9ca3af;margin-top:2rem;text-align:center;}
   @media print{body{background:#fff;margin:.5rem;}}</style></head><body>
-  <h1>🎬 ${board.title}</h1>
+  <h1>${board.title}</h1>
   <p style="color:#6b7280;">${board.subtitle} &nbsp;|&nbsp; Generated by Emajinet · ${new Date().toLocaleDateString()}</p>
   ${board.frames.map(f=>`<div class="frame"><div class="num">${f.num}</div><div><div class="ft">${f.title}</div><div class="fd">${f.desc}</div></div></div>`).join('')}
   <div class="footer">Emajinet Energy Intelligence Platform &bull; Simulation Storyboard<br>This storyboard is for client presentation and grant proposal purposes. All values subject to site verification.</div>
@@ -3451,7 +3452,7 @@ function downloadClientProposalPDF() {
   ${board.frames.map(f=>`<p><strong>${f.num}. ${f.title}:</strong> ${f.desc}</p>`).join('')}
   <h2>Why Emajinet</h2>
   <p>Emajinet provides engineering-grade energy simulations, sizing calculations, and client proposal support for solar, irrigation, hybrid, and off-grid projects across Africa.</p>
-  <div class="disclaimer">⚠ This proposal is based on simulation inputs and should be verified by a qualified energy engineer before procurement. Site assessment recommended.<br>Emajinet Energy Intelligence Platform</div>
+  <div class="disclaimer">This proposal is based on simulation inputs and should be verified by a qualified energy engineer before procurement. Site assessment recommended.<br>Emajinet Energy Intelligence Platform</div>
   <script>window.print();<\/script></body></html>`);
 }
 
@@ -3473,8 +3474,8 @@ function printClientVisual(scenario) {
   var serializer = new XMLSerializer();
   var svgStr = serializer.serializeToString(svgEl);
   var labels = {
-    irrigation: '🌾 Solar Irrigation System — Client Visual',
-    household:  '🏠 Household Energy System — Client Visual'
+    irrigation: 'Solar Irrigation System — Client Visual',
+    household:  'Household Energy System — Client Visual'
   };
   var win = window.open('', '_blank');
   if (!win) { alert('Pop-up blocked — please allow pop-ups to print.'); return; }
@@ -3484,10 +3485,10 @@ function printClientVisual(scenario) {
     + 'svg{width:100%;border-radius:14px;box-shadow:0 4px 20px rgba(0,0,0,.18);}'
     + '.foot{font-size:.75rem;color:#9ca3af;margin-top:1.5rem;text-align:center;padding-top:.5rem;border-top:1px solid #e5e7eb;}'
     + '@media print{body{margin:.5rem;}}</style></head><body>'
-    + '<h2>' + (labels[scenario] || '⚡ Energy System — Client Visual') + '</h2>'
+    + '<h2>' + (labels[scenario] || 'Energy System — Client Visual') + '</h2>'
     + '<p style="color:#6b7280;font-size:.85rem;margin-bottom:1rem;">Generated by <strong>Emajinet Energy Intelligence Platform</strong> &nbsp;|&nbsp; ' + new Date().toLocaleDateString() + '</p>'
     + svgStr
-    + '<div class="foot">⚠ Visual generated from simulation inputs — verify with a qualified engineer before installation.<br><strong>Emajinet Energy Intelligence Platform</strong></div>'
+    + '<div class="foot">Visual generated from simulation inputs — verify with a qualified engineer before installation.<br><strong>Emajinet Energy Intelligence Platform</strong></div>'
     + '<script>setTimeout(function(){window.print();},350);<\/script>'
     + '</body></html>');
 }
@@ -3565,34 +3566,34 @@ function updateROIGuide() {
 
     if (currentEff < windCutin) {
       topMove = '<div class="wvb-not-viable" style="border-radius:12px;padding:.7rem 1rem;margin-bottom:.5rem;">' +
-        '<strong>⛔ Priority Action:</strong> Wind speed is below cut-in. Output is zero. ' +
+        '<strong>Priority Action:</strong> Wind speed is below cut-in. Output is zero. ' +
         'Do NOT invest in a wind turbine under these conditions. ' +
         'Switch to solar or commission 12-month wind measurements before any wind decision.</div>';
       summaryText = 'Wind speed is below turbine cut-in — no generation is possible. Solar is the correct primary choice here.';
       relPay = 'N/A'; relCapex = 'Avoid wind'; relSavings = 'MWK 0'; relRel = 'Low';
     } else if (currentEff < 4.5) {
       topMove = '<div class="wvb-marginal" style="border-radius:12px;padding:.7rem 1rem;margin-bottom:.5rem;">' +
-        '<strong>⚠ Priority Action:</strong> Wind is marginal (' + currentEff.toFixed(1) + ' m/s effective). ' +
+        '<strong>Priority Action:</strong> Wind is marginal (' + currentEff.toFixed(1) + ' m/s effective). ' +
         (towerHelps ? 'Raising to ' + towerH + 'm tower improves wind to ' + effAtNewTower.toFixed(1) + ' m/s — check if this crosses 4.5 m/s viability threshold.' : 'Raising tower height alone will not make this site viable. ') +
         ' Measure wind for 12 months before any turbine investment. Solar-first is better here.</div>';
       summaryText = 'Marginal wind: solar-first is the best ROI move. Only consider wind after verified site measurements.';
       relPay = '>25 yrs'; relCapex = 'High risk'; relSavings = 'Very low'; relRel = 'Low';
     } else if (currentEff < 5.5) {
       topMove = '<div class="wvb-moderate" style="border-radius:12px;padding:.7rem 1rem;margin-bottom:.5rem;">' +
-        '<strong>🔶 Best ROI Move: Verify wind data before committing to wind investment</strong><br>' +
+        '<strong>Best ROI Move: Verify wind data before committing to wind investment</strong><br>' +
         'Current effective wind (' + currentEff.toFixed(1) + ' m/s) is moderate. Hybrid solar+wind may work but verify with 12-month mast data. ' +
         'Standalone wind is not justified below 5.5 m/s average.</div>';
       summaryText = 'Moderate wind — pair with solar in hybrid configuration. Get mast data before standalone wind sizing.';
       relPay = '12–20 yrs est.'; relCapex = 'Moderate'; relSavings = 'Partial'; relRel = 'Medium';
     } else if (currentEff < 6.5) {
       topMove = '<div class="wvb-good" style="border-radius:12px;padding:.7rem 1rem;margin-bottom:.5rem;">' +
-        '<strong>✅ Best ROI Move: Hybrid solar+wind with verified site data</strong><br>' +
+        '<strong>Best ROI Move: Hybrid solar+wind with verified site data</strong><br>' +
         'Good wind at ' + currentEff.toFixed(1) + ' m/s. Hybrid is viable. Get 12-month mast measurement and structural site survey before procurement.</div>';
       summaryText = 'Good wind resource — hybrid system is viable pending site survey. Commission wind mast data.';
       relPay = '8–14 yrs est.'; relCapex = 'Moderate'; relSavings = 'Good'; relRel = 'Medium-High';
     } else {
       topMove = '<div class="wvb-strong" style="border-radius:12px;padding:.7rem 1rem;margin-bottom:.5rem;">' +
-        '<strong>🌬️ Best ROI Move: Wind or hybrid — subject to site survey and mast data</strong><br>' +
+        '<strong>Best ROI Move: Wind or hybrid — subject to site survey and mast data</strong><br>' +
         'Strong wind at ' + currentEff.toFixed(1) + ' m/s. This is a promising wind site. Commission structural survey and 12-month met mast before procurement.</div>';
       summaryText = 'Strong wind resource — wind or hybrid is a strong candidate. Site survey and mast data required.';
       relPay = '6–10 yrs est.'; relCapex = 'Moderate-High'; relSavings = 'Strong'; relRel = 'High (post-survey)';
@@ -3603,7 +3604,7 @@ function updateROIGuide() {
     var headSaving = headRed * 0.4;
     var battSaving = battAdj < 0 ? Math.abs(battAdj) * 0.4 : 0;
     topMove = '<div style="background:linear-gradient(90deg,#f0fdf4,#dbeafe);border:2px solid #10b981;border-radius:14px;padding:1rem 1.1rem;margin-bottom:.5rem;">' +
-      '<strong>🏆 Best ROI Move: Pump during solar hours — store water, not electricity</strong><br>' +
+      '<strong>Best ROI Move: Pump during solar hours — store water, not electricity</strong><br>' +
       '<span style="font-size:.75rem;">Scheduling irrigation 08:00–16:00 eliminates battery storage entirely. Water tanks cost 5–10× less than batteries and never degrade. ' +
       (irrMethod === 'drip' ? 'With drip irrigation, pump demand is 50% lower — even smaller solar array needed.' : 'Switch to drip irrigation to cut pump demand by 50%.') +
       '</span></div>';
@@ -3613,7 +3614,7 @@ function updateROIGuide() {
 
   } else if (sim === 'coldroom') {
     topMove = '<div style="background:linear-gradient(90deg,#f0fdf4,#dbeafe);border:2px solid #10b981;border-radius:14px;padding:1rem 1.1rem;margin-bottom:.5rem;">' +
-      '<strong>🏆 Best ROI Move: Improve insulation + pre-cool during solar hours</strong><br>' +
+      '<strong>Best ROI Move: Improve insulation + pre-cool during solar hours</strong><br>' +
       '<span style="font-size:.75rem;">Better insulation reduces compressor runtime by 20–35%. Pre-cooling during peak solar hours stores thermal energy instead of electrical energy. ' +
       'Reduce door openings and right-size the compressor for the actual load — oversized compressors cycle inefficiently.</span></div>';
     summaryText = 'Cold room ROI is driven by insulation quality, correct compressor sizing, and pre-cooling strategy during solar hours.';
@@ -3621,7 +3622,7 @@ function updateROIGuide() {
 
   } else if (sim === 'diesel') {
     topMove = '<div style="background:linear-gradient(90deg,#f0fdf4,#dbeafe);border:2px solid #10b981;border-radius:14px;padding:1rem 1.1rem;margin-bottom:.5rem;">' +
-      '<strong>🏆 Best ROI Move: Displace expensive peak runtime hours first</strong><br>' +
+      '<strong>Best ROI Move: Displace expensive peak runtime hours first</strong><br>' +
       '<span style="font-size:.75rem;">Every hour of diesel replaced by solar saves MWK 400–800. Target the most expensive runtime hours first (07:00–18:00). ' +
       (genBackup ? 'Generator-as-backup mode enabled — this is the correct strategy. Size solar to cover 80%+ of daytime load.' :
        'Enable generator-as-backup mode to maximise solar displacement and savings.') +
@@ -3632,7 +3633,7 @@ function updateROIGuide() {
   } else {
     // Household / default
     topMove = '<div style="background:linear-gradient(90deg,#f0fdf4,#dbeafe);border:2px solid #10b981;border-radius:14px;padding:1rem 1.1rem;margin-bottom:.5rem;">' +
-      '<strong>🏆 Best ROI Move: Shift heavy loads to daytime + right-size battery</strong><br>' +
+      '<strong>Best ROI Move: Shift heavy loads to daytime + right-size battery</strong><br>' +
       '<span style="font-size:.75rem;">Moving iron, kettle, grinder, and water heater to 09:00–15:00 reduces battery requirement by 30–40%. ' +
       'Separate critical loads (lights, phone, fan) from heavy loads to enable a smaller, cheaper battery bank. ' +
       (shiftLoads ? 'Load shifting enabled — battery need is already reduced.' : 'Enable load shifting to reduce battery CapEx by ~30%.') +

@@ -175,14 +175,14 @@ def sales_record(request: HttpRequest) -> HttpResponse:
         try:
             selected_crop = FarmCrop.objects.get(id=crop_id, business=business, is_active=True)
         except FarmCrop.DoesNotExist:
-            messages.error(request, "❌ Invalid crop selection. You can only sell recorded crops.")
+            messages.error(request, "Invalid crop selection. You can only sell recorded crops.")
             return redirect("verticals:farm_sales_crops")
     
     if sale_type == "livestock" and batch_id:
         try:
             selected_batch = FarmLivestockBatch.objects.get(id=batch_id, business=business, is_active=True)
         except FarmLivestockBatch.DoesNotExist:
-            messages.error(request, "❌ Invalid livestock selection. You can only sell recorded livestock.")
+            messages.error(request, "Invalid livestock selection. You can only sell recorded livestock.")
             return redirect("verticals:farm_sales_livestock")
     
     if request.method == "POST":
@@ -207,14 +207,14 @@ def sales_record(request: HttpRequest) -> HttpResponse:
             # SERVER-SIDE VALIDATION: Sell only what is recorded
             if sale_type == "crop":
                 if not selected_crop:
-                    messages.error(request, "❌ You cannot sell a crop that is not recorded. Please record crops first.")
+                    messages.error(request, "You cannot sell a crop that is not recorded. Please record crops first.")
                     return redirect("verticals:farm_crops_list")
                 
                 # Optional: Check quantity (if tracking is enabled)
                 if selected_crop.quantity_available > 0 and quantity > selected_crop.quantity_available:
                     messages.error(
                         request, 
-                        f"❌ Insufficient stock. Available: {selected_crop.quantity_available} {selected_crop.get_unit_display()}"
+                        f"Insufficient stock. Available: {selected_crop.quantity_available} {selected_crop.get_unit_display()}"
                     )
                     raise ValueError("Insufficient stock")
                 
@@ -223,14 +223,14 @@ def sales_record(request: HttpRequest) -> HttpResponse:
                 
             elif sale_type == "livestock":
                 if not selected_batch:
-                    messages.error(request, "❌ You cannot sell livestock that is not recorded. Please add livestock first.")
+                    messages.error(request, "You cannot sell livestock that is not recorded. Please add livestock first.")
                     return redirect("verticals:farm_livestock_list")
                 
                 # Check batch count
                 if quantity > selected_batch.count_current:
                     messages.error(
                         request, 
-                        f"❌ Insufficient livestock. Available: {selected_batch.count_current} head in batch '{selected_batch.name}'"
+                        f"Insufficient livestock. Available: {selected_batch.count_current} head in batch '{selected_batch.name}'"
                     )
                     raise ValueError("Insufficient livestock")
                 
@@ -281,7 +281,7 @@ def sales_record(request: HttpRequest) -> HttpResponse:
                 selected_batch.count_current = max(0, selected_batch.count_current - int(quantity))
                 selected_batch.save(update_fields=["count_current"])
             
-            messages.success(request, f"✅ Sale of MWK {total_amount:,.2f} recorded successfully!")
+            messages.success(request, f"Sale of MWK {total_amount:,.2f} recorded successfully!")
             return redirect("verticals:farm_sales")
         
         except ValueError:

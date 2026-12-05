@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% load ui_icons %}
 {% load humanize %}
 
 {% block title %}Farm Business Health{% endblock %}
@@ -14,7 +15,7 @@
   </nav>
 
   <div class="d-flex align-items-center gap-2 mb-4">
-    <span class="fs-2">🏥</span>
+    <span class="fs-2">{% icon "hospital" %}</span>
     <div>
       <h1 class="h3 mb-0">Farm Business Health</h1>
       <p class="text-muted mb-0 small">Your farm's overall financial and operational health</p>
@@ -174,7 +175,7 @@
             <div>
               <div class="small fw-semibold {% if badge not in health.badges %}text-muted{% endif %}">{{ badge }}</div>
               {% if badge in health.badges %}
-              <div class="small text-success">Earned ✓</div>
+              <div class="small text-success">Earned {% icon "check2" %}</div>
               {% else %}
               <div class="small text-muted">Not yet</div>
               {% endif %}
@@ -190,7 +191,7 @@
   <!-- No data state -->
   <div class="card border-0 shadow-sm text-center py-5">
     <div class="card-body">
-      <div class="display-4 mb-3">🌱</div>
+      <div class="display-4 mb-3">{% icon "sprout" %}</div>
       <h4>Not Enough Data Yet</h4>
       <p class="text-muted">Add livestock batches, crop seasons, and financial records to see your Farm Business Health score.</p>
       <a href="{% url 'verticals:farm_dashboard' %}" class="btn btn-primary">

@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% load ui_icons %}
 {% load humanize %}
 
 {% block title %}Farm Dashboard - {{ business.name }}{% endblock %}
@@ -529,28 +530,28 @@
             <span style="opacity:0.9;text-transform:uppercase;font-size:0.72rem;letter-spacing:0.18em;font-weight:700;">{{ business.name }}</span>
             {% if is_demo %}<span style="background:rgba(255,255,255,0.2);font-size:0.65rem;font-weight:700;padding:2px 10px;border-radius:999px;letter-spacing:.06em;">DEMO</span>{% endif %}
           </div>
-          <h1 style="margin:0 0 6px;font-size:clamp(24px,4vw,34px);font-weight:900;color:#fff;text-shadow:0 2px 12px rgba(0,0,0,0.2);">🌾 Farm Command Center</h1>
+          <h1 style="margin:0 0 6px;font-size:clamp(24px,4vw,34px);font-weight:900;color:#fff;text-shadow:0 2px 12px rgba(0,0,0,0.2);">{% icon "grain" %} Farm Command Center</h1>
           <p style="margin:0 0 14px;opacity:0.9;font-size:0.95rem;">Intelligence · Livestock · Crops · Market</p>
 
           <!-- Status Pills -->
           <div style="display:flex;flex-wrap:wrap;gap:8px;">
             {% if farm_score %}
             <span style="background:rgba(255,255,255,0.18);backdrop-filter:blur(8px);border:1px solid rgba(255,255,255,0.3);border-radius:999px;padding:4px 14px;font-size:0.75rem;font-weight:700;">
-              🎯 Score: {{ farm_score.score }}/100 · {{ farm_score.rank }}
+              {% icon "bullseye" %} Score: {{ farm_score.score }}/100 · {{ farm_score.rank }}
             </span>
             {% endif %}
             {% if snapshot.net_profit_mwk >= 0 %}
             <span style="background:rgba(34,197,94,0.25);border:1px solid rgba(34,197,94,0.4);border-radius:999px;padding:4px 14px;font-size:0.75rem;font-weight:700;color:#bbf7d0;">
-              💚 Profit Positive
+              {% icon "heart" %} Profit Positive
             </span>
             {% else %}
             <span style="background:rgba(239,68,68,0.25);border:1px solid rgba(239,68,68,0.4);border-radius:999px;padding:4px 14px;font-size:0.75rem;font-weight:700;color:#fecaca;">
-              🔴 Profit Negative
+              {% icon "dot-red" %} Profit Negative
             </span>
             {% endif %}
             {% if categorized_alerts.critical %}
             <span style="background:rgba(239,68,68,0.25);border:1px solid rgba(239,68,68,0.4);border-radius:999px;padding:4px 14px;font-size:0.75rem;font-weight:700;color:#fca5a5;">
-              ⚠ {{ categorized_alerts.critical|length }} Critical Alert{{ categorized_alerts.critical|length|pluralize }}
+              {% icon "exclamation-triangle" %} {{ categorized_alerts.critical|length }} Critical Alert{{ categorized_alerts.critical|length|pluralize }}
             </span>
             {% endif %}
           </div>
@@ -560,16 +561,16 @@
         <div style="display:flex;flex-direction:column;gap:10px;align-items:flex-end;">
           <!-- Farm Mode Tabs -->
           <div style="display:flex;background:rgba(0,0,0,0.2);border-radius:12px;padding:4px;gap:2px;">
-            <a href="{% url 'verticals:farm_crops_list' %}" style="text-decoration:none;padding:6px 14px;border-radius:8px;font-size:0.78rem;font-weight:700;color:rgba(255,255,255,0.8);transition:all .2s;">🌾 Crops</a>
-            <a href="{% url 'verticals:farm_livestock_list' %}" style="text-decoration:none;padding:6px 14px;border-radius:8px;font-size:0.78rem;font-weight:700;color:rgba(255,255,255,0.8);transition:all .2s;">🐄 Livestock</a>
-            <a href="{% url 'verticals:farm_ledger_list' %}" style="text-decoration:none;padding:6px 14px;border-radius:8px;background:rgba(255,255,255,0.2);font-size:0.78rem;font-weight:700;color:#fff;transition:all .2s;">📒 Ledger</a>
+            <a href="{% url 'verticals:farm_crops_list' %}" style="text-decoration:none;padding:6px 14px;border-radius:8px;font-size:0.78rem;font-weight:700;color:rgba(255,255,255,0.8);transition:all .2s;">{% icon "grain" %} Crops</a>
+            <a href="{% url 'verticals:farm_livestock_list' %}" style="text-decoration:none;padding:6px 14px;border-radius:8px;font-size:0.78rem;font-weight:700;color:rgba(255,255,255,0.8);transition:all .2s;">{% icon "cow" %} Livestock</a>
+            <a href="{% url 'verticals:farm_ledger_list' %}" style="text-decoration:none;padding:6px 14px;border-radius:8px;background:rgba(255,255,255,0.2);font-size:0.78rem;font-weight:700;color:#fff;transition:all .2s;">{% icon "journal" %} Ledger</a>
           </div>
           <!-- Quick action buttons -->
           <div style="display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end;">
             <a href="{% url 'verticals:farm_livestock_create' %}" style="background:#fff;color:#0f172a;border-radius:20px;padding:8px 16px;font-size:0.78rem;font-weight:700;text-decoration:none;box-shadow:0 2px 8px rgba(0,0,0,0.2);">+ Livestock</a>
             <a href="{% url 'verticals:farm_crop_create' %}" style="background:rgba(255,255,255,0.15);color:#fff;border:1px solid rgba(255,255,255,0.5);border-radius:20px;padding:8px 16px;font-size:0.78rem;font-weight:700;text-decoration:none;">+ Crop</a>
             <a href="{% url 'verticals:farm_add_expense' %}" style="background:rgba(255,255,255,0.15);color:#fff;border:1px solid rgba(255,255,255,0.5);border-radius:20px;padding:8px 16px;font-size:0.78rem;font-weight:700;text-decoration:none;">+ Expense</a>
-            <a href="{% url 'verticals:farm_add_sale' %}" style="background:rgba(34,197,94,0.3);color:#bbf7d0;border:1px solid rgba(34,197,94,0.4);border-radius:20px;padding:8px 16px;font-size:0.78rem;font-weight:700;text-decoration:none;">💰 Record Sale</a>
+            <a href="{% url 'verticals:farm_add_sale' %}" style="background:rgba(34,197,94,0.3);color:#bbf7d0;border:1px solid rgba(34,197,94,0.4);border-radius:20px;padding:8px 16px;font-size:0.78rem;font-weight:700;text-decoration:none;">{% icon "cash-coin" %} Record Sale</a>
           </div>
         </div>
 
@@ -579,35 +580,35 @@
     <!-- ═══ QUICK ACTIONS ROW ═══ -->
     <div data-testid="farm-quick-actions" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(140px, 100%),1fr));gap:10px;margin-bottom:1.5rem;">
       <a href="{% url 'verticals:farm_crop_create' %}" class="quick-action-btn" style="background:#f0fdf4;border:1.5px solid #bbf7d0;border-radius:16px;padding:14px 12px;text-align:center;text-decoration:none;transition:all .2s;display:block;">
-        <div style="font-size:1.6rem;margin-bottom:4px;">🌱</div>
+        <div style="font-size:1.6rem;margin-bottom:4px;">{% icon "sprout" %}</div>
         <div style="font-size:0.78rem;font-weight:700;color:#166534;">Add Crop</div>
       </a>
       <a href="{% url 'verticals:farm_livestock_create' %}" class="quick-action-btn" style="background:#eff6ff;border:1.5px solid #bfdbfe;border-radius:16px;padding:14px 12px;text-align:center;text-decoration:none;transition:all .2s;display:block;">
-        <div style="font-size:1.6rem;margin-bottom:4px;">🐄</div>
+        <div style="font-size:1.6rem;margin-bottom:4px;">{% icon "cow" %}</div>
         <div style="font-size:0.78rem;font-weight:700;color:#1d4ed8;">Add Livestock</div>
       </a>
       <a href="{% url 'verticals:farm_add_expense' %}" class="quick-action-btn" style="background:#fef2f2;border:1.5px solid #fecaca;border-radius:16px;padding:14px 12px;text-align:center;text-decoration:none;transition:all .2s;display:block;">
-        <div style="font-size:1.6rem;margin-bottom:4px;">📋</div>
+        <div style="font-size:1.6rem;margin-bottom:4px;">{% icon "clipboard" %}</div>
         <div style="font-size:0.78rem;font-weight:700;color:#991b1b;">Record Expense</div>
       </a>
       <a href="{% url 'verticals:farm_add_sale' %}" class="quick-action-btn" style="background:#f0fdf4;border:1.5px solid #86efac;border-radius:16px;padding:14px 12px;text-align:center;text-decoration:none;transition:all .2s;display:block;">
-        <div style="font-size:1.6rem;margin-bottom:4px;">💰</div>
+        <div style="font-size:1.6rem;margin-bottom:4px;">{% icon "cash-coin" %}</div>
         <div style="font-size:0.78rem;font-weight:700;color:#15803d;">Record Sale</div>
       </a>
       <a href="{% url 'verticals:farm_livestock_add_event' %}" class="quick-action-btn" style="background:#fefce8;border:1.5px solid #fde68a;border-radius:16px;padding:14px 12px;text-align:center;text-decoration:none;transition:all .2s;display:block;">
-        <div style="font-size:1.6rem;margin-bottom:4px;">📝</div>
+        <div style="font-size:1.6rem;margin-bottom:4px;">{% icon "pencil-square" %}</div>
         <div style="font-size:0.78rem;font-weight:700;color:#92400e;">Livestock Event</div>
       </a>
       <a href="{% url 'verticals:farm_egg_tracking' %}" class="quick-action-btn" style="background:#fff7ed;border:1.5px solid #fed7aa;border-radius:16px;padding:14px 12px;text-align:center;text-decoration:none;transition:all .2s;display:block;">
-        <div style="font-size:1.6rem;margin-bottom:4px;">🥚</div>
+        <div style="font-size:1.6rem;margin-bottom:4px;">{% icon "egg" %}</div>
         <div style="font-size:0.78rem;font-weight:700;color:#c2410c;">Egg Tracking</div>
       </a>
       <a href="{% url 'verticals:farm_business_health' %}" class="quick-action-btn" style="background:#f0f9ff;border:1.5px solid #bae6fd;border-radius:16px;padding:14px 12px;text-align:center;text-decoration:none;transition:all .2s;display:block;">
-        <div style="font-size:1.6rem;margin-bottom:4px;">🏥</div>
+        <div style="font-size:1.6rem;margin-bottom:4px;">{% icon "hospital" %}</div>
         <div style="font-size:0.78rem;font-weight:700;color:#0369a1;">Farm Health</div>
       </a>
       <a href="{% url 'verticals:farm_reports' %}" class="quick-action-btn" style="background:#faf5ff;border:1.5px solid #e9d5ff;border-radius:16px;padding:14px 12px;text-align:center;text-decoration:none;transition:all .2s;display:block;">
-        <div style="font-size:1.6rem;margin-bottom:4px;">📊</div>
+        <div style="font-size:1.6rem;margin-bottom:4px;">{% icon "bar-chart" %}</div>
         <div style="font-size:0.78rem;font-weight:700;color:#7c3aed;">Reports</div>
       </a>
     </div>
@@ -626,7 +627,7 @@
     <!-- Demo Preview Banner (shown when no real data exists) -->
     {% if is_demo %}
     <div style="background:linear-gradient(135deg,#fefce8,#fef9c3);border:2px dashed #ca8a04;border-radius:16px;padding:14px 20px;margin-bottom:1.25rem;display:flex;align-items:center;gap:12px;" data-testid="demo-preview-banner">
-      <span style="font-size:1.5rem;">🌱</span>
+      <span style="font-size:1.5rem;">{% icon "sprout" %}</span>
       <div>
         <strong style="color:#92400e;">Demo Preview</strong>
         <span style="color:#78350f;font-size:0.875rem;margin-left:8px;">These are sample estimates to show what your dashboard will look like once you start recording data.</span>
@@ -820,7 +821,7 @@
         {% if farm_score.badges %}
         <div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:0.75rem;">
           {% for badge in farm_score.badges %}
-          <span style="background:#dcfce7;color:#15803d;font-size:0.7rem;font-weight:700;padding:3px 10px;border-radius:999px;border:1px solid #bbf7d0;">✓ {{ badge }}</span>
+          <span style="background:#dcfce7;color:#15803d;font-size:0.7rem;font-weight:700;padding:3px 10px;border-radius:999px;border:1px solid #bbf7d0;">{% icon "check2" %} {{ badge }}</span>
           {% endfor %}
         </div>
         {% endif %}
@@ -828,7 +829,7 @@
         <div style="font-size:0.7rem;font-weight:700;text-transform:uppercase;letter-spacing:.07em;color:#64748b;margin-bottom:0.5rem;">Needs Attention</div>
         <div style="display:flex;flex-direction:column;gap:4px;">
           {% for w in farm_score.weaknesses|slice:":3" %}
-          <div style="font-size:0.75rem;color:#b45309;background:#fef3c7;border-radius:6px;padding:4px 8px;">⚠ {{ w }}</div>
+          <div style="font-size:0.75rem;color:#b45309;background:#fef3c7;border-radius:6px;padding:4px 8px;">{% icon "exclamation-triangle" %} {{ w }}</div>
           {% endfor %}
         </div>
         {% endif %}
@@ -937,7 +938,7 @@
 
       <!-- Harvest Forecast Card -->
       <div style="background:linear-gradient(135deg,#f0fdf4,#dcfce7);border:1px solid #bbf7d0;border-radius:20px;padding:1.25rem;" data-testid="harvest-forecast-card">
-        <div style="font-size:.72rem;font-weight:700;text-transform:uppercase;letter-spacing:.07em;color:#16a34a;margin-bottom:0.75rem;">🌾 Harvest Forecast</div>
+        <div style="font-size:.72rem;font-weight:700;text-transform:uppercase;letter-spacing:.07em;color:#16a34a;margin-bottom:0.75rem;">{% icon "grain" %} Harvest Forecast</div>
         <div style="font-size:1.6rem;font-weight:900;color:#14532d;margin-bottom:0.25rem;">
           {% if is_demo %}MWK 420,000{% elif snapshot.projected_crop_income %}MWK {{ snapshot.projected_crop_income|floatformat:0|intcomma }}{% else %}Add crops →{% endif %}
         </div>
@@ -947,13 +948,13 @@
         {% if is_demo %}
         <div style="display:flex;flex-direction:column;gap:6px;">
           <div style="display:flex;justify-content:space-between;font-size:.78rem;">
-            <span style="color:#166534;">🌽 Maize (2ha)</span><span style="font-weight:700;color:#14532d;">~MWK 240,000</span>
+            <span style="color:#166534;">{% icon "maize" %} Maize (2ha)</span><span style="font-weight:700;color:#14532d;">~MWK 240,000</span>
           </div>
           <div style="display:flex;justify-content:space-between;font-size:.78rem;">
-            <span style="color:#166534;">🥜 Groundnuts (1.5ha)</span><span style="font-weight:700;color:#14532d;">~MWK 120,000</span>
+            <span style="color:#166534;">{% icon "bean" %} Groundnuts (1.5ha)</span><span style="font-weight:700;color:#14532d;">~MWK 120,000</span>
           </div>
           <div style="display:flex;justify-content:space-between;font-size:.78rem;">
-            <span style="color:#166534;">🫘 Soya (1ha)</span><span style="font-weight:700;color:#14532d;">~MWK 60,000</span>
+            <span style="color:#166534;">{% icon "bean" %} Soya (1ha)</span><span style="font-weight:700;color:#14532d;">~MWK 60,000</span>
           </div>
         </div>
         {% endif %}
@@ -961,7 +962,7 @@
 
       <!-- Feed Planning Alert Card -->
       <div style="background:#fff;border:1px solid #e2e8f0;border-radius:20px;padding:1.25rem;box-shadow:0 2px 8px rgba(0,0,0,0.05);" data-testid="feed-planning-card">
-        <div style="font-size:.72rem;font-weight:700;text-transform:uppercase;letter-spacing:.07em;color:#64748b;margin-bottom:0.75rem;">🌾 Feed Planning</div>
+        <div style="font-size:.72rem;font-weight:700;text-transform:uppercase;letter-spacing:.07em;color:#64748b;margin-bottom:0.75rem;">{% icon "grain" %} Feed Planning</div>
         {% if is_demo %}
         <div style="display:flex;flex-direction:column;gap:8px;">
           <div style="display:flex;align-items:center;justify-content:space-between;background:#fef9c3;border-radius:10px;padding:8px 10px;">
@@ -979,7 +980,7 @@
         </div>
         {% else %}
         <div style="text-align:center;padding:1rem;color:#94a3b8;">
-          <div style="font-size:1.5rem;margin-bottom:6px;">📋</div>
+          <div style="font-size:1.5rem;margin-bottom:6px;">{% icon "clipboard" %}</div>
           <div style="font-size:.8rem;">Track feed expenses to see planning alerts</div>
           <a href="{% url 'verticals:farm_expenses' %}" style="display:inline-block;margin-top:8px;font-size:.78rem;color:#2563eb;font-weight:700;text-decoration:none;">Add Feed Expense →</a>
         </div>
@@ -992,12 +993,12 @@
     {% if is_demo %}
     <div style="background:#fff;border:1px solid #e2e8f0;border-radius:20px;padding:1.25rem;margin-bottom:1.5rem;box-shadow:0 2px 8px rgba(0,0,0,0.05);" data-testid="upcoming-farm-tasks">
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:1rem;">
-        <h3 style="margin:0;font-size:1rem;font-weight:800;color:#0f172a;">📅 Upcoming Farm Tasks</h3>
+        <h3 style="margin:0;font-size:1rem;font-weight:800;color:#0f172a;">{% icon "calendar" %} Upcoming Farm Tasks</h3>
         <span style="font-size:.72rem;color:#64748b;">Demo preview</span>
       </div>
       <div style="display:flex;flex-direction:column;gap:8px;">
         <div style="display:flex;align-items:center;gap:12px;padding:10px;background:#fef2f2;border-radius:12px;border-left:3px solid #dc2626;">
-          <span style="font-size:1.25rem;">💧</span>
+          <span style="font-size:1.25rem;">{% icon "droplet" %}</span>
           <div style="flex:1;">
             <div style="font-weight:700;font-size:.85rem;color:#0f172a;">Irrigation — Maize Field A</div>
             <div style="font-size:.75rem;color:#64748b;">Due in 2 days · 2 hectares</div>
@@ -1005,7 +1006,7 @@
           <span style="background:#fecaca;color:#dc2626;font-size:.68rem;font-weight:700;padding:2px 8px;border-radius:999px;">Urgent</span>
         </div>
         <div style="display:flex;align-items:center;gap:12px;padding:10px;background:#fef9c3;border-radius:12px;border-left:3px solid #ca8a04;">
-          <span style="font-size:1.25rem;">💉</span>
+          <span style="font-size:1.25rem;">{% icon "capsule" %}</span>
           <div style="flex:1;">
             <div style="font-weight:700;font-size:.85rem;color:#0f172a;">Vaccination — Pig Batch 1</div>
             <div style="font-size:.75rem;color:#64748b;">Due in 5 days · 25 pigs</div>
@@ -1013,7 +1014,7 @@
           <span style="background:#fde68a;color:#92400e;font-size:.68rem;font-weight:700;padding:2px 8px;border-radius:999px;">Soon</span>
         </div>
         <div style="display:flex;align-items:center;gap:12px;padding:10px;background:#f0fdf4;border-radius:12px;border-left:3px solid #16a34a;">
-          <span style="font-size:1.25rem;">🌿</span>
+          <span style="font-size:1.25rem;">{% icon "sprout" %}</span>
           <div style="flex:1;">
             <div style="font-weight:700;font-size:.85rem;color:#0f172a;">Top-dress fertilizer — Groundnuts B</div>
             <div style="font-size:.75rem;color:#64748b;">Week 6 · 1.5 hectares</div>
@@ -1021,7 +1022,7 @@
           <span style="background:#dcfce7;color:#16a34a;font-size:.68rem;font-weight:700;padding:2px 8px;border-radius:999px;">Planned</span>
         </div>
         <div style="display:flex;align-items:center;gap:12px;padding:10px;background:#f8fafc;border-radius:12px;border-left:3px solid #94a3b8;">
-          <span style="font-size:1.25rem;">🛒</span>
+          <span style="font-size:1.25rem;">{% icon "cart" %}</span>
           <div style="flex:1;">
             <div style="font-weight:700;font-size:.85rem;color:#0f172a;">Market day — sell 8 pigs</div>
             <div style="font-size:.75rem;color:#64748b;">Next Saturday · estimated MWK 72,000</div>
@@ -1084,7 +1085,7 @@
             <!-- Crops Breakdown Card -->
             <div class="summary-panel" data-testid="crops-breakdown-card">
                 <div class="summary-panel-header">
-                    <h3><span>🌱</span> Crops Breakdown</h3>
+                    <h3><span>{% icon "sprout" %}</span> Crops Breakdown</h3>
                     <a href="{% url 'verticals:farm_crops_list' %}" class="btn btn-sm btn-outline-primary">View All</a>
                 </div>
                 <div class="summary-panel-body">
@@ -1092,7 +1093,7 @@
                         {% for crop in crops_breakdown %}
                         <div class="crop-row" style="display: flex; justify-content: space-between; align-items: center; padding: 0.5rem 0; border-bottom: 1px dashed var(--border);">
                             <div style="display: flex; align-items: center; gap: 0.5rem;">
-                                <span style="font-size: 1.25rem;">{{ crop.emoji }}</span>
+                                <span style="font-size: 1.25rem;">{% icon crop.emoji %}</span>
                                 <div>
                                     <div style="font-weight: 600; font-size: 0.875rem; color: var(--ink);" data-testid="crop-name">{{ crop.crop_type }}</div>
                                     <div style="font-size: 0.75rem; color: var(--muted);">{{ crop.area }} {{ crop.area_unit }} — Season: {{ crop.year }}</div>
@@ -1122,7 +1123,7 @@
             <!-- Livestock Breakdown Card -->
             <div class="summary-panel" data-testid="livestock-breakdown-card">
                 <div class="summary-panel-header">
-                    <h3><span>🐖</span> Livestock Breakdown</h3>
+                    <h3><span>{% icon "pig" %}</span> Livestock Breakdown</h3>
                     <a href="{% url 'verticals:farm_livestock_list' %}" class="btn btn-sm btn-outline-primary">View All</a>
                 </div>
                 <div class="summary-panel-body">
@@ -1130,7 +1131,7 @@
                         {% for animal_type, data in livestock_by_type.items %}
                         <div class="summary-stat" data-testid="livestock-type-count">
                             <span class="summary-stat-label" style="display: flex; align-items: center; gap: 0.5rem;">
-                                <span style="font-size: 1.125rem;">{{ data.icon }}</span> {{ animal_type }}
+                                <span style="font-size: 1.125rem;">{% icon data.icon %}</span> {{ animal_type }}
                             </span>
                             <span class="summary-stat-value">{{ data.count|intcomma }}</span>
                         </div>
@@ -1158,7 +1159,7 @@
             <!-- Assets Preview Card -->
             <div class="summary-panel" data-testid="assets-preview-card">
                 <div class="summary-panel-header">
-                    <h3><span>🚜</span> Assets Preview</h3>
+                    <h3><span>{% icon "tractor" %}</span> Assets Preview</h3>
                     <a href="{% url 'verticals:farm_assets' %}" class="btn btn-sm btn-outline-primary">View All</a>
                 </div>
                 <div class="summary-panel-body">
@@ -1167,7 +1168,7 @@
                             {% for asset in assets_preview|slice:":6" %}
                             <div class="asset-tile" style="background: var(--surface-2); padding: 0.5rem; border-radius: 8px; text-align: center;">
                                 <div style="font-size: 1.5rem;">
-                                    {% if asset.asset_type == 'tractor' %}🚜{% elif asset.asset_type == 'pump' %}💧{% elif asset.asset_type == 'plough' %}🔧{% elif asset.asset_type == 'truck' %}🚛{% elif asset.asset_type == 'storage' %}🏠{% else %}📦{% endif %}
+                                    {% if asset.asset_type == 'tractor' %}{% icon "tractor" %}{% elif asset.asset_type == 'pump' %}{% icon "droplet" %}{% elif asset.asset_type == 'plough' %}{% icon "wrench" %}{% elif asset.asset_type == 'truck' %}{% icon "truck" %}{% elif asset.asset_type == 'storage' %}{% icon "house" %}{% else %}{% icon "box-seam" %}{% endif %}
                                 </div>
                                 <div style="font-size: 0.75rem; font-weight: 600; color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">{{ asset.name|truncatechars:15 }}</div>
                                 {% if asset.value_mwk %}
@@ -1230,7 +1231,7 @@
                         
                         {% if insight.suggested_quantities %}
                         <div style="background: var(--surface-2); padding: 0.5rem; border-radius: 6px; font-size: 0.8125rem; margin-bottom: 0.5rem;">
-                            <strong style="color: var(--ink);">📊 Estimate:</strong> {{ insight.suggested_quantities }}
+                            <strong style="color: var(--ink);">{% icon "bar-chart" %} Estimate:</strong> {{ insight.suggested_quantities }}
                         </div>
                         {% endif %}
                         

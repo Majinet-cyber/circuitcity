@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% load ui_icons %}
 {% load humanize %}
 
 {% block title %}Livestock - Farm Manager{% endblock %}
@@ -9,7 +10,7 @@
   <!-- Header -->
   <div class="d-flex justify-content-between align-items-center mb-4">
     <div class="d-flex align-items-center gap-2">
-      <span class="fs-2">🐄</span>
+      <span class="fs-2">{% icon "cow" %}</span>
       <div>
         <h1 class="h3 mb-0">Livestock</h1>
         <p class="text-muted mb-0 small">
@@ -50,7 +51,7 @@
     {% endwith %}
     <div style="background:#f8fafc;border-radius:16px;padding:1rem 1.25rem;text-align:center;">
       <a href="{% url 'verticals:farm_egg_tracking' %}" style="text-decoration:none;">
-        <div style="font-size:1.75rem;font-weight:900;color:#0284c7;">🥚</div>
+        <div style="font-size:1.75rem;font-weight:900;color:#0284c7;">{% icon "egg" %}</div>
         <div style="font-size:.75rem;color:#64748b;font-weight:600;">Egg Tracking</div>
       </a>
     </div>
@@ -186,7 +187,7 @@
     </div>
     {% empty %}
     <div class="col-12 text-center py-5">
-      <div class="display-4 mb-3">🐄</div>
+      <div class="display-4 mb-3">{% icon "cow" %}</div>
       <h4 class="text-muted">No livestock batches yet</h4>
       <p class="text-muted">Add your first batch to start tracking livestock performance.</p>
       <a href="{% url 'verticals:farm_livestock_create' %}" class="btn btn-primary btn-lg">

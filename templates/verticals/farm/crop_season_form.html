@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% load ui_icons %}
 
 {% block title %}New Crop Season - Farm Manager{% endblock %}
 
@@ -227,7 +228,7 @@
                         <label class="card-option{% if prefill_crop == value %} selected{% endif %}" data-value="{{ value }}">
                             <input type="radio" name="crop_type" value="{{ value }}" {% if prefill_crop == value %}checked{% endif %} required>
                             <span class="emoji">
-                                {% if value == 'maize' %}🌽{% elif value == 'soya' %}🫘{% elif value == 'groundnuts' %}🥜{% elif value == 'tobacco' %}🍂{% elif value == 'cotton' %}☁️{% elif value == 'rice' %}🍚{% elif value == 'beans' %}🫘{% elif value == 'cassava' %}🥔{% elif value == 'sweet_potato' %}🍠{% elif value == 'vegetables' %}🥬{% else %}🌱{% endif %}
+                                {% if value == 'maize' %}{% icon "maize" %}{% elif value == 'soya' %}{% icon "bean" %}{% elif value == 'groundnuts' %}{% icon "bean" %}{% elif value == 'tobacco' %}{% icon "sprout" %}{% elif value == 'cotton' %}{% icon "cloud" %}{% elif value == 'rice' %}{% icon "grain" %}{% elif value == 'beans' %}{% icon "bean" %}{% elif value == 'cassava' %}{% icon "sprout" %}{% elif value == 'sweet_potato' %}{% icon "sprout" %}{% elif value == 'vegetables' %}{% icon "basket" %}{% else %}{% icon "sprout" %}{% endif %}
                             </span>
                             <span class="label">{{ label }}</span>
                         </label>
@@ -241,25 +242,25 @@
                     <div class="card-selector cols-2" data-testid="variety-cards">
                         <label class="variety-card" data-value="seedco">
                             <input type="radio" name="variety" value="seedco">
-                            <span class="icon">🌱</span>
+                            <span class="icon">{% icon "sprout" %}</span>
                             <span class="label">SeedCo Hybrid</span>
                             <span class="sublabel">SC719, SC627</span>
                         </label>
                         <label class="variety-card" data-value="dekalb">
                             <input type="radio" name="variety" value="dekalb">
-                            <span class="icon">🌾</span>
+                            <span class="icon">{% icon "grain" %}</span>
                             <span class="label">DK / Dekalb</span>
                             <span class="sublabel">DK8031, DK8053</span>
                         </label>
                         <label class="variety-card" data-value="pannar">
                             <input type="radio" name="variety" value="pannar">
-                            <span class="icon">🌽</span>
+                            <span class="icon">{% icon "maize" %}</span>
                             <span class="label">Pannar</span>
                             <span class="sublabel">PAN53, PAN4M-21</span>
                         </label>
                         <label class="variety-card" data-value="opv">
                             <input type="radio" name="variety" value="opv">
-                            <span class="icon">🏡</span>
+                            <span class="icon">{% icon "house" %}</span>
                             <span class="label">Local / OPV</span>
                             <span class="sublabel">Open-pollinated</span>
                         </label>
@@ -349,23 +350,23 @@
                     <div class="card-selector cols-2" data-testid="status-card-selector">
                         <label class="card-option selected" data-value="planning">
                             <input type="radio" name="status" value="planning" checked>
-                            <span class="emoji">📋</span>
+                            <span class="emoji">{% icon "clipboard" %}</span>
                             <span class="label">Planning</span>
                         </label>
                         <label class="card-option" data-value="active">
                             <input type="radio" name="status" value="active">
-                            <span class="emoji">🌱</span>
+                            <span class="emoji">{% icon "sprout" %}</span>
                             <span class="label">Active</span>
                             <span class="sublabel">Growing</span>
                         </label>
                         <label class="card-option" data-value="harvested">
                             <input type="radio" name="status" value="harvested">
-                            <span class="emoji">🌾</span>
+                            <span class="emoji">{% icon "grain" %}</span>
                             <span class="label">Harvested</span>
                         </label>
                         <label class="card-option" data-value="closed">
                             <input type="radio" name="status" value="closed">
-                            <span class="emoji">✅</span>
+                            <span class="emoji">{% icon "check-circle" %}</span>
                             <span class="label">Closed</span>
                         </label>
                     </div>

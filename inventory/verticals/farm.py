@@ -607,35 +607,19 @@ def dashboard(request: HttpRequest) -> HttpResponse:
 
 
 def _get_animal_emoji(animal_type: str) -> str:
-    """Get emoji for an animal type."""
-    ANIMAL_EMOJIS = {
-        "pigs": "🐖",
-        "cattle": "🐄",
-        "goats": "🐐",
-        "chickens": "🐔",
-        "ducks": "🦆",
-        "rabbits": "🐇",
-        "sheep": "🐑",
-        "fish": "🐟",
-    }
-    return ANIMAL_EMOJIS.get(animal_type, "🐾")
+    """Icon name for an animal type (rendered with {% icon %} from ui_icons)."""
+    return {
+        "pigs": "pig", "cattle": "cow", "goats": "goat", "sheep": "goat",
+        "chickens": "chicken", "ducks": "chicken", "rabbits": "paw", "fish": "fish",
+    }.get(animal_type, "paw")
 
 
 def _get_crop_emoji(crop_type: str) -> str:
-    """Get emoji for a crop type."""
-    CROP_EMOJIS = {
-        "maize": "🌽",
-        "soya": "🫘",
-        "groundnuts": "🥜",
-        "tobacco": "🍂",
-        "cotton": "🧶",
-        "rice": "🍚",
-        "beans": "🫘",
-        "cassava": "🥔",
-        "sweet_potato": "🍠",
-        "vegetables": "🥬",
-    }
-    return CROP_EMOJIS.get(crop_type, "🌱")
+    """Icon name for a crop type (rendered with {% icon %} from ui_icons)."""
+    return {
+        "maize": "maize", "soya": "bean", "beans": "bean", "groundnuts": "bean",
+        "rice": "grain", "vegetables": "basket",
+    }.get(crop_type, "sprout")
 
 
 # ==============================================================================

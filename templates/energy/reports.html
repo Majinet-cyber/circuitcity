@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% load ui_icons %}
 {% load static %}
 {% block title %}Energy Reports – {{ business.name }}{% endblock %}
 {% block content %}
@@ -23,7 +24,7 @@
   <div class="row g-3 mb-4">
     <div class="col-12 col-md-6 col-lg-4">
       <a href="{% url 'verticals:energy_sizing_list' %}" class="report-card" style="border-color:#10b981;">
-        <span class="report-icon">📐</span>
+        <span class="report-icon">{% icon "rulers" %}</span>
         <div>
           <div class="fw-bold" style="color:#059669;">System Sizing Proposals</div>
           <div class="text-muted" style="font-size:.78rem;">Generate PDF proposals with engineering specs, costs, and ROI analysis</div>
@@ -32,7 +33,7 @@
     </div>
     <div class="col-12 col-md-6 col-lg-4">
       <a href="{% url 'verticals:energy_sites' %}" class="report-card" style="border-color:#6366f1;">
-        <span class="report-icon">🏡</span>
+        <span class="report-icon">{% icon "house" %}</span>
         <div>
           <div class="fw-bold" style="color:#4f46e5;">Site Performance Reports</div>
           <div class="text-muted" style="font-size:.78rem;">PDF reports with asset health, readings, and savings per site</div>
@@ -41,7 +42,7 @@
     </div>
     <div class="col-12 col-md-6 col-lg-4">
       <a href="{% url 'verticals:energy_economics' %}" class="report-card" style="border-color:#f59e0b;">
-        <span class="report-icon">💰</span>
+        <span class="report-icon">{% icon "cash-coin" %}</span>
         <div>
           <div class="fw-bold" style="color:#d97706;">Savings & ROI Report</div>
           <div class="text-muted" style="font-size:.78rem;">Cumulative savings, payback period, and site-by-site ROI</div>
@@ -55,7 +56,7 @@
   <div class="row g-3 mb-4">
     <div class="col-12 col-md-6 col-lg-4">
       <a href="{% url 'verticals:energy_maintenance' %}" class="report-card">
-        <span class="report-icon">🔧</span>
+        <span class="report-icon">{% icon "wrench" %}</span>
         <div>
           <div class="fw-bold" style="color:#c2410c;">Maintenance History</div>
           <div class="text-muted" style="font-size:.78rem;">Service records, parts used, costs, and overdue tracking</div>
@@ -64,7 +65,7 @@
     </div>
     <div class="col-12 col-md-6 col-lg-4">
       <a href="{% url 'verticals:energy_assets' %}" class="report-card">
-        <span class="report-icon">🔋</span>
+        <span class="report-icon">{% icon "battery-half" %}</span>
         <div>
           <div class="fw-bold" style="color:#4338ca;">Asset Health Report</div>
           <div class="text-muted" style="font-size:.78rem;">Health scores, risk levels, warranty status, and degradation trends</div>
@@ -73,7 +74,7 @@
     </div>
     <div class="col-12 col-md-6 col-lg-4">
       <a href="{% url 'verticals:energy_forecasting' %}" class="report-card">
-        <span class="report-icon">📈</span>
+        <span class="report-icon">{% icon "graph-up-arrow" %}</span>
         <div>
           <div class="fw-bold" style="color:#334155;">Demand Forecast</div>
           <div class="text-muted" style="font-size:.78rem;">7-day and 30-day projections with trend analysis</div>
@@ -82,7 +83,7 @@
     </div>
     <div class="col-12 col-md-6 col-lg-4">
       <a href="{% url 'verticals:energy_load_management' %}" class="report-card">
-        <span class="report-icon">📊</span>
+        <span class="report-icon">{% icon "bar-chart" %}</span>
         <div>
           <div class="fw-bold" style="color:#6366f1;">Load Analysis</div>
           <div class="text-muted" style="font-size:.78rem;">Peak windows, utilization, and optimization recommendations</div>
@@ -91,7 +92,7 @@
     </div>
     <div class="col-12 col-md-6 col-lg-4">
       <a href="{% url 'verticals:energy_alerts' %}?resolved=1" class="report-card">
-        <span class="report-icon">🔔</span>
+        <span class="report-icon">{% icon "bell" %}</span>
         <div>
           <div class="fw-bold" style="color:#b45309;">Alert & Incident History</div>
           <div class="text-muted" style="font-size:.78rem;">All resolved and active alerts with resolutions</div>
@@ -100,7 +101,7 @@
     </div>
     <div class="col-12 col-md-6 col-lg-4">
       <a href="{% url 'verticals:energy_technicians' %}" class="report-card">
-        <span class="report-icon">👷</span>
+        <span class="report-icon">{% icon "person-gear" %}</span>
         <div>
           <div class="fw-bold" style="color:#059669;">Technician Activity</div>
           <div class="text-muted" style="font-size:.78rem;">Visits, service records, and field operations log</div>

@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% load ui_icons %}
 
 {% block title %}Locations - {{ business.name }}{% endblock %}
 
@@ -6,7 +7,7 @@
 <div class="container-fluid py-3">
     <div class="d-flex justify-content-between align-items-start mb-4">
         <div>
-            <h1 class="h3 mb-1"><span class="me-2">📍</span>{{ hero_title }}</h1>
+            <h1 class="h3 mb-1"><span class="me-2">{% icon "geo-alt" %}</span>{{ hero_title }}</h1>
             <p class="text-muted mb-0">{{ hero_blurb }}</p>
         </div>
         <a href="{% url 'verticals:farm_locations_create' %}" class="btn btn-primary">
@@ -34,7 +35,7 @@
     </div>
     {% else %}
     <div class="text-center py-5">
-        <div class="fs-1 mb-3">📍</div>
+        <div class="fs-1 mb-3">{% icon "geo-alt" %}</div>
         <h5>No locations yet</h5>
         <p class="text-muted">Add your first farm location (field, plot, area)</p>
         <a href="{% url 'verticals:farm_locations_create' %}" class="btn btn-primary">

@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% load ui_icons %}
 {% load humanize %}
 
 {% block title %}Crop Sales - {{ business.name }}{% endblock %}
@@ -140,7 +141,7 @@
 <div class="crop-sales-page container-fluid py-3" data-vertical="farm" data-testid="crop-sales-page">
     <div class="mb-4">
         <a href="{% url 'verticals:farm_sales' %}" class="text-decoration-none mb-2 d-inline-block">&larr; Back to Sales</a>
-        <h1 class="h3 mb-1"><span class="me-2">🌽</span>{{ hero_title }}</h1>
+        <h1 class="h3 mb-1"><span class="me-2">{% icon "maize" %}</span>{{ hero_title }}</h1>
         <p class="text-muted mb-0">{{ hero_blurb }}</p>
     </div>
     
@@ -155,7 +156,7 @@
             <a href="{% url 'verticals:farm_sales_record' %}?type=crop&crop_id={{ crop.id }}" 
                class="crop-card" 
                data-testid="crop-card-{{ crop.id }}">
-                <span class="emoji">{{ crop.emoji }}</span>
+                <span class="emoji">{% icon crop.emoji 26 %}</span>
                 <span class="label">{{ crop.name }}</span>
                 {% if crop.quantity_available > 0 %}
                 <span class="stock-badge text-success">

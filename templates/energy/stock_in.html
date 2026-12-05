@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% load ui_icons %}
 {% load humanize %}
 
 {% block title %}Energy Stock-In · {{ business.name }}{% endblock %}
@@ -101,11 +102,11 @@
   {# Hero #}
   <div class="si-hero">
     <div>
-      <h1>📦 Energy Stock-In Wizard</h1>
+      <h1>{% icon "box-seam" %} Energy Stock-In Wizard</h1>
       <div class="sub">{{ business.name }} · Click-first product wizard</div>
     </div>
     <div style="display:flex;gap:.5rem;flex-wrap:wrap;">
-      <a href="{% url 'verticals:energy_catalog' %}" class="btn-back">📋 Products</a>
+      <a href="{% url 'verticals:energy_catalog' %}" class="btn-back">{% icon "clipboard" %} Products</a>
       <a href="{% url 'verticals:energy_dashboard' %}" class="btn-back">← Dashboard</a>
     </div>
   </div>
@@ -133,47 +134,47 @@
       <p class="form-section-title">Step 1 — Choose Product Family</p>
       <div class="family-grid">
         <div class="family-card" onclick="selectFamily('solar_panel')">
-          <span class="family-card-icon">☀️</span>
+          <span class="family-card-icon">{% icon "sun" %}</span>
           <span class="family-card-label">Solar Panel</span>
           <span class="family-card-sub">Monocrystalline</span>
         </div>
         <div class="family-card" onclick="selectFamily('battery')">
-          <span class="family-card-icon">🔋</span>
+          <span class="family-card-icon">{% icon "battery-half" %}</span>
           <span class="family-card-label">Battery</span>
           <span class="family-card-sub">AGM, Gel, Lithium</span>
         </div>
         <div class="family-card" onclick="selectFamily('inverter')">
-          <span class="family-card-icon">⚡</span>
+          <span class="family-card-icon">{% icon "lightning-charge" %}</span>
           <span class="family-card-label">Inverter</span>
           <span class="family-card-sub">Off-grid & Hybrid</span>
         </div>
         <div class="family-card" onclick="selectFamily('charge_controller')">
-          <span class="family-card-icon">🔌</span>
+          <span class="family-card-icon">{% icon "plug" %}</span>
           <span class="family-card-label">Charge Controller</span>
           <span class="family-card-sub">MPPT</span>
         </div>
         <div class="family-card" onclick="selectFamily('pico_system')">
-          <span class="family-card-icon">🔆</span>
+          <span class="family-card-icon">{% icon "brightness-high" %}</span>
           <span class="family-card-label">Pico Solar System</span>
           <span class="family-card-sub">Starter kits</span>
         </div>
         <div class="family-card" onclick="selectFamily('solar_kit')">
-          <span class="family-card-icon">🏡</span>
+          <span class="family-card-icon">{% icon "house" %}</span>
           <span class="family-card-label">Solar Kit</span>
           <span class="family-card-sub">Complete systems</span>
         </div>
         <div class="family-card" onclick="selectFamily('cable_protection')">
-          <span class="family-card-icon">🔧</span>
+          <span class="family-card-icon">{% icon "wrench" %}</span>
           <span class="family-card-label">Cable & Protection</span>
           <span class="family-card-sub">Cables, breakers</span>
         </div>
         <div class="family-card" onclick="selectFamily('appliance')">
-          <span class="family-card-icon">💡</span>
+          <span class="family-card-icon">{% icon "lightbulb" %}</span>
           <span class="family-card-label">Appliance / Load</span>
           <span class="family-card-sub">LED, fans, DC</span>
         </div>
         <div class="family-card" onclick="selectFamily('mounting')">
-          <span class="family-card-icon">🏗️</span>
+          <span class="family-card-icon">{% icon "buildings" %}</span>
           <span class="family-card-label">Mounting Structure</span>
           <span class="family-card-sub">Roof & ground</span>
         </div>
@@ -210,7 +211,7 @@
   <div class="step-panel" id="step-3">
     <div class="form-card">
       <div id="prefillNotice" class="prefill-notice" style="display:none;">
-        ✅ <span id="prefillNoticeText">Prefilled with smart defaults. Adjust as needed.</span>
+        {% icon "check-circle" %} <span id="prefillNoticeText">Prefilled with smart defaults. Adjust as needed.</span>
       </div>
       <form method="post" id="stockInForm">
         {% csrf_token %}
@@ -271,7 +272,7 @@
 
         {# Live margin preview #}
         <div id="marginPreview" style="background:#f0fdf4;border:1.5px solid #6ee7b7;border-radius:12px;padding:1rem;margin-top:.85rem;display:none;">
-          <div style="font-size:.72rem;font-weight:700;color:#065f46;text-transform:uppercase;letter-spacing:.06em;margin-bottom:.5rem;">📊 Stock Summary Preview</div>
+          <div style="font-size:.72rem;font-weight:700;color:#065f46;text-transform:uppercase;letter-spacing:.06em;margin-bottom:.5rem;">{% icon "bar-chart" %} Stock Summary Preview</div>
           <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(min(110px, 100%),1fr));gap:.5rem;font-size:.83rem;text-align:center;">
             <div><div style="font-weight:800;color:#059669;" id="prevTotal">—</div><div style="font-size:.68rem;color:#64748b;">Total Cost</div></div>
             <div><div style="font-weight:800;color:#4f46e5;" id="prevRevenue">—</div><div style="font-size:.68rem;color:#64748b;">Potential Revenue</div></div>
@@ -281,7 +282,7 @@
 
         <div style="display:flex;gap:.75rem;margin-top:1.5rem;flex-wrap:wrap;">
           <button type="button" class="btn-outline-en" onclick="goStep(2)">← Back</button>
-          <button type="submit" class="btn-primary-en" onclick="syncFormFields()">✅ Record Stock-In</button>
+          <button type="submit" class="btn-primary-en" onclick="syncFormFields()">{% icon "check-circle" %} Record Stock-In</button>
         </div>
       </form>
     </div>

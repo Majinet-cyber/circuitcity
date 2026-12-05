@@ -366,8 +366,8 @@ let loadNodes = [
 ];
 
 const NODE_ICONS = {
-  household:'🏠', school:'🏫', clinic:'🏥', shop:'🏪',
-  mill:'⚙️', pump:'💧', telecom:'📡', cold_room:'❄️', industry:'🏭'
+  household:'', school:'', clinic:'', shop:'',
+  mill:'', pump:'', telecom:'', cold_room:'', industry:''
 };
 
 let demandChartInstance = null;
@@ -393,13 +393,13 @@ function removeNode(i) {
 function renderLoadNodes() {
   document.getElementById('loadNodesList').innerHTML = loadNodes.map((n, i) => `
     <div class="load-node">
-      <div class="load-node-icon" style="background:#f1f5f9;">${NODE_ICONS[n.type] || '🔌'}</div>
+      <div class="load-node-icon" style="background:#f1f5f9;">${NODE_ICONS[n.type] || ''}</div>
       <div>
         <div class="load-node-name">${n.name}</div>
         <div class="load-node-detail">${n.kw} kW · ${n.hrs} h/day · ${(n.kw * n.hrs).toFixed(1)} kWh/day</div>
       </div>
       <div class="load-node-badge">
-        <button onclick="removeNode(${i})" style="background:none;border:none;color:#94a3b8;cursor:pointer;font-size:.9rem;" title="Remove">✕</button>
+        <button onclick="removeNode(${i})" style="background:none;border:none;color:#94a3b8;cursor:pointer;font-size:.9rem;" title="Remove"></button>
       </div>
     </div>
   `).join('');
@@ -502,11 +502,11 @@ function recalcMiniGrid() {
   else if (feederVD > 3) alerts.push({ level:'high', title:'High Feeder Voltage Drop', text:`${feederVD.toFixed(1)}% feeder voltage drop. Consider upgrading cable to reduce losses.` });
   if (batteryHrs < 2) alerts.push({ level:'medium', title:'Insufficient Battery Backup', text:`Only ${batteryHrs.toFixed(1)} hours of backup at full load. Add ${(totalPeakKW * 4 * 1.25 - genBattery).toFixed(0)} kWh more storage for 4-hour autonomy.` });
   if (solarGenDaily < totalDailyKWh) alerts.push({ level:'medium', title:'Solar May Not Cover Daily Demand', text:`Solar generation (${solarGenDaily.toFixed(0)} kWh/day) may not cover daily demand (${totalDailyKWh.toFixed(0)} kWh). Generator backup is needed on low-irradiance days.` });
-  if (alerts.length === 0) alerts.push({ level:'info', title:'✅ System Within Specification', text:`Mini-grid configuration meets ${targetRel}% reliability target with ${capacityMargin.toFixed(0)}% reserve margin.` });
+  if (alerts.length === 0) alerts.push({ level:'info', title:'System Within Specification', text:`Mini-grid configuration meets ${targetRel}% reliability target with ${capacityMargin.toFixed(0)}% reserve margin.` });
 
   document.getElementById('systemAlerts').innerHTML = alerts.map(a => `
     <div class="sg-alert ${a.level}">
-      <div class="sg-alert-icon">${a.level==='critical'?'🔴':a.level==='high'?'🟠':a.level==='medium'?'🟡':'💡'}</div>
+      <div class="sg-alert-icon">${a.level==='critical'?'':a.level==='high'?'':a.level==='medium'?'':''}</div>
       <div class="sg-alert-content">
         <div class="sg-alert-title">${a.title}</div>
         ${a.text}
@@ -527,7 +527,7 @@ function recalcMiniGrid() {
       <tbody>
         ${feeLines.map(n => `
           <tr>
-            <td>${NODE_ICONS[n.type]||'🔌'} ${n.name}</td>
+            <td>${NODE_ICONS[n.type]||''} ${n.name}</td>
             <td>${n.type}</td>
             <td>${n.kw.toFixed(1)}</td>
             <td>${n.nodeI.toFixed(1)}</td>
@@ -546,7 +546,7 @@ function recalcMiniGrid() {
     </table>
     </div>
     <div class="mt-2 sg-alert info">
-      <div class="sg-alert-icon">💡</div>
+      <div class="sg-alert-icon"></div>
       <div class="sg-alert-content">
         <div class="sg-alert-title">Feeder Configuration</div>
         ${feederMM2} mm² copper conductor, ${distRadius} km radius, ${distVolt}V distribution.
@@ -576,7 +576,7 @@ function recalcMiniGrid() {
     <div class="rel-meter"><span style="font-size:.78rem;color:#64748b;min-width:120px;">Capacity Margin</span><div class="rel-bar"><div class="rel-fill" style="width:${Math.min(100,capacityMargin)}%;background:#6366f1;"></div></div><span style="font-size:.78rem;font-weight:700;min-width:50px;text-align:right;">${capacityMargin.toFixed(0)}%</span></div>
     <div class="rel-meter"><span style="font-size:.78rem;color:#64748b;min-width:120px;">Battery Coverage</span><div class="rel-bar"><div class="rel-fill" style="width:${Math.min(100,(batteryHrs/6)*100)}%;background:#0891b2;"></div></div><span style="font-size:.78rem;font-weight:700;min-width:50px;text-align:right;">${batteryHrs.toFixed(1)} h</span></div>
     <div class="mt-3 sg-alert ${reliabilityScore >= targetRel ? 'info' : 'high'}">
-      <div class="sg-alert-icon">${reliabilityScore>=targetRel?'✅':'⚠️'}</div>
+      <div class="sg-alert-icon">${reliabilityScore>=targetRel?'':''}</div>
       <div class="sg-alert-content">
         <div class="sg-alert-title">Reliability Assessment</div>
         ${reliabilityScore >= targetRel 
@@ -596,12 +596,12 @@ function recalcMiniGrid() {
         <tr><td>With Spinning Reserve</td><td>${requiredCapKW.toFixed(1)} kW</td><td>At ${(spinRes*100)}% reserve</td></tr>
         <tr><td>Required kVA</td><td>${(requiredCapKW / 0.9).toFixed(0)} kVA</td><td>pf = 0.9</td></tr>
         <tr><td>Recommended Transformer</td><td><strong>${transKVA} kVA</strong></td><td>Next standard size up</td></tr>
-        <tr><td>Loading at Peak</td><td>${((totalPeakKW / 0.9 / transKVA)*100).toFixed(0)}%</td><td>${(totalPeakKW / 0.9 / transKVA) > 0.8 ? '⚠️ High loading' : '✅ OK'}</td></tr>
+        <tr><td>Loading at Peak</td><td>${((totalPeakKW / 0.9 / transKVA)*100).toFixed(0)}%</td><td>${(totalPeakKW / 0.9 / transKVA) > 0.8 ? 'High loading' : 'OK'}</td></tr>
         <tr><td>Future Growth Capacity</td><td>${(transKVA * 0.9 * 0.9 - totalPeakKW).toFixed(0)} kW</td><td>At 90% rated capacity</td></tr>
       </tbody>
     </table>
     <div class="mt-2 sg-alert info">
-      <div class="sg-alert-icon">💡</div>
+      <div class="sg-alert-icon"></div>
       <div class="sg-alert-content">
         <div class="sg-alert-title">Transformer Sizing Note</div>
         A ${transKVA} kVA transformer is recommended at the generation point. For distribution lengths &gt; 2 km, consider split distribution with a second feeder transformer to reduce voltage drop and improve reliability.
@@ -671,7 +671,7 @@ function recalcMiniGrid() {
       </tbody>
     </table>
     <div class="mt-2 sg-alert info">
-      <div class="sg-alert-icon">💡</div>
+      <div class="sg-alert-icon"></div>
       <div class="sg-alert-content">
         <div class="sg-alert-title">Productive Use Strategy</div>
         Productive-use loads (grain mills, water pumps, cold rooms) typically run during off-peak solar hours, improving load factor from ${((totalPeakKW*0.45/totalPeakKW)*100).toFixed(0)}% to 65%+. This significantly improves mini-grid financial viability.
@@ -696,12 +696,12 @@ function drawTopology(nodes, totalKW, solar, backup) {
 
   // Generation sources (left side)
   svg += `<rect x="20" y="60" width="100" height="45" rx="8" fill="#1e3a2a" stroke="#10b981" stroke-width="1.5"/>`;
-  svg += `<text x="70" y="78" text-anchor="middle" font-size="9" fill="#10b981" font-weight="bold">☀️ SOLAR</text>`;
+  svg += `<text x="70" y="78" text-anchor="middle" font-size="9" fill="#10b981" font-weight="bold">SOLAR</text>`;
   svg += `<text x="70" y="92" text-anchor="middle" font-size="8" fill="#34d399">${solar} kWp</text>`;
   svg += `<line x1="120" y1="82" x2="${busX-busW/2}" y2="${busY-8}" stroke="#10b981" stroke-width="2" stroke-dasharray="4,3"/>`;
 
   svg += `<rect x="20" y="145" width="100" height="45" rx="8" fill="#2d1b12" stroke="#f59e0b" stroke-width="1.5"/>`;
-  svg += `<text x="70" y="163" text-anchor="middle" font-size="9" fill="#f59e0b" font-weight="bold">⚡ BACKUP</text>`;
+  svg += `<text x="70" y="163" text-anchor="middle" font-size="9" fill="#f59e0b" font-weight="bold">BACKUP</text>`;
   svg += `<text x="70" y="177" text-anchor="middle" font-size="8" fill="#fcd34d">${backup} kVA Gen</text>`;
   svg += `<line x1="120" y1="167" x2="${busX-busW/2}" y2="${busY+8}" stroke="#f59e0b" stroke-width="2" stroke-dasharray="4,3"/>`;
 
@@ -715,7 +715,7 @@ function drawTopology(nodes, totalKW, solar, backup) {
     const n = nodes[i];
     svg += `<line x1="${busX+busW/2}" y1="${busY}" x2="${nx-40}" y2="${ny}" stroke="#4f46e5" stroke-width="1.5"/>`;
     svg += `<rect x="${nx-40}" y="${ny-18}" width="110" height="36" rx="7" fill="#1e1b4b" stroke="#6366f1" stroke-width="1.5"/>`;
-    svg += `<text x="${nx+15}" y="${ny-3}" text-anchor="middle" font-size="8" fill="#818cf8" font-weight="bold">${(NODE_ICONS[n.type]||'🔌')} ${n.name.substring(0,12)}</text>`;
+    svg += `<text x="${nx+15}" y="${ny-3}" text-anchor="middle" font-size="8" fill="#818cf8" font-weight="bold">${(NODE_ICONS[n.type]||'')} ${n.name.substring(0,12)}</text>`;
     svg += `<text x="${nx+15}" y="${ny+11}" text-anchor="middle" font-size="7" fill="#6366f1">${n.kw.toFixed(1)} kW</text>`;
   }
 

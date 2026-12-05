@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% load ui_icons %}
 
 {% block title %}Record Expense - {{ business.name }}{% endblock %}
 
@@ -131,7 +132,7 @@
 <div class="expense-record-page container-fluid py-3" data-vertical="farm" data-testid="expense-record-page">
     <div class="mb-4">
         <a href="{% url 'verticals:farm_expenses' %}" class="text-decoration-none mb-2 d-inline-block">&larr; Back to Expenses</a>
-        <h1 class="h3 mb-1"><span class="me-2">💸</span>{{ hero_title }}</h1>
+        <h1 class="h3 mb-1"><span class="me-2">{% icon "cash-stack" %}</span>{{ hero_title }}</h1>
     </div>
     
     <div class="card" style="max-width: 700px;">
@@ -145,62 +146,62 @@
                     <div class="category-cards-grid" data-testid="category-cards-container">
                         <label class="category-card" data-value="fertiliser">
                             <input type="radio" name="category" value="fertiliser" required>
-                            <span class="icon">🌱</span>
+                            <span class="icon">{% icon "sprout" %}</span>
                             <span class="label">Fertiliser</span>
                         </label>
                         <label class="category-card" data-value="feed">
                             <input type="radio" name="category" value="feed">
-                            <span class="icon">🌾</span>
+                            <span class="icon">{% icon "grain" %}</span>
                             <span class="label">Animal Feed</span>
                         </label>
                         <label class="category-card" data-value="labour">
                             <input type="radio" name="category" value="labour">
-                            <span class="icon">👷</span>
+                            <span class="icon">{% icon "person-gear" %}</span>
                             <span class="label">Labour</span>
                         </label>
                         <label class="category-card" data-value="vet">
                             <input type="radio" name="category" value="vet">
-                            <span class="icon">🏥</span>
+                            <span class="icon">{% icon "hospital" %}</span>
                             <span class="label">Veterinary</span>
                         </label>
                         <label class="category-card" data-value="transport">
                             <input type="radio" name="category" value="transport">
-                            <span class="icon">🚚</span>
+                            <span class="icon">{% icon "truck" %}</span>
                             <span class="label">Transport</span>
                         </label>
                         <label class="category-card" data-value="rentals">
                             <input type="radio" name="category" value="rentals">
-                            <span class="icon">🚜</span>
+                            <span class="icon">{% icon "tractor" %}</span>
                             <span class="label">Equipment Rentals</span>
                         </label>
                         <label class="category-card" data-value="seeds">
                             <input type="radio" name="category" value="seeds">
-                            <span class="icon">🌰</span>
+                            <span class="icon">{% icon "bean" %}</span>
                             <span class="label">Seeds & Seedlings</span>
                         </label>
                         <label class="category-card" data-value="chemicals">
                             <input type="radio" name="category" value="chemicals">
-                            <span class="icon">🧪</span>
+                            <span class="icon">{% icon "eyedropper" %}</span>
                             <span class="label">Pesticides</span>
                         </label>
                         <label class="category-card" data-value="equipment">
                             <input type="radio" name="category" value="equipment">
-                            <span class="icon">🔧</span>
+                            <span class="icon">{% icon "wrench" %}</span>
                             <span class="label">Equipment</span>
                         </label>
                         <label class="category-card" data-value="fuel">
                             <input type="radio" name="category" value="fuel">
-                            <span class="icon">⛽</span>
+                            <span class="icon">{% icon "fuel-pump" %}</span>
                             <span class="label">Fuel & Diesel</span>
                         </label>
                         <label class="category-card" data-value="utilities">
                             <input type="radio" name="category" value="utilities">
-                            <span class="icon">💡</span>
+                            <span class="icon">{% icon "lightbulb" %}</span>
                             <span class="label">Utilities</span>
                         </label>
                         <label class="category-card" data-value="other">
                             <input type="radio" name="category" value="other">
-                            <span class="icon">📦</span>
+                            <span class="icon">{% icon "box-seam" %}</span>
                             <span class="label">Other</span>
                         </label>
                     </div>
@@ -248,27 +249,27 @@
                     <div class="payment-cards-grid" data-testid="payment-cards-container">
                         <label class="payment-card selected" data-value="cash">
                             <input type="radio" name="payment_method" value="cash" checked>
-                            <span class="icon">💵</span>
+                            <span class="icon">{% icon "cash" %}</span>
                             <span class="label">Cash</span>
                         </label>
                         <label class="payment-card" data-value="mobile_money">
                             <input type="radio" name="payment_method" value="mobile_money">
-                            <span class="icon">📱</span>
+                            <span class="icon">{% icon "phone" %}</span>
                             <span class="label">Mobile Money</span>
                         </label>
                         <label class="payment-card" data-value="bank">
                             <input type="radio" name="payment_method" value="bank">
-                            <span class="icon">🏦</span>
+                            <span class="icon">{% icon "bank" %}</span>
                             <span class="label">Bank</span>
                         </label>
                         <label class="payment-card" data-value="credit">
                             <input type="radio" name="payment_method" value="credit">
-                            <span class="icon">📝</span>
+                            <span class="icon">{% icon "pencil-square" %}</span>
                             <span class="label">Credit</span>
                         </label>
                         <label class="payment-card" data-value="barter">
                             <input type="radio" name="payment_method" value="barter">
-                            <span class="icon">🤝</span>
+                            <span class="icon">{% icon "people" %}</span>
                             <span class="label">Barter</span>
                         </label>
                     </div>

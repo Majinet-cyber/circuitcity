@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% load ui_icons %}
 {% load static %}
 
 {% block title %}Technician Operations – {{ business.name }}{% endblock %}
@@ -51,10 +52,10 @@
   {# Overdue #}
   {% if overdue %}
     <div class="tech-card mb-3">
-      <div class="section-head" style="color:#ef4444;">🔴 Overdue Visits</div>
+      <div class="section-head" style="color:#ef4444;">{% icon "dot-red" %} Overdue Visits</div>
       {% for v in overdue %}
         <div class="visit-row overdue">
-          <div class="visit-icon" style="background:#fef2f2;">🔴</div>
+          <div class="visit-icon" style="background:#fef2f2;">{% icon "dot-red" %}</div>
           <div style="flex:1;min-width:0;">
             <div class="fw-semibold text-truncate" style="font-size:.88rem;">{{ v.get_visit_type_display }} — {{ v.site.name }}</div>
             <div class="text-muted" style="font-size:.75rem;">Scheduled {{ v.scheduled_date }} · {% if v.technician %}{{ v.technician.get_full_name|default:v.technician.username }}{% else %}Unassigned{% endif %}</div>
@@ -68,10 +69,10 @@
   {# Upcoming #}
   {% if upcoming %}
     <div class="tech-card mb-3">
-      <div class="section-head" style="color:#10b981;">🟢 Upcoming Visits</div>
+      <div class="section-head" style="color:#10b981;">{% icon "dot-green" %} Upcoming Visits</div>
       {% for v in upcoming %}
         <div class="visit-row upcoming">
-          <div class="visit-icon" style="background:#f0fdf4;">📅</div>
+          <div class="visit-icon" style="background:#f0fdf4;">{% icon "calendar" %}</div>
           <div style="flex:1;min-width:0;">
             <div class="fw-semibold text-truncate" style="font-size:.88rem;">{{ v.get_visit_type_display }} — {{ v.site.name }}</div>
             <div class="text-muted" style="font-size:.75rem;">{{ v.scheduled_date }} · {% if v.technician %}{{ v.technician.get_full_name|default:v.technician.username }}{% else %}Unassigned{% endif %}</div>
@@ -89,10 +90,10 @@
       {% for v in visits %}
         <div class="visit-row">
           <div class="visit-icon" style="background:{% if v.status == 'completed' %}#f0fdf4{% elif v.status == 'cancelled' %}#f8fafc{% else %}#eff6ff{% endif %};">
-            {% if v.visit_type == "installation" %}🔌
-            {% elif v.visit_type == "repair" %}🔧
-            {% elif v.visit_type == "inspection" %}🔍
-            {% else %}📋{% endif %}
+            {% if v.visit_type == "installation" %}{% icon "plug" %}
+            {% elif v.visit_type == "repair" %}{% icon "wrench" %}
+            {% elif v.visit_type == "inspection" %}{% icon "search" %}
+            {% else %}{% icon "clipboard" %}{% endif %}
           </div>
           <div style="flex:1;min-width:0;">
             <div class="fw-semibold text-truncate" style="font-size:.85rem;">{{ v.get_visit_type_display }} — {{ v.site.name }}</div>
@@ -106,7 +107,7 @@
       {% endfor %}
     {% else %}
       <div class="text-center py-4">
-        <div style="font-size:3rem;opacity:.15;">👷</div>
+        <div style="font-size:3rem;opacity:.15;">{% icon "person-gear" %}</div>
         <div class="text-muted small mt-1">No visits recorded yet</div>
       </div>
     {% endif %}
