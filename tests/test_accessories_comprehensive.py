@@ -160,6 +160,34 @@ class TestAccessoriesStockIn(TestCase):
         stock = AccessoryStock.objects.get(product=product, location=self.location)
         assert stock.qty_on_hand == 50
 
+    def _post(self, **extra):
+        data = {'name': 'Oraimo Earbuds', 'category': AccessoryCategory.CABLE, 'order_price': '1000',
+                'selling_price': '1500', 'quantity': '4'}
+        data.update(extra)
+        return self.client.post(reverse('verticals:phones_accessories_stock_in_api'), data)
+
+    def test_double_tap_adds_stock_once(self):
+        """Production 2026-12-04: a second identical POST a second later returned a 500."""
+        first = self._post(client_txn_id='tap-1').json()
+        again = self._post(client_txn_id='tap-1')
+        assert again.status_code == 200 and again.json()['duplicate'] is True
+        stock = AccessoryStock.objects.get(product_id=first['product']['id'], location=self.location)
+        assert stock.qty_on_hand == 4
+        assert AccessoryProduct.objects.filter(business=self.business).count() == 1
+
+    def test_restocking_an_existing_name_adds_to_it(self):
+        self._post(client_txn_id='a')
+        response = self._post(name='oraimo earbuds', quantity='3', client_txn_id='b')
+        assert response.status_code == 200 and response.json()['success'] is True
+        product = AccessoryProduct.objects.get(business=self.business)
+        assert AccessoryStock.objects.get(product=product, location=self.location).qty_on_hand == 7
+
+    def test_bad_input_is_a_clear_400_without_internals(self):
+        response = self._post(quantity='lots')
+        assert response.status_code == 400
+        body = response.json()
+        assert body['success'] is False and 'invalid literal' not in body['error']
+
 
 @pytest.mark.django_db
 class TestAccessoriesFastSell(TestCase):

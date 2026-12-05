@@ -416,24 +416,48 @@ def accessories_stock_in_api(request):
         warnings = validation.get("warnings", [])
         feedback = validation.get("feedback", "")
 
+        # Idempotency: the page sends one id per stock-in attempt. A double tap or a
+        # retry after a timeout returns the first result instead of adding stock twice.
+        txn = "".join(ch for ch in (request.POST.get("client_txn_id") or "") if ch.isalnum() or ch in "-_")[:64]
+        txn_tag = f" [txn:{txn}]" if txn else ""
+
         with transaction.atomic():
+            if txn_tag:
+                done = (AccessoryStockLog.objects.select_related("product")
+                        .filter(business=business, action="STOCK_IN", notes__contains=txn_tag).first())
+                if done:
+                    qty = (AccessoryStock.objects.filter(business=business, location=location, product=done.product)
+                           .values_list("qty_on_hand", flat=True).first() or 0)
+                    return JsonResponse({"success": True, "duplicate": True,
+                                         "message": f"Already added: {done.quantity} x {done.product.name}",
+                                         "product": {"id": done.product_id, "name": done.product.name,
+                                                     "stock_qty": qty},
+                                         "pricing_warnings": [], "pricing_feedback": ""})
             # Get or create product
             if product_id:
                 product = get_object_or_404(AccessoryProduct, id=product_id, business=business)
             else:
                 # Create new product
                 if not name or not category:
-                    return JsonResponse({"error": "Name and category required for new product"}, status=400)
+                    return JsonResponse({"success": False, "error": "Name and category required for new product"}, status=400)
 
-                product = AccessoryProduct.objects.create(
-                    business=business,
-                    name=name,
-                    category=category,
-                    brand=brand,
-                    barcode=barcode,
-                    default_order_price=order_price,
-                    default_selling_price=selling_price,
-                )
+                # Names (and barcodes) are unique per business: stocking an item that
+                # already exists adds to it instead of failing.
+                product = (AccessoryProduct.objects.select_for_update()
+                           .filter(business=business, name__iexact=name).first())
+                if product is None and barcode:
+                    product = (AccessoryProduct.objects.select_for_update()
+                               .filter(business=business, barcode=barcode).first())
+                if product is None:
+                    product = AccessoryProduct.objects.create(
+                        business=business,
+                        name=name,
+                        category=category,
+                        brand=brand,
+                        barcode=barcode,
+                        default_order_price=order_price,
+                        default_selling_price=selling_price,
+                    )
 
             # Get or create stock entry
             stock = AccessoryStock.get_or_create_stock(business, location, product)
@@ -450,7 +474,7 @@ def accessories_stock_in_api(request):
                 quantity=quantity,
                 unit_cost=order_price,
                 by_user=request.user,
-                notes=f"Stock in via wizard: {quantity} units @ MK {order_price}",
+                notes=f"Stock in via wizard: {quantity} units @ MK {order_price}{txn_tag}",
             )
 
         return JsonResponse(
@@ -467,8 +491,13 @@ def accessories_stock_in_api(request):
             }
         )
 
-    except Exception as e:
-        return JsonResponse({"error": str(e)}, status=500)
+    except (ValueError, TypeError):
+        return JsonResponse({"success": False, "error": "Check the prices and quantity and try again."}, status=400)
+    except Exception:
+        logger.exception("Accessory stock-in failed for business %s", getattr(business, "pk", None))
+        return JsonResponse({"success": False,
+                             "error": "The stock could not be saved. Nothing was added; please try again."},
+                            status=500)
 
 
 @login_required
