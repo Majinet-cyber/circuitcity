@@ -143,7 +143,7 @@
 </div>
 
 <!-- Toast Notification -->
-<div class="toast" id="toast">
+<div class="toast" id="toast" data-cc-keep>
   <strong id="toastTitle"></strong>
   <p id="toastMessage" style="margin:6px 0 0;font-size:0.9rem;opacity:0.9"></p>
 </div>
@@ -371,7 +371,11 @@ function showToast(title, message, isError) {
   const toast = document.getElementById('toast');
   const toastTitle = document.getElementById('toastTitle');
   const toastMessage = document.getElementById('toastMessage');
-  
+  if (!toast || !toastTitle || !toastMessage) {
+    if (typeof window.ccToast === 'function') window.ccToast(title + ': ' + message, isError ? 'danger' : 'success');
+    return;
+  }
+
   toastTitle.textContent = title;
   toastMessage.textContent = message;
   

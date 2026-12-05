@@ -181,7 +181,10 @@
   ========================== */
   (function toasts() {
     const prefersReduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    d.querySelectorAll('.toast').forEach(t => {
+    // Only one-off flash toasts rendered by the server fade out. A .toast with
+    // an id is a page's reusable notification box (sell pages call it after a
+    // sale); removing it made those pages crash and stay on "Processing...".
+    d.querySelectorAll('.toast:not([id]):not([data-cc-keep])').forEach(t => {
       if (!prefersReduced) {
         setTimeout(() => {
           t.style.transition = 'opacity .25s';
@@ -604,7 +607,7 @@
   // Simple auto-hide toasts after 4s (kept; enhanced version above also handles)
   (function () {
     const prefersReduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    const toasts = d.querySelectorAll('.toast');
+    const toasts = d.querySelectorAll('.toast:not([id]):not([data-cc-keep])');
     toasts.forEach(t => {
       if (!prefersReduced) {
         setTimeout(() => { t.style.transition = 'opacity .25s'; t.style.opacity = '0'; setTimeout(() => t.remove(), 300); }, 4000);
