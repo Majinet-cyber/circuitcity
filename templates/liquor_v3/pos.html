@@ -41,13 +41,13 @@
     <div>
       <style>
         .pos-ctile-empty{opacity:.7;border-style:dashed !important;text-decoration:none;color:inherit}
-        .pos-ctile-empty small{color:#2563eb;font-weight:700}
+        .pos-ctile-empty small{color:var(--em-brand);font-weight:700}
         .pos-ctile-out{opacity:.6}
         .pos-cats{;gap:8px;overflow-x:auto;padding:2px 2px 10px;margin:0 -2px;scrollbar-width:none}
         .pos-cats::-webkit-scrollbar{display:none}
         .pos-cat{flex:0 0 auto;border:0;border-radius:999px;padding:9px 14px;font-weight:650;font-size:.9rem;background:#f1f5f9;color:#334155;cursor:pointer;display:flex;align-items:center;gap:6px;transition:background .15s,color .15s,transform .1s}
         .pos-cat:active{transform:scale(.97)}
-        .pos-cat[aria-pressed="true"]{background:var(--cat,#db2777);color:#fff;box-shadow:0 4px 12px rgba(15,23,42,.18)}
+        .pos-cat[aria-pressed="true"]{background:var(--cat,var(--em-brand));color:#fff;box-shadow:0 4px 12px rgba(15,23,42,.18)}
         .pos-cat .n{font-size:.72rem;opacity:.7;font-variant-numeric:tabular-nums}
         .pos-tools{display:flex;gap:8px;align-items:center;margin:2px 0 12px}
         .pos-tools input[type=search]{flex:1;min-width:0}
@@ -96,7 +96,7 @@
         .pos-ctile:active{transform:scale(.97)}.pos-ctile:hover{box-shadow:0 6px 18px rgba(15,23,42,.08)}
         .pos-ctile .e{font-size:1.9rem;line-height:1.1;display:block}.pos-ctile b{display:block;font-size:.92rem;margin-top:4px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
         .pos-ctile small{display:block;color:#64748b;font-size:.72rem;line-height:1.3}
-        .pos-back{border:0;background:none;color:#db2777;font-weight:650;padding:0;margin:0 0 8px;cursor:pointer}
+        .pos-back{border:0;background:none;color:var(--em-brand);font-weight:650;padding:0;margin:0 0 8px;cursor:pointer}
         #checkout .em-seg{display:grid !important;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;overflow:visible !important}
         #checkout .em-seg label{min-width:0}#checkout .em-seg span{display:flex;flex-direction:column;align-items:center;gap:3px;text-align:center;white-space:normal;line-height:1.15;padding:8px 4px !important;font-size:.82rem}
         #checkout .pm-ic{font-style:normal;font-size:1.15rem;line-height:1}#checkout .pm-logo{width:22px;height:22px;object-fit:contain}
@@ -109,15 +109,15 @@
         .pe-row{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px;margin-top:12px}
         .pe-hint{color:#64748b;font-size:.82rem;margin-top:6px !important}
         .pe-warn{color:#b45309;background:#fffbeb;border-radius:10px;padding:8px 10px;font-size:.85rem;margin-top:8px !important}
-        .pe-save{display:flex !important;align-items:center;justify-content:flex-start;gap:10px;margin-top:12px;font-size:.92rem;font-weight:600;color:#334155;width:100%}.pe-save input{width:20px;height:20px;margin:0;flex:0 0 auto;accent-color:#db2777}
+        .pe-save{display:flex !important;align-items:center;justify-content:flex-start;gap:10px;margin-top:12px;font-size:.92rem;font-weight:600;color:#334155;width:100%}.pe-save input{width:20px;height:20px;margin:0;flex:0 0 auto;accent-color:var(--em-brand)}
         .pe-foot{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:14px}
         .pe-foot b{display:block;font-size:1.3rem}.pe-btns{display:flex;gap:8px}
-        .cart-price{border:0;background:#fdf2f8;color:#9d174d;border-radius:8px;padding:2px 8px;font-weight:650;font-size:.82rem;cursor:pointer}
+        .cart-price{border:0;background:var(--em-brand-soft);color:var(--em-brand-hover);border-radius:8px;padding:2px 8px;font-weight:650;font-size:.82rem;cursor:pointer}
         .cart-price svg{width:12px;height:12px;vertical-align:-1px;margin-left:3px}
-        .pos-unit.unpriced b{color:#db2777}
+        .pos-unit.unpriced b{color:var(--em-brand)}
         .pos-grid{display:grid !important;grid-template-columns:repeat(auto-fill,minmax(min(330px,100%),1fr)) !important;gap:8px}
         .pos-row{display:grid;grid-template-columns:42px minmax(0,1fr) auto;gap:10px;align-items:center;background:#fff;border:1px solid #eef2f7;border-radius:14px;padding:10px 10px 10px 8px;min-width:0;transition:border-color .15s,box-shadow .15s}
-        .pos-row.in-cart{border-color:#f9a8d4;box-shadow:0 4px 14px rgba(219,39,119,.10)}
+        .pos-row.in-cart{border-color:#fdba8c;box-shadow:0 4px 14px rgba(232,93,16,.12)}
         .pos-row.oos{opacity:.55}
         .pos-thumb{display:flex;justify-content:center;align-items:center;height:54px}
         .pos-info{min-width:0}.pos-row .pos-name{font-weight:700;font-size:.98rem;line-height:1.2;cursor:pointer;-webkit-line-clamp:2}
@@ -127,10 +127,10 @@
         .pos-row .pos-unit{flex:0 0 auto;padding:4px 8px;font-size:.75rem;font-weight:650;border-radius:8px;background:#f1f5f9}
         .pos-act{display:flex;flex-direction:column;align-items:flex-end;gap:6px}
         .pos-price{border:0;background:none;padding:0;font-weight:800;font-size:.98rem;color:#0f172a;cursor:pointer;white-space:nowrap;text-decoration:underline dotted #cbd5e1;text-underline-offset:3px}
-        .pos-price.unpriced{color:#db2777}
+        .pos-price.unpriced{color:var(--em-brand)}
         .pos-step{display:flex;align-items:center;gap:6px}
         .pos-step button{width:32px;height:32px;border-radius:50%;border:1px solid #e2e8f0;background:#fff;font-size:1.1rem;font-weight:700;line-height:1;cursor:pointer;color:#0f172a}
-        .pos-step .p{background:#db2777;border-color:#db2777;color:#fff}
+        .pos-step .p{background:var(--em-brand);border-color:var(--em-brand);color:#fff}
         .pos-step button:disabled{opacity:.35;cursor:not-allowed}
         .pos-step b{min-width:18px;text-align:center}
         .pos-row .pos-price,.pos-row .pos-step button,.pos-row .pos-unit{box-shadow:none !important;min-height:0 !important}
@@ -139,6 +139,37 @@
         .pos-row .pos-stock{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
         @media (max-width:340px){.pos-row{grid-template-columns:34px minmax(0,1fr) auto;gap:8px}.pos-step button{width:30px;height:30px}}
         .cart-step button{width:26px;height:26px;border-radius:8px;border:0;background:#f1f5f9;font-weight:700;cursor:pointer}
+        /* ===== Refinement: touch targets, clearer cart and payment ===== */
+        .pos-step{gap:4px}
+        .pos-step button{width:40px;height:40px;font-size:1.25rem}
+        .pos-row .pos-step b{min-width:22px;font-size:1rem}
+        .pos-row{padding:8px 8px 8px 6px}
+        .pos-row .pos-name{font-size:.95rem}
+        .pos-price{font-size:1.02rem;min-height:32px}
+        .pos-row .pos-unit{min-height:32px !important;padding:6px 10px}
+        .cart-step{gap:4px;margin-top:6px}
+        .cart-step button{width:36px;height:36px;border-radius:10px;font-size:1.05rem;color:#18181b}
+        .cart-step b{min-width:20px;text-align:center}
+        #cart li{align-items:flex-start}
+        #cart .cart-empty-state{display:flex;flex-direction:column;align-items:center;gap:2px;padding:18px 8px;text-align:center;border:1px dashed var(--em-border-strong,#d4d4d8);border-radius:14px;justify-content:center}
+        #cart .cart-empty-state .e{font-size:1.6rem;line-height:1}
+        #cart .cart-empty-state b{color:#18181b}
+        .cart-head{display:flex;align-items:baseline;justify-content:space-between;gap:8px}
+        .cart-head h2{margin:0}
+        .cart-head small{color:#64748b;font-weight:600}
+        #checkout .em-seg input:checked + span{background:var(--em-brand);border-color:var(--em-brand);color:#fff;box-shadow:0 4px 12px rgba(232,93,16,.25)}
+        #checkout .em-seg span{min-height:56px}
+        .split-rest{border:0;background:var(--em-brand-soft);color:var(--em-brand-hover);font-weight:700;font-size:.78rem;border-radius:8px;padding:4px 10px;min-height:32px;cursor:pointer;margin-top:6px}
+        #split-status{font-weight:700;font-size:.95rem;padding:8px 10px;border-radius:10px;background:#f8fafc}
+        #split-status.ok{background:#f0fdf4;color:#166534}
+        #split-status.bad{background:#fef2f2;color:#b91c1c}
+        .em-actionbar .em-stat b#grand{font-size:1.5rem;font-weight:800;font-variant-numeric:tabular-nums;color:#18181b}
+        .em-actionbar .em-stat small a{color:var(--em-brand);font-weight:700;text-decoration:none}
+        .em-actionbar #pay{min-height:52px;padding:0 22px;font-size:1.02rem;font-weight:800;border-radius:14px}
+        #pos-error{scroll-margin-top:90px}
+        @media (max-width:899px){.em{padding-bottom:calc(110px + env(safe-area-inset-bottom))}}
+        @media (max-width:360px){#checkout .em-seg{grid-template-columns:repeat(2,minmax(0,1fr))}.em-actionbar #pay{padding:0 14px}}
+        @media (prefers-reduced-motion:reduce){#grand.pulse,.pos-done{animation:none}}
       </style>
       <section class="em-card" aria-label="Products">
         <div class="pos-tiles" id="tiles" aria-label="Categories"></div>
@@ -185,8 +216,8 @@
 
     <aside>
       <section class="em-card">
-        <h2>Current sale</h2>
-        <ul class="em-list" id="cart"><li class="muted" id="cart-empty">No items yet.</li></ul>
+        <div class="cart-head"><h2>Current sale</h2><small id="cart-count" aria-live="polite"></small></div>
+        <ul class="em-list" id="cart"><li class="muted cart-empty-state" id="cart-empty"><span class="e" aria-hidden="true">🛒</span><b>No items yet</b><small>Tap + on a drink to add it.</small></li></ul>
       </section>
 
       <form method="post" id="checkout" class="em-card">
@@ -221,7 +252,7 @@
         </div>
         <div class="em-actionbar">
           <div class="em-actionbar-inner">
-            <div class="em-stat"><small>Total</small><b id="grand">MK 0</b></div>
+            <div class="em-stat"><small>Total <a href="#cart" id="grand-items" hidden></a></small><b id="grand">MK 0</b></div>
             <button class="em-btn em-btn-primary" type="submit" id="pay" disabled>Complete sale</button>
           </div>
         </div>
@@ -255,7 +286,8 @@
   var form = document.getElementById('checkout');
   function mk(v) { return 'MK ' + Math.round(v).toLocaleString(); }
   function money(v) { var n = parseFloat(String(v).replace(/,/g, '')); return isFinite(n) ? n : 0; }
-  function show(id, msg) { var el = document.getElementById(id); if (!el) return; el.textContent = msg || ''; el.hidden = !msg; }
+  function show(id, msg) { var el = document.getElementById(id); if (!el) return; el.textContent = msg || ''; el.hidden = !msg;
+    if (msg && id === 'pos-error' && el.getBoundingClientRect().top < 60) el.scrollIntoView({ behavior: 'smooth', block: 'start' }); }
   if (!products.length) document.getElementById('no-products').hidden = false;
 
   function inCart(pid, unit) { return cart.filter(function (l) { return l.product_id === pid && l.unit === unit; }).reduce(function (s, l) { return s + l.quantity; }, 0); }
@@ -466,7 +498,7 @@
   }
   function renderCart() {
     var ul = document.getElementById('cart'); ul.innerHTML = '';
-    if (!cart.length) { ul.innerHTML = '<li class="muted">No items yet.</li>'; }
+    if (!cart.length) { ul.innerHTML = '<li class="muted cart-empty-state" id="cart-empty"><span class="e" aria-hidden="true">🛒</span><b>No items yet</b><small>Tap + on a drink to add it.</small></li>'; }
     var total = 0;
     cart.forEach(function (l, i) {
       total += l.quantity * l.unit_price;
@@ -496,6 +528,10 @@
     });
     document.getElementById('grand').textContent = mk(total);
     document.getElementById('pay').disabled = !cart.length;
+    var units = cart.reduce(function (s, l) { return s + l.quantity; }, 0);
+    var cc = document.getElementById('cart-count'); cc.textContent = units ? units + ' item' + (units === 1 ? '' : 's') : '';
+    var gi = document.getElementById('grand-items'); gi.hidden = !units; gi.textContent = units ? '· ' + units + ' item' + (units === 1 ? '' : 's') : '';
+    if (document.getElementById('split').checked) updateSplit();
   }
 
   document.getElementById('add').addEventListener('click', function () {
@@ -514,11 +550,23 @@
     var on = document.getElementById('split').checked, el = document.getElementById('split-status');
     if (!on) { el.textContent = ''; return true; }
     var p = splitParts(), sum = p.pc + p.pb + p.pa + p.pm + p.pcr, left = Math.round((cartTotal() - sum) * 100) / 100;
-    el.textContent = left === 0 ? 'Payments match the total.' : (left > 0 ? mk(left) + ' still to allocate' : mk(-left) + ' more than the total');
-    el.style.color = left === 0 ? '' : '#b91c1c';
+    el.textContent = left === 0 ? '✓ Payments match the total of ' + mk(cartTotal()) : (left > 0 ? mk(left) + ' still to allocate of ' + mk(cartTotal()) : mk(-left) + ' more than the total');
+    el.className = 'em-help num ' + (left === 0 ? 'ok' : 'bad');
+    document.querySelectorAll('.split-rest').forEach(function (b) { b.hidden = !(left > 0); b.textContent = 'Put the rest here (' + mk(Math.max(left, 0) + money(document.getElementById(b.dataset.for).value)) + ')'; });
     document.getElementById('credit-fields').hidden = !(p.pcr > 0);
     return left === 0;
   }
+  // Split helper: one tap puts whatever is still unallocated into a method.
+  ['pc', 'pb', 'pa', 'pm', 'pcr'].forEach(function (id) {
+    var inp = document.getElementById(id), b = document.createElement('button');
+    b.type = 'button'; b.className = 'split-rest'; b.dataset.for = id; b.hidden = true;
+    b.addEventListener('click', function () {
+      var p = splitParts(), others = p.pc + p.pb + p.pa + p.pm + p.pcr - p[id];
+      var rest = Math.round((cartTotal() - others) * 100) / 100; if (rest <= 0) return;
+      inp.value = rest; form.dispatchEvent(new Event('change', { bubbles: true })); updateSplit();
+    });
+    inp.closest('.em-field').appendChild(b);
+  });
   form.addEventListener('input', updateSplit);
   form.addEventListener('change', function (e) {
     var credit = document.getElementById('credit'), split = document.getElementById('split');
