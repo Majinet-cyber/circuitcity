@@ -148,15 +148,14 @@ class TestLocationScoping:
         
         assert response.status_code == 200, f"Expected 200, got {response.status_code}"
         
-        # Get items from context
-        items = response.context.get("items") or response.context.get("rows") or []
-        
-        # Agent1 should only see item from location1
-        item_ids = [item.id for item in items]
-        assert item_loc1.id in item_ids, \
-            f"Expected agent1 to see item from location1 (ID {item_loc1.id})"
-        assert item_loc2.id not in item_ids, \
-            f"Expected agent1 to NOT see item from location2 (ID {item_loc2.id})"
+        # Agents see the stock handed to them (stock ownership rule in stock_list).
+        InventoryItem.objects.filter(pk=item_loc1.pk).update(assigned_agent=agent1)
+        response = client.get(url)
+
+        # The stock list is an HTML page: check which phones are listed by IMEI.
+        html = response.content.decode()
+        assert item_loc1.imei in html, "Expected agent1 to see the phone at location1"
+        assert item_loc2.imei not in html, "Expected agent1 to NOT see the phone at location2"
     
     def test_manager_sees_all_locations_stock(self, setup_multi_location_business, client: Client):
         """Test that manager sees stock from all locations."""
@@ -198,15 +197,9 @@ class TestLocationScoping:
         
         assert response.status_code == 200, f"Expected 200, got {response.status_code}"
         
-        # Get items from context
-        items = response.context.get("items") or response.context.get("rows") or []
-        
-        # Manager should see items from both locations
-        item_ids = [item.id for item in items]
-        assert item_loc1.id in item_ids, \
-            f"Expected manager to see item from location1 (ID {item_loc1.id})"
-        assert item_loc2.id in item_ids, \
-            f"Expected manager to see item from location2 (ID {item_loc2.id})"
+        html = response.content.decode()
+        assert item_loc1.imei in html, "Expected manager to see the phone at location1"
+        assert item_loc2.imei in html, "Expected manager to see the phone at location2"
     
     def test_location_display_name_format(self, setup_multi_location_business):
         """Test that location.display_name returns 'BusinessName · LocationName'."""
@@ -226,35 +219,20 @@ class TestLocationScoping:
         assert location2.display_name == expected2, \
             f"Expected display_name='{expected2}', got '{location2.display_name}'"
     
-    def test_agent_membership_requires_location(self, setup_multi_location_business):
-        """Test that creating an agent membership without a location raises ValidationError."""
+    def test_agent_membership_without_location_gets_default_location(self, setup_multi_location_business):
+        """An agent saved without a location is given one of the shop's own locations."""
         data = setup_multi_location_business
         business = data["business"]
-        
-        # Create a new user
+
         user = User.objects.create_user(
             username="newagent",
             email="newagent@test.com",
             password="testpass123",
         )
-        
-        # Try to create an agent membership without a location
-        from django.core.exceptions import ValidationError
-        
-        membership = Membership(
-            user=user,
-            business=business,
-            role="AGENT",
-            status="ACTIVE",
-            location=None,  # Missing location
-        )
-        
-        with pytest.raises(ValidationError) as exc_info:
-            membership.full_clean()
-        
-        # Assert the error is about location
-        assert "location" in exc_info.value.message_dict, \
-            f"Expected ValidationError for 'location', got {exc_info.value.message_dict}"
+        membership = Membership(user=user, business=business, role="AGENT", status="ACTIVE", location=None)
+        membership.full_clean()
+        assert membership.location_id is not None
+        assert membership.location.business_id == business.id
     
     def test_manager_membership_does_not_require_location(self, setup_multi_location_business):
         """Test that managers can have membership without a specific location."""

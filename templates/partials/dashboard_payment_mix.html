@@ -1,17 +1,18 @@
+{% load humanize %}
 {% comment %}
 Payment mix card for dashboard and sales views.
 
-Context variables expected:
-  - PAYMENT_MIX: list of dicts with:
+Context variables expected (lowercase, with UPPERCASE fallback):
+  - payment_mix: list of dicts with:
       - method: str (display name)
       - method_code: str
       - amount: float
       - count: int
       - percentage: float
-  - PAYMENT_MIX_PERIOD: str (optional, e.g., "Today", "This Month")
+  - payment_mix_period: str (optional, e.g., "Today", "This Month")
 {% endcomment %}
 
-{% if PAYMENT_MIX %}
+{% if payment_mix %}
 <style>
   .payment-mix-card {
     background: white;
@@ -93,6 +94,15 @@ Context variables expected:
     font-size: 0.85rem;
   }
   
+  .payment-mix-bar.airtel_money, .payment-mix-bar.airtel-money {
+    background: linear-gradient(90deg, #ef4444, #dc2626);
+  }
+  .payment-mix-bar.mpamba, .payment-mix-bar.tnm_mpamba {
+    background: linear-gradient(90deg, #22c55e, #15803d);
+  }
+  .payment-mix-bar.mobile_money {
+    background: linear-gradient(90deg, #f59e0b, #d97706);
+  }
   .payment-mix-bar.cash {
     background: linear-gradient(90deg, #10b981, #059669);
   }
@@ -125,6 +135,25 @@ Context variables expected:
     font-weight: 600;
   }
   
+  /* Mobile responsive */
+  @media (max-width: 640px) {
+    .payment-mix-card {
+      padding: 16px;
+    }
+    
+    .payment-mix-title {
+      font-size: 1rem;
+    }
+    
+    .payment-mix-bar-container {
+      height: 24px;
+    }
+    
+    .payment-mix-bar {
+      font-size: 0.75rem;
+    }
+  }
+  
   @media (prefers-color-scheme: dark) {
     .payment-mix-card {
       background: #1e293b;
@@ -148,13 +177,13 @@ Context variables expected:
 <div class="payment-mix-card">
   <div class="payment-mix-header">
     <h3 class="payment-mix-title">💳 Payment Mix</h3>
-    {% if PAYMENT_MIX_PERIOD %}
-      <span class="payment-mix-period">{{ PAYMENT_MIX_PERIOD }}</span>
+    {% if payment_mix_period %}
+    <span class="payment-mix-period">{{ payment_mix_period }}</span>
     {% endif %}
   </div>
   
   <div class="payment-mix-list">
-    {% for pm in PAYMENT_MIX %}
+    {% for pm in payment_mix %}
       <div class="payment-mix-item">
         <div class="payment-mix-item-header">
           <span class="payment-mix-method">{{ pm.method }}</span>
@@ -168,7 +197,7 @@ Context variables expected:
         </div>
         
         <div class="payment-mix-details">
-          <span class="payment-mix-amount">MK {{ pm.amount|floatformat:0 }}</span>
+          <span class="payment-mix-amount">MK {{ pm.amount|floatformat:0|intcomma }}</span>
           <span class="payment-mix-count">{{ pm.count }} transaction{{ pm.count|pluralize }}</span>
         </div>
       </div>

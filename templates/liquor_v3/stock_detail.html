@@ -1,0 +1,97 @@
+{% extends "base.html" %}
+{% load static humanize %}
+{% block title %}{{ product.name }} stock · {{ business.name }}{% endblock %}
+{% block header_title %}Liquor{% endblock %}
+{% block extra_head %}<link rel="stylesheet" href="{% static 'css/em-ui.css' %}">{% endblock %}
+{% block content %}
+<div class="em">
+  {% include "liquor_v3/_nav.html" %}
+  <div class="em-head">
+    <div>
+      <h1>{{ product.name }}</h1>
+      <p class="muted">{{ payload.category|title }}{% if location %} · {{ location.name }}{% endif %}</p>
+    </div>
+    <div style="display:flex;gap:8px">
+      <a class="em-btn" href="{% url 'liquor:v3_stock_in' %}?product={{ product.pk }}">Receive stock</a>
+      <a class="em-btn em-btn-ghost" href="{% url 'liquor:v3_product_edit' product.pk %}">Edit</a>
+    </div>
+  </div>
+
+  {% if errors.form %}<div class="em-alert em-alert-error" role="alert">{{ errors.form }}</div>{% endif %}
+
+  <div class="em-grid em-grid-2">
+    <div>
+      <section class="em-card">
+        <h2>In stock</h2>
+        <p style="font-size:17px;font-weight:600">{{ stock.text }}</p>
+        <div class="em-stats" style="margin-top:12px">
+          {% for u in payload.units %}<div class="em-stat"><b>{{ u.available }}</b><small>{{ u.plural|lower }} available</small></div>{% endfor %}
+          <div class="em-stat"><b>MK {{ product.cost_per_bottle|default:0|floatformat:0|intcomma }}</b><small>average cost per {{ container_label|slice:":-1" }}</small></div>
+        </div>
+      </section>
+
+      <section class="em-card">
+        <h2>Stock history</h2>
+        {% if movements %}
+        <table class="em-table em-table-stack">
+          <thead><tr><th>When</th><th>Movement</th><th class="r">Change</th><th class="r">Value</th></tr></thead>
+          <tbody>
+          {% for m in movements %}
+          <tr>
+            <td data-label="When">{{ m.created_at|date:"j M, H:i" }}<br><span class="muted">{{ m.created_by.get_full_name|default:m.created_by.username|default:"" }}</span></td>
+            <td data-label="Movement">{{ m.get_movement_type_display }}{% if m.reason %} · {{ m.reason|title }}{% endif %}{% if m.quantity and m.unit %}<br><span class="muted">{{ m.quantity }} {{ m.unit }}</span>{% endif %}{% if m.sale_id %}<br><span class="muted">Sale #{{ m.sale_id }}</span>{% endif %}</td>
+            <td data-label="Change" class="r num">{% if m.units_delta %}{{ m.units_delta|stringformat:"+d" }} {{ container_label }}{% endif %}{% if m.ml_delta %}<br>{{ m.ml_delta|stringformat:"+d" }} ml{% endif %}</td>
+            <td data-label="Value" class="r num">{{ m.value|floatformat:0|intcomma }}</td>
+          </tr>
+          {% endfor %}
+          </tbody>
+        </table>
+        {% else %}<p class="muted">No stock movements yet.</p>{% endif %}
+      </section>
+    </div>
+
+    <aside>
+      {% if is_poured %}
+      <form method="post" class="em-card">
+        {% csrf_token %}<input type="hidden" name="action" value="open">
+        <h2>Open a {{ container_label|slice:":-1" }}</h2>
+        <p class="muted" style="margin-bottom:12px">Use when a bottle is opened before the first {{ serving_label|slice:":-1" }} is sold. Sales open one automatically when needed.</p>
+        <button class="em-btn em-btn-block" type="submit">Open one</button>
+      </form>
+      {% endif %}
+
+      <form method="post" class="em-card">
+        {% csrf_token %}<input type="hidden" name="action" value="adjust">
+        <h2>Record a loss or correction</h2>
+        <div class="em-field">
+          <label class="em-label" for="reason">Reason</label>
+          <select class="em-select" id="reason" name="reason">
+            {% for key, label in reasons.items %}{% if is_poured or key != "SPILLAGE" and key != "BARMAN_SHOTS" and key != "RESIDUAL" %}<option value="{{ key }}">{{ label }}</option>{% endif %}{% endfor %}
+          </select>
+        </div>
+        <div class="em-row">
+          <div class="em-field">
+            <label class="em-label" for="units">Full {{ container_label }}</label>
+            <input class="em-input num" id="units" name="units" inputmode="numeric" placeholder="0">
+          </div>
+          {% if is_poured %}
+          <div class="em-field">
+            <label class="em-label" for="servings">{{ serving_label|capfirst }} from opened</label>
+            <input class="em-input num" id="servings" name="servings" inputmode="numeric" placeholder="0">
+          </div>
+          {% endif %}
+        </div>
+        <div class="em-field">
+          <span class="em-label" id="dir-label">Direction</span>
+          <div class="em-seg" role="radiogroup" aria-labelledby="dir-label">
+            <label><input type="radio" name="direction" value="remove" checked><span>Remove</span></label>
+            <label><input type="radio" name="direction" value="add"><span>Add (count correction)</span></label>
+          </div>
+        </div>
+        <div class="em-field"><label class="em-label" for="notes">Notes</label><input class="em-input" id="notes" name="notes" maxlength="200"></div>
+        <button class="em-btn em-btn-block" type="submit">Save adjustment</button>
+      </form>
+    </aside>
+  </div>
+</div>
+{% endblock %}

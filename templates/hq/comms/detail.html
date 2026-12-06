@@ -1,0 +1,64 @@
+{% extends "hq/base_hq.html" %}
+{% block title %}{{ campaign.title }} · Communications{% endblock %}
+{% block content %}
+{% include "hq/comms/_style.html" %}
+<div class="cm">
+  <a href="{% url 'hq:comms_home' %}" class="hint">← Communications</a>
+  <div class="row" style="justify-content:space-between">
+    <div><h1>{{ campaign.title }}</h1><p class="sub">{{ campaign.subject }}</p></div>
+    <div><span class="pill {% if campaign.status == 'sent' %}ok{% elif campaign.status == 'failed' %}warn{% endif %}">{{ campaign.get_status_display }}</span></div>
+  </div>
+  {% if campaign.last_error %}<div class="card" style="border-color:#fed7aa;background:#fff7ed">{{ campaign.last_error }}</div>{% endif %}
+
+  <div class="card">
+    <div class="frames">
+      <div class="frame desk"><div class="cap">Computer</div><iframe title="Desktop preview" src="{% url 'hq:comms_preview' campaign.pk %}" width="640" height="560" sandbox="allow-same-origin"></iframe></div>
+      <div class="frame mob"><div class="cap">Phone</div><iframe title="Phone preview" src="{% url 'hq:comms_preview' campaign.pk %}" width="360" height="560" sandbox="allow-same-origin"></iframe></div>
+    </div>
+    <div class="hint" style="margin-top:8px">Preview uses a sample name and business.</div>
+  </div>
+
+  {% if campaign.status == 'draft' %}
+  <div class="card">
+    <strong>1. Send yourself a test</strong>
+    <form method="post" action="{% url 'hq:comms_test' campaign.pk %}" class="row" style="margin-top:10px">{% csrf_token %}
+      <select name="to" style="max-width:320px">{% for a in test_addresses %}<option>{{ a }}</option>{% endfor %}</select>
+      <button class="btn" type="submit" {% if not test_addresses %}disabled{% endif %}>Send test</button>
+      <a class="btn" href="{% url 'hq:comms_edit' campaign.pk %}">Edit</a>
+    </form>
+    {% if campaign.test_sent_at %}<div class="hint">Last test went to {{ campaign.test_sent_to }} at {{ campaign.test_sent_at|date:"d M H:i" }}.</div>{% endif %}
+  </div>
+
+  <div class="card">
+    <strong>2. Send to {{ recipient_count }} {{ recipient_count|pluralize:"person,people" }}</strong>
+    {% if sample %}<div class="hint" style="margin-top:6px">Includes {% for r in sample %}{{ r.business_name }}{% if not forloop.last %}, {% endif %}{% endfor %}{% if recipient_count > 10 %} and {{ recipient_count|add:"-10" }} more{% endif %}.</div>{% endif %}
+    {% if not sender_on %}<p class="hint">Sender.net is not switched on.</p>
+    {% elif not bulk_on %}<p class="hint">Bulk sending is off. The platform owner turns it on with SENDER_BULK_ENABLED once tests look right.</p>
+    {% elif not campaign.test_sent_at %}<p class="hint">Send a test first. Editing the email resets this.</p>
+    {% elif recipient_count > limit %}<p class="hint">Over the {{ limit }} limit for one send. Narrow the audience.</p>
+    {% elif recipient_count %}
+    <form method="post" action="{% url 'hq:comms_send' campaign.pk %}" class="row" style="margin-top:10px"
+          onsubmit="return confirm('Send this email to {{ recipient_count }} people now? This cannot be undone.')">{% csrf_token %}
+      <label for="cc" style="margin:0">Type {{ recipient_count }} to confirm</label>
+      <input id="cc" type="text" name="confirm_count" inputmode="numeric" autocomplete="off" style="max-width:120px" required>
+      <button class="btn btn-accent" type="submit">Send now</button>
+    </form>
+    {% endif %}
+  </div>
+  <form method="post" action="{% url 'hq:comms_cancel' campaign.pk %}">{% csrf_token %}<button class="btn" type="submit">Discard draft</button></form>
+  {% else %}
+  <div class="card">
+    <div class="row">
+      <span class="pill">{{ campaign.recipient_count }} people</span>
+      <span class="pill">Sent {{ campaign.sent_at|date:"d M Y H:i"|default:"–" }}</span>
+      <span class="pill">Approved by {{ campaign.approved_by.get_full_name|default:campaign.approved_by.username|default:"–" }}</span>
+    </div>
+    <table style="margin-top:12px"><tr><th>Delivered</th><th>Opens</th><th>Clicks</th><th>Bounces</th><th>Unsubscribes</th></tr>
+      <tr><td>{{ campaign.stats.sent_count|default:"–" }}</td><td>{{ campaign.stats.opens|default:"–" }}</td><td>{{ campaign.stats.clicks|default:"–" }}</td><td>{{ campaign.stats.bounces_count|default:"–" }}</td><td>{{ campaign.stats.unsubscribes|default:campaign.stats.unsubscribed_count|default:"–" }}</td></tr></table>
+    {% if campaign.sender_campaign_id %}
+    <form method="post" action="{% url 'hq:comms_refresh' campaign.pk %}" style="margin-top:12px">{% csrf_token %}<button class="btn" type="submit">Update figures from Sender.net</button></form>
+    {% endif %}
+  </div>
+  {% endif %}
+</div>
+{% endblock %}

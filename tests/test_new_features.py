@@ -135,24 +135,24 @@ class TestManagerBinding:
         assert memberships.first().business == business
     
     def test_manager_cannot_join_second_business(self, business, manager_user):
-        """Verify manager cannot join a second business as manager."""
+        """A manager may own several businesses, but cannot join another business as an agent."""
         from tenants.models import Business, Membership
         from django.core.exceptions import ValidationError
-        
+
         second_business = Business.objects.create(
             name="Second Business",
             slug=f"second-{uuid.uuid4().hex[:6]}",
             status="ACTIVE",
         )
-        
+
         with pytest.raises(ValidationError):
             Membership.objects.create(
                 user=manager_user,
                 business=second_business,
-                role="MANAGER",
+                role="AGENT",
                 status="ACTIVE",
             )
-    
+
     def test_get_manager_bound_business(self, business, manager_user):
         """Verify the bound business can be retrieved."""
         from tenants.utils import get_manager_bound_business
@@ -349,6 +349,7 @@ class TestCommissions:
         CommissionConfig.objects.create(
             business=business,
             base_commission_pct=Decimal("5.00"),
+            fixed_commission_amount=Decimal("0"),  # percentage mode (fixed MK 2,000 is the default)
             is_active=True,
         )
         
@@ -386,7 +387,7 @@ class TestCommissions:
 class TestNotifications:
     """Test notification creation."""
     
-    def test_notification_created_on_sale(self, business, location, agent_user, product):
+    def test_notification_created_on_sale(self, business, location, manager_user, agent_user, product, django_capture_on_commit_callbacks):
         """Test that a notification is created when a sale happens."""
         from inventory.models import InventoryItem
         from sales.models import Sale
@@ -404,20 +405,21 @@ class TestNotifications:
             status="IN_STOCK",
         )
         
-        # Create sale (should trigger notification signal)
-        Sale.objects.create(
-            item=item,
-            agent=agent_user,
-            location=location,
-            sold_at=timezone.localdate(),
-            price=Decimal("150000"),
-        )
+        # Create sale (should trigger notification signal once the transaction commits)
+        with django_capture_on_commit_callbacks(execute=True):
+            Sale.objects.create(
+                item=item,
+                agent=agent_user,
+                location=location,
+                sold_at=timezone.localdate(),
+                price=Decimal("150000"),
+            )
         
         # Check notification was created
         new_count = Notification.objects.count()
         assert new_count > initial_count
     
-    def test_notification_created_on_membership(self, business, location):
+    def test_notification_created_on_membership(self, business, location, manager_user, django_capture_on_commit_callbacks):
         """Test notification when agent joins."""
         from tenants.models import Membership
         from notifications.models import Notification
@@ -430,14 +432,15 @@ class TestNotifications:
             password="test123",
         )
         
-        # Create active membership (should trigger notification)
-        Membership.objects.create(
-            user=agent,
-            business=business,
-            location=location,
-            role="AGENT",
-            status="ACTIVE",
-        )
+        # Create active membership (should trigger notification once committed)
+        with django_capture_on_commit_callbacks(execute=True):
+            Membership.objects.create(
+                user=agent,
+                business=business,
+                location=location,
+                role="AGENT",
+                status="ACTIVE",
+            )
         
         # Check notification was created
         new_count = Notification.objects.count()

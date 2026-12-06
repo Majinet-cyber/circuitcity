@@ -89,12 +89,15 @@ class TestSidebarRoleVisibility:
         
         # GET a dashboard page that renders the sidebar
         url = reverse("dashboard:home")
-        response = client.get(url)
+        response = client.get(url, follow=True)
         
         # Assert 200 OK
         assert response.status_code == 200, f"Expected 200, got {response.status_code}"
         
-        # Check that the response contains the sidebar items
+        # Locations and Admin Wallet live on Settings & tools, linked from the sidebar
+        assert reverse("accounts:settings_unified") in response.content.decode("utf-8")
+        response = client.get(reverse("accounts:settings_unified"))
+        assert response.status_code == 200
         content = response.content.decode("utf-8")
         
         # Assert "Locations" appears in the sidebar
@@ -125,13 +128,14 @@ class TestSidebarRoleVisibility:
         
         # GET a dashboard page that renders the sidebar
         url = reverse("dashboard:home")
-        response = client.get(url)
+        response = client.get(url, follow=True)
         
         # Assert 200 OK
         assert response.status_code == 200, f"Expected 200, got {response.status_code}"
         
-        # Check that the response does NOT contain manager-only items
+        # Check that neither the sidebar nor Settings & tools shows manager-only items
         content = response.content.decode("utf-8")
+        content += client.get(reverse("accounts:settings_unified")).content.decode("utf-8")
         
         # Assert "Locations" does NOT appear in the sidebar
         # (We need to be careful - "Locations" might appear in other contexts)
@@ -161,7 +165,7 @@ class TestSidebarRoleVisibility:
         session.save()
         
         url = reverse("dashboard:home")
-        response = client.get(url)
+        response = client.get(url, follow=True)
         
         assert response.status_code == 200
         assert "IS_MANAGER" in response.context, "IS_MANAGER should be in context"
@@ -174,7 +178,7 @@ class TestSidebarRoleVisibility:
         session["active_business_id"] = business.id
         session.save()
         
-        response = client.get(url)
+        response = client.get(url, follow=True)
         
         assert response.status_code == 200
         assert "IS_MANAGER" in response.context, "IS_MANAGER should be in context"
@@ -194,13 +198,15 @@ class TestSidebarRoleVisibility:
         session.save()
         
         url = reverse("dashboard:home")
-        response = client.get(url)
+        response = client.get(url, follow=True)
         
         assert response.status_code == 200
         assert "sidebar_items" in response.context, "sidebar_items should be in context"
         
-        sidebar_items = response.context["sidebar_items"]
-        assert isinstance(sidebar_items, list), "sidebar_items should be a list"
+        assert isinstance(response.context["sidebar_items"], list), "sidebar_items should be a list"
+        # Full phones list: manager tools are flagged even when shown on Settings & tools
+        from inventory.utils_verticals import get_vertical_sidebar_items
+        sidebar_items = get_vertical_sidebar_items("phones")
         
         # Find manager-only items
         manager_items = [
@@ -236,12 +242,15 @@ class TestSidebarRoleVisibility:
         
         # GET a dashboard page that renders the sidebar
         url = reverse("dashboard:home")
-        response = client.get(url)
+        response = client.get(url, follow=True)
         
         # Assert 200 OK
         assert response.status_code == 200, f"Expected 200, got {response.status_code}"
         
-        # Check that the response contains the Costs link
+        # Costs lives on Settings & tools, linked from the sidebar
+        assert reverse("accounts:settings_unified") in response.content.decode("utf-8")
+        response = client.get(reverse("accounts:settings_unified"))
+        assert response.status_code == 200
         content = response.content.decode("utf-8")
         
         # Assert "Costs" appears in the sidebar
@@ -268,13 +277,14 @@ class TestSidebarRoleVisibility:
         
         # GET a dashboard page that renders the sidebar
         url = reverse("dashboard:home")
-        response = client.get(url)
+        response = client.get(url, follow=True)
         
         # Assert 200 OK
         assert response.status_code == 200, f"Expected 200, got {response.status_code}"
         
-        # Check that the response does NOT contain the Costs link
+        # Check that neither the sidebar nor Settings & tools shows the Costs link
         content = response.content.decode("utf-8")
+        content += client.get(reverse("accounts:settings_unified")).content.decode("utf-8")
         
         # Assert costs admin URL is NOT present
         assert "/wallet/admin/costs/" not in content, \

@@ -6,7 +6,7 @@ Managers can create, view, edit, and delete business costs (fixed/variable, recu
 from __future__ import annotations
 
 from decimal import Decimal, InvalidOperation
-from datetime import date
+from datetime import date, timedelta
 
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
@@ -22,6 +22,7 @@ from .services_costs import (
     add_business_cost,
     get_cost_breakdown_by_category
 )
+from .utils_costs import ensure_monthly_recurring_costs
 
 try:
     from tenants.utils import get_active_business
@@ -41,6 +42,21 @@ except ImportError:
                 raise PermissionDenied("Manager access required")
             return view_func(request, *args, **kwargs)
         return _wrapped
+
+
+def _cost_business(request):
+    """Active business, or the user's only active business when none is chosen."""
+    business = get_active_business(request)
+    if business:
+        return business
+    try:
+        from tenants.models import Membership
+        ms = list(Membership.objects.filter(user=request.user, status="ACTIVE").select_related("business")[:2])
+        if len(ms) == 1:
+            return ms[0].business
+    except Exception:
+        pass
+    return None
 
 
 def _is_manager(user, business=None) -> bool:
@@ -81,7 +97,7 @@ def admin_cost_list(request: HttpRequest) -> HttpResponse:
     List all costs for the active business.
     Shows fixed vs variable costs, recurring vs once-off.
     """
-    business = get_active_business(request)
+    business = _cost_business(request)
     if not business:
         messages.error(request, "No active business selected")
         return redirect("wallet:admin_home")
@@ -90,29 +106,100 @@ def admin_cost_list(request: HttpRequest) -> HttpResponse:
         messages.error(request, "Manager access required")
         return redirect("wallet:admin_home")
     
-    # Get period from query params (default to current month)
+    from .services_costs import period_cost_lines, recurring_start, recurring_stop, _is_placeholder
+
     period = request.GET.get('period', 'month')
-    
-    # Get cost summary for the period
     cost_summary = get_business_costs_for_period(business, period=period)
-    
-    # Get detailed breakdown
     breakdown = get_cost_breakdown_by_category(
-        business,
-        cost_summary['period_start'],
-        cost_summary['period_end']
-    )
-    
+        business, cost_summary['period_start'], cost_summary['period_end']
+    ) or {}
+
+    today = timezone.localdate()
+    month_start = today.replace(day=1)
+    month_lines = period_cost_lines(business, month_start, today)
+    month_costs_total = sum((l["amount"] for l in month_lines), Decimal("0"))
+
+    monthly_costs = []
+    monthly_total = Decimal("0")
+    for c in WalletTransaction.objects.filter(
+        business=business, ledger=Ledger.COMPANY,
+        type=TxnType.COST_RECURRING, is_recurring=True,
+    ).order_by('-created_at'):
+        if _is_placeholder(c):
+            continue
+        meta = c.meta or {}
+        stop = recurring_stop(c)
+        active = stop is None or stop >= today
+        monthly_costs.append({
+            "id": c.pk,
+            "name": meta.get("cost_name") or c.note,
+            "note": meta.get("cost_note", ""),
+            "amount": abs(c.amount),
+            "start": recurring_start(c),
+            "stop": stop,
+            "active": active,
+        })
+        if active:
+            monthly_total += abs(c.amount)
+
+    once_off = []
+    for c in WalletTransaction.objects.filter(
+        business=business, ledger=Ledger.COMPANY, type=TxnType.COST_ONCE_OFF,
+        effective_date__gte=today - timedelta(days=90),
+    ).order_by('-effective_date', '-created_at')[:60]:
+        meta = c.meta or {}
+        once_off.append({
+            "id": c.pk,
+            "name": meta.get("cost_name") or c.note,
+            "note": meta.get("cost_note", ""),
+            "amount": abs(c.amount),
+            "date": c.effective_date,
+        })
+
+    # This month's sales profit (before costs), from the vertical's own figures
+    sales_profit = None
+    try:
+        from inventory.analytics.registry import get_adapter
+        kind = getattr(business, "business_kind", None) or getattr(business, "vertical", None) or "phones"
+        k = get_adapter(kind, business).kpis(business, month_start, today)
+        sales_profit = Decimal(str(k.get("profit") or 0)) + Decimal(str(k.get("costs") or 0))
+    except Exception:
+        sales_profit = None
+
+    net_month = None
+    covered_pct = None
+    if sales_profit is not None:
+        net_month = sales_profit - month_costs_total
+        if month_costs_total > 0:
+            covered_pct = max(0, min(100, int(sales_profit / month_costs_total * 100)))
+
     context = {
         'business': business,
         'period': period,
         'cost_summary': cost_summary,
-        'fixed_costs': breakdown['fixed'],
-        'variable_costs': breakdown['variable'],
-        'fixed_total': breakdown['fixed_total'],
-        'variable_total': breakdown['variable_total'],
+        'fixed_costs': breakdown.get('fixed') or [],
+        'variable_costs': breakdown.get('variable') or [],
+        'fixed_total': breakdown.get('fixed_total') or Decimal('0'),
+        'variable_total': breakdown.get('variable_total') or Decimal('0'),
+        # Real cost rows (not the old auto-created monthly copies)
+        'costs': WalletTransaction.objects.filter(
+            business=business, ledger=Ledger.COMPANY,
+            type__in=[TxnType.COST_ONCE_OFF, TxnType.COST_RECURRING],
+        ).exclude(type=TxnType.COST_RECURRING, is_recurring=False).order_by('-created_at'),
+        'monthly_costs': monthly_costs,
+        'monthly_total': monthly_total,
+        'once_off_costs': once_off,
+        'month_lines': month_lines,
+        'month_costs_total': month_costs_total,
+        'month_start': month_start,
+        'today': today,
+        'sales_profit': sales_profit,
+        'net_month': net_month,
+        'covered_pct': covered_pct,
+        'show_search': False,
     }
-    
+
+    # Explicitly render the app-specific template to avoid ambiguity
     return render(request, 'wallet/admin_costs.html', context)
 
 
@@ -122,7 +209,7 @@ def admin_cost_create(request: HttpRequest) -> HttpResponse:
     """
     Create a new business cost.
     """
-    business = get_active_business(request)
+    business = _cost_business(request)
     if not business:
         messages.error(request, "No active business selected")
         return redirect("wallet:admin_home")
@@ -137,28 +224,26 @@ def admin_cost_create(request: HttpRequest) -> HttpResponse:
             name = request.POST.get('name', '').strip()
             amount_str = request.POST.get('amount', '0').strip()
             cost_category = request.POST.get('cost_category', 'variable')
-            is_recurring = request.POST.get('is_recurring') == 'on'
+            # The form sends 1/0 (select); checkboxes send 'on'. Only 'on' was
+            # accepted, so every recurring cost was saved as once-off.
+            is_recurring = str(request.POST.get('is_recurring', '')).strip().lower() in ('1', 'on', 'true', 'yes')
             effective_date_str = request.POST.get('effective_date', '')
             note = request.POST.get('note', '').strip()
+            if 'cost_category' not in request.POST:
+                cost_category = 'fixed' if is_recurring else 'variable'
             
             # Validate
             if not name:
-                messages.error(request, "Cost name is required")
-                return render(request, 'wallet/admin_cost_form.html', {
-                    'business': business,
-                    'form_data': request.POST,
-                })
+                messages.error(request, "Give the cost a name, e.g. Rent")
+                return redirect("wallet:admin_cost_list")
             
             try:
-                amount = Decimal(amount_str)
+                amount = Decimal(amount_str.replace(',', ''))
                 if amount <= 0:
                     raise InvalidOperation("Amount must be positive")
             except (InvalidOperation, ValueError):
-                messages.error(request, "Invalid amount")
-                return render(request, 'wallet/admin_cost_form.html', {
-                    'business': business,
-                    'form_data': request.POST,
-                })
+                messages.error(request, "Invalid amount: enter an amount above zero")
+                return redirect("wallet:admin_cost_list")
             
             # Parse effective date
             if effective_date_str:
@@ -181,24 +266,22 @@ def admin_cost_create(request: HttpRequest) -> HttpResponse:
                 note=note
             )
             
-            messages.success(
-                request,
-                f"Cost '{name}' added successfully"
-            )
+            if is_recurring:
+                messages.success(
+                    request,
+                    f"{name} saved: MK {amount:,.0f} every month from {effective_date:%d %b}. "
+                    f"It counts against this month's profit now, and your sales win it back."
+                )
+            else:
+                messages.success(request, f"{name} saved: MK {amount:,.0f} on {effective_date:%d %b}.")
             return redirect("wallet:admin_cost_list")
             
         except Exception as e:
             messages.error(request, f"Error creating cost: {str(e)}")
-            return render(request, 'wallet/admin_cost_form.html', {
-                'business': business,
-                'form_data': request.POST,
-            })
+            return redirect("wallet:admin_cost_list")  # form lives on the list page (no separate template)
     
-    # GET request - show form
-    return render(request, 'wallet/admin_cost_form.html', {
-        'business': business,
-        'today': timezone.localdate().isoformat(),
-    })
+    # GET: the add form lives on the costs page
+    return admin_cost_list(request)
 
 
 @login_required
@@ -207,7 +290,7 @@ def admin_cost_edit(request: HttpRequest, cost_id: int) -> HttpResponse:
     """
     Edit an existing cost.
     """
-    business = get_active_business(request)
+    business = _cost_business(request)
     if not business:
         messages.error(request, "No active business selected")
         return redirect("wallet:admin_home")
@@ -233,19 +316,16 @@ def admin_cost_edit(request: HttpRequest, cost_id: int) -> HttpResponse:
             name = request.POST.get('name', '').strip()
             amount_str = request.POST.get('amount', '0').strip()
             cost_category = request.POST.get('cost_category', 'variable')
-            is_recurring = request.POST.get('is_recurring') == 'on'
+            # The form sends 1/0 (select); checkboxes send 'on'. Only 'on' was
+            # accepted, so every recurring cost was saved as once-off.
+            is_recurring = str(request.POST.get('is_recurring', '')).strip().lower() in ('1', 'on', 'true', 'yes')
             effective_date_str = request.POST.get('effective_date', '')
             note = request.POST.get('note', '').strip()
             
             # Validate
             if not name:
                 messages.error(request, "Cost name is required")
-                return render(request, 'wallet/admin_cost_form.html', {
-                    'business': business,
-                    'cost': cost,
-                    'form_data': request.POST,
-                    'is_edit': True,
-                })
+                return redirect("wallet:admin_cost_list")  # form lives on the list page (no separate template)
             
             try:
                 amount = Decimal(amount_str)
@@ -253,12 +333,7 @@ def admin_cost_edit(request: HttpRequest, cost_id: int) -> HttpResponse:
                     raise InvalidOperation("Amount must be positive")
             except (InvalidOperation, ValueError):
                 messages.error(request, "Invalid amount")
-                return render(request, 'wallet/admin_cost_form.html', {
-                    'business': business,
-                    'cost': cost,
-                    'form_data': request.POST,
-                    'is_edit': True,
-                })
+                return redirect("wallet:admin_cost_list")  # form lives on the list page (no separate template)
             
             # Parse effective date
             if effective_date_str:
@@ -305,7 +380,8 @@ def admin_cost_edit(request: HttpRequest, cost_id: int) -> HttpResponse:
         'is_edit': True,
     }
     
-    return render(request, 'wallet/admin_cost_form.html', context)
+    # Editing happens inline on the cost list (there is no separate form template).
+    return redirect("wallet:admin_cost_list")
 
 
 @login_required
@@ -314,7 +390,7 @@ def admin_cost_delete(request: HttpRequest, cost_id: int) -> HttpResponse:
     """
     Delete a cost.
     """
-    business = get_active_business(request)
+    business = _cost_business(request)
     if not business:
         messages.error(request, "No active business selected")
         return redirect("wallet:admin_home")
@@ -343,3 +419,29 @@ def admin_cost_delete(request: HttpRequest, cost_id: int) -> HttpResponse:
     
     return redirect("wallet:admin_cost_list")
 
+
+
+@login_required
+@require_http_methods(["POST"])
+def admin_cost_stop(request: HttpRequest, cost_id: int) -> HttpResponse:
+    """Stop a monthly cost from now on (past months keep it), or restart it."""
+    business = _cost_business(request)
+    if not business or not _is_manager(request.user, business):
+        messages.error(request, "Manager access required")
+        return redirect("wallet:admin_cost_list")
+    cost = get_object_or_404(
+        WalletTransaction, pk=cost_id, business=business, ledger=Ledger.COMPANY,
+        type=TxnType.COST_RECURRING, is_recurring=True,
+    )
+    meta = dict(cost.meta or {})
+    name = meta.get("cost_name") or cost.note
+    if request.POST.get("action") == "restart":
+        meta.pop("ended_on", None)
+        messages.success(request, f"{name} is running again every month.")
+    else:
+        today = timezone.localdate()
+        meta["ended_on"] = today.isoformat()
+        messages.success(request, f"{name} stopped. It no longer counts after {today:%d %b}; past months keep it.")
+    cost.meta = meta
+    cost.save(update_fields=["meta"])
+    return redirect("wallet:admin_cost_list")

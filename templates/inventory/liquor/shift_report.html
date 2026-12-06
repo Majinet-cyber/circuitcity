@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% load humanize %}
 {% load static %}
 
 {% block title %}Shift Report - {{ business.name }}{% endblock %}
@@ -24,7 +25,7 @@
             <div class="card text-white bg-primary">
                 <div class="card-body">
                     <h6 class="card-title">Total Sales</h6>
-                    <h3>MK {{ shift.total_sales_amount|floatformat:2 }}</h3>
+                    <h3>MK {{ shift.total_sales_amount|floatformat:2|intcomma }}</h3>
                 </div>
             </div>
         </div>
@@ -32,7 +33,7 @@
             <div class="card text-white bg-success">
                 <div class="card-body">
                     <h6 class="card-title">Profit</h6>
-                    <h3>MK {{ shift.total_profit_amount|floatformat:2 }}</h3>
+                    <h3>MK {{ shift.total_profit_amount|floatformat:2|intcomma }}</h3>
                 </div>
             </div>
         </div>
@@ -40,7 +41,7 @@
             <div class="card text-white bg-warning">
                 <div class="card-body">
                     <h6 class="card-title">Credit Given</h6>
-                    <h3>MK {{ shift.total_credit_amount|floatformat:2 }}</h3>
+                    <h3>MK {{ shift.total_credit_amount|floatformat:2|intcomma }}</h3>
                 </div>
             </div>
         </div>
@@ -48,7 +49,7 @@
             <div class="card text-white {% if shift.missing_stock_value > 0 %}bg-danger{% else %}bg-secondary{% endif %}">
                 <div class="card-body">
                     <h6 class="card-title">Missing Stock</h6>
-                    <h3>MK {{ shift.missing_stock_value|floatformat:2 }}</h3>
+                    <h3>MK {{ shift.missing_stock_value|floatformat:2|intcomma }}</h3>
                 </div>
             </div>
         </div>
@@ -102,7 +103,7 @@
                             </td>
                             <td class="text-end">
                                 <strong class="{% if item.variance_value < 0 %}text-danger{% endif %}">
-                                    MK {{ item.variance_value|floatformat:2 }}
+                                    MK {{ item.variance_value|floatformat:2|intcomma }}
                                 </strong>
                             </td>
                         </tr>
@@ -136,8 +137,8 @@
                         <tr>
                             <td>{{ item.product__name }}</td>
                             <td class="text-end">{{ item.quantity_sold }}</td>
-                            <td class="text-end">MK {{ item.total_sales|floatformat:2 }}</td>
-                            <td class="text-end"><strong>MK {{ item.total_profit|floatformat:2 }}</strong></td>
+                            <td class="text-end">MK {{ item.total_sales|floatformat:2|intcomma }}</td>
+                            <td class="text-end"><strong>MK {{ item.total_profit|floatformat:2|intcomma }}</strong></td>
                         </tr>
                         {% endfor %}
                     </tbody>

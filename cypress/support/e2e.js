@@ -1,28 +1,9 @@
-// ***********************************************************
-// This support file is processed and loaded automatically before your test files.
-// You can read more here: https://on.cypress.io/configuration
-// ***********************************************************
-
-// Import commands.js using ES2015 syntax:
+/**
+ * Emajinet Cypress support.
+ *
+ * Application exceptions are NOT suppressed: an uncaught JavaScript error in
+ * the app fails the test (it used to be swallowed globally, hiding real bugs).
+ * Data comes from `python manage.py seed_e2e` (local / CI test database only),
+ * which writes cypress/fixtures/e2e-users.json.
+ */
 import './commands';
-
-// Alternatively you can use CommonJS syntax:
-// require('./commands')
-
-// Hide fetch/XHR logs to reduce noise
-const app = window.top;
-if (!app.document.head.querySelector('[data-hide-command-log-request]')) {
-  const style = app.document.createElement('style');
-  style.innerHTML = '.command-name-request, .command-name-xhr { display: none }';
-  style.setAttribute('data-hide-command-log-request', '');
-  app.document.head.appendChild(style);
-}
-
-// Suppress uncaught exceptions that may occur during navigation
-Cypress.on('uncaught:exception', (err, runnable) => {
-  // Returning false here prevents Cypress from failing the test
-  // Only use this for known, non-critical errors
-  console.warn('Uncaught exception:', err.message);
-  return false;
-});
-

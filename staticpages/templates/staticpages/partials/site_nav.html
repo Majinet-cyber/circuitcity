@@ -1,0 +1,73 @@
+{% load static %}
+<header class="sn" role="banner">
+  <div class="sn-in">
+    <a href="{% url 'staticpages:home' %}" class="sn-logo" aria-label="Emajinet home">
+      <img src="{% static 'img/majn.png' %}" alt="" width="28" height="28">Emajinet
+    </a>
+    <button class="sn-burger" type="button" aria-controls="sn-nav" aria-expanded="false" aria-label="Open menu"><span></span></button>
+    <nav class="sn-nav" id="sn-nav" aria-label="Main navigation">
+      <ul class="sn-menu">
+        <li>
+          <button class="sn-trig" type="button" aria-expanded="false" aria-controls="sn-product">Product<svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2 4l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.5"/></svg></button>
+          <div class="sn-drop" id="sn-product">
+            <a href="{% url 'staticpages:product' %}"><b>How Emajinet works</b><span>Stock, sales, profit and your team in one place</span></a>
+            <a href="{% url 'staticpages:product' %}#business-health"><b>Business Health Score</b><span>One score across profit, cash, stock and credit</span></a>
+            <a href="{% url 'staticpages:product' %}#business-simulator"><b>Business Simulator</b><span>See how price and costs change your profit</span></a>
+            <a href="{% url 'staticpages:demo' %}"><b>Watch the demo</b><span>A walkthrough of the product</span></a>
+          </div>
+        </li>
+        <li>
+          <button class="sn-trig" type="button" aria-expanded="false" aria-controls="sn-solutions">Solutions<svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2 4l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.5"/></svg></button>
+          <div class="sn-drop" id="sn-solutions">
+            <a href="{% url 'staticpages:solutions' %}"><b>Industries</b><span>Shops, pharmacies, gyms, farms and more</span></a>
+            <a href="{% url 'staticpages:energy' %}"><b>Renewable energy</b><span>System sizing, maintenance and forecasting</span></a>
+            <a href="{% url 'staticpages:energy' %}#energy-demo-simulation"><b>Energy simulation</b><span>Solar, load and battery across a day</span></a>
+          </div>
+        </li>
+        <li><a class="sn-link" href="{% url 'marketplace:home' %}">Marketplace</a></li>
+        <li>
+          <button class="sn-trig" type="button" aria-expanded="false" aria-controls="sn-resources">Resources<svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2 4l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.5"/></svg></button>
+          <div class="sn-drop" id="sn-resources">
+            <a href="{% url 'staticpages:stories' %}"><b>Customer stories</b><span>How businesses moved off paper</span></a>
+            <a href="{% url 'staticpages:developers' %}"><b>Developers</b><span>Webhooks and integrations</span></a>
+            <a href="{% url 'staticpages:contact' %}"><b>Help &amp; support</b><span>Talk to the Emajinet team</span></a>
+          </div>
+        </li>
+        <li><a class="sn-link" href="{% url 'staticpages:pricing' %}">Pricing</a></li>
+        <li>
+          <button class="sn-trig" type="button" aria-expanded="false" aria-controls="sn-company">Company<svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2 4l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.5"/></svg></button>
+          <div class="sn-drop" id="sn-company">
+            <a href="{% url 'staticpages:about' %}"><b>About</b><span>Why we built Emajinet</span></a>
+            <a href="{% url 'staticpages:team' %}"><b>Team</b><span>The people behind Emajinet</span></a>
+            <a href="{% url 'staticpages:join_team' %}"><b>Careers</b><span>Join the team</span></a>
+            <a href="{% url 'staticpages:contact' %}"><b>Contact</b><span>Get in touch</span></a>
+          </div>
+        </li>
+      </ul>
+      <div class="sn-cta">
+        <a class="sn-signin" href="{% url 'login' %}">Sign in</a>
+        <a class="sn-start" href="{% url 'accounts:signup_manager' %}">Get started</a>
+      </div>
+    </nav>
+  </div>
+</header>
+<script>
+(function(){
+  var root=document.currentScript.previousElementSibling;
+  var trigs=root.querySelectorAll('.sn-trig');
+  function closeAll(except){trigs.forEach(function(t){if(t!==except){t.setAttribute('aria-expanded','false');document.getElementById(t.getAttribute('aria-controls')).classList.remove('open');}});}
+  trigs.forEach(function(t){
+    t.addEventListener('click',function(e){
+      e.stopPropagation();
+      var open=t.getAttribute('aria-expanded')==='true';
+      closeAll(t);
+      t.setAttribute('aria-expanded',String(!open));
+      document.getElementById(t.getAttribute('aria-controls')).classList.toggle('open',!open);
+    });
+  });
+  document.addEventListener('click',function(e){if(!root.contains(e.target))closeAll();});
+  document.addEventListener('keydown',function(e){if(e.key==='Escape'){var o=root.querySelector('.sn-trig[aria-expanded="true"]');closeAll();if(o)o.focus();}});
+  var burger=root.querySelector('.sn-burger'),nav=root.querySelector('.sn-nav');
+  burger.addEventListener('click',function(){var open=nav.classList.toggle('open');burger.setAttribute('aria-expanded',String(open));burger.setAttribute('aria-label',open?'Close menu':'Open menu');document.body.style.overflow=open?'hidden':'';});
+})();
+</script>
