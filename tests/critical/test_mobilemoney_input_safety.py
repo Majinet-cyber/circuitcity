@@ -82,7 +82,7 @@ def test_unexpected_failure_shows_a_generic_message(agent, monkeypatch):
     def boom(*a, **k):
         raise RuntimeError("relation secret_table does not exist")
 
-    monkeypatch.setattr(MobileMoneyReconciliation.objects, "update_or_create", boom)
+    monkeypatch.setattr(MobileMoneyReconciliation, "save", boom)
     resp = c.post(reverse("mobilemoney:reconciliation"), {"opening_cash": "0", "opening_float": "0",
                                                            "actual_closing_cash": "0"})
     text = " ".join(_msgs(resp))

@@ -678,30 +678,25 @@ class TestMMViews:
         resp = c.get(url)
         assert resp.status_code == 200
 
-    def test_dashboard_shows_demo_when_empty(self, mm_client):
-        c, user, business = mm_client
-        try:
-            url = reverse("mobilemoney:dashboard")
-        except NoReverseMatch:
-            pytest.skip("mobilemoney:dashboard URL not found")
-        resp = c.get(url)
-        if resp.status_code == 200:
-            assert resp.context.get("is_demo") is True
+    def test_dashboard_starts_with_unestablished_balances_and_real_zero_activity(self, mm_client):
+        c, _, _ = mm_client
+        resp = c.get(reverse("mobilemoney:dashboard"))
+        assert resp.status_code == 200
+        assert resp.context["is_demo"] is False
+        assert not resp.context["position"].established
+        assert resp.context["today_tx_count"] == 0
+        assert resp.context["today_commission"] == 0
+        assert b"Enter opening balances" in resp.content
 
-    def test_dashboard_real_data_overrides_demo(self, mm_client):
-        c, user, business = mm_client
-        from inventory.models_mobilemoney import MobileMoneyTransaction
-        MobileMoneyTransaction.objects.create(
-            business=business, tx_type="cash_in", network="airtel",
-            amount=Decimal("5000"),
-        )
-        try:
-            url = reverse("mobilemoney:dashboard")
-        except NoReverseMatch:
-            pytest.skip("mobilemoney:dashboard URL not found")
-        resp = c.get(url)
-        if resp.status_code == 200:
-            assert resp.context.get("is_demo") is False
+    def test_dashboard_uses_recorded_activity_without_a_count(self, mm_client):
+        c, _, business = mm_client
+        _make_tx(business, amount="5000", cash_movement="5000", float_movement="-5000")
+        resp = c.get(reverse("mobilemoney:dashboard"))
+        assert resp.status_code == 200
+        assert resp.context["is_demo"] is False
+        assert resp.context["today_tx_count"] == 1
+        assert resp.context["position"].established is False
+        assert resp.context["cash_in_hand"] == Decimal("5000")
 
     def test_transactions_page_renders(self, mm_client):
         c, user, business = mm_client
