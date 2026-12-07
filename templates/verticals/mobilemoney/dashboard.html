@@ -24,8 +24,7 @@
           </g>
         </svg>
       </div>
-      <strong data-cy="cash-balance">{% if position.established %}{{ position.cash|kwacha }}{% else %}—{% endif %}
-      </strong>
+      <strong data-cy="cash-balance">{% if position.established %}{{ position.cash|kwacha }}{% else %}—{% endif %}</strong>
       <small>{% if position.established %}Recorded till balance{% else %}Opening count needed{% endif %}</small>
     </article>
     <article class="mm-balance">
@@ -39,8 +38,7 @@
           </g>
         </svg>
       </div>
-      <strong data-cy="float-balance">{% if position.established %}{{ position.float|kwacha }}{% else %}—{% endif %}
-      </strong>
+      <strong data-cy="float-balance">{% if position.established %}{{ position.float|kwacha }}{% else %}—{% endif %}</strong>
       <small>Agent ledger · manually recorded</small>
     </article>
   </section>

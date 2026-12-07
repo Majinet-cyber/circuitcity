@@ -272,7 +272,7 @@ def dashboard(request):
     txs = MobileMoneyTransaction.objects.filter(business=business)
     day = txs.filter(created_at__date=today).aggregate(
         count=Count("pk"),
-        commission=Sum("commission"),
+        commission_total=Sum("commission"),
         cash_in=Sum("amount", filter=Q(tx_type__in=("cash_in", "send_money"))),
         cash_out=Sum("amount", filter=Q(tx_type__in=("cash_out", "receive_money"))),
         airtel=Sum("commission", filter=Q(network="airtel")),
@@ -327,7 +327,7 @@ def dashboard(request):
                 else None
             ),
             "today_tx_count": day["count"],
-            "today_commission": day["commission"] or _ZERO,
+            "today_commission": day["commission_total"] or _ZERO,
             "float_purchased": day["purchased"] or _ZERO,
             "latest_recon": latest,
             "credits_outstanding": owed,
