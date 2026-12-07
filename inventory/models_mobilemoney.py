@@ -400,6 +400,7 @@ class MobileMoneyReconciliation(models.Model):
     actual_closing_float = models.DecimalField(max_digits=14, decimal_places=2, null=True, blank=True)
     # A complete, manually counted provider split. Older closings only have a cash count.
     counted_wallets = models.JSONField(null=True, blank=True)
+    expected_wallets = models.JSONField(null=True, blank=True)
     recorded_entry_count = models.PositiveIntegerField(null=True, blank=True)
     statement_entry_count = models.PositiveIntegerField(null=True, blank=True)
 
@@ -411,6 +412,37 @@ class MobileMoneyReconciliation(models.Model):
     def float_difference(self):
         if self.actual_closing_float is not None:
             return self.actual_closing_float - self.expected_closing_float
+
+    @property
+    def wallet_comparisons(self):
+        if self.counted_wallets is None:
+            return []
+        rows = []
+        for key, label in MobileMoneyNetwork.choices:
+            counted = Decimal(self.counted_wallets[key])
+            expected = Decimal(self.expected_wallets[key]) if self.expected_wallets is not None else None
+            rows.append({
+                "label": label,
+                "expected": expected,
+                "counted": counted,
+                "difference": counted - expected if expected is not None else None,
+            })
+        return rows
+
+    @property
+    def wallet_mismatch(self):
+        return any(row["difference"] for row in self.wallet_comparisons)
+
+    @property
+    def statement_mismatch(self):
+        return self.statement_entry_count is not None and self.statement_entry_count != self.recorded_entry_count
+
+    @property
+    def counts_balanced(self):
+        return (
+            self.difference == 0 and self.float_difference == 0
+            and not self.wallet_mismatch and not self.statement_mismatch
+        )
 
     difference = models.DecimalField(
         max_digits=12,

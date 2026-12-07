@@ -138,6 +138,8 @@
     <h2>Closing record</h2>
     <a href="{% url 'mobilemoney:reconciliation' %}">Review counts</a>
     </div>{% if latest_recon %}<p>Last close {{ latest_recon.date|date:"j M" }} · Cash difference <b>{{ latest_recon.difference|kwacha }}</b>{% if latest_recon.float_difference != None %} · Float difference <b>{{ latest_recon.float_difference|kwacha }}</b>{% else %} · Float uncounted{% endif %}
+      {% if latest_recon.wallet_mismatch %} · <a href="{% url 'mobilemoney:reconciliation' %}">Provider wallet differences</a>{% endif %}
+      {% if latest_recon.statement_mismatch %} · Statement counts differ{% endif %}
     </p>
   {% else %}
     <p class="muted">Your first end-of-day count starts the closing record.</p>{% endif %}

@@ -9,5 +9,6 @@
            step="0.01"
            {% if required %}required{% endif %}
            placeholder="0.00">
+    {% if show_comparison %}<small class="em-help" data-wallet-difference="{{ key }}" aria-live="polite"></small>{% endif %}
   </label>
 {% endfor %}

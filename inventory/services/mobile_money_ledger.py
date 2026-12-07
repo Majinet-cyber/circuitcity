@@ -126,9 +126,9 @@ def balanced_streak(closes, today):
     """Count consecutive calendar days with both cash and float counted exactly."""
     streak = 0
     expected = today
-    for day, cash_diff, actual, opening, money_in, money_out, recorded, statement in (
+    for close in (
         closes.order_by("-date")
-        .values_list(
+        .only(
             "date",
             "difference",
             "actual_closing_float",
@@ -137,18 +137,14 @@ def balanced_streak(closes, today):
             "total_float_out",
             "recorded_entry_count",
             "statement_entry_count",
+            "counted_wallets",
+            "expected_wallets",
         )
         .iterator()
     ):
-        if not streak and day == today - timedelta(days=1):
-            expected = day
-        if (
-            day != expected
-            or cash_diff
-            or actual is None
-            or actual != opening + money_in - money_out
-            or (statement is not None and recorded != statement)
-        ):
+        if not streak and close.date == today - timedelta(days=1):
+            expected = close.date
+        if close.date != expected or not close.counts_balanced:
             break
         streak += 1
         expected -= timedelta(days=1)

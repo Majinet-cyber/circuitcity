@@ -151,6 +151,25 @@ describe("Mobile money counter", () => {
     );
   });
 
+  it("shows opposite provider differences even when the cash and total float match", () => {
+    opening();
+    cy.visit(close);
+    cy.get('[name="actual_closing_cash"]').type("100000");
+    cy.contains("summary", "Count float by provider").click();
+    const counts = { airtel: 79000, tnm: 31000, bank: 0, other: 0 };
+    Object.entries(counts).forEach(([key, value]) =>
+      cy.get('[name="wallet_' + key + '"]').type(String(value)),
+    );
+    cy.get('[data-wallet-difference="airtel"]').should("contain", "K 1,000 short");
+    cy.get('[data-wallet-difference="tnm"]').should("contain", "K 1,000 over");
+    cy.get("#mm-float-diff").should("have.text", "Balanced");
+    cy.contains("button", "Complete reconciliation").click();
+    cy.contains(".mm-entry", "Difference recorded").within(() => {
+      cy.contains("dt", "Airtel Money").next().should("contain", "Difference K -1,000");
+      cy.contains("dt", "TNM Mpamba").next().should("contain", "Difference K 1,000");
+    });
+  });
+
   it("keeps money controls and mobile navigation inside the viewport", () => {
     [320, 360, 390, 430, 1366].forEach((width) => {
       cy.viewport(width, 850);

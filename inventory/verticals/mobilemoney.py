@@ -923,7 +923,9 @@ def reconciliation(request):
                 counted_float = _money(
                     request, "actual_closing_float", "Counted electronic float", allow_blank=False
                 )
+                expected_wallets = None
                 if wallets:
+                    expected_wallets = position(business, selected).wallets
                     total = wallet_total(wallets)
                     if counted_float is not None and counted_float != total:
                         raise _InputError("The provider counts must add up to the counted electronic float.")
@@ -947,6 +949,10 @@ def reconciliation(request):
                     actual_closing_cash=actual_cash,
                     actual_closing_float=counted_float,
                     counted_wallets=wallets,
+                    expected_wallets=(
+                        {key: str(value) for key, value in expected_wallets.items()}
+                        if expected_wallets is not None else None
+                    ),
                     recorded_entry_count=day["provider_count"],
                     statement_entry_count=int(statement) if statement else None,
                     notes=request.POST.get("notes", "").strip(),
@@ -981,6 +987,8 @@ def reconciliation(request):
         _error(request, exc, "daily close", business)
     beginning = day_open(business, selected)
     day = day_summary(business, selected)
+    locked = bool(last and last.date >= selected)
+    expected_wallets = position(business, selected).wallets if beginning.wallets and not locked else None
     return _page(
         request,
         "reconciliation",
@@ -990,7 +998,8 @@ def reconciliation(request):
             "opening": beginning,
             "day": day,
             "latest_recon": last,
-            "locked": bool(last and last.date >= selected),
+            "locked": locked,
+            "expected_wallets": expected_wallets,
             "can_close": beginning.established or request.mm_manager,
             "expected_cash": beginning.cash + day["cash_in"] - day["cash_out"],
             "expected_float": beginning.float + day["float_in"] - day["float_out"],

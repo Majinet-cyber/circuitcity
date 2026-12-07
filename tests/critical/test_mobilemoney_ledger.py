@@ -226,6 +226,28 @@ def test_legacy_close_and_audited_split_carry_across_missing_days(shop):
     assert MobileMoneyReconciliation.objects.get(business=business, date=today).float_difference == -2
 
 
+def test_opposite_provider_differences_survive_a_matching_total(shop):
+    business, client = shop
+    open_day(client)
+    post(client, "cash_in", "airtel", "5000")
+    close_url = url("reconciliation")
+    assert client.post(close_url, {
+        "actual_closing_cash": "105000", "actual_closing_float": "105000",
+        "wallet_airtel": "74000", "wallet_tnm": "31000", "wallet_bank": "0", "wallet_other": "0",
+    }).status_code == 302
+    saved = MobileMoneyReconciliation.objects.get(business=business)
+    assert saved.difference == saved.float_difference == 0
+    assert not saved.counts_balanced and saved.wallet_mismatch
+    assert [row["difference"] for row in saved.wallet_comparisons] == [-1000, 1000, 0, 0]
+    history = client.get(close_url)
+    assert b"Difference recorded" in history.content and b"Difference K -1,000" in history.content
+    assert b"Difference K 1,000" in history.content
+    dashboard = client.get(url("dashboard"))
+    assert b"Provider wallet differences" in dashboard.content and dashboard.context["streak"] == 0
+    tomorrow = position(business, timezone.localdate() + timedelta(days=1))
+    assert tomorrow.wallets == {"airtel": 74000, "tnm": 31000, "bank": 0, "other": 0}
+
+
 def test_opening_counts_and_receipts_are_business_scoped(shop):
     business, client = shop
     agent = get_user_model().objects.create_user(username="counter")
@@ -331,7 +353,8 @@ def test_statement_count_discrepancy_survives_an_exact_cash_and_float_close(shop
         balanced_streak(MobileMoneyReconciliation.objects.filter(business=business), timezone.localdate())
         == 0
     )
-    assert b"counts differ" in client.get(url("reconciliation")).content
+    history = client.get(url("reconciliation"))
+    assert b"counts differ" in history.content and b"Difference recorded" in history.content
 
 
 def test_legacy_posting_after_close_is_carried_exactly_once(shop):

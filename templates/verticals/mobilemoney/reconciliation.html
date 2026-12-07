@@ -108,7 +108,7 @@
     <details class="mm-more">
       <summary>Count float by provider</summary>
       <p class="em-help">Enter all four balances, including zero for unused wallets. Their sum supplies the total counted.</p>
-      <div class="em-row">{% include "verticals/mobilemoney/wallet_fields.html" %}</div>
+      <div class="em-row">{% include "verticals/mobilemoney/wallet_fields.html" with show_comparison=expected_wallets %}</div>
     </details>
     <div class="mm-effect" aria-live="polite">
       <span>
@@ -141,6 +141,7 @@
     <button class="em-btn em-btn-primary">Complete reconciliation</button>
   </form>
   {{ movements|json_script:"mm-close-movements" }}
+  {{ expected_wallets|json_script:"mm-expected-wallets" }}
 {% else %}
   <p class="mm-notice">Ask a manager to establish opening balances before the first close.</p>{% endif %}
 <section class="mm-section">
@@ -148,7 +149,10 @@
   {% for r in reconciliations %}
     <article class="mm-entry">
       <div class="mm-line">
-        <strong>{{ r.date|date:"j F Y" }}</strong>{% if r.difference == 0 and r.float_difference == 0 %}<span class="mm-good">Balanced</span>{% elif r.difference == 0 and r.actual_closing_float == None %}<span>Cash balanced · float uncounted</span>{% else %}<span class="mm-warn">Difference recorded</span>{% endif %}
+        <strong>{{ r.date|date:"j F Y" }}</strong>
+        {% if r.counts_balanced %}<span class="mm-good">Balanced</span>
+        {% elif r.difference == 0 and r.actual_closing_float == None and not r.statement_mismatch %}<span>Cash balanced · float uncounted</span>
+        {% else %}<span class="mm-warn">Difference recorded</span>{% endif %}
       </div>
       <dl class="mm-dl">
         <div>
@@ -176,6 +180,20 @@
           </dd>
         </div>
       </dl>
+      {% if r.counted_wallets %}
+        <details class="mm-more" {% if r.wallet_mismatch %}open{% endif %}>
+          <summary>Provider wallet counts{% if r.wallet_mismatch %} · differences recorded{% endif %}</summary>
+          {% if not r.expected_wallets %}<p class="em-help">This count establishes the provider split. Earlier expected balances are unavailable for individual wallets.</p>{% endif %}
+          <dl class="mm-dl">
+            {% for wallet in r.wallet_comparisons %}
+              <div><dt>{{ wallet.label }}</dt><dd>
+                {% if wallet.expected != None %}Expected {{ wallet.expected|kwacha }} · {% endif %}Counted {{ wallet.counted|kwacha }}
+                {% if wallet.difference %}<strong class="mm-warn"> · Difference {{ wallet.difference|kwacha }}</strong>{% endif %}
+              </dd></div>
+            {% endfor %}
+          </dl>
+        </details>
+      {% endif %}
       {% if r.statement_entry_count != None %}
         <p class="{% if r.statement_entry_count == r.recorded_entry_count %}mm-good{% else %}mm-warn{% endif %}">Entry counts {% if r.statement_entry_count == r.recorded_entry_count %}match{% else %}differ{% endif %} · Ledger {{ r.recorded_entry_count }} / statements {{ r.statement_entry_count }}</p>{% endif %}{% if r.notes %}<p>{{ r.notes }}</p>{% endif %}<small class="em-help">{{ r.created_by.get_username }} · {{ r.created_at|date:"j M Y, H:i" }}</small>
     </article>

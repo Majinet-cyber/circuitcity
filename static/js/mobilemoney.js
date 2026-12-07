@@ -45,7 +45,22 @@
   const close = page.querySelector("#mm-close");
   if (close) {
     const moves = readData("mm-close-movements");
+    const expectedWallets = readData("mm-expected-wallets");
+    const differenceLabel = (delta) => delta === 0
+      ? "Balanced"
+      : money(Math.abs(delta)) + (delta < 0 ? " short" : " over");
     const compare = () => {
+      close.querySelectorAll("[data-wallet-difference]").forEach((node) => {
+        const key = node.dataset.walletDifference;
+        const expected = cents(expectedWallets[key]);
+        const counted = cents(close.elements["wallet_" + key].value);
+        node.textContent = "Expected " + money(expected);
+        node.className = "em-help";
+        if (counted !== null) {
+          node.textContent += " · " + differenceLabel(counted - expected);
+          node.className = counted === expected ? "mm-good" : "mm-warn";
+        }
+      });
       ["cash", "float"].forEach((kind) => {
         const start = cents(close.elements["opening_" + kind].value);
         let counted = cents(close.elements["actual_closing_" + kind].value);
@@ -64,10 +79,7 @@
           return;
         }
         const diff = counted - expected;
-        node.textContent =
-          diff === 0
-            ? "Balanced"
-            : money(Math.abs(diff)) + (diff < 0 ? " short" : " over");
+        node.textContent = differenceLabel(diff);
         node.className = diff === 0 ? "mm-good" : "mm-warn";
       });
     };
