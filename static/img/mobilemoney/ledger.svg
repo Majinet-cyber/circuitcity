@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round">
+  <symbol id="cash_in" viewBox="0 0 24 24"><path d="M3 13h4l2 3h6l2-3h4v7H3zM12 3v9m-4-4 4 4 4-4"/></symbol>
+  <symbol id="cash_out" viewBox="0 0 24 24"><path d="M3 13h4l2 3h6l2-3h4v7H3zM12 12V3m-4 4 4-4 4 4"/></symbol>
+  <symbol id="send_money" viewBox="0 0 24 24"><path d="m3 10 18-7-6 18-3-8-9-3zm9 3 9-10"/></symbol>
+  <symbol id="receive_money" viewBox="0 0 24 24"><rect x="4" y="5" width="12" height="16" rx="2"/><path d="M21 3l-9 9m0-5v5h5M8 17h4"/></symbol>
+  <symbol id="float_purchase" viewBox="0 0 24 24"><path d="m3 8 8-4 8 4-8 4zM3 12l8 4 4-2m-12 2 8 4 3-1M19 11v8m-4-4h8"/></symbol>
+  <symbol id="airtime" viewBox="0 0 24 24"><rect x="6" y="2.5" width="12" height="19" rx="2.5"/><path d="M10 5h4m-4 13h4m-1-11-4 5h5l-3 4"/></symbol>
+  <symbol id="bill_payment" viewBox="0 0 24 24"><path d="M5 3h14v18l-3-2-4 2-4-2-3 2zM8 7h8m-8 4h8m-8 4h4"/></symbol>
+  <symbol id="credit" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3"/><path d="M3 19v-2a6 6 0 0 1 11-3m4-3v8m-4-4h8"/></symbol>
+  <symbol id="close" viewBox="0 0 24 24"><path d="M5 3h13a1 1 0 0 1 1 1v16H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2zm0 14h14M8 9l2 2 4-4"/></symbol>
+  <symbol id="bank" viewBox="0 0 24 24"><path d="m2 8 10-5 10 5H2zm2 13h16M6 11v7m6-7v7m6-7v7"/></symbol>
+  <symbol id="other" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="M4 10h16m-13 5h3"/></symbol>
+</svg>

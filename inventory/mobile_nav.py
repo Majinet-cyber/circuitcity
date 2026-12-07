@@ -93,6 +93,18 @@ def _vertical_nav_items(request: HttpRequest) -> List[Dict[str, Any]]:
             },
         ]
 
+    if vertical == "mobile_money":
+        items = [
+            ("home", "Home", "bi-house", "dashboard"),
+            ("sell", "Record", "bi-plus-circle", "transactions"),
+            ("close", "Close day", "bi-journal-check", "reconciliation"),
+        ]
+        nav = []
+        for key, label, icon, route in items:
+            url = reverse(f"mobilemoney:{route}")
+            nav.append(dict(key=key, label=label, icon_class=icon, url=url, active_prefix=url, is_menu=False))
+        return nav + [dict(key="menu", label="Menu", icon_class="bi-list", url="#", active_prefix=None, is_menu=True)]
+
     if vertical == PHONES:
         return [
             {

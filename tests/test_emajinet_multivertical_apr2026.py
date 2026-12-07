@@ -396,17 +396,18 @@ class TestMobileMoneyVertical:
         response = c.get(url)
         assert response.status_code == 200
 
-    def test_mm_dashboard_shows_demo_when_empty(self, mm_client):
-        """Mobile money dashboard shows demo banner when no transactions."""
-        c, user, business = mm_client
-        try:
-            url = reverse("mobilemoney:dashboard")
-        except NoReverseMatch:
-            pytest.skip("mobilemoney:dashboard URL not found")
-        response = c.get(url)
-        if response.status_code == 200:
-            ctx = response.context
-            assert ctx.get("is_demo") is True
+    def test_mm_dashboard_requests_an_opening_count_when_empty(self, mm_client):
+        client, _, _ = mm_client
+        response = client.get(reverse("mobilemoney:dashboard"))
+        assert response.status_code == 200
+        ctx = response.context
+        assert ctx["is_demo"] is False and ctx["position"].established is False
+        assert ctx["wallets"] is None and ctx["net_balance"] is None
+        assert ctx["today_tx_count"] == 0 and ctx["today_commission"] == 0
+        html = response.content.decode()
+        assert 'data-cy="cash-balance">—</strong>' in html
+        assert 'data-cy="float-balance">—</strong>' in html
+        assert 'Enter opening balances' in html
 
     def test_mm_transaction_can_be_recorded(self, mm_client):
         """Mobile money transaction can be created via POST."""
@@ -428,8 +429,7 @@ class TestMobileMoneyVertical:
         assert response.status_code in [200, 302]
         assert MobileMoneyTransaction.objects.filter(business=business).exists()
 
-    def test_mm_real_data_overrides_demo(self, mm_client):
-        """After recording a transaction, dashboard shows is_demo=False."""
+    def test_mm_dashboard_counts_real_activity_before_an_opening_count(self, mm_client):
         from inventory.models_mobilemoney import MobileMoneyTransaction
         c, user, business = mm_client
         MobileMoneyTransaction.objects.create(
@@ -438,14 +438,12 @@ class TestMobileMoneyVertical:
             network="airtel",
             amount=Decimal("5000"),
         )
-        try:
-            url = reverse("mobilemoney:dashboard")
-        except NoReverseMatch:
-            pytest.skip("mobilemoney:dashboard URL not found")
-        response = c.get(url)
-        if response.status_code == 200:
-            ctx = response.context
-            assert ctx.get("is_demo") is False
+        response = c.get(reverse("mobilemoney:dashboard"))
+        assert response.status_code == 200
+        ctx = response.context
+        assert ctx["is_demo"] is False and ctx["position"].established is False
+        assert ctx["today_tx_count"] == 1 and ctx["today_commission"] == 0
+        assert list(ctx["recent_transactions"]) == list(MobileMoneyTransaction.objects.filter(business=business))
 
     def test_mm_credit_can_be_created(self, mm_client):
         """Mobile money credit record can be created."""
