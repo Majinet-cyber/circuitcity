@@ -90,6 +90,8 @@ _ALIASES: Dict[str, str] = {
     "vehicle dealership": CAR_DEALER,
     "auto dealer": CAR_DEALER,
     "dealership": CAR_DEALER,
+    "mobile_money": "mobile_money",
+    "mobile money agent": "mobile_money",
     # renewable energy
     "energy": ENERGY,
     "renewable energy": ENERGY,

@@ -1,218 +1,186 @@
-{% extends "base.html" %}
-{% load humanize %}
-
-{% block title %}End of Day Clearance · Mobile Money · {{ business.name }}{% endblock %}
-
-{% block extra_css %}
-<style>
-.mm-wrap { max-width: 1100px; margin: 0 auto; padding: 20px 14px; }
-.mm-nav { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 22px; }
-.mm-nav-btn {
-  display: inline-flex; align-items: center; gap: 6px;
-  padding: 9px 16px; border-radius: 10px; font-weight: 700; font-size: 0.82rem;
-  text-decoration: none; border: 1px solid; transition: all 0.15s;
-  background: #fff; border-color: #e2e8f0; color: #0f172a;
-}
-.mm-nav-btn:hover { background: #f8fafc; }
-.mm-nav-btn.active { background: #0f172a; color: #fff; border-color: #0f172a; }
-
-.recon-grid { display: grid; grid-template-columns: 420px 1fr; gap: 20px; }
-.mm-card { background: #fff; border: 1px solid #e2e8f0; border-radius: 16px; padding: 22px; }
-
-/* Today's summary preview */
-.today-summary {
-  display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px;
-  background: #f8fafc; border-radius: 12px; padding: 14px; margin-bottom: 20px;
-}
-.ts-item { text-align: center; }
-.ts-label { font-size: 0.68rem; text-transform: uppercase; font-weight: 700; color: #64748b; letter-spacing: 0.05em; margin-bottom: 3px; }
-.ts-value { font-size: 1rem; font-weight: 900; color: #0f172a; }
-
-/* Recon history items */
-.recon-item {
-  border-radius: 12px; padding: 14px 16px; margin-bottom: 10px;
-  border-left: 4px solid;
-}
-.recon-balanced  { background: #f0fdf4; border-color: #22c55e; }
-.recon-shortage  { background: #fef2f2; border-color: #ef4444; }
-.recon-overage   { background: #fffbeb; border-color: #f59e0b; }
-.recon-minor     { background: #fffbeb; border-color: #f59e0b; }
-
-/* Variance display */
-.variance-display {
-  border-radius: 16px; padding: 20px 24px; margin-bottom: 0;
-  text-align: center;
-}
-.vd-label { font-size: 0.75rem; text-transform: uppercase; font-weight: 700; letter-spacing: 0.07em; margin-bottom: 8px; }
-.vd-amount { font-size: 2rem; font-weight: 900; line-height: 1; }
-.vd-status { font-size: 0.85rem; font-weight: 700; margin-top: 6px; }
-
-/* Traffic light */
-.traffic-dot {
-  width: 12px; height: 12px; border-radius: 50%; display: inline-block; margin-right: 6px;
-}
-
-@media (max-width: 800px) { .recon-grid { grid-template-columns: 1fr; } .today-summary { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-</style>
-{% endblock %}
-
-{% block content %}
-<div class="mm-wrap" data-testid="mm-reconciliation">
-  <div style="display:flex;align-items:center;gap:12px;margin-bottom:16px;">
-    <a href="{% url 'mobilemoney:dashboard' %}" style="color:#64748b;font-size:0.875rem;">&larr; Dashboard</a>
-    <h1 style="margin:0;font-size:1.4rem;font-weight:900;color:#0f172a;">End of Day Clearance</h1>
+{% extends "verticals/mobilemoney/base.html" %}
+{% load mm_display l10n %}
+{% block mm_title %}End of day{% endblock %}{% block ledger %}
+<header class="em-head">
+  <div>
+    <h1>End of day</h1>
+    <p class="muted">Compare the till and provider wallet counts against the ledger.</p>
   </div>
-
-  <div class="mm-nav">
-    <a href="{% url 'mobilemoney:transactions' %}" class="mm-nav-btn">Transactions</a>
-    <a href="{% url 'mobilemoney:credits' %}" class="mm-nav-btn">Credits & Debts</a>
-    <a href="{% url 'mobilemoney:commissions' %}" class="mm-nav-btn">Commissions</a>
-    <a href="{% url 'mobilemoney:reconciliation' %}" class="mm-nav-btn active">End of Day</a>
-    <a href="{% url 'mobilemoney:settlements' %}" class="mm-nav-btn">Settlements</a>
+  <form class="mm-inline" method="get">
+    <label class="em-field">
+      Closing date<input name="date"
+                         type="date"
+                         class="em-input"
+                         max="{{ today|date:'Y-m-d' }}"
+                         value="{{ selected|date:'Y-m-d' }}"
+                         required>
+    </label>
+    <button class="em-btn">Review day</button>
+  </form>
+</header>
+<section class="mm-section">
+  <div class="mm-heading">
+    <h2>{{ selected|date:"l, j F Y" }}</h2>
+    <span>{{ day.count }} entr{{ day.count|pluralize:"y,ies" }}</span>
   </div>
-
-  {% if messages %}
-  {% for msg in messages %}
-  <div style="padding:12px 16px;border-radius:10px;margin-bottom:12px;font-weight:600;{% if 'error' in msg.tags %}background:#fee2e2;color:#991b1b;{% else %}background:#dcfce7;color:#15803d;{% endif %}">{{ msg }}</div>
-  {% endfor %}
-  {% endif %}
-
-  <div class="recon-grid">
-    <!-- Form -->
-    <div class="mm-card">
-      <h3 style="margin:0 0 16px;font-size:0.95rem;font-weight:800;color:#0f172a;">Daily Reconciliation</h3>
-
-      <!-- Today's auto-aggregated summary -->
-      <div class="today-summary">
-        <div class="ts-item">
-          <div class="ts-label">Cash In</div>
-          <div class="ts-value" style="color:#16a34a;">MK {{ today_cash_in|floatformat:0|intcomma }}</div>
-        </div>
-        <div class="ts-item">
-          <div class="ts-label">Cash Out</div>
-          <div class="ts-value" style="color:#dc2626;">MK {{ today_cash_out|floatformat:0|intcomma }}</div>
-        </div>
-        <div class="ts-item">
-          <div class="ts-label">Commissions</div>
-          <div class="ts-value" style="color:#d97706;">MK {{ today_commission|floatformat:0|intcomma }}</div>
-        </div>
-      </div>
-      <p style="font-size:0.78rem;color:#64748b;margin:-8px 0 16px;text-align:center;">
-        {{ today_tx_count }} transaction{% if today_tx_count != 1 %}s{% endif %} today — auto-aggregated from records
-      </p>
-
-      <form method="post" data-testid="reconciliation-form">
-        {% csrf_token %}
-        <div class="mb-3">
-          <label class="form-label fw-semibold" style="font-size:0.85rem;">Date *</label>
-          <input type="date" name="date" class="form-control form-control-sm" value="{{ today|date:'Y-m-d' }}" required>
-        </div>
-        <div class="row mb-3 g-2">
-          <div class="col">
-            <label class="form-label fw-semibold" style="font-size:0.85rem;">Opening Cash (MWK)</label>
-            <input type="number" name="opening_cash" class="form-control form-control-sm" min="0" step="0.01" value="{{ opening_cash_suggestion|floatformat:2 }}" placeholder="0.00">
-            <small class="text-muted" style="font-size:0.7rem;">From yesterday's closing</small>
-          </div>
-          <div class="col">
-            <label class="form-label fw-semibold" style="font-size:0.85rem;">Opening E-Float (MWK)</label>
-            <input type="number" name="opening_float" class="form-control form-control-sm" min="0" step="0.01" value="{{ opening_float_suggestion|floatformat:2 }}" placeholder="0.00">
-          </div>
-        </div>
-        <div class="mb-3">
-          <label class="form-label fw-semibold" style="font-size:0.85rem;">Actual Closing Cash — Count Your Cash *</label>
-          <input type="number" name="actual_closing_cash" class="form-control" min="0" step="0.01" placeholder="Physical cash in drawer right now" required
-            style="font-size:1.1rem;font-weight:700;padding:14px;border:2px solid #e2e8f0;border-radius:12px;">
-          <small class="text-muted" style="font-size:0.72rem;">Count every note and coin. Enter the exact amount.</small>
-        </div>
-        <div class="mb-3">
-          <label class="form-label fw-semibold" style="font-size:0.85rem;">Handover Notes</label>
-          <textarea name="notes" class="form-control form-control-sm" rows="2" placeholder="Shortage explanation, shift handover notes, incidents..."></textarea>
-        </div>
-        <button type="submit" class="btn btn-dark w-100 fw-bold" style="padding:12px;">
-          Save End of Day Clearance
-        </button>
-      </form>
-    </div>
-
-    <!-- History -->
+  <details class="mm-more">
+    <summary>Review recorded transactions</summary>
+    {% include "verticals/mobilemoney/activity.html" with rows=day_transactions %}
+  </details>
+  <dl class="mm-dl">
     <div>
-      <div class="mm-card" style="margin-bottom:16px;">
-        <h3 style="margin:0 0 16px;font-size:0.9rem;font-weight:800;color:#0f172a;text-transform:uppercase;letter-spacing:0.04em;">
-          Reconciliation History (30 days)
-        </h3>
-
-        {% if reconciliations %}
-        {% for recon in reconciliations %}
-        <div class="recon-item
-          {% if recon.difference == 0 %}recon-balanced
-          {% elif recon.difference < 0 and recon.difference > -5000 %}recon-minor
-          {% elif recon.difference < 0 %}recon-shortage
-          {% else %}recon-overage{% endif %}
-        ">
-          <div style="display:flex;justify-content:space-between;align-items:center;">
-            <div>
-              <div style="display:flex;align-items:center;gap:8px;margin-bottom:4px;">
-                <span class="traffic-dot" style="background:
-                  {% if recon.difference == 0 %}#22c55e
-                  {% elif recon.difference < 0 and recon.difference > -5000 %}#f59e0b
-                  {% elif recon.difference < 0 %}#ef4444
-                  {% else %}#f59e0b{% endif %};"></span>
-                <strong style="color:#0f172a;font-size:0.9rem;">{{ recon.date }}</strong>
-              </div>
-              <div style="font-size:0.78rem;color:#64748b;">
-                In: MK {{ recon.total_cash_in|floatformat:0|intcomma }}
-                · Out: MK {{ recon.total_cash_out|floatformat:0|intcomma }}
-                {% if recon.total_commissions > 0 %}· Comm: MK {{ recon.total_commissions|floatformat:0|intcomma }}{% endif %}
-              </div>
-              <div style="font-size:0.75rem;color:#94a3b8;margin-top:2px;">
-                Expected MK {{ recon.expected_closing_cash|floatformat:0|intcomma }}
-                · Actual MK {{ recon.actual_closing_cash|floatformat:0|intcomma }}
-              </div>
-            </div>
-            <div style="text-align:right;">
-              <div style="font-size:1.2rem;font-weight:900;
-                {% if recon.difference == 0 %}color:#16a34a;
-                {% elif recon.difference < 0 %}color:#dc2626;
-                {% else %}color:#d97706;{% endif %}">
-                {% if recon.difference > 0 %}+{% endif %}MK {{ recon.difference|floatformat:0|intcomma }}
-              </div>
-              <div style="font-size:0.72rem;font-weight:700;
-                {% if recon.difference == 0 %}color:#16a34a;
-                {% elif recon.difference < 0 %}color:#dc2626;
-                {% else %}color:#d97706;{% endif %}">
-                {% if recon.difference == 0 %}BALANCED
-                {% elif recon.difference < 0 %}SHORTAGE
-                {% else %}OVERAGE{% endif %}
-              </div>
-            </div>
-          </div>
-          {% if recon.notes %}
-          <div style="font-size:0.75rem;color:#64748b;margin-top:6px;border-top:1px solid rgba(0,0,0,0.05);padding-top:6px;">
-            {{ recon.notes }}
-          </div>
-          {% endif %}
-        </div>
-        {% endfor %}
-        {% else %}
-        <div style="text-align:center;padding:40px 0;color:#94a3b8;">
-          <div style="font-size:2.5rem;margin-bottom:8px;">🧮</div>
-          <p style="margin:0;font-size:0.875rem;">No reconciliations recorded yet.</p>
-          <p style="margin:6px 0 0;font-size:0.78rem;">Use the form to record your first end-of-day clearance.</p>
-        </div>
-        {% endif %}
-      </div>
-
-      <!-- How to guide -->
-      <div class="mm-card" style="background:#f8fafc;">
-        <h3 style="margin:0 0 12px;font-size:0.85rem;font-weight:800;color:#475569;text-transform:uppercase;letter-spacing:0.05em;">How Reconciliation Works</h3>
-        <div style="font-size:0.8rem;color:#64748b;line-height:1.7;">
-          <p style="margin:0 0 8px;"><strong style="color:#0f172a;">Expected Cash</strong> = Opening Cash + Cash In − Cash Out</p>
-          <p style="margin:0 0 8px;"><strong style="color:#16a34a;">GREEN</strong> = Balanced (actual = expected)</p>
-          <p style="margin:0 0 8px;"><strong style="color:#d97706;">AMBER</strong> = Minor mismatch (under MWK 5,000)</p>
-          <p style="margin:0;"><strong style="color:#dc2626;">RED</strong> = Shortage or significant overage</p>
-        </div>
-      </div>
+      <dt>Cash in / out</dt>
+      <dd>
+        {{ day.cash_in|kwacha }} / {{ day.cash_out|kwacha }}
+      </dd>
     </div>
-  </div>
-</div>
+    <div>
+      <dt>Float in / out</dt>
+      <dd>
+        {{ day.float_in|kwacha }} / {{ day.float_out|kwacha }}
+      </dd>
+    </div>
+    <div>
+      <dt>Recorded commission</dt>
+      <dd>
+        {{ day.commissions|kwacha }}
+      </dd>
+    </div>
+  </dl>
+</section>
+{% if locked %}
+  <p class="mm-notice">This date is closed for posting. Saved counts appear below.</p>{% elif can_close %}
+  <form method="post" class="mm-section mm-form" id="mm-close">
+    {% csrf_token %}
+    <input type="hidden" name="date" value="{{ selected|date:'Y-m-d' }}">
+    <h2>Count the till &amp; wallets</h2>
+    {% if opening.established %}
+      <p class="muted">Opening cash {{ opening.cash|kwacha }} · Opening float {{ opening.float|kwacha }}</p>
+      <input type="hidden"
+             name="opening_cash"
+             value="{{ opening.cash|unlocalize }}">
+      <input type="hidden"
+             name="opening_float"
+             value="{{ opening.float|unlocalize }}">
+    {% else %}
+      <p class="mm-notice">Enter the balances at the start of this day. For a provider-by-provider opening, use <a href="{% url 'mobilemoney:setup' %}">ledger settings</a>.</p>
+      <div class="em-row">
+        <label class="em-field">
+          Opening cash (MWK)<input class="em-input"
+                                   type="number"
+                                   name="opening_cash"
+                                   inputmode="decimal"
+                                   min="0"
+                                   step="0.01"
+                                   required>
+        </label>
+        <label class="em-field">
+          Opening electronic float (MWK)<input class="em-input"
+                                               name="opening_float"
+                                               type="number"
+                                               inputmode="decimal"
+                                               min="0"
+                                               step="0.01"
+                                               required>
+        </label>
+      </div>
+    {% endif %}
+    <div class="em-row">
+      <label class="em-field">
+        Physical cash counted (MWK)<input class="em-input"
+                                          type="number"
+                                          name="actual_closing_cash"
+                                          inputmode="decimal"
+                                          min="0"
+                                          step="0.01"
+                                          required>
+      </label>
+      <label class="em-field">
+        Total electronic float counted (MWK)<input class="em-input"
+                                                   name="actual_closing_float"
+                                                   type="number"
+                                                   inputmode="decimal"
+                                                   min="0"
+                                                   step="0.01"
+                                                   placeholder="Optional">
+      </label>
+    </div>
+    <details class="mm-more">
+      <summary>Count float by provider</summary>
+      <p class="em-help">Enter all four balances, including zero for unused wallets. Their sum supplies the total counted.</p>
+      <div class="em-row">{% include "verticals/mobilemoney/wallet_fields.html" %}</div>
+    </details>
+    <div class="mm-effect" aria-live="polite">
+      <span>
+        <small>Cash difference</small>
+        <b id="mm-cash-diff">Awaiting count</b>
+      </span>
+      <span>
+        <small>Float difference</small>
+        <b id="mm-float-diff">Awaiting count</b>
+      </span>
+    </div>
+    <details class="mm-more">
+      <summary>Compare provider statement count</summary>
+      <p class="em-help">The ledger contains {{ day.provider_count }} deposit, withdrawal, transfer, float, airtime and bill entries. Compare the combined entry count across your providers for {{ selected|date:"j F" }}.</p>
+      <label class="em-field">
+        Entries on provider statements<input class="em-input"
+                                             name="statement_entry_count"
+                                             type="number"
+                                             inputmode="numeric"
+                                             min="0"
+                                             max="999999999"
+                                             step="1">
+      </label>
+    </details>
+    <label class="em-field">
+      Notes about differences<textarea class="em-textarea" name="notes" rows="2">
+</textarea>
+    </label>
+    <p class="em-help">Closing saves the counts and differences and ends posting for this day. Counted totals carry into the next day.</p>
+    <button class="em-btn em-btn-primary">Complete reconciliation</button>
+  </form>
+  {{ movements|json_script:"mm-close-movements" }}
+{% else %}
+  <p class="mm-notice">Ask a manager to establish opening balances before the first close.</p>{% endif %}
+<section class="mm-section">
+  <h2>Closing history</h2>
+  {% for r in reconciliations %}
+    <article class="mm-entry">
+      <div class="mm-line">
+        <strong>{{ r.date|date:"j F Y" }}</strong>{% if r.difference == 0 and r.float_difference == 0 %}<span class="mm-good">Balanced</span>{% elif r.difference == 0 and r.actual_closing_float == None %}<span>Cash balanced · float uncounted</span>{% else %}<span class="mm-warn">Difference recorded</span>{% endif %}
+      </div>
+      <dl class="mm-dl">
+        <div>
+          <dt>Cash · expected / counted</dt>
+          <dd>
+            {{ r.expected_closing_cash|kwacha }} / {{ r.actual_closing_cash|kwacha }}
+          </dd>
+        </div>
+        <div>
+          <dt>Cash difference</dt>
+          <dd>
+            {{ r.difference|kwacha }}
+          </dd>
+        </div>
+        <div>
+          <dt>Float · expected / counted</dt>
+          <dd>
+            {{ r.expected_closing_float|kwacha }} / {{ r.actual_closing_float|kwacha }}
+          </dd>
+        </div>
+        <div>
+          <dt>Float difference</dt>
+          <dd>
+            {{ r.float_difference|kwacha }}
+          </dd>
+        </div>
+      </dl>
+      {% if r.statement_entry_count != None %}
+        <p class="{% if r.statement_entry_count == r.recorded_entry_count %}mm-good{% else %}mm-warn{% endif %}">Entry counts {% if r.statement_entry_count == r.recorded_entry_count %}match{% else %}differ{% endif %} · Ledger {{ r.recorded_entry_count }} / statements {{ r.statement_entry_count }}</p>{% endif %}{% if r.notes %}<p>{{ r.notes }}</p>{% endif %}<small class="em-help">{{ r.created_by.get_username }} · {{ r.created_at|date:"j M Y, H:i" }}</small>
+    </article>
+  {% empty %}
+    <p class="mm-empty">No closing count has been recorded.</p>
+  {% endfor %}
+</section>
 {% endblock %}

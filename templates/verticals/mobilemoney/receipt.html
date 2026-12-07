@@ -1,0 +1,94 @@
+{% extends "verticals/mobilemoney/base.html" %}
+{% load mm_display %}
+{% block mm_title %}Transaction receipt{% endblock %}
+{% block ledger %}
+  <section class="mm-receipt" role="status" data-cy="saved-receipt">
+    <div class="mm-tick" aria-hidden="true">
+      <svg viewBox="0 0 24 24"
+           width="28"
+           height="28"
+           fill="none"
+           stroke="currentColor"
+           stroke-width="3"
+           stroke-linecap="round"
+           stroke-linejoin="round">
+        <path d="M5 12.5l4.5 4.5L19 7.5" />
+      </svg>
+    </div>
+    <p class="mm-kicker">Transaction recorded</p>
+    <h1>{{ tx.amount|kwacha }}</h1>
+    <p>{{ tx.get_tx_type_display }} · {{ tx.get_network_display }}</p>
+    <dl class="mm-dl">
+      <div>
+        <dt>Ledger reference</dt>
+        <dd>
+          MM-{{ tx.pk }}
+        </dd>
+      </div>
+      {% if tx.reference_number %}
+        <div>
+          <dt>Provider reference</dt>
+          <dd>
+            {{ tx.reference_number }}
+          </dd>
+        </div>
+      {% endif %}
+      <div>
+        <dt>Recorded at</dt>
+        <dd>
+          {{ tx.created_at|date:"j M Y, H:i" }}
+        </dd>
+      </div>
+      <div>
+        <dt>Cash movement</dt>
+        <dd>
+          {{ tx.cash_movement|kwacha }}
+        </dd>
+      </div>
+      <div>
+        <dt>Float movement</dt>
+        <dd>
+          {{ tx.float_movement|kwacha }}
+        </dd>
+      </div>
+      {% if tx.commission or tx.commission_source == "manual" %}
+        <div>
+          <dt>Recorded commission</dt>
+          <dd>
+            {{ tx.commission|kwacha }}
+          </dd>
+        </div>
+      {% endif %}
+      {% if tx.charges %}
+        <div>
+          <dt>Charges</dt>
+          <dd>
+            {{ tx.charges|kwacha }}
+          </dd>
+        </div>
+      {% endif %}
+      {% if tx.cash_after != None %}
+        <div>
+          <dt>Cash after entry</dt>
+          <dd>
+            {{ tx.cash_after|kwacha }}
+          </dd>
+        </div>
+        <div>
+          <dt>Total float after entry</dt>
+          <dd>
+            {{ tx.float_after|kwacha }}
+          </dd>
+        </div>
+      {% endif %}
+    </dl>
+    {% if tx.customer_name or tx.customer_phone or tx.notes %}
+      <details class="mm-more">
+        <summary>Customer &amp; notes</summary>{% if tx.customer_name %}<p>{{ tx.customer_name }}</p>{% endif %}{% if tx.customer_phone %}<p>{{ tx.customer_phone }}</p>{% endif %}{% if tx.notes %}<p>{{ tx.notes }}</p>{% endif %}
+      </details>
+    {% endif %}
+    <a class="em-btn em-btn-primary"
+       href="{% url 'mobilemoney:transactions' %}">New transaction</a>
+    <p class="em-help">Saved to the Emajinet ledger. The provider handles the transfer separately.</p>
+  </section>
+{% endblock %}

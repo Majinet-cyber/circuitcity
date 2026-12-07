@@ -1,0 +1,76 @@
+{% extends "verticals/mobilemoney/base.html" %}
+{% load mm_display l10n %}
+{% block mm_title %}Ledger settings{% endblock %}{% block ledger %}
+<header class="em-head">
+  <h1>Ledger settings</h1>
+</header>
+<section class="mm-section">
+  <h2>Opening balances</h2>{% if opening %}<p>Opening count saved {{ opening.date|date:"j F Y" }} by {{ opening.created_by.get_username }}.</p>
+  <dl class="mm-dl">
+    <div>
+      <dt>Physical cash</dt>
+      <dd>
+        {{ opening.cash|kwacha }}
+      </dd>
+    </div>
+    {% for label, amount in opening_wallets %}
+      <div>
+        <dt>{{ label }}</dt>
+        <dd>
+          {{ amount|kwacha }}
+        </dd>
+      </div>
+    {% endfor %}
+  </dl>
+{% else %}
+  <p class="muted">Enter what was in the till and each wallet before the first transaction on {{ today|date:"j F" }}. Enter zero for unused wallets. This count is saved once.</p>
+  {% if previous.established %}
+    <p class="mm-notice">Carried forward · Cash {{ previous.cash|kwacha }} · Total float {{ previous.float|kwacha }}</p>{% endif %}
+  <form method="post" class="mm-form">
+    {% csrf_token %}
+    <input type="hidden" name="action" value="opening">
+    <label class="em-field">
+      Physical cash<input name="cash"
+                          type="number"
+                          min="0"
+                          step="0.01"
+                          required
+                          inputmode="decimal"
+                          class="em-input">
+    </label>
+    <div class="em-row">{% include "verticals/mobilemoney/wallet_fields.html" with required=True %}</div>
+    <button class="em-btn em-btn-primary">Save opening count</button>
+  </form>
+{% endif %}
+</section>
+<section class="mm-section">
+  <h2>Operating preferences</h2>
+  <form method="post" class="mm-form">
+    {% csrf_token %}
+    <input type="hidden" name="action" value="preferences">
+    <label class="em-field">
+      Primary provider<select class="em-select" name="primary_network">
+      {% for k, v in networks %}
+        <option value="{{ k }}"
+                {% if prefs.primary_network == k %}selected{% endif %}>{{ v }}</option>
+      {% endfor %}
+      </select>
+    </label>
+    <p class="em-help">Set a minimum for liquidity warnings or a commission goal to track earnings. Leave unused values blank.</p>
+    <div class="em-row">
+      {% for field in preference_fields %}
+        <label class="em-field">
+          {{ field.label }} (MWK)<input class="em-input"
+                                        name="{{ field.name }}"
+                                        type="number"
+                                        min="0"
+                                        step="0.01"
+                                        inputmode="decimal"
+                                        value="{{ field.value|default_if_none:''|unlocalize }}">
+        </label>
+      {% endfor %}
+    </div>
+    <button class="em-btn">Save settings</button>
+  </form>
+</section>
+{% endblock %}
