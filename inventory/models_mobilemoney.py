@@ -58,6 +58,14 @@ TX_MOVEMENTS: dict[str, tuple[int, int]] = {
 class MobileMoneyTransaction(models.Model):
     """Records a single mobile money transaction made by the agent."""
 
+    request_id = models.UUIDField(null=True, blank=True, editable=False)
+    commission_source = models.CharField(max_length=12, default="unknown", choices=[
+        ("unknown", "Historical / unspecified"), ("manual", "Manually entered"),
+        ("rule", "Configured rule"), ("none", "No commission rule"),
+    ])
+    cash_after = models.DecimalField(max_digits=18, decimal_places=2, null=True, editable=False)
+    float_after = models.DecimalField(max_digits=18, decimal_places=2, null=True, editable=False)
+
     business = models.ForeignKey(
         Business, on_delete=models.CASCADE, related_name="mobile_money_transactions"
     )
@@ -119,6 +127,7 @@ class MobileMoneyTransaction(models.Model):
     created_at = models.DateTimeField(default=timezone.now, db_index=True)
 
     class Meta:
+        constraints = [models.UniqueConstraint(fields=["business", "request_id"], name="mm_tx_request_once")]
         ordering = ["-created_at"]
         indexes = [
             models.Index(fields=["business", "-created_at"]),
@@ -149,6 +158,7 @@ class MobileMoneyCredit(models.Model):
         (STATUS_OVERDUE, "Overdue"),
     ]
 
+    request_id = models.UUIDField(null=True, blank=True, editable=False)
     business = models.ForeignKey(
         Business, on_delete=models.CASCADE, related_name="mobile_money_credits"
     )
@@ -188,6 +198,7 @@ class MobileMoneyCredit(models.Model):
     created_at = models.DateTimeField(default=timezone.now)
 
     class Meta:
+        constraints = [models.UniqueConstraint(fields=["business", "request_id"], name="mm_credit_request_once")]
         ordering = ["-created_at"]
         indexes = [
             models.Index(fields=["business", "status"]),
@@ -303,6 +314,7 @@ class AgentSettlementType(models.TextChoices):
 class AgentSettlement(models.Model):
     """Records inter-agent float/cash borrowing and settlements."""
 
+    request_id = models.UUIDField(null=True, blank=True, editable=False)
     business = models.ForeignKey(
         Business, on_delete=models.CASCADE, related_name="mm_agent_settlements"
     )
@@ -329,6 +341,7 @@ class AgentSettlement(models.Model):
         help_text="Did we give or receive?",
     )
     is_settled = models.BooleanField(default=False)
+    settled_by = models.ForeignKey(User, null=True, blank=True, on_delete=models.SET_NULL, related_name="+")
     settled_at = models.DateTimeField(null=True, blank=True)
     notes = models.TextField(blank=True, default="")
     created_by = models.ForeignKey(
@@ -337,6 +350,7 @@ class AgentSettlement(models.Model):
     created_at = models.DateTimeField(default=timezone.now)
 
     class Meta:
+        constraints = [models.UniqueConstraint(fields=["business", "request_id"], name="mm_settle_request_once")]
         ordering = ["-created_at"]
 
     def __str__(self):
@@ -383,6 +397,21 @@ class MobileMoneyReconciliation(models.Model):
     actual_closing_cash = models.DecimalField(
         max_digits=12, decimal_places=2, default=Decimal("0.00")
     )
+    actual_closing_float = models.DecimalField(max_digits=14, decimal_places=2, null=True, blank=True)
+    # A complete, manually counted provider split. Older closings only have a cash count.
+    counted_wallets = models.JSONField(null=True, blank=True)
+    recorded_entry_count = models.PositiveIntegerField(null=True, blank=True)
+    statement_entry_count = models.PositiveIntegerField(null=True, blank=True)
+
+    @property
+    def expected_closing_float(self):
+        return self.opening_float + self.total_float_in - self.total_float_out
+
+    @property
+    def float_difference(self):
+        if self.actual_closing_float is not None:
+            return self.actual_closing_float - self.expected_closing_float
+
     difference = models.DecimalField(
         max_digits=12,
         decimal_places=2,
@@ -428,3 +457,34 @@ class MobileMoneyReconciliation(models.Model):
         elif label == "minor_mismatch":
             return "amber"
         return "red"
+
+
+class MobileMoneyOpening(models.Model):
+    """Immutable start-of-day count, before any movements on the effective date."""
+    business = models.OneToOneField(Business, on_delete=models.CASCADE)
+    date = models.DateField()
+    cash = models.DecimalField(max_digits=12, decimal_places=2)
+    wallets = models.JSONField(help_text="All provider opening balances as exact decimal strings.")
+    created_by = models.ForeignKey(User, null=True, on_delete=models.SET_NULL)
+    created_at = models.DateTimeField(default=timezone.now)
+
+
+class MobileMoneyPreferences(models.Model):
+    business = models.OneToOneField(Business, on_delete=models.CASCADE)
+    primary_network = models.CharField(max_length=20, choices=MobileMoneyNetwork.choices, default=MobileMoneyNetwork.AIRTEL)
+    cash_threshold = models.DecimalField(max_digits=12, decimal_places=2, null=True, blank=True)
+    float_threshold = models.DecimalField(max_digits=12, decimal_places=2, null=True, blank=True)
+    daily_goal = models.DecimalField(max_digits=12, decimal_places=2, null=True, blank=True)
+    monthly_goal = models.DecimalField(max_digits=12, decimal_places=2, null=True, blank=True)
+
+
+class MobileMoneyRepayment(models.Model):
+    credit = models.ForeignKey(MobileMoneyCredit, on_delete=models.PROTECT, related_name="repayments")
+    request_id = models.UUIDField(editable=False)
+    amount = models.DecimalField(max_digits=12, decimal_places=2)
+    created_by = models.ForeignKey(User, null=True, on_delete=models.SET_NULL)
+    created_at = models.DateTimeField(default=timezone.now)
+
+    class Meta:
+        ordering = ["-created_at", "-pk"]
+        constraints = [models.UniqueConstraint(fields=["credit", "request_id"], name="mm_repay_request_once")]
