@@ -130,7 +130,7 @@
   <script>
     // ----- helpers -----
     function getCookie(name){const v=`; ${document.cookie}`;const p=v.split(`; ${name}=`);if(p.length===2)return decodeURIComponent(p.pop().split(';').shift());}
-    const CSRF=getCookie('csrftoken');
+    const CSRF='{{ csrf_token }}'||getCookie('{{ CSRF_COOKIE_NAME|default:"cc_csrftoken" }}');
 
     const imeiEl=document.getElementById('imei');
     const priceEl=document.getElementById('price');

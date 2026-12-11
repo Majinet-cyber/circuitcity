@@ -75,13 +75,13 @@ Existing businesses must experience every change as an upgrade, not a restart.
 | Vertical dashboards / views | `inventory/verticals/*.py`, `inventory/views_*.py` |
 | General Store (unified-engine prototype) | `inventory/models_mixed_retail.py`, `inventory/mixed_retail_seed.py`, `inventory/services/mixed_retail.py` |
 | Stock-in category registry | `inventory/catalog/registry.py` |
-| Settings | `tenants/settings` hub (see audit) |
+| Settings hub | `/accounts/settings/` → `circuitcity/accounts/services/settings_hub.py`, `templates/inventory/settings.html` |
 | Tests | `pytest.ini` testpaths; Postgres via `TEST_DATABASE_URL`; Cypress in `cypress/` |
 
 ## Working notes
 
 - Run tests on Postgres: start `%LOCALAPPDATA%\emajinet-pg` on port 5433 and set
-  `TEST_DATABASE_URL=postgres://postgres@localhost:5433/emajinet_test`.
+  `TEST_DATABASE_URL=postgres://emajinet_test@127.0.0.1:5433/emajinet_test`.
   `pytest -m critical` is the release gate.
 - 2.0 transformation state, audit and roadmap: `docs/emajinet-2.0/`.
   Update `docs/emajinet-2.0/PROGRESS.md` at the end of every stage.
