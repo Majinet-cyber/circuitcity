@@ -1,4 +1,5 @@
 ﻿# inventory/forms.py
+import re
 from decimal import Decimal
 from typing import Optional
 
@@ -43,6 +44,10 @@ IMEI_ERROR = "IMEI must be exactly 15 digits."
 def _normalize_imei(v: str) -> str:
     """Keep digits only (some scanners add spaces/dashes)."""
     return "".join(ch for ch in (v or "") if ch.isdigit())
+
+
+# Barcode / SKU for goods without an IMEI (hardware): 3-64 chars.
+_CODE_RX = re.compile(r"[A-Za-z0-9][A-Za-z0-9._/\-]{2,63}")
 
 
 def _validate_imei_15(imei: str):
@@ -140,7 +145,7 @@ def get_product_qs_for_business(business):
 class ScanInForm(StyledForm):
     imei = forms.CharField(
         label="IMEI",
-        max_length=15,
+        max_length=64,  # 15-digit IMEI, or a barcode / SKU when allow_code
         help_text="Exactly 15 digits",
         widget=forms.TextInput(
             attrs={
@@ -153,6 +158,10 @@ class ScanInForm(StyledForm):
                 "id": "id_imei",
             }
         ),
+    )
+    quantity = forms.IntegerField(
+        label="Quantity", required=False, min_value=1, max_value=200,
+        help_text="Units with this barcode / SKU (an IMEI is always one device).",
     )
     product = forms.ModelChoiceField(queryset=Product.objects.none(), widget=forms.Select(attrs={"id": "id_product"}))
     order_price = forms.DecimalField(
@@ -238,9 +247,21 @@ class ScanInForm(StyledForm):
         except Exception:
             pass
 
+    # Set by the view for businesses that sell goods without IMEIs (hardware):
+    # then a barcode / SKU is accepted too and saved as the item's sku.
+    allow_code = False
+    is_code = False
+
     def clean_imei(self):
-        raw = self.cleaned_data.get("imei", "")
+        raw = (self.cleaned_data.get("imei", "") or "").strip()
         imei = _normalize_imei(raw)
+        if self.allow_code:
+            if len(imei) == 15 and re.fullmatch(r"[\d\s-]+", raw):
+                return imei
+            if _CODE_RX.fullmatch(raw):
+                self.is_code = True
+                return raw
+            raise ValidationError("Enter a 15-digit IMEI or a barcode / SKU (3-64 letters, digits, . _ / -).")
         _validate_imei_15(imei)
         return imei
 
@@ -263,6 +284,8 @@ class ScanInForm(StyledForm):
                 cleaned["order_price"] = product.cost_price or Decimal("0.00")
             else:
                 raise ValidationError("Select a product model to auto-fill the order price.")
+        # An IMEI is one device; only a barcode / SKU can stock several units.
+        cleaned["quantity"] = (cleaned.get("quantity") or 1) if self.is_code else 1
         return cleaned
 
 

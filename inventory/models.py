@@ -1086,7 +1086,6 @@ class InventoryItem(CompatKwargsMixin, models.Model):
         'sell_price': 'selling_price',  # Legacy: sell_price maps to selling_price
         'code': 'imei',  # Legacy: code maps to imei (serial/identifier)
         'serial': 'imei',  # Legacy: serial maps to imei
-        'sku': '_ignored_sku',  # InventoryItem doesn't have sku (it's on Product FK)
         'barcode': 'imei',  # Legacy: barcode can map to imei for phones
     }
 
@@ -1119,6 +1118,11 @@ class InventoryItem(CompatKwargsMixin, models.Model):
         validators=[RegexValidator(r"^\d{15}$", "IMEI must be exactly 15 digits.")],
         help_text="IMEI 2 (dual-SIM phones). Optional.",
     )
+    # Barcode / SKU for goods without an IMEI (hardware, tools, parts). Not
+    # unique: several units of one product share a barcode, and selling a code
+    # takes one in-stock unit. Added Dec 2026; existing rows stay empty.
+    sku = models.CharField(max_length=64, null=True, blank=True, default=None,
+                           help_text="Barcode or SKU, for items without an IMEI.")
     product = models.ForeignKey("Product", on_delete=models.PROTECT)
 
     # default today
@@ -1284,6 +1288,7 @@ class InventoryItem(CompatKwargsMixin, models.Model):
         indexes = [
             models.Index(fields=["imei"], name="inv_imei_global_idx"),  # Global IMEI index
             models.Index(fields=["business", "imei"], name="inv_biz_imei_idx"),
+            models.Index(fields=["business", "sku"], name="inv_biz_sku_idx"),
             # Composite for inventory lists — name <= 30 chars
             models.Index(
                 fields=["business", "product", "current_location", "status"],

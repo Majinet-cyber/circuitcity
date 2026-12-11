@@ -106,11 +106,14 @@
               type="text"
               id="id_imei"
               name="imei"
-              maxlength="15"
+              {% if business and business.business_kind != "phones" %}maxlength="64"
+              inputmode="text"
+              autocomplete="off"
+              placeholder="Scan the barcode, type a SKU, or a 15-digit IMEI"{% else %}maxlength="15"
               pattern="\d{15}"
               inputmode="numeric"
               autocomplete="off"
-              placeholder="Enter 15-digit IMEI"
+              placeholder="Enter 15-digit IMEI"{% endif %}
               aria-required="true"
               aria-invalid="false"
               data-cc-imei-input
@@ -247,8 +250,13 @@
 
   const IMEI_RX=/\b\d{15}\b/g;
   const isIMEI15 = s => /^\d{15}$/.test(digits(s));
+  // Barcode / SKU mode for businesses without IMEIs (hardware): a code of
+  // 3-64 letters, digits or . _ / - is valid too, and is never cut or stripped.
+  const CODE_MODE = {% if business and business.business_kind != "phones" %}true{% else %}false{% endif %};
+  const CODE_RE = /^[A-Za-z0-9][A-Za-z0-9._\/-]{2,63}$/;
+  const isValidCode = s => isIMEI15(s) && /^[\d\s-]+$/.test(String(s||'').trim()) || (CODE_MODE && CODE_RE.test(String(s||'').trim()));
 
-  function setAriaValidity(){ imeiInput.setAttribute('aria-invalid', String(!isIMEI15(imeiInput.value))); }
+  function setAriaValidity(){ imeiInput.setAttribute('aria-invalid', String(!isValidCode(imeiInput.value))); }
   function validPrice(){ const v=Number(priceEl && priceEl.value); return Number.isFinite(v) && v>=0; }
   function csrf(){ const el=document.querySelector('#sellForm input[name="csrfmiddlewaretoken"]'); return el?el.value:''; }
   function setToday(){
@@ -262,7 +270,7 @@
   // ---------- Status badge + submit guard ----------
   let inStockHere=false, inStockElsewhere=false, currentCtrl=null;
   function setBadge(kind, text){ stockBadge.className='badge '+kind; stockBadge.textContent=text; }
-  function updateSubmitState(){ submitBtn.disabled = !(isIMEI15(imeiInput.value) && validPrice() && (inStockHere || inStockElsewhere)); }
+  function updateSubmitState(){ submitBtn.disabled = !(isValidCode(imeiInput.value) && validPrice() && (inStockHere || inStockElsewhere)); }
 
   function parseInStock(payload){
     if (!payload) return false;
@@ -285,9 +293,9 @@
     const locId=(locWidget?.value||'').trim();
     if (currentCtrl) currentCtrl.abort();
 
-    if (!isIMEI15(code)){
+    if (!isValidCode(code)){
       inStockHere=false; inStockElsewhere=false;
-      setBadge('badge-warn','Enter 15 digits');
+      setBadge('badge-warn', CODE_MODE ? 'Enter a code' : 'Enter 15 digits');
       updateSubmitState();
       return;
     }
@@ -314,7 +322,7 @@
       inStockHere = here;
       inStockElsewhere = elsewhere;
 
-      if (inStockHere) setBadge('badge-ok','IMEI in stock');
+      if (inStockHere) setBadge('badge-ok', CODE_MODE ? 'In stock' : 'IMEI in stock');
       else if (inStockElsewhere) setBadge('badge-warn','In stock (other location)');
       else setBadge('badge-warn','Not in stock');
     }catch(_e){
@@ -332,6 +340,15 @@
   }
 
   function handleIMEIInput(){
+    if (CODE_MODE && !/^[\d\s-]*$/.test(imeiInput.value)){
+      // A barcode / SKU: keep it as typed.
+      lenChip.textContent = 'code';
+      setAriaValidity();
+      if (isValidCode(imeiInput.value)) { checkStock(); } else { setBadge('badge-warn','Enter a code'); }
+      updateSubmitState();
+      renderCandidates([]);
+      return;
+    }
     const raw = imeiInput.value;
     const clean = digits(raw).slice(0,15);
     if (clean !== raw) imeiInput.value = clean;
@@ -372,7 +389,7 @@
     }
   }
   applyDefaultLocation();
-  locWidget?.addEventListener('change',()=>{ if (locHidden) locHidden.value=(locWidget.value||'').trim(); if (isIMEI15(imeiInput.value)) checkStock(); });
+  locWidget?.addEventListener('change',()=>{ if (locHidden) locHidden.value=(locWidget.value||'').trim(); if (isValidCode(imeiInput.value)) checkStock(); });
 
   // ---------- Paste / Clear ----------
   document.getElementById('btnPaste')?.addEventListener('click',async()=>{
@@ -386,7 +403,7 @@
       } else {
         setIMEI(candidates[0] || t);
       }
-      if(isIMEI15(imeiInput.value)) priceEl?.focus();
+      if(isValidCode(imeiInput.value)) priceEl?.focus();
     }catch{ toast('Clipboard blocked','warn'); }
   });
   document.getElementById('btnClear')?.addEventListener('click',()=>{ imeiInput.value=''; inStockHere=false; inStockElsewhere=false; handleIMEIInput(); imeiInput.focus(); });
@@ -436,7 +453,7 @@
   formEl.addEventListener('submit', async (e)=>{
     e.preventDefault();
     if(submitting) return;
-    if(!(isIMEI15(imeiInput.value) && validPrice() && (inStockHere || inStockElsewhere))){
+    if(!(isValidCode(imeiInput.value) && validPrice() && (inStockHere || inStockElsewhere))){
       toast('Enter price and make sure IMEI exists in your business','warn');
       return;
     }
@@ -475,7 +492,8 @@
       const justSoldImei = imeiInput.value.trim();
       priceEl.value=''; commEl.value=''; imeiInput.value=''; inStockHere=false; inStockElsewhere=false; handleIMEIInput();
 
-      const moved = await pollUntilMoved(justSoldImei);
+      // A barcode / SKU can have more units left, so it may stay "in stock".
+      const moved = CODE_MODE ? true : await pollUntilMoved(justSoldImei);
       const dest = `/inventory/list/?status=sold&q=${encodeURIComponent(justSoldImei)}`;
       if (moved){ window.location.assign(dest); }
       else { toast('Saved; syncing…','warn',2500); window.location.assign(dest); }

@@ -862,6 +862,8 @@ def _find_in_stock_by_code(
     snippet = digits if len(digits) >= 6 else code
     if len(snippet) >= 6:
         for field in _candidate_code_fields(model):
+            if field == "sku":
+                continue  # barcodes match exactly: DRILL-500 must never sell a DRILL-5000
             try:
                 obj = _apply_instock_filter(qs.filter(**{f"{field}__icontains": snippet})).first()
                 if obj:
@@ -919,6 +921,8 @@ def _find_in_stock_by_code(
 
     if len(snippet) >= 6:
         for field in _candidate_code_fields(model):
+            if field == "sku":
+                continue  # barcodes match exactly
             try:
                 obj = qs_all.filter(**{f"{field}__icontains": snippet}).first()
                 if obj:
@@ -2458,6 +2462,8 @@ def api_stock_status(request: HttpRequest) -> JsonResponse:
         snippet = digits if len(digits) >= 6 else code
         if len(snippet) >= 6:
             for f in _candidate_code_fields_local(m):
+                if f == "sku":
+                    continue  # barcodes match exactly
                 try:
                     obj = qs.filter(**{f"{f}__icontains": snippet}).first()
                     if obj:

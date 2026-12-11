@@ -168,15 +168,18 @@
             type="text"
             id="id_imei"
             name="imei"
-            maxlength="15"
+            {% if form.allow_code %}maxlength="64"
+            inputmode="text"
+            autocomplete="off"
+            placeholder="Scan the barcode, type a SKU, or a 15-digit IMEI"{% else %}maxlength="15"
             pattern="\d{15}"
             inputmode="numeric"
             autocomplete="off"
-            placeholder="Enter or scan 15-digit IMEI"
+            placeholder="Enter or scan 15-digit IMEI"{% endif %}
             aria-required="true"
             aria-invalid="false"
             data-testid="imei-input">
-          <span id="imeiLen" class="badge badge-warn" style="margin-left:8px">0/15</span>
+          <span id="imeiLen" class="badge badge-warn" style="margin-left:8px">{% if form.allow_code %}code{% else %}0/15{% endif %}</span>
         </div>
         
         <div class="hstack" style="margin-top:6px;gap:8px">
@@ -187,8 +190,15 @@
         </div>
         
         <div class="hint" style="margin-top:8px" id="imeiHelp" hidden>
-          IMEI must be exactly 15 digits.
+          {% if form.allow_code %}Use a 15-digit IMEI, or a barcode / SKU of 3-64 letters, digits or . _ / -{% else %}IMEI must be exactly 15 digits.{% endif %}
         </div>
+        {% if form.allow_code %}
+        <div style="margin-top:10px">
+          <label for="id_quantity">Quantity</label>
+          <div class="field"><input type="number" id="id_quantity" name="quantity" min="1" max="200" step="1" value="1" data-testid="scan-in-quantity"></div>
+          <div class="hint">How many units with this barcode / SKU. An IMEI is always one device.</div>
+        </div>
+        {% endif %}
       </div>
 
       <!-- Product / Location -->
@@ -338,7 +348,25 @@
   }
 
   // live counter + validity coloring
+  // Barcode / SKU mode (businesses without IMEIs, e.g. hardware): no digit
+  // stripping, no 15-digit cap; an IMEI or a code is valid.
+  const CODE_MODE = {{ form.allow_code|yesno:"true,false" }};
+  const CODE_RE = /^[A-Za-z0-9][A-Za-z0-9._\/-]{2,63}$/;
+  function codeOk(v){
+    const t = (v || '').trim();
+    return (/^[\d\s-]+$/.test(t) && lenDigits(t) === 15) || CODE_RE.test(t);
+  }
+
   function updateImeiCounter(){
+    if (CODE_MODE){
+      const t = (imeiEl.value || '').trim();
+      const help = document.getElementById('imeiHelp');
+      if (!t){ setBadgeNeutral(); if (help) help.hidden = true; }
+      else if (codeOk(t)){ setBadgeOk(); if (help) help.hidden = true; }
+      else { setBadgeBad(); if (help) help.hidden = false; }
+      imeiEl.setAttribute('aria-invalid', t && !codeOk(t) ? 'true' : 'false');
+      return;
+    }
     const n = lenDigits(imeiEl.value);
     if (imeiLen){ imeiLen.textContent = `${n}/15`; }
     const help = document.getElementById('imeiHelp');
@@ -360,6 +388,7 @@
 
   // ensure we never exceed 15; if pasted/scanned longer, we keep LAST 15
   function clampTo15KeepLast(){
+    if (CODE_MODE) return false;
     const d = digitsOnly(imeiEl.value);
     if (d.length > 15){
       imeiEl.value = d.slice(-15);
@@ -384,7 +413,7 @@
   if (locEl) { locEl.removeAttribute('required'); locEl.removeAttribute('aria-required'); }
 
   function updateFormValidity(){
-    const okImei = lenDigits(imeiEl.value) === 15; // must be exactly 15
+    const okImei = CODE_MODE ? codeOk(imeiEl.value) : lenDigits(imeiEl.value) === 15; // must be exactly 15
     const hasProduct = !!(prodEl && prodEl.value);
     const priceOk = (orderEl && orderEl.value !== '' && !Number.isNaN(Number(orderEl.value)));
     submitBtn && (submitBtn.disabled = !(okImei && hasProduct && priceOk));
@@ -532,11 +561,12 @@
 
   // ===== Input wiring =====
   if (imeiEl) {
-    imeiEl.setAttribute('inputmode','numeric');
+    imeiEl.setAttribute('inputmode', CODE_MODE ? 'text' : 'numeric');
     imeiEl.setAttribute('autocomplete','off');
 
     // keep digits only, never >15 (keep last 15 when overflow/paste)
     imeiEl.addEventListener('input', ()=>{
+      if (CODE_MODE){ updateImeiCounter(); updateFormValidity(); return; }
       const before = imeiEl.value;
       const onlyDigits = digitsOnly(before);
       imeiEl.value = onlyDigits.length > 15 ? onlyDigits.slice(-15) : onlyDigits;
@@ -627,11 +657,15 @@
       const txt = await navigator.clipboard.readText();
       if(!txt){ showToast('Clipboard is empty.', false); return; }
       if (imeiEl){
-        const d = digitsOnly(txt);
-        imeiEl.value = d.length > 15 ? d.slice(-15) : d; // keep LAST 15
+        if (CODE_MODE){
+          imeiEl.value = txt.trim();
+        } else {
+          const d = digitsOnly(txt);
+          imeiEl.value = d.length > 15 ? d.slice(-15) : d; // keep LAST 15
+        }
         updateImeiCounter();
         updateFormValidity();
-        if (lenDigits(imeiEl.value) === 15 && submitBtn && !submitBtn.disabled){
+        if ((CODE_MODE ? codeOk(imeiEl.value) : lenDigits(imeiEl.value) === 15) && submitBtn && !submitBtn.disabled){
           form.submit();
         } else {
           showToast('Pasted. Need 15 digits.', false);
@@ -648,9 +682,9 @@
     clampTo15KeepLast(); // just in case
     updateImeiCounter();
     updateFormValidity();
-    if (lenDigits(imeiEl.value) !== 15){
+    if (CODE_MODE ? !codeOk(imeiEl.value) : lenDigits(imeiEl.value) !== 15){
       e.preventDefault();
-      showToast('Enter 15-digit IMEI.', false);
+      showToast(CODE_MODE ? 'Enter a barcode / SKU or a 15-digit IMEI.' : 'Enter 15-digit IMEI.', false);
     }
   });
 

@@ -3221,6 +3221,8 @@ def scan_in(request):
             post_data["received_at"] = today
 
         form = ScanInForm(post_data)
+        # Goods without IMEIs (hardware...) can be stocked by barcode / SKU.
+        form.allow_code = (getattr(biz, "business_kind", "") or "") != "phones"
 
         # Ensure product dropdown is correctly scoped (important for validation UX)
         try:
@@ -3294,8 +3296,17 @@ def scan_in(request):
             chosen_value_raw = form_serial or form_imei
             chosen_field_name = "serial"
 
+        # Barcode / SKU (allow_code businesses): several units may share it.
+        is_code = bool(getattr(form, "is_code", False)) and _model_has_field(InventoryItem, "sku")
+        quantity = int(data.get("quantity") or 1) if is_code else 1
+        if is_code:
+            chosen_field_name = "sku"
+            chosen_value_raw = form_imei
+
         cleaned_identifier = None
-        if chosen_field_name and chosen_value_raw:
+        if is_code:
+            cleaned_identifier = form_imei
+        elif chosen_field_name and chosen_value_raw:
             try:
                 if validate_serial_for_request:
                     cleaned_identifier = validate_serial_for_request(request, chosen_value_raw)
@@ -3318,7 +3329,8 @@ def scan_in(request):
                 if biz_id:
                     dup_qs = dup_qs.filter(**_biz_filter_kwargs(InventoryItem, biz_id))
 
-                if cleaned_identifier and chosen_field_name and _model_has_field(InventoryItem, chosen_field_name):
+                if (not is_code and cleaned_identifier and chosen_field_name
+                        and _model_has_field(InventoryItem, chosen_field_name)):
                     if dup_qs.filter(**{chosen_field_name: cleaned_identifier}).exists():
                         msg = (
                             f"Item with {chosen_field_name.upper()} {cleaned_identifier} already exists in your store."
@@ -3407,6 +3419,13 @@ def scan_in(request):
 
                 item.save()
 
+                # Further units with the same barcode / SKU: same fields, new rows.
+                for _ in range(quantity - 1):
+                    item.pk = None
+                    item.id = None
+                    item._state.adding = True
+                    item.save()
+
         except IntegrityError as e:
             msg = "Could not save this item (constraint error). Check values and try again."
             if "unique" in str(e).lower() and cleaned_identifier and chosen_field_name:
@@ -3426,13 +3445,15 @@ def scan_in(request):
             messages.error(request, "Unexpected error while saving this item. Please try again.")
             return render(request, template_name, {"form": form})
 
+        saved_msg = f"{quantity} items saved." if quantity > 1 else "Item saved."
         if _wants_json(request):
-            return JsonResponse({"ok": True, "message": "Item saved."})
-        messages.success(request, "Item saved.")
+            return JsonResponse({"ok": True, "message": saved_msg, "quantity": quantity})
+        messages.success(request, saved_msg)
         return redirect("inventory:stock_list")
 
     # ===================== GET -> HTML by default =====================
     form = ScanInForm(initial=page_initial)
+    form.allow_code = (getattr(biz, "business_kind", "") or "") != "phones"
 
     # Wire the product queryset so the dropdown shows up
     try:
