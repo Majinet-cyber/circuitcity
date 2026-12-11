@@ -213,60 +213,13 @@ def phone_scan_in(request: HttpRequest) -> HttpResponse:
         messages.error(request, "No active business selected.")
         return redirect("inventory:inventory_dashboard")
 
-    # Non-PHONES businesses: render generic scan-in directly (no redirect to avoid loops)
+    # Non-PHONES businesses (hardware): the full generic scan-in flow. It used to
+    # render inventory/scan_in.html here without a form: no product picker, and a
+    # submitted stock-in re-rendered the page without saving anything (Dec 2026).
     if getattr(business, "business_kind", None) != BusinessKind.PHONES:
-        # Use ScanInView's get_context_data to build context, then render template
-        from inventory.views_scan import (
-            _query_products, _query_locations, 
-            _pick_default_location
-        )
-        from inventory.models import Location
-        from django.urls import reverse_lazy
-        
-        # Resolve location for user (same as in phone_scan_in flow)
-        location_id = resolve_location_for_user(request)
-        location = None
-        if location_id:
-            try:
-                location = Location.objects.get(pk=location_id, business=business)
-            except Location.DoesNotExist:
-                pass
-        
-        # If no location found, ensure a default location exists
-        if not location:
-            location = Location.ensure_default_for_business(business)
-        
-        # Build context manually (same as ScanInView.get_context_data)
-        products = _query_products(request)
-        locations = _query_locations(request)
-        default_loc_id, default_loc_name = _pick_default_location(request, locations)
-        
-        # Always provide a dict with id/name keys to avoid template lookup errors
-        default_location_dict = {
-            "id": default_loc_id or (location.id if location else ""),
-            "name": default_loc_name or (location.name if location else ""),
-        }
-        
-        context = {
-            "post_url": reverse_lazy("inventory:api_scan_in"),
-            "products": products,
-            "locations": locations,
-            "default_location": default_location_dict,
-            "default_location_id": default_location_dict["id"],
-            "default_location_name": default_location_dict["name"],
-            "active_business_name": getattr(business, "name", None),
-            "business": business,
-            "location": location,
-            "lock_location": True,
-            "received_date_default": timezone.localdate(),
-            "phone_brands": [],
-            "rules": {
-                "imei_length": 15,
-                "require_product": True,
-                "order_price_autofill": True,
-            },
-        }
-        return render(request, "inventory/scan_in.html", context)
+        from inventory.views import scan_in as _generic_scan_in
+
+        return _generic_scan_in(request)
 
     location_id = resolve_location_for_user(request)
 
