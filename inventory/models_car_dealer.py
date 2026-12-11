@@ -258,7 +258,9 @@ class CarDealerVehicle(models.Model):
     )
 
     # Emajinet 2.0 (additive, all optional): identity and landed cost.
-    # buying_price stays the purchase price; existing profit reports are unchanged.
+    # buying_price stays the purchase price. Profit uses landed cost (owner decision,
+    # 2026-12-11): purchase + import + clearing + transport + repair + other. Vehicles
+    # with no extra costs recorded keep exactly the same profit as before.
     registration_no = models.CharField(max_length=20, blank=True, default="", help_text="Number plate, if registered")
     generation = models.CharField(max_length=60, blank=True, default="", help_text="e.g. GE6/GE8, E120, XV40")
     import_cost = models.DecimalField(max_digits=14, decimal_places=2, null=True, blank=True,
@@ -401,6 +403,11 @@ class CarDealerVehicle(models.Model):
         """Purchase price plus every recorded cost, or None when nothing is recorded."""
         parts = [getattr(self, f) for f in self.LANDED_COST_FIELDS if getattr(self, f) is not None]
         return sum(parts, Decimal("0")) if parts else None
+
+    @property
+    def cost_basis(self) -> Decimal:
+        """What the vehicle cost the business: landed cost, or 0 when nothing is recorded."""
+        return self.landed_cost or Decimal("0")
 
     @property
     def reference_picture(self) -> str:

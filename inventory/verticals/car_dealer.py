@@ -103,11 +103,11 @@ def car_dealer_dashboard(request: HttpRequest) -> HttpResponse:
 
         stats["inventory_value"] = sum(in_stock_prices)
 
-        in_stock_costs = [v.buying_price for v in in_stock_qs if v.buying_price]
+        in_stock_costs = [v.cost_basis for v in in_stock_qs if v.cost_basis]
         stats["inventory_cost_basis"] = sum(in_stock_costs) if in_stock_costs else Decimal("0")
 
         cost_this_month = sum(
-            (v.buying_price or Decimal("0")) for v in sold_this_month
+            v.cost_basis for v in sold_this_month
         )
         stats["cost_this_month"] = cost_this_month
         stats["profit_this_month"] = stats["revenue_this_month"] - cost_this_month
@@ -161,7 +161,7 @@ def car_dealer_dashboard(request: HttpRequest) -> HttpResponse:
         total_profit = Decimal("0")
         for v in qs.filter(status="sold"):
             sp = v.sale_price or v.selling_price or Decimal("0")
-            bp = v.buying_price or Decimal("0")
+            bp = v.cost_basis
             total_profit += (sp - bp)
 
         monthly_revenue = []

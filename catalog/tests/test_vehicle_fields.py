@@ -40,3 +40,28 @@ def test_stock_in_saves_optional_fields_only_when_filled(dealer, settings):
     assert v.clearing_cost == Decimal("2100000") and v.repair_cost is None and v.import_cost is None
     assert v.registration_no == "BT 1234" and v.generation == "GE6"
     assert v.buying_price == Decimal("6000000") and v.landed_cost == Decimal("8100000")
+
+
+def test_dashboard_profit_uses_landed_cost_and_old_cars_unchanged(dealer):
+    """Owner decision 2026-12-11: profit = sale price - landed cost. A car with no
+    extra costs recorded has landed cost == buying price, so its profit is unchanged."""
+    from django.utils import timezone
+
+    c, business = dealer
+    honda = CarMake.objects.get(name="Honda")
+    fit = CarModel.objects.get(make=honda, name="Fit")
+    now = timezone.now()
+    mk = lambda **kw: CarDealerVehicle.objects.create(  # noqa: E731
+        business=business, make=honda, model=fit, year=2013, **kw)
+    mk(buying_price=Decimal("6000000"), sale_price=Decimal("9000000"), status="sold", sold_at=now)  # old-style
+    mk(buying_price=Decimal("6000000"), clearing_cost=Decimal("2000000"), repair_cost=Decimal("250000.50"),
+       sale_price=Decimal("9500000"), status="sold", sold_at=now)
+    mk(buying_price=Decimal("5000000"), transport_cost=Decimal("400000"), selling_price=Decimal("8000000"),
+       status="in_stock")
+
+    stats = c.get(reverse("car_dealer:dashboard")).context["stats"]
+    # 3,000,000 + (9,500,000 - 8,250,000.50)
+    assert stats["profit_this_month"] == Decimal("4249999.50")
+    assert stats["total_profit"] == Decimal("4249999.50")
+    assert stats["inventory_cost_basis"] == Decimal("5400000")
+    assert CarDealerVehicle.objects.filter(business=business, buying_price=Decimal("6000000")).count() == 2

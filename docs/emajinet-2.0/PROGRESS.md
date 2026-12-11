@@ -35,9 +35,11 @@ or a business id is listed in `EMAJINET_PILOT_BUSINESS_IDS`.
 - Bottom bar: General Store, butchery and consultancy now get their own bar (previously fell back to the phones bar). `inventory/mobile_nav.py` `_OWN_KIND_NAV`.
 - Multi-store agents: accepting an invite keeps any existing active membership in that store untouched (no demotion or re-role), never touches memberships in other stores, and only forces a password change for a brand-new identity. A signed-in user can no longer redeem an invite addressed to a different email (403). Switching and removal were already membership-checked; now covered by `tests/test_multistore_agents.py`.
 
+- Car dealer profit uses landed cost (owner decision 2026-12-11): sale price minus purchase + import + clearing + transport + repair + other costs. Vehicles with no extra costs recorded keep the same profit. `CarDealerVehicle.cost_basis`.
+
 ## Not done yet (next, in order)
 
-1. Catalog follow-ons: put the shared picker on the remaining stock-in forms (hardware, groceries, clothing, spares), quotations and marketplace; show `landed_cost` in car dealer profit (owner decision: today profit uses `buying_price`); reservation expiry job; merge `liquor_images` and phone brand dicts into `assetlib`.
+1. Catalog follow-ons: put the shared picker on the remaining stock-in forms (hardware, groceries, clothing, spares), quotations and marketplace; reservation expiry job; merge `liquor_images` and phone brand dicts into `assetlib`.
 2. Known data issues, left untouched: `seed_car_dealer_data` lists "Sorento" under Mazda and, if re-run after the catalog seed, can add near-duplicates ("Land Cruiser 200" next to "Land Cruiser"); `seed_clothing_jerseys` creates priced products (do not run for merchants); Malawi club kit colours are unverified and render neutral.
 5. One design token set (brand orange conflict `#ff6a1a` vs `#e85d10`); vendored Chart.js with shared theme.
 6. Shared success component (from `liquor_v3/pos.html` + phones POS).

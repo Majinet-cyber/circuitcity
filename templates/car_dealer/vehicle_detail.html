@@ -166,9 +166,12 @@
           <div class="vd-name">{{ vehicle.display_name }}</div>
           {% if vehicle.selling_price %}
             <div class="vd-price-tag">{{ business.currency }} {{ vehicle.selling_price|floatformat:0|intcomma }}</div>
-            {% if vehicle.buying_price and is_manager %}
-              <div style="font-size:.78rem;color:rgba(255,255,255,.45);margin-top:.2rem;">
-                Cost: {{ business.currency }} {{ vehicle.buying_price|floatformat:0|intcomma }}
+            {% if vehicle.landed_cost and is_manager %}
+              <div style="font-size:.78rem;color:rgba(255,255,255,.45);margin-top:.2rem;" data-testid="vehicle-cost">
+                Landed cost: {{ business.currency }} {{ vehicle.landed_cost|floatformat:0|intcomma }}
+                {% if vehicle.buying_price and vehicle.landed_cost != vehicle.buying_price %}
+                  <span>(bought {{ vehicle.buying_price|floatformat:0|intcomma }} + costs)</span>
+                {% endif %}
               </div>
             {% endif %}
           {% endif %}
