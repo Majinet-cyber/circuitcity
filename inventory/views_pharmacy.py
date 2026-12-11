@@ -1794,7 +1794,7 @@ def pharmacy_stock_in(request: HttpRequest) -> HttpResponse:
                 .aggregate(total=Sum("quantity"))["total"] or 0
             )
 
-            existing_batch = PharmacyBatch.objects.filter(
+            existing_batch = PharmacyBatch.objects.select_for_update().filter(  # lock: concurrent stock-ins both count
                 business=business, merch_product=product, batch_number=batch_number, expiry_date=expiry_date
             ).first()
 

@@ -581,27 +581,30 @@ def stock_in(request: HttpRequest) -> HttpResponse:
             
             quantity = Decimal(request.POST.get("quantity", "0"))
             unit_cost = request.POST.get("unit_cost")
-            
-            # Create stock move
-            move = WeldingMaterialStockMove.objects.create(
-                material=material,
-                move_type="in",
-                quantity=quantity,
-                unit_cost_mwk=Decimal(unit_cost) if unit_cost else None,
-                date=request.POST.get("date") or timezone.localdate(),
-                notes=request.POST.get("notes", ""),
-                created_by=request.user,
-            )
-            
-            # Update material stock
-            material.quantity_in_stock += quantity
-            
-            # Update price if provided
-            if unit_cost:
-                material.price_mwk = Decimal(unit_cost)
-            
-            material.save()
-            
+            if quantity <= 0:
+                raise ValueError("Quantity must be more than zero.")
+            if unit_cost and Decimal(unit_cost) < 0:
+                raise ValueError("Unit cost can't be negative.")
+
+            from django.db import transaction
+
+            # The stock move and the stock level change together, on a locked row.
+            with transaction.atomic():
+                material = WeldingMaterial.objects.select_for_update().get(pk=material.pk)
+                move = WeldingMaterialStockMove.objects.create(
+                    material=material,
+                    move_type="in",
+                    quantity=quantity,
+                    unit_cost_mwk=Decimal(unit_cost) if unit_cost else None,
+                    date=request.POST.get("date") or timezone.localdate(),
+                    notes=request.POST.get("notes", ""),
+                    created_by=request.user,
+                )
+                material.quantity_in_stock += quantity
+                if unit_cost:
+                    material.price_mwk = Decimal(unit_cost)
+                material.save()
+
             messages.success(request, f"Stocked in {quantity} x {material.name}")
             
             # Check if more items to add

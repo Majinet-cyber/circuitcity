@@ -3825,3 +3825,46 @@ class WindEngineeringAccuracyTest(TestCase):
                 has_payback_warn,
                 f"Payback of {run.payback_years} yrs should trigger a warning, but none found in: {warns}"
             )
+
+
+class EnergySellStockGuardTest(TestCase):
+    """Selling takes stock under a row lock and never oversells."""
+
+    def setUp(self):
+        from inventory.models_energy import EnergyProduct
+
+        self.business = _make_energy_business("test-sell-guard")
+        _make_user("guard_mgr", self.business, role="MANAGER")
+        self.client = Client()
+        self.client.login(username="guard_mgr", password="TestPass123!@#")
+        session = self.client.session
+        session["active_business_id"] = self.business.id
+        session.save()
+        self.product = EnergyProduct.objects.create(
+            business=self.business, name="200W Panel", cost_price=Decimal("100.00"),
+            selling_price=Decimal("150.00"), quantity_in_stock=3,
+        )
+        self.url = reverse("verticals:energy_sell")
+
+    def _sell(self, qty):
+        return self.client.post(self.url, {
+            "product_id": self.product.pk, "quantity": str(qty), "unit_price": "150", "payment_method": "CASH",
+        })
+
+    def test_sale_takes_stock(self):
+        from inventory.models_energy import EnergyItemSale
+
+        resp = self._sell(2)
+        self.assertEqual(resp.status_code, 302)
+        self.product.refresh_from_db()
+        self.assertEqual(self.product.quantity_in_stock, 1)
+        self.assertEqual(EnergyItemSale.objects.filter(business=self.business).count(), 1)
+
+    def test_oversell_is_refused_and_records_nothing(self):
+        from inventory.models_energy import EnergyItemSale
+
+        resp = self._sell(5)
+        self.assertNotEqual(resp.status_code, 500)
+        self.product.refresh_from_db()
+        self.assertEqual(self.product.quantity_in_stock, 3)
+        self.assertFalse(EnergyItemSale.objects.filter(business=self.business).exists())

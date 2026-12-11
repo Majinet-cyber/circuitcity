@@ -759,7 +759,7 @@ def stock_in(request):
 
                 with transaction.atomic():
                     try:
-                        product = MerchProduct.objects.get(
+                        product = MerchProduct.objects.select_for_update().get(  # lock: concurrent stock-ins both count
                             id=product_id,
                             business=business,
                             kind=BusinessKind.CEMENT,

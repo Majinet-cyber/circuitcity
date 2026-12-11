@@ -390,7 +390,9 @@ def stock_in(request):
                 )
 
                 if not created:
-                    # Update existing product
+                    # Update existing product under a row lock so concurrent
+                    # stock-ins both count.
+                    product = MerchProduct.objects.select_for_update().get(pk=product.pk)
                     product.quantity_in_stock += quantity
                     product.cost_price = cost_price
                     product.selling_price = selling_price
@@ -753,7 +755,8 @@ def product_add(request):
                 )
 
                 if not created:
-                    # Update existing product
+                    # Update existing product (locked so concurrent stock-ins both count)
+                    product = MerchProduct.objects.select_for_update().get(pk=product.pk)
                     if cost_price is not None:
                         product.cost_price = cost_price
                     if selling_price is not None:
@@ -924,8 +927,18 @@ def rollback_sale(request, sale_id):
 
     if request.method == "POST":
         with transaction.atomic():
-            # Restore product inventory
-            product = sale.product
+            # Lock the sale and refuse a second rollback: the sale row is kept
+            # (only a note marks it), so rolling back twice used to restore the
+            # stock twice.
+            sale = GrocerySale.objects.select_for_update().get(pk=sale.pk)
+            if (sale.notes or "").startswith("[ROLLED BACK"):
+                msg = f"Sale #{sale_id} was already rolled back."
+                if request.headers.get("X-Requested-With") == "XMLHttpRequest":
+                    return JsonResponse({"ok": False, "error": msg}, status=409)
+                messages.info(request, msg)
+                return redirect("groceries:stock_list")
+            # Restore product inventory (locked row)
+            product = MerchProduct.objects.select_for_update().get(pk=sale.product_id)
             product.quantity_in_stock += sale.quantity
             product.save(update_fields=["quantity_in_stock"])
 
