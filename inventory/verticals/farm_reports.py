@@ -20,6 +20,7 @@ from inventory.authz import require_business_kind
 from inventory.business_kinds import BusinessKind
 from inventory.models_farm import (
     FarmCropSeason,
+    FarmEnterpriseType,
     FarmEntryType,
     FarmLedgerEntry,
     FarmLivestockBatch,
@@ -27,6 +28,41 @@ from inventory.models_farm import (
     FarmSeasonStatus,
 )
 from tenants.utils import require_business
+
+
+def enterprise_pnl(entries) -> list[dict]:
+    """Profit per enterprise (maize, broilers, pigs...) from ledger entries.
+
+    Income = sales + other income; expenses = expense entries; both Decimal.
+    Rows are sorted by profit, best first. Margin is None when there is no income.
+    """
+    from django.db import models
+
+    labels = dict(FarmEnterpriseType.choices)
+    rows = (
+        entries.values("enterprise_type")
+        .annotate(
+            income=Coalesce(Sum("amount_mwk", filter=~models.Q(entry_type=FarmEntryType.EXPENSE)), Decimal("0")),
+            expenses=Coalesce(Sum("amount_mwk", filter=models.Q(entry_type=FarmEntryType.EXPENSE)), Decimal("0")),
+        )
+    )
+    out = []
+    for r in rows:
+        key = r["enterprise_type"] or FarmEnterpriseType.GENERAL
+        profit = r["income"] - r["expenses"]
+        margin = (profit / r["income"] * 100).quantize(Decimal("0.1")) if r["income"] else None
+        out.append({"key": key, "label": labels.get(key, key.title()), "income": r["income"],
+                    "expenses": r["expenses"], "profit": profit, "margin": margin})
+    merged: dict[str, dict] = {}
+    for row in out:  # blank and "general" collapse into one row
+        if row["key"] in merged:
+            m = merged[row["key"]]
+            for f in ("income", "expenses", "profit"):
+                m[f] += row[f]
+            m["margin"] = (m["profit"] / m["income"] * 100).quantize(Decimal("0.1")) if m["income"] else None
+        else:
+            merged[row["key"]] = row
+    return sorted(merged.values(), key=lambda r: r["profit"], reverse=True)
 
 
 @login_required
@@ -117,6 +153,14 @@ def profit_loss_report(request: HttpRequest) -> HttpResponse:
         writer.writerow([inc["enterprise_type"], inc["total"], inc["count"]])
     writer.writerow([])
     
+    # Profit by enterprise
+    writer.writerow(["=== PROFIT BY ENTERPRISE ==="])
+    writer.writerow(["Enterprise", "Income (MWK)", "Expenses (MWK)", "Profit (MWK)", "Margin %"])
+    for row in enterprise_pnl(entries):
+        writer.writerow([row["label"], row["income"], row["expenses"], row["profit"],
+                         "" if row["margin"] is None else row["margin"]])
+    writer.writerow([])
+
     # Transaction detail
     writer.writerow(["=== TRANSACTION DETAIL ==="])
     writer.writerow(["Date", "Type", "Category", "Description", "Amount (MWK)"])

@@ -1823,6 +1823,12 @@ def crop_season_detail(request: HttpRequest, season_id: int) -> HttpResponse:
 # ==============================================================================
 
 
+def _enterprise_pnl(qs):
+    from inventory.verticals.farm_reports import enterprise_pnl
+
+    return enterprise_pnl(qs)
+
+
 @login_required
 @require_business
 @require_business_kind(BusinessKind.FARM)
@@ -1888,6 +1894,7 @@ def reports(request: HttpRequest) -> HttpResponse:
         # Breakdowns
         "top_categories": top_categories,
         "sales_by_type": sales_by_type,
+        "enterprise_rows": _enterprise_pnl(ledger_qs),
     })
     
     return render(request, "verticals/farm/reports.html", ctx)

@@ -109,6 +109,33 @@
     </div>
     {% endif %}
 
+    {% if enterprise_rows %}
+    <div class="card border-0 shadow-sm mt-4" data-testid="enterprise-pnl">
+        <div class="card-header bg-transparent">
+            <h6 class="mb-0"><i class="bi bi-diagram-3 me-2"></i>Profit by enterprise</h6>
+            <small class="text-muted">Which part of the farm makes money. Income includes sales and other income.</small>
+        </div>
+        <div class="table-responsive">
+            <table class="table table-sm align-middle mb-0">
+                <thead><tr><th>Enterprise</th><th class="text-end">Income</th><th class="text-end">Expenses</th>
+                    <th class="text-end">Profit</th><th class="text-end">Margin</th></tr></thead>
+                <tbody>
+                {% for r in enterprise_rows %}
+                <tr>
+                    <td>{{ r.label }}</td>
+                    <td class="text-end">{{ r.income|floatformat:0|intcomma }}</td>
+                    <td class="text-end">{{ r.expenses|floatformat:0|intcomma }}</td>
+                    <td class="text-end fw-semibold {% if r.profit >= 0 %}text-success{% else %}text-danger{% endif %}">{{ r.profit|floatformat:0|intcomma }}</td>
+                    <td class="text-end">{% if r.margin is not None %}{{ r.margin }}%{% else %}—{% endif %}</td>
+                </tr>
+                {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        <div class="card-footer bg-transparent small text-muted">Amounts in MWK. Tag each ledger entry with its enterprise to see it here.</div>
+    </div>
+    {% endif %}
+
     <!-- Export Data Section -->
     <div class="card border-0 shadow-sm mt-4" data-testid="export-section">
         <div class="card-header bg-transparent">
