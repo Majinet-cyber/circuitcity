@@ -307,6 +307,16 @@ EMAJINET_ONBOARDING_V2 = env_bool("EMAJINET_ONBOARDING_V2", False)
 EMAJINET_ASSET_LIBRARY = env_bool("EMAJINET_ASSET_LIBRARY", False)
 # Universal catalog: browse page, "My catalog" focus, and the shared picker in product forms.
 EMAJINET_CATALOG = env_bool("EMAJINET_CATALOG", False)
+# Africa's Talking (SMS, airtime, data bundles, USSD). Off until the owner sets keys + flag.
+EMAJINET_AFRICASTALKING = env_bool("EMAJINET_AFRICASTALKING", False)
+AFRICASTALKING_USERNAME = os.getenv("AFRICASTALKING_USERNAME", "").strip()
+AFRICASTALKING_API_KEY = os.getenv("AFRICASTALKING_API_KEY", "").strip()
+AFRICASTALKING_SENDER_ID = os.getenv("AFRICASTALKING_SENDER_ID", "").strip()
+AFRICASTALKING_DATA_PRODUCT = os.getenv("AFRICASTALKING_DATA_PRODUCT", "").strip()
+AFRICASTALKING_CURRENCY = os.getenv("AFRICASTALKING_CURRENCY", "MWK").strip() or "MWK"
+AFRICASTALKING_AIRTIME_MAX = os.getenv("AFRICASTALKING_AIRTIME_MAX", "5000").strip() or "5000"
+AFRICASTALKING_AIRTIME_DAILY_MAX = os.getenv("AFRICASTALKING_AIRTIME_DAILY_MAX", "50000").strip() or "50000"
+AFRICASTALKING_CALLBACK_TOKEN = os.getenv("AFRICASTALKING_CALLBACK_TOKEN", "").strip()
 # Comma-separated business ids that see 2.0 features even when the flag is off
 # (pilot businesses). Example: EMAJINET_PILOT_BUSINESS_IDS=12,40
 EMAJINET_PILOT_BUSINESS_IDS = frozenset(

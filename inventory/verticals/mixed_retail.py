@@ -503,8 +503,11 @@ def product_add(request):
         except RetailDepartment.DoesNotExist:
             pass
 
-    # Departments with no enabled depts → show setup prompt
+    # Departments with no enabled depts → offer them inline (no trip to settings)
     no_departments = not departments
+    enabled_ids = {d.pk for d in departments}
+    available_departments = [d for d in RetailDepartment.objects.filter(business__isnull=True, is_seeded=True)
+                             .order_by("sort_order", "name") if d.pk not in enabled_ids]
 
     ctx = {
         "business": business,
@@ -516,6 +519,8 @@ def product_add(request):
         "unit_choices": RetailProduct.UNIT_CHOICES,
         "condition_choices": RetailProduct.CONDITION_CHOICES,
         "no_departments": no_departments,
+        "available_departments": available_departments,
+        "catalog_dept_map": __import__("json").dumps(CATALOG_TO_RETAIL_DEPT),
     }
     return render(request, "verticals/mixed_retail/product_add.html", ctx)
 
@@ -1126,3 +1131,69 @@ def api_product_templates(request):
             for t in templates
         ]
     })
+
+
+# ---------------------------------------------------------------------------
+# Inline department setup (2.0): add a department from the product form
+# without leaving the page. Only ever enables or creates; never disables.
+# ---------------------------------------------------------------------------
+
+# Universal catalog department -> General Store seeded department slug.
+CATALOG_TO_RETAIL_DEPT = {
+    "stationery": "office-stationery", "lubricants": "motor-oils-lubricants",
+    "auto-parts": "vehicle-motorcycle-parts", "electronics": "electronics", "clothing": "clothing-fashion",
+    "energy": "electrical-solar", "drinks": "general-goods", "groceries": "general-goods",
+    "butchery": "general-goods", "beauty": "beauty-cosmetics", "food-service": "general-goods",
+    "cleaning": "general-goods", "furniture": "furniture", "fitness": "sports-fitness",
+    "hardware": "hardware-tools", "welding": "hardware-tools", "farming": "agriculture-inputs",
+    "services": "services-non-stock",
+}
+
+
+def _dept_payload(dept, business):
+    from inventory.mixed_retail_seed import get_categories_for_department
+
+    return {"id": dept.pk, "name": dept.name, "icon": dept.icon or "bi-bag",
+            "categories": [{"id": c.pk, "name": c.name} for c in get_categories_for_department(dept, business)]}
+
+
+@login_required
+@require_business
+@require_POST
+def api_department_enable(request):
+    """Enable a seeded department (by id or slug) or create a custom one (by name) for the
+    active business. Returns the department so the form can select it in place."""
+    from django.utils.text import slugify
+
+    from inventory.mixed_retail_seed import seed_mixed_retail_catalog
+    from inventory.models_mixed_retail import RetailBusinessDepartment
+
+    business = get_active_business(request)
+    dept_id = (request.POST.get("dept_id") or "").strip()
+    slug = (request.POST.get("slug") or "").strip()[:120]
+    name = (request.POST.get("name") or "").strip()[:100]
+    dept = None
+    if dept_id.isdigit():
+        dept = RetailDepartment.objects.filter(
+            Q(business__isnull=True, is_seeded=True) | Q(business=business), pk=int(dept_id)).first()
+    elif slug:
+        dept = RetailDepartment.objects.filter(business__isnull=True, is_seeded=True, slug=slug).first()
+        if dept is None:
+            seed_mixed_retail_catalog()  # idempotent; adds newly listed global departments
+            dept = RetailDepartment.objects.filter(business__isnull=True, is_seeded=True, slug=slug).first()
+    elif name:
+        dept = (RetailDepartment.objects.filter(business=business, slug=slugify(name)).first()
+                or RetailDepartment.objects.create(business=business, name=name, slug=slugify(name) or "custom",
+                                                   icon="bi-bag", is_seeded=False, is_enabled=True))
+    if dept is None:
+        return JsonResponse({"ok": False, "error": "Department not found."}, status=404)
+    if dept.business_id is None:
+        enrollment, _ = RetailBusinessDepartment.objects.get_or_create(
+            business=business, department=dept, defaults={"is_enabled": True})
+        if not enrollment.is_enabled:
+            enrollment.is_enabled = True
+            enrollment.save(update_fields=["is_enabled", "updated_at"])
+    elif not dept.is_enabled:
+        dept.is_enabled = True
+        dept.save(update_fields=["is_enabled"])
+    return JsonResponse({"ok": True, "department": _dept_payload(dept, business)})

@@ -61,6 +61,9 @@
     <li class="{% if '/hq/comms' in request.path %}active{% endif %}">
       <a href="/hq/comms/"><i class="bi bi-envelope-paper"></i><span>Communications</span></a>
     </li>
+    <li class="{% if '/hq/messaging' in request.path %}active{% endif %}">
+      <a href="/hq/messaging/"><i class="bi bi-chat-dots"></i><span>SMS, Airtime &amp; Data</span></a>
+    </li>
     <li class="{% if '/hq/marketplace/leads' in request.path %}active{% endif %}">
       <a href="{{ url_hq_marketplace_leads|default:'/hq/marketplace/leads/' }}"><i class="bi bi-shop-window"></i><span>Marketplace Leads</span></a>
     </li>

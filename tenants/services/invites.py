@@ -304,19 +304,28 @@ def accept_invite_by_token(
         # Bar managers don't need a specific location
         location_for_membership = None
 
-    # Ensure membership exists / is active
-    mem, _created = Membership.objects.get_or_create(
-        user=user,
-        business=inv.business,
-        location=location_for_membership,
-        defaults={"role": actual_role, "status": "ACTIVE"},
-    )
-    
-    # If it existed but was not active/role differs, update it
-    if mem.status != "ACTIVE" or mem.role != actual_role:
-        mem.status = "ACTIVE"
-        mem.role = actual_role
-        mem.save(update_fields=["status", "role"])
+    # One person, one identity, many memberships (2.0):
+    # - Already an ACTIVE member of this business (any location/role)? Keep that
+    #   membership exactly as it is. An invite never demotes or re-roles anyone.
+    # - Otherwise reuse an inactive row for this location, or create a new one.
+    # - Memberships in other businesses are never touched.
+    is_other_store_member = Membership.objects.filter(user=user, status="ACTIVE").exclude(
+        business=inv.business).exists()
+    existing_active = Membership.objects.filter(user=user, business=inv.business, status="ACTIVE").first()
+    if existing_active is not None:
+        mem, _created = existing_active, False
+        actual_role = mem.role
+    else:
+        mem, _created = Membership.objects.get_or_create(
+            user=user,
+            business=inv.business,
+            location=location_for_membership,
+            defaults={"role": actual_role, "status": "ACTIVE"},
+        )
+        if mem.status != "ACTIVE" or mem.role != actual_role:
+            mem.status = "ACTIVE"
+            mem.role = actual_role
+            mem.save(update_fields=["status", "role"])
     
     # NEW: Add user to appropriate Django group for role-based permissions
     from django.contrib.auth.models import Group
@@ -345,8 +354,9 @@ def accept_invite_by_token(
         inv.temp_password_used = True
         inv.save(update_fields=["temp_password_used"])
     
-    # Force password change if requested
-    if force_password_change:
+    # Force password change only for a brand-new identity: someone who already works
+    # elsewhere on Emajinet keeps their own password when joining another store.
+    if force_password_change and not is_other_store_member and existing_active is None:
         try:
             profile = user.profile
             if not profile.force_password_change:

@@ -44,6 +44,41 @@ def _safe_reverse_any(url_names: List[str], fallback: str = "#") -> str:
     return fallback
 
 
+_OWN_KIND_NAV = {
+    "mixed_retail": [("home", "Home", "bi-house", "mixed_retail:dashboard"),
+                     ("sell", "Sell", "bi-cart-check", "mixed_retail:sell"),
+                     ("stock", "Stock in", "bi-box-arrow-in-down", "mixed_retail:stock_in"),
+                     ("products", "Products", "bi-grid", "mixed_retail:products")],
+    "butchery": [("home", "Home", "bi-house", "butchery:dashboard"),
+                 ("sell", "Sell", "bi-cart-check", "butchery:sell"),
+                 ("intake", "Intake", "bi-box-arrow-in-down", "butchery:intake"),
+                 ("products", "Products", "bi-grid", "butchery:products")],
+    "consultancy": [("home", "Home", "bi-house", "consultancy:dashboard"),
+                    ("projects", "Projects", "bi-kanban", "consultancy:projects"),
+                    ("quotes", "Quotes", "bi-file-earmark-text", "consultancy:quotes"),
+                    ("invoices", "Invoices", "bi-receipt", "consultancy:invoices")],
+}
+
+
+def _own_kind_nav(request: HttpRequest) -> List[Dict[str, Any]]:
+    try:
+        from tenants.utils import get_active_business
+
+        kind = getattr(get_active_business(request), "business_kind", "") or ""
+    except Exception:
+        return []
+    spec = _OWN_KIND_NAV.get(kind)
+    if not spec:
+        return []
+    nav = []
+    for key, label, icon, name in spec:
+        url = _safe_reverse(name, "")
+        if not url:
+            return []  # routes missing: fall back to the legacy behaviour
+        nav.append(dict(key=key, label=label, icon_class=icon, url=url, active_prefix=url, is_menu=False))
+    return nav + [dict(key="menu", label="Menu", icon_class="bi-list", url="#", active_prefix=None, is_menu=True)]
+
+
 def _vertical_nav_items(request: HttpRequest) -> List[Dict[str, Any]]:
     """
     Get mobile navigation items for the current business vertical.
@@ -63,6 +98,12 @@ def _vertical_nav_items(request: HttpRequest) -> List[Dict[str, Any]]:
         List of nav item dicts, empty list if vertical unknown
     """
     vertical = business_vertical(request)
+
+    # Kinds the legacy alias table does not know (it maps them to phones): use the
+    # business's own kind so the bottom bar matches the vertical actually in use.
+    own = _own_kind_nav(request)
+    if own:
+        return own
 
     # CRITICAL: Handle None/unknown/generic business_kind FIRST
     if vertical in (None, "", "generic", "none"):

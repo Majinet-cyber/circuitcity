@@ -676,6 +676,7 @@
 
   <!-- Emajinet theme layer: restrained design system, loads after all legacy layers -->
   <link rel="stylesheet" href="{% static 'css/em-theme.css' %}?v={{ ASSET_V }}">
+  <link rel="stylesheet" href="{% static 'css/em-shell.css' %}?v={{ ASSET_V }}">
   {% block extra_head %}{% endblock %}
   {% block extra_css %}{% endblock %}
 
@@ -808,9 +809,10 @@
             <div class="cc-actions">
               <div class="position-relative me-1" id="tenantRoot">
                 {% if request.business %}
-                  <div class="tenant-pill hover-lift tap" role="button" id="tenantBtn" aria-haspopup="true" aria-expanded="false">
+                  <div class="tenant-pill hover-lift tap" role="button" tabindex="0" id="tenantBtn" aria-haspopup="true" aria-expanded="false"
+                       aria-label="Workspace: {{ request.business.name }}. Open workspace menu" title="{{ request.business.name }}">
                     <span class="tenant-dot" aria-hidden="true"></span>
-                    <span class="tenant-name">{{ request.business.name }}</span>
+                    <span class="tenant-name" data-testid="tenant-name">{{ request.business.name }}</span>
                     {% if membership %}
                       <span class="tenant-role">· {{ membership.role|title }}</span>
                     {% elif request.membership %}
@@ -823,21 +825,29 @@
                     <span class="tenant-caret"><i class="bi bi-chevron-down"></i></span>
                   </div>
                   <div class="tenant-menu" id="tenantMenu" role="menu" aria-label="Workspace menu">
+                    <div class="tenant-current" data-testid="tenant-current">
+                      <strong>{{ request.business.name }}</strong>
+                      <span>{% if membership %}{{ membership.role|title }}{% elif request.membership %}{{ request.membership.role|title }}{% elif IS_MANAGER %}Manager{% endif %}{% if request.business.get_business_kind_display %} · {{ request.business.get_business_kind_display }}{% endif %}</span>
+                    </div>
 
                     {# ── Workspace switcher (shown to all users with >1 workspace) ── #}
                     {% if user_workspaces|length > 1 %}
                       <div style="padding:.5rem 1rem .25rem;font-size:11px;font-weight:700;color:#94a3b8;letter-spacing:.06em;text-transform:uppercase">Your Workspaces</div>
+                      {% if user_workspaces|length > 6 %}
+                        <div class="tenant-search"><input type="search" placeholder="Find a workspace" aria-label="Find a workspace"
+                          oninput="var q=this.value.toLowerCase();document.querySelectorAll('#tenantMenu [data-ws]').forEach(function(e){e.hidden=q&&e.dataset.ws.indexOf(q)<0})"></div>
+                      {% endif %}
                       {% for ws in user_workspaces %}
                         {% if ws.business.id == active_business_id %}
-                          <div class="tenant-item" style="background:rgba(255,106,26,.07);cursor:default;">
+                          <div class="tenant-item" data-ws="{{ ws.business.name|lower }}" aria-current="true" style="background:rgba(255,106,26,.07);cursor:default;">
                             <span style="width:8px;height:8px;border-radius:50%;background:#ff6a1a;display:inline-block;flex-shrink:0"></span>
-                            <span style="flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">{{ ws.business.name }}</span>
+                            <span class="tenant-ws-name">{{ ws.business.name }}</span>
                             <span style="font-size:11px;opacity:.6;font-weight:400">{{ ws.role|title }}</span>
                           </div>
                         {% else %}
-                          <a class="tenant-item" href="/tenants/set/{{ ws.business.id }}/" style="color:var(--ink)">
+                          <a class="tenant-item" data-ws="{{ ws.business.name|lower }}" href="/tenants/set/{{ ws.business.id }}/" style="color:var(--ink)">
                             <span style="width:8px;height:8px;border-radius:50%;background:#cbd5e1;display:inline-block;flex-shrink:0"></span>
-                            <span style="flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">{{ ws.business.name }}</span>
+                            <span class="tenant-ws-name">{{ ws.business.name }}</span>
                             <span style="font-size:11px;opacity:.6;font-weight:400">{{ ws.role|title }}</span>
                           </a>
                         {% endif %}
@@ -1624,12 +1634,19 @@
       open = state;
       menu.style.display = open ? 'block' : 'none';
       btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+      if (open) {  // keep the whole menu on screen, whatever the pill's position
+        menu.style.left = ''; menu.style.right = '';
+        const r = menu.getBoundingClientRect(), vw = document.documentElement.clientWidth;
+        if (r.left < 8) { menu.style.right = 'auto'; menu.style.left = (8 - menu.parentElement.getBoundingClientRect().left) + 'px'; }
+        else if (r.right > vw - 8) { menu.style.right = (r.right - (vw - 8)) * -1 + 'px'; }
+      }
     }
     function toggle(e){ e && e.preventDefault(); e && e.stopPropagation(); set(!open); }
     function close(){ if (open) set(false); }
 
     set(false);
     btn.addEventListener('click', toggle, {passive:false});
+    btn.addEventListener('keydown', (e)=>{ if (e.key === 'Enter' || e.key === ' ') toggle(e); });
     menu.addEventListener('click', (e)=> e.stopPropagation(), {passive:true});
     document.addEventListener('click', close, {passive:true});
     document.addEventListener('keydown', (e)=>{ if (e.key === 'Escape') close(); }, {passive:true});

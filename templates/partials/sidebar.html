@@ -98,7 +98,7 @@
 <aside class="cc-sidebar" {% if BUSINESS_VERTICAL %}data-vertical="{{ BUSINESS_VERTICAL }}"{% endif %}>
   <a class="cc-brand" href="{{ url_main_dash|default:'/dashboard/' }}">
     <span class="logo"><img src="{% static 'img/logo-32.png' %}" width="20" height="20" alt=""></span>
-    <span>{% firstof request.business.name APP_NAME 'Emajinet' %}</span>
+    <span class="cc-brand-name" title="{% firstof request.business.name APP_NAME 'Emajinet' %}">{% firstof request.business.name APP_NAME 'Emajinet' %}</span>
   </a>
 
   {# ---------- HQ / Platform (staff & superuser) ---------- #}

@@ -145,9 +145,10 @@ if views_marketplace_leads is not None:
 # =========================
 # Communications centre (Sender.net)
 # =========================
-from . import views_comms  # noqa: E402
+from . import views_comms, views_messaging  # noqa: E402
 
 urlpatterns.extend([
+    path("messaging/", views_messaging.messaging, name="messaging"),
     path("comms/", views_comms.comms_home, name="comms_home"),
     path("comms/new/", views_comms.comms_compose, name="comms_new"),
     path("comms/<int:pk>/", views_comms.comms_detail, name="comms_detail"),

@@ -183,3 +183,34 @@ class CreditSignal(models.Model):
 
     def __str__(self) -> str:
         return f"{self.get_signal_type_display()} / {self.customer_ref or 'anon'} @ {self.occurred_at:%Y-%m-%d}"
+
+
+class OutboundMessage(models.Model):
+    """One send through Africa's Talking (SMS batch, airtime, data) or the email backend.
+    No API keys or message bodies beyond a short summary are stored."""
+
+    KIND_CHOICES = [("sms", "SMS"), ("airtime", "Airtime"), ("data", "Data bundle"), ("email", "Email")]
+    STATUS_CHOICES = [("pending", "Pending"), ("sent", "Sent"), ("partial", "Partly sent"), ("failed", "Failed")]
+
+    kind = models.CharField(max_length=10, choices=KIND_CHOICES, db_index=True)
+    business = models.ForeignKey("tenants.Business", null=True, blank=True, on_delete=models.SET_NULL,
+                                 related_name="outbound_messages")
+    created_by = models.ForeignKey("auth.User", null=True, blank=True, on_delete=models.SET_NULL,
+                                   related_name="outbound_messages")
+    recipients = models.PositiveIntegerField(default=0)
+    summary = models.CharField(max_length=300, blank=True, default="")
+    amount = models.DecimalField(max_digits=14, decimal_places=2, null=True, blank=True)
+    status = models.CharField(max_length=10, choices=STATUS_CHOICES, default="pending", db_index=True)
+    idempotency_key = models.CharField(max_length=80, null=True, blank=True, unique=True)
+    provider_ref = models.CharField(max_length=120, blank=True, default="")
+    cost = models.CharField(max_length=60, blank=True, default="")
+    response = models.JSONField(default=dict, blank=True)
+    error = models.TextField(blank=True, default="")
+    created_at = models.DateTimeField(default=timezone.now, db_index=True)
+    completed_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        ordering = ["-created_at"]
+
+    def __str__(self):
+        return f"{self.get_kind_display()} to {self.recipients} ({self.status})"

@@ -312,8 +312,19 @@ def accept_invite(request: HttpRequest, token: str) -> HttpResponse:
         }
         return _render_safe(request, "tenants/invites/expired.html", ctx, status=410)
 
-    # If already authenticated: ACCEPT IMMEDIATELY (no email match check)
+    # Already signed in: accept, but only if the invite is for this person. An invite
+    # sent to an email address must not be redeemed by whoever holds the link.
     if getattr(request, "user", None) and request.user.is_authenticated:
+        invited_email = (getattr(invite, "email", "") or "").strip().lower()
+        if invited_email and invited_email != (request.user.email or "").strip().lower():
+            ctx = {
+                "title": "This invite is for someone else",
+                "message": (f"This invitation was sent to {invited_email}. Sign out, then open the link "
+                            "again and sign in with that email."),
+                "invite": invite, "biz_name": _biz_name(invite), "greeting": _greeting(invite),
+                "compact": True, "active_tab": "", "show_search": False, "error": "Email mismatch",
+            }
+            return _render_safe(request, "tenants/invites/error.html", ctx, status=403)
         try:
             # accept_invite_by_token gets location from the invite automatically
             accept_invite_by_token(token=token, user=request.user, role="AGENT")

@@ -26,6 +26,15 @@
 .step-item.done .step-label  { color: #10b981; }
 .step-arrow { color: #cbd5e1; font-size: .75rem; margin: 0 8px; flex-shrink: 0; }
 @media (max-width: 500px) { .step-arrow { margin: 0 5px; } .step-label { font-size: .7rem; } }
+/* Phones: compact stepper. Numbers for every step, the label only for the current one,
+   spread across the width; no sideways scrolling. */
+@media (max-width: 640px) {
+  .step-bar { overflow: visible; padding: 10px 12px; justify-content: space-between; }
+  .step-item { gap: 6px; min-width: 0; }
+  .step-item:not(.active) .step-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+  .step-item.active .step-label { font-size: .76rem; overflow: hidden; text-overflow: ellipsis; }
+  .step-arrow { margin: 0 2px; }
+}
 
 /* ── Form section ── */
 .form-section {
@@ -52,6 +61,21 @@
 
 /* ── Department pills ── */
 .dept-pills { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 16px; }
+.dept-intro { font-size: .86rem; color: #334155; margin: 0 0 10px; }
+.dept-add-toggle { background: none; border: 1px dashed #94a3b8; border-radius: 999px; padding: 6px 12px; font-size: .8rem; font-weight: 700; color: #475569; cursor: pointer; }
+.dept-add .dept-add-body { display: none; margin-top: 10px; }
+.dept-add.open .dept-add-body { display: block; }
+.dept-add.open .dept-add-toggle { display: none; }
+.dept-pill-add { background: #fff; border-style: dashed; font: inherit; }
+.dept-pill-add[disabled] { opacity: .5; }
+.dept-custom { display: flex; gap: 8px; margin: 4px 0 8px; }
+.dept-custom input { flex: 1 1 auto; min-width: 0; }
+.btn-dept-custom { flex: none; background: #0f172a; color: #fff; border: 0; border-radius: 10px; padding: 0 16px; font-weight: 700; }
+.dept-suggest { margin-top: 10px; padding: 10px 12px; border-radius: 10px; background: #eff6ff; border: 1px solid #bfdbfe; font-size: .84rem; color: #1e3a8a; display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+.dept-suggest[hidden] { display: none; }
+.dept-suggest button { border: 0; border-radius: 8px; padding: 5px 12px; font-weight: 700; cursor: pointer; }
+.dept-suggest .yes { background: #1d4ed8; color: #fff; }
+.dept-suggest .no { background: transparent; color: #1e3a8a; }
 .dept-pill {
   display: flex; align-items: center; gap: 6px;
   padding: 7px 14px; background: #f8fafc; border: 2px solid #e2e8f0;
@@ -191,33 +215,23 @@
     {% endfor %}
   {% endif %}
 
-  <!-- No departments warning -->
-  {% if no_departments %}
-  <div class="no-dept-warn">
-    <i class="bi bi-exclamation-triangle"></i>
-    <div>
-      <div style="font-weight:800;color:#92400e;margin-bottom:4px;">No departments enabled yet</div>
-      <div style="font-size:.83rem;color:#78350f;">
-        Enable at least one department before adding products.
-        <a href="{% url 'mixed_retail:departments' %}" style="color:#f97316;font-weight:700;">Go to Departments →</a>
-      </div>
-    </div>
-  </div>
-  {% endif %}
-
   <form method="post" id="product-form">
     {% csrf_token %}
+
+    {% include "catalog/_picker.html" with fill_name="#product-name" fill_brand="[name=brand]" fill_unit="#unit_select" %}
 
     <!-- STEP 1 + 2: Department & Template Browser -->
     <div class="form-section">
       <div class="form-section-title"><i class="bi bi-grid-3x3-gap"></i> Step 1 — Choose Department</div>
 
-      {% if departments %}
+      {% if not departments %}
+      <p class="dept-intro" data-testid="first-department">Pick what you sell. You can add more departments any time, right here.</p>
+      {% endif %}
       <!-- Department pills (visual selection) -->
       <div class="dept-pills" id="dept-pills">
         {% for dept in departments %}
         <div class="dept-pill {% if preselect_dept and preselect_dept.id == dept.id %}selected{% endif %}"
-             data-dept-id="{{ dept.id }}"
+             data-dept-id="{{ dept.id }}" data-slug="{{ dept.slug }}"
              data-dept-name="{{ dept.name }}"
              onclick="chooseDept(this)">
           <i class="bi {{ dept.icon }}"></i>
@@ -239,9 +253,26 @@
         <option value="{{ cat.id }}">{{ cat.name }}</option>
         {% endfor %}
       </select>
-      {% else %}
-      <div style="font-size:.84rem;color:#64748b;">No departments enabled. <a href="{% url 'mixed_retail:departments' %}" style="color:#f97316;font-weight:700;">Enable departments first →</a></div>
-      {% endif %}
+
+      <!-- Add a department without leaving this page -->
+      <div class="dept-add {% if not departments %}open{% endif %}" id="dept-add" data-testid="dept-add">
+        {% if departments %}<button type="button" class="dept-add-toggle" onclick="document.getElementById('dept-add').classList.toggle('open')"><i class="bi bi-plus-lg"></i> Add a department</button>{% endif %}
+        <div class="dept-add-body">
+          <div class="dept-pills">
+            {% for d in available_departments %}
+            <button type="button" class="dept-pill dept-pill-add" data-add-id="{{ d.id }}" data-slug="{{ d.slug }}" onclick="addDept({dept_id: '{{ d.id }}'}, this)">
+              <i class="bi {{ d.icon }}"></i> {{ d.name }}
+            </button>
+            {% endfor %}
+          </div>
+          <div class="dept-custom">
+            <input type="text" id="dept-custom-name" class="form-control" maxlength="100" placeholder="Or name your own department, e.g. Bicycle spares">
+            <button type="button" class="btn-dept-custom" onclick="addCustomDept()">Add</button>
+          </div>
+          <div class="form-hint">No department? You can still save the product; it goes under no department until you choose one.</div>
+        </div>
+      </div>
+      <div id="dept-suggest" class="dept-suggest" role="status" hidden></div>
 
       <!-- Category dropdown (shown after dept selected, only if categories exist) -->
       <div id="cat-row" style="{% if not preselect_cats %}display:none;{% endif %}margin-top:14px;">
@@ -298,7 +329,6 @@
     <div class="form-section">
       <div class="form-section-title"><i class="bi bi-tag"></i> Step 3 — Product Details</div>
 
-      {% include "catalog/_picker.html" with fill_name="#product-name" fill_brand="[name=brand]" fill_unit="#unit_select" %}
       <div class="form-group">
         <label class="form-label">Product Name *</label>
         <input type="text" name="name" id="product-name" class="form-control"
@@ -459,6 +489,69 @@ let templateChosen = false;
 allTemplates = [{% for t in preselect_templates %}{"name":"{{ t.name|escapejs }}","unit":"{{ t.suggested_unit|escapejs }}"},{% endfor %}];
 updateTplCount(allTemplates.length);
 {% endif %}
+
+const DEPT_ENABLE_API = "{% url 'mixed_retail:api_department_enable' %}";
+const CATALOG_DEPT_MAP = {{ catalog_dept_map|safe }};
+function csrfToken() {
+  const i = document.querySelector('#product-form input[name=csrfmiddlewaretoken]');
+  return i ? i.value : '';
+}
+function deptPill(d) {
+  let pill = document.querySelector('#dept-pills .dept-pill[data-dept-id="' + d.id + '"]');
+  if (pill) return pill;
+  pill = document.createElement('div');
+  pill.className = 'dept-pill';
+  pill.dataset.deptId = d.id; pill.dataset.deptName = d.name; if (d.slug) pill.dataset.slug = d.slug;
+  const ic = document.createElement('i'); ic.className = 'bi ' + (d.icon || 'bi-bag');
+  pill.appendChild(ic); pill.appendChild(document.createTextNode(' ' + d.name));
+  pill.onclick = function () { chooseDept(pill); };
+  document.getElementById('dept-pills').appendChild(pill);
+  const sel = document.getElementById('department_id');
+  const o = document.createElement('option'); o.value = d.id; o.textContent = d.name; sel.appendChild(o);
+  return pill;
+}
+function addDept(params, btn) {
+  const fd = new FormData();
+  Object.keys(params).forEach(k => fd.append(k, params[k]));
+  if (btn) btn.disabled = true;
+  return fetch(DEPT_ENABLE_API, {method: 'POST', body: fd, credentials: 'same-origin', headers: {'X-CSRFToken': csrfToken()}})
+    .then(r => r.json())
+    .then(data => {
+      if (!data.ok) throw new Error(data.error || 'Could not add department');
+      const d = data.department; if (params.slug) d.slug = params.slug;
+      if (btn) btn.remove();
+      const intro = document.querySelector('[data-testid=first-department]'); if (intro) intro.remove();
+      const pill = deptPill(d);
+      chooseDept(pill);
+      return pill;
+    })
+    .catch(e => { if (btn) btn.disabled = false; alert(e.message); });
+}
+function addCustomDept() {
+  const inp = document.getElementById('dept-custom-name');
+  const name = (inp.value || '').trim();
+  if (!name) { inp.focus(); return; }
+  addDept({name: name}).then(() => { inp.value = ''; });
+}
+// Catalog picker: suggest (never force) the matching department.
+document.addEventListener('catalog:pick', function (e) {
+  const slug = CATALOG_DEPT_MAP[e.detail.department];
+  const box = document.getElementById('dept-suggest');
+  box.hidden = true; box.innerHTML = '';
+  if (!slug) return;
+  const have = document.querySelector('#dept-pills .dept-pill[data-slug="' + slug + '"]');
+  if (have) { if (!have.classList.contains('selected')) chooseDept(have); return; }
+  const offer = document.querySelector('.dept-pill-add[data-slug="' + slug + '"]');
+  if (!offer) return;
+  const label = offer.textContent.trim();
+  const txt = document.createElement('span');
+  txt.textContent = e.detail.name + ' belongs in ' + label + '. Add that department?';
+  const yes = document.createElement('button'); yes.type = 'button'; yes.className = 'yes'; yes.textContent = 'Add ' + label;
+  yes.onclick = function () { box.hidden = true; addDept({dept_id: offer.dataset.addId}, offer); };
+  const no = document.createElement('button'); no.type = 'button'; no.className = 'no'; no.textContent = 'Not now';
+  no.onclick = function () { box.hidden = true; };
+  box.append(txt, yes, no); box.hidden = false;
+});
 
 function chooseDept(el) {
   // Deselect all pills

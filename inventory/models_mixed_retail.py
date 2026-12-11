@@ -141,6 +141,16 @@ class RetailProduct(models.Model):
         ("roll", "Roll"),
         ("set", "Set"),
         ("m", "Metres"),
+        # 2.0: stationery, lubricants and bulk goods (choices only; existing values unchanged)
+        ("sheet", "Sheet"),
+        ("ream", "Ream"),
+        ("carton", "Carton"),
+        ("dozen", "Dozen"),
+        ("bag", "Bag"),
+        ("bottle", "Bottle"),
+        ("tin", "Tin"),
+        ("container", "Container / Jerrycan"),
+        ("drum", "Drum"),
         ("service", "Service"),
         ("other", "Other"),
     ]
