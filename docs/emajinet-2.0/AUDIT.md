@@ -53,7 +53,9 @@ Findings marked **verified** were re-checked by hand; others are audit leads.
    item to SOLD: no Sale row, no SalePayment, no Cash & Bank. Hardware revenue is invisible.
    Fix = route hardware through the shared sale service (needs a product decision on
    which model hardware sales live in). Highest-value next engineering item.
-2. **Hardware Scan-In may save nothing** (form posts `action=""` into a branch that only
+2. ~~**Hardware Scan-In may save nothing**~~ **Confirmed and fixed**: no product picker and
+   nothing saved; now runs the generic scan-in flow (`tests/test_hardware_scan_in.py`).
+   Was: **Hardware Scan-In may save nothing** (form posts `action=""` into a branch that only
    re-renders). Needs a hands-on check with a hardware account.
 3. **Rolled-back grocery sales still count as revenue** (rollback only adds a note).
    Fixing changes historical totals — owner decision.
