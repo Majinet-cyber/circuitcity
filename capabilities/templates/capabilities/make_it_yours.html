@@ -4,7 +4,7 @@
 
 {% block extra_head %}
 <style>
-  .miy { max-width: 860px; margin: 0 auto; padding: 1rem 1rem 7rem; color: #0f172a; }
+  .miy { max-width: 860px; margin: 0 auto; padding: 1rem 1rem 1rem; color: #0f172a; }
   .miy h1 { font-size: clamp(1.4rem, 3.5vw, 1.9rem); font-weight: 800; letter-spacing: -.02em; margin: .25rem 0 .35rem; }
   .miy-lead { color: #475569; margin: 0 0 1.25rem; max-width: 60ch; }
   .miy-safe { display: flex; gap: .6rem; align-items: flex-start; font-size: .9rem; color: #065f46;
@@ -42,7 +42,7 @@
   .miy-sw input:focus-visible + i { outline: 2px solid #0f172a; outline-offset: 2px; }
   .miy-sw input:disabled { cursor: not-allowed; }
   .miy-sw input:disabled + i { opacity: .55; }
-  .miy-bar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 30; padding: .75rem 1rem calc(.75rem + env(safe-area-inset-bottom));
+  .miy-bar { position: sticky; bottom: 0; z-index: 30; margin: 0 -1rem; padding: .75rem 1rem calc(.75rem + env(safe-area-inset-bottom));
              background: rgba(255,255,255,.94); backdrop-filter: blur(10px); border-top: 1px solid #e2e8f0; }
   .miy-bar-in { max-width: 860px; margin: 0 auto; display: flex; gap: .75rem; align-items: center; justify-content: space-between; }
   .miy-bar small { color: #64748b; }
@@ -63,8 +63,7 @@
     <span>Changes here never touch your stock, prices, sales or money records. Switch something off and back on, and everything is still there.</span>
   </div>
 
-  {% if messages %}
-  {% for m in messages %}<div class="alert alert-{% if m.tags == 'error' %}danger{% else %}{{ m.tags }}{% endif %}" role="status">{{ m }}</div>{% endfor %}
+ role="status">{{ m }}</div>{% endfor %}
   {% endif %}
 
   <form method="post" id="miy-form">
