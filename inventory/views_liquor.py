@@ -1896,7 +1896,9 @@ def business_insights_api(request):
     ).values('customer_name').annotate(cnt=Count('id')).filter(cnt__gte=2).count()
 
     # Today's profit estimate (revenue - cost of goods sold for period)
-    period_cogs = sales.exclude(is_credit=True).aggregate(t=Sum('total_cost'))['t'] or Decimal("0.00")
+    # Every sale's cost counts, credit ones included: revenue above includes
+    # credit sales, so leaving their cost out overstated profit (Dec 2026).
+    period_cogs = sales.aggregate(t=Sum('total_cost'))['t'] or Decimal("0.00")
     today_profit = total_revenue - period_cogs
 
     # Best seller today (by revenue)
