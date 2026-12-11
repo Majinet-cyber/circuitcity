@@ -283,6 +283,44 @@ CLOTHING_SUBTYPES = {
 }
 
 
+# Categories a jersey / sportswear shop actually stocks. Used when the business has
+# chosen the "Football jerseys & sportswear" activity without general clothing
+# (Make It Yours), so they never browse dresses and bedsheets.
+JERSEY_FOCUS_CATEGORIES = ("jersey", "shorts", "socks", "sneaker", "sports-shoe", "boot", "cap", "bag",
+                           "hoodie", "t-shirt", "jacket", "other")
+
+
+def jersey_team_subtypes() -> List[str]:
+    """Generic jersey types first, then every team in the asset registry (plain names)."""
+    try:
+        from assetlib.jerseys import TEAMS
+    except Exception:  # pragma: no cover - assetlib always installed, but never break stock-in
+        TEAMS = []
+    base = list(CLOTHING_SUBTYPES.get("jersey", []))
+    return base + [t.name for t in TEAMS if t.name not in base]
+
+
+def focus_categories(business, stocked: Optional[set] = None) -> Optional[set]:
+    """Category values to show at stock-in, or None for all.
+
+    Only narrows when the 2.0 Make It Yours flag is on for the business and its
+    activities include jerseys but not general clothing. Categories that already
+    hold stock always stay visible.
+    """
+    try:
+        from capabilities.flags import make_it_yours_enabled
+
+        if not make_it_yours_enabled(business):
+            return None
+        profile = getattr(business, "emj_profile", None)
+        acts = set(getattr(profile, "activities", None) or [])
+    except Exception:
+        return None
+    if "jerseys" in acts and "clothing" not in acts:
+        return set(JERSEY_FOCUS_CATEGORIES) | set(stocked or ())
+    return None
+
+
 def get_subtypes_for_category(category_value: str) -> List[str]:
     """Get subtypes for a given category"""
     return CLOTHING_SUBTYPES.get(category_value, [])

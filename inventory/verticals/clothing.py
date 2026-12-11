@@ -549,6 +549,21 @@ def scan_in(request):
         (val, label, icon)
         for val, label, icon, _ in CLOTHING_CATEGORIES
     ]
+    # 2.0: a jersey-only shop (Make It Yours) sees only sportswear categories;
+    # anything already in stock stays visible.
+    from inventory.clothing_config import focus_categories, jersey_team_subtypes
+
+    try:
+        _stocked = set(
+            MerchProduct.objects.filter(business=business, kind=BusinessKind.CLOTHING, quantity_in_stock__gt=0)
+            .values_list("category", flat=True)
+        )
+    except Exception:
+        _stocked = set()
+    _focus = focus_categories(business, _stocked)
+    if _focus:
+        SCAN_IN_CATEGORIES = [c for c in SCAN_IN_CATEGORIES if c[0] in _focus]
+    SUBTYPES = dict(CLOTHING_SUBTYPES, jersey=jersey_team_subtypes())
 
     # Define sizes
     SIZES = ["XS", "S", "M", "L", "XL", "XXL", "28", "30", "32", "34", "36", "38", "40", "42", "44"]
@@ -837,7 +852,7 @@ def scan_in(request):
         "business": business,
         "form": form,
         "categories": SCAN_IN_CATEGORIES,
-        "subtypes_json": json.dumps(CLOTHING_SUBTYPES),
+        "subtypes_json": json.dumps(SUBTYPES),
         "recent_logs": recent_logs,
     }
 

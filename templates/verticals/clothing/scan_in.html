@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% load static clothing_tags %}
+{% load static clothing_tags assets %}
 
 {% block title %}Stock In · Clothing · Emajinet{% endblock %}
 
@@ -224,7 +224,9 @@
     <ul class="recent-list">
       {% for log in recent_logs %}
       <li class="recent-item">
-        <div>
+        <div style="display:flex;gap:10px;align-items:flex-start">
+          {% product_picture log.product.name log.product.brand 36 "recent-pic" %}
+          <div>
           <strong>{{ log.product.name }}</strong>
           <small>
             +{{ log.changes.quantity_added }} units · 
@@ -232,6 +234,7 @@
             {% if log.product.category %}<span style="background:#f0fdf4;color:#166534;padding:1px 6px;border-radius:6px;font-size:.75rem;">{{ log.product.category|clothing_category_display }}</span> · {% endif %}
             by {{ log.performed_by.get_full_name|default:log.performed_by.username }}
           </small>
+          </div>
         </div>
         <div style="text-align:right">
           <small style="color:#64748b">{{ log.created_at|timesince }} ago</small>
