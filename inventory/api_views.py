@@ -2113,6 +2113,53 @@ def scan_sold(request: HttpRequest):
         return _err(f"scan_sold failed: {e}", status=500)
 
 
+def _record_sale_for_marked_item(request, item, data, price_val, commission_val):
+    """Create the Sale row for an item api_mark_sold just marked sold.
+
+    Returns the sale id, or None when the item is not an InventoryItem or no
+    location can be determined (then the sale is logged and nothing is posted).
+    """
+    from inventory.models import InventoryItem, Location
+    from sales.models import Sale
+
+    if not isinstance(item, InventoryItem):
+        return None
+    business_id = getattr(item, "business_id", None)
+    location = None
+    loc_id = data.get("location_id") or request.POST.get("location_id")
+    if loc_id:
+        try:
+            location = Location.objects.get(pk=int(loc_id), business_id=business_id)
+        except (ValueError, TypeError, Location.DoesNotExist):
+            location = None
+    if location is None and getattr(item, "current_location_id", None):
+        location = Location.objects.filter(pk=item.current_location_id, business_id=business_id).first()
+    if location is None:
+        location = Location.objects.filter(business_id=business_id).order_by("pk").first()
+    if location is None:
+        import logging
+
+        logging.getLogger(__name__).warning("mark_sold: no location for item %s; sale not recorded", item.pk)
+        return None
+
+    price = price_val
+    if price is None:
+        price = getattr(item, "selling_price", None) or Decimal("0.00")
+    if price < 0:
+        price = Decimal("0.00")
+    sale = Sale.objects.create(
+        item=item,
+        agent=request.user if getattr(request.user, "is_authenticated", False) else None,
+        location=location,
+        sold_at=timezone.localdate(),
+        price=price,
+        # Callers send "commission" loosely (sometimes an amount): only a 0-100
+        # value is a percentage the Sale can hold.
+        commission_pct=commission_val if commission_val is not None and 0 <= commission_val <= 100 else Decimal("0"),
+    )
+    return sale.pk
+
+
 @login_required
 # No csrf_exempt: this changes stock with session auth, and every caller
 # (scan_sold, scan_unified, scan_web, sell_quick) sends X-CSRFToken.
@@ -2149,6 +2196,10 @@ def api_mark_sold(request: HttpRequest):
         return _err("Item not in stock (cannot be sold).", status=400)
 
     model = item.__class__
+    # Lock the row and re-check: two scans of the same item must not both sell it.
+    item = _manager(model).select_for_update().get(pk=item.pk)
+    if str(getattr(item, "status", "") or "").upper() == "SOLD" or getattr(item, "sold_at", None):
+        return _err("Item is already sold.", status=409)
     qty_now = _get_qty(item)
 
     updates: Dict[str, Any] = {}
@@ -2199,6 +2250,12 @@ def api_mark_sold(request: HttpRequest):
 
     _manager(model).filter(pk=getattr(item, "pk")).update(**updates)
 
+    # Record the sale itself. Before Dec 2026 this endpoint only flipped the
+    # item to SOLD, so hardware (and scan-page) sales never reached revenue
+    # reports or Cash & Bank. A Sale row fires the existing signals that post
+    # cash and commission; Sale allows one active sale per item.
+    sale_id = _record_sale_for_marked_item(request, item, data, price_val, commission_val)
+
     _audit(
         "mark_sold_ok",
         request,
@@ -2222,7 +2279,7 @@ def api_mark_sold(request: HttpRequest):
         },
         message="Marked as SOLD.",
         stock_counts=_stock_counts(request),
-        sale_id=None,
+        sale_id=sale_id,
         item_id=getattr(item, "id", None),
     )
 
