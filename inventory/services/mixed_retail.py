@@ -37,7 +37,8 @@ from django.utils import timezone
 
 CENT = Decimal("0.01")
 QTY = Decimal("0.001")
-WHOLE_UNITS = {"pcs", "pair", "pack", "box", "roll", "set", "service"}
+WHOLE_UNITS = {"pcs", "pair", "pack", "box", "roll", "set", "service",
+               "sheet", "ream", "carton", "dozen", "bag", "bottle", "tin", "container", "drum"}
 METHOD_TO_SALE = {"cash": "cash", "bank": "bank", "airtel_money": "airtel_money", "mpamba": "tnm_mpamba",
                   "credit": "credit"}
 
