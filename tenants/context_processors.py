@@ -353,6 +353,19 @@ def tenant_context(request) -> Dict[str, Any]:
     except Exception:
         pass  # Fail gracefully if mobile_nav is not available
 
+    # Emajinet 2.0: hide tools the merchant switched off in "Make it yours".
+    # No-op unless the feature is enabled for this business and a tool was
+    # explicitly turned off.
+    try:
+        from capabilities.nav import filter_nav_items, switched_off_capabilities
+
+        _off = switched_off_capabilities(biz)
+        if _off:
+            sidebar_items = filter_nav_items(sidebar_items, _off)
+            mobile_nav_items = filter_nav_items(mobile_nav_items, _off)
+    except Exception:
+        pass
+
     # Resolve currency from business or default to MWK
     currency = "MWK"
     try:
