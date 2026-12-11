@@ -54,6 +54,23 @@ Existing businesses must experience every change as an upgrade, not a restart.
 22. No unnecessary complexity: no microservices, no premature frameworks.
 23. Keep Opportunities and Tenga as separate products with explicit consent
     boundaries; no automatic sharing of merchant financial data.
+24. One global user identity, many business memberships. An invite adds a
+    membership; it never overwrites the account, resets the password, changes
+    roles elsewhere or reveals other memberships. Memberships never leak data
+    across tenants; removing one leaves the person and their other stores intact.
+25. Business names never break layouts. Avatar, notifications, profile menu,
+    logout and the workspace switcher stay reachable at 320–1440px
+    (`static/css/em-shell.css`). Fix layout constraints; don't hide overflow.
+26. Merchants can expand an existing business (departments, activities) or
+    create an independent workspace — their choice.
+27. One shared product and service catalog (`catalog/`), alongside the one
+    asset registry.
+28. Inspect real rendered interfaces and complete the functional workflow
+    (setup → product → stock in → sale → report) before declaring success.
+29. Keep the experience premium, mature and enjoyable: credible engineering
+    tools, no toy simulations or random numbers posing as results.
+30. Exercise independent engineering judgment within these safeguards; future
+    agents must not need the founder to repeat these principles.
 
 ## Deploy and branch safety
 
