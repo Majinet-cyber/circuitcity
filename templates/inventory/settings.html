@@ -336,6 +336,7 @@
 
     <nav class="settings-tabs" aria-label="Settings sections">
       {% if hub.checklist %}<a href="#setup"><i class="bi bi-check2-circle"></i>Setup</a>{% endif %}
+      {% if hub.make_it_yours_url %}<a href="{{ hub.make_it_yours_url }}" data-testid="settings-make-it-yours"><i class="bi bi-sliders"></i>Make it yours</a>{% endif %}
       {% if hub.groups %}<a href="#tools"><i class="bi {{ hub.icon|default:'bi-grid' }}"></i>Business tools</a>{% endif %}
       <a href="#profile-security"><i class="bi bi-person-lock"></i>Profile &amp; Security</a>
       <a href="#notifications"><i class="bi bi-bell"></i>Notifications</a>

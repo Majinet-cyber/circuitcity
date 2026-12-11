@@ -1,0 +1,136 @@
+{% extends "base.html" %}
+{% block title %}Make it yours - {{ business.name }}{% endblock %}
+{% block header_title %}Make it yours{% endblock %}
+
+{% block extra_head %}
+<style>
+  .miy { max-width: 860px; margin: 0 auto; padding: 1rem 1rem 7rem; color: #0f172a; }
+  .miy h1 { font-size: clamp(1.4rem, 3.5vw, 1.9rem); font-weight: 800; letter-spacing: -.02em; margin: .25rem 0 .35rem; }
+  .miy-lead { color: #475569; margin: 0 0 1.25rem; max-width: 60ch; }
+  .miy-safe { display: flex; gap: .6rem; align-items: flex-start; font-size: .9rem; color: #065f46;
+              background: #ecfdf5; border-radius: 14px; padding: .7rem .9rem; margin-bottom: 1.5rem; }
+  .miy-sec { margin: 0 0 1.75rem; }
+  .miy-sec h2 { font-size: 1.05rem; font-weight: 750; margin: 0 0 .2rem; }
+  .miy-sec > p { color: #64748b; font-size: .9rem; margin: 0 0 .8rem; }
+  .miy-search { width: 100%; border: 1px solid #e2e8f0; border-radius: 12px; padding: .65rem .85rem;
+                font-size: 1rem; margin-bottom: .75rem; background: #fff; }
+  .miy-search:focus { outline: 2px solid #10b981; outline-offset: 1px; }
+  .miy-acts { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 190px), 1fr)); gap: .5rem; }
+  .miy-act { position: relative; display: flex; align-items: center; gap: .6rem; min-height: 52px;
+             padding: .6rem .8rem; border: 1px solid #e2e8f0; border-radius: 14px; background: #fff;
+             cursor: pointer; transition: border-color .15s, background .15s; }
+  .miy-act input { width: 1.15rem; height: 1.15rem; accent-color: #059669; flex: 0 0 auto; }
+  .miy-act span { font-weight: 600; font-size: .93rem; line-height: 1.25; }
+  .miy-act small { display: block; font-weight: 500; color: #059669; font-size: .75rem; }
+  .miy-act:has(input:checked) { border-color: #10b981; background: #f0fdf4; }
+  .miy-act[hidden] { display: none; }
+  .miy-group { background: #fff; border: 1px solid #eef2f6; border-radius: 16px; margin-bottom: .75rem; overflow: hidden; }
+  .miy-group h3 { font-size: .78rem; text-transform: uppercase; letter-spacing: .06em; color: #64748b;
+                  font-weight: 700; margin: 0; padding: .75rem 1rem .35rem; }
+  .miy-row { display: flex; align-items: center; gap: .9rem; padding: .7rem 1rem; border-top: 1px solid #f1f5f9; }
+  .miy-row:first-of-type { border-top: 0; }
+  .miy-row-tx { flex: 1 1 auto; min-width: 0; }
+  .miy-row-tx b { display: block; font-size: .95rem; font-weight: 650; }
+  .miy-row-tx small { color: #64748b; font-size: .84rem; }
+  .miy-sw { position: relative; flex: 0 0 auto; width: 46px; height: 28px; }
+  .miy-sw input { position: absolute; inset: 0; opacity: 0; margin: 0; cursor: pointer; z-index: 1; }
+  .miy-sw i { position: absolute; inset: 0; border-radius: 999px; background: #cbd5e1; transition: background .15s; }
+  .miy-sw i::after { content: ""; position: absolute; top: 3px; left: 3px; width: 22px; height: 22px; border-radius: 50%;
+                     background: #fff; box-shadow: 0 1px 3px rgba(15,23,42,.25); transition: transform .15s; }
+  .miy-sw input:checked + i { background: #059669; }
+  .miy-sw input:checked + i::after { transform: translateX(18px); }
+  .miy-sw input:focus-visible + i { outline: 2px solid #0f172a; outline-offset: 2px; }
+  .miy-sw input:disabled { cursor: not-allowed; }
+  .miy-sw input:disabled + i { opacity: .55; }
+  .miy-bar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 30; padding: .75rem 1rem calc(.75rem + env(safe-area-inset-bottom));
+             background: rgba(255,255,255,.94); backdrop-filter: blur(10px); border-top: 1px solid #e2e8f0; }
+  .miy-bar-in { max-width: 860px; margin: 0 auto; display: flex; gap: .75rem; align-items: center; justify-content: space-between; }
+  .miy-bar small { color: #64748b; }
+  .miy-save { border: 0; border-radius: 12px; background: #059669; color: #fff; font-weight: 700;
+              padding: .75rem 1.4rem; font-size: 1rem; min-height: 46px; }
+  .miy-save:hover { background: #047857; }
+  @media (prefers-reduced-motion: reduce) { .miy * { transition: none !important; } }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="miy" data-testid="make-it-yours">
+  <h1>Make it yours</h1>
+  <p class="miy-lead">Tell Emajinet what {{ business.name }} does and pick the tools you want. Everything else stays out of your way until you need it.</p>
+
+  <div class="miy-safe" role="note">
+    <i class="bi bi-shield-check" aria-hidden="true"></i>
+    <span>Changes here never touch your stock, prices, sales or money records. Switch something off and back on, and everything is still there.</span>
+  </div>
+
+  {% if messages %}
+  {% for m in messages %}<div class="alert alert-{% if m.tags == 'error' %}danger{% else %}{{ m.tags }}{% endif %}" role="status">{{ m }}</div>{% endfor %}
+  {% endif %}
+
+  <form method="post" id="miy-form">
+    {% csrf_token %}
+
+    <section class="miy-sec" aria-labelledby="miy-acts-h">
+      <h2 id="miy-acts-h">What does your business do?</h2>
+      <p>Choose everything you sell or offer. Add phones to a bar, or haircuts to a cosmetics shop. It all stays in this one business.</p>
+      <label class="visually-hidden" for="miy-q">Search activities</label>
+      <input id="miy-q" class="miy-search" type="search" placeholder="Search: jerseys, solar, salon…" autocomplete="off">
+      <div class="miy-acts" id="miy-acts">
+        {% for a in activities %}
+        <label class="miy-act" data-name="{{ a.label|lower }} {{ a.key }}" data-testid="activity-{{ a.key }}">
+          <input type="checkbox" name="activities" value="{{ a.key }}" {% if a.on %}checked{% endif %}>
+          <span>{{ a.label }}{% if a.home %}<small>Your main business</small>{% endif %}</span>
+        </label>
+        {% endfor %}
+      </div>
+    </section>
+
+    <section class="miy-sec" aria-labelledby="miy-tools-h">
+      <h2 id="miy-tools-h">Tools</h2>
+      <p>We switched on what your business usually needs. Turn anything on or off.</p>
+      {% for g in groups %}
+      <div class="miy-group">
+        <h3>{{ g.label }}</h3>
+        {% for c in g.items %}
+        <div class="miy-row" data-testid="cap-{{ c.key }}">
+          <div class="miy-row-tx">
+            <b id="cap-{{ c.key }}-l">{{ c.label }}</b>
+            <small>{{ c.description }}{% if c.locked %} Always on.{% elif c.requires %} Needs {{ c.requires|join:", " }}.{% endif %}</small>
+          </div>
+          <span class="miy-sw">
+            <input type="checkbox" role="switch" name="capabilities" value="{{ c.key }}" aria-labelledby="cap-{{ c.key }}-l"
+                   {% if c.on %}checked{% endif %} {% if c.locked %}disabled checked{% endif %}>
+            <i aria-hidden="true"></i>
+          </span>
+        </div>
+        {% endfor %}
+      </div>
+      {% endfor %}
+    </section>
+
+    <div class="miy-bar">
+      <div class="miy-bar-in">
+        <small>Saved choices only change what's on offer.</small>
+        <button type="submit" class="miy-save" data-testid="miy-save">Save</button>
+      </div>
+    </div>
+  </form>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+(function () {
+  var q = document.getElementById('miy-q');
+  var items = document.querySelectorAll('#miy-acts .miy-act');
+  if (!q) return;
+  q.addEventListener('input', function () {
+    var v = q.value.trim().toLowerCase();
+    items.forEach(function (el) {
+      var keep = !v || el.dataset.name.indexOf(v) !== -1 || el.querySelector('input').checked;
+      el.hidden = !keep;
+    });
+  });
+})();
+</script>
+{% endblock %}
