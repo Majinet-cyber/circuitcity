@@ -72,6 +72,31 @@ Existing businesses must experience every change as an upgrade, not a restart.
 30. Exercise independent engineering judgment within these safeguards; future
     agents must not need the founder to repeat these principles.
 
+### Unification rules (owner mandate, 2026-12-11)
+
+Binding register: `docs/EMAJINET_UNIFICATION_STATUS.md`. Read it before each task;
+work the first unfinished milestone; don't divert into unrelated features.
+
+31. One of each: dashboard framework, chart system, product picker, stock-in,
+    sell, success component, catalog, asset registry, business configuration.
+    Extend the shared one; never add a per-vertical copy of these.
+32. Identity describes; capabilities decide functionality; product attributes
+    decide behaviour (units, variants, IMEI); permissions decide access. Which
+    screens a business uses is decided only in `tenants/services/engine.py`.
+33. Configuration is not inventory: choosing activities never creates products,
+    stock, prices or barcodes. Available never means compulsory.
+34. No unwanted defaults: a General Store starts with zero departments; nothing
+    the merchant didn't choose is switched on; nothing they switched off is
+    switched back on. Unknown or blank kinds never become Phones.
+35. No fake numbers in merchant workspaces: no sample revenue, mixes, insights or
+    trend bars. Show real zeros, or say the data isn't recorded.
+36. Unknown cost is not zero cost: never let missing costs inflate profit.
+37. Don't expose inferior legacy screens as the ordinary path; keep their
+    backends and their existing users working.
+38. Statuses are evidence-based: implemented ≠ integrated ≠ verified ≠ released.
+    Passing tests are not proof of a finished merchant experience; local is not
+    production. Never declare incomplete integration done.
+
 ## Deploy and branch safety
 
 - Render service `circuitcity` auto-deploys **`mobile-layout-v1`**. Never push,

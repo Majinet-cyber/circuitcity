@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 {% load humanize ui_icons %}
 
-{% block title %}General Store · {{ business.name }}{% endblock %}
+{% block title %}Dashboard · {{ business.name }}{% endblock %}
 {% block header_title %}Store{% endblock %}
 
 {% block extra_css %}
@@ -74,7 +74,7 @@
   <div class="sd-top">
     <div>
       <h1>{{ business.name }}</h1>
-      <p>General Store · {{ today|date:"l, j M Y" }}</p>
+      <p>{{ business.get_business_kind_display|default:"Store" }} · {{ today|date:"l, j M Y" }}</p>
     </div>
     <div class="sd-actions">
       <a class="sd-btn primary" href="{% url 'mixed_retail:sell' %}"><i class="bi bi-cart-plus"></i> Sell</a>

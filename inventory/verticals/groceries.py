@@ -130,62 +130,66 @@ def dashboard(request):
     # Recent stock-ins (last 10 products added/updated)
     recent_products = products.order_by("-id")[:10]
 
-    # Demo preview when workspace is empty
-    is_demo = total_products == 0 and sold_today_count == 0
-    if is_demo:
-        total_revenue = Decimal("12400")
-        total_profit = Decimal("3200")
-        total_stock_value = Decimal("48000")
-        items_in_stock = 312
-        sold_today_count = 8
-        # Fake low-stock items for demo
-        class _FakeProduct:
-            def __init__(self, name, cat, qty, unit):
-                self.name = name; self.category = cat; self.quantity_in_stock = qty; self.base_unit = unit
-        low_stock_items = [
-            _FakeProduct("Sugar 2kg", "food", 3, "pcs"),
-            _FakeProduct("Cooking Oil 2L", "food", 2, "pcs"),
-            _FakeProduct("Bread", "food", 4, "pcs"),
-        ]
+    # Every figure below comes from this business's own records. When there is
+    # nothing recorded yet the dashboard says so; it never shows sample values
+    # (unification mandate 10.5: no fake financial data in merchant workspaces).
+    from datetime import timedelta
 
-    # ── Demo top products and reorder data ──────────────────────────────────
-    class _SimpleItem:
-        """Lightweight dict-like for demo/template rendering."""
-        def __init__(self, **kwargs):
-            for k, v in kwargs.items():
-                setattr(self, k, v)
+    from django.db.models.functions import TruncDate
 
-    demo_top_products = [
-        _SimpleItem(name="Sugar 1kg",       units_sold=24, revenue=None),
-        _SimpleItem(name="Cooking Oil 2L",  units_sold=18, revenue=None),
-        _SimpleItem(name="Rice 5kg",         units_sold=15, revenue=None),
-        _SimpleItem(name="Bread",            units_sold=12, revenue=None),
-        _SimpleItem(name="Eggs (tray)",      units_sold=9,  revenue=None),
+    rev_expr = (Sum("total_price") if has_total_price
+                else Sum(F("quantity") * F("unit_price"), output_field=dec_field))
+    week_start = today - timedelta(days=6)
+    week_sales = GrocerySale.objects.filter(business=business, sold_at__date__gte=week_start)
+    if mode != "both":
+        week_sales = week_sales.filter(sale_mode=mode)
+
+    top_products_today = [
+        {"name": r["product__name"], "category": r["product__category"], "units_sold": r["units"],
+         "revenue": r["revenue"]}
+        for r in today_sales.values("product__name", "product__category")
+        .annotate(units=Sum("quantity"), revenue=rev_expr).order_by("-revenue")[:5]
     ]
+    top_cat = (today_sales.exclude(product__category="").values("product__category")
+               .annotate(revenue=rev_expr).order_by("-revenue").first())
 
-    demo_reorder = [
-        _SimpleItem(name="Sugar 2kg",       note="3 left · suggest 50 bags"),
-        _SimpleItem(name="Cooking Oil 2L",  note="2 left · suggest 24 bottles"),
-        _SimpleItem(name="Bread",           note="4 left · suggest 30 loaves"),
-    ]
+    by_day = {r["d"]: r["revenue"] or Decimal("0") for r in
+              week_sales.annotate(d=TruncDate("sold_at")).values("d").annotate(revenue=rev_expr)}
+    peak = max(by_day.values(), default=Decimal("0"))
+    weekly_trend = []
+    for i in range(7):
+        d = week_start + timedelta(days=i)
+        amount = by_day.get(d, Decimal("0"))
+        weekly_trend.append({"label": d.strftime("%a"), "amount": amount,
+                             "height_pct": int(amount / peak * 100) if peak else 0,
+                             "is_peak": bool(peak) and amount == peak})
 
-    # Payment mix — demo percentages (real data would come from payment_method aggregation)
-    cash_pct   = 45
-    mobile_pct = 40
-    credit_pct = 15
-    if total_revenue and total_revenue > 0:
-        # Rough approximation — real impl would filter by payment_method field
-        cash_sales   = total_revenue * Decimal("0.45")
-        mobile_sales = total_revenue * Decimal("0.40")
-        credit_sales = total_revenue * Decimal("0.15")
-    else:
-        cash_sales   = Decimal("5580")
-        mobile_sales = Decimal("4960")
-        credit_sales = Decimal("1860")
+    units_7d = {r["product_id"]: r["units"] or 0 for r in
+                week_sales.values("product_id").annotate(units=Sum("quantity"))}
+    names = {p.pk: p for p in products}
+    fast_movers = [{"name": names[pid].name, "units_sold": u} for pid, u in
+                   sorted(units_7d.items(), key=lambda kv: kv[1], reverse=True) if pid in names and u][:5]
+    slow_movers = [{"name": p.name, "units_sold": units_7d.get(p.pk, 0)} for p in
+                   sorted((p for p in products if (p.quantity_in_stock or 0) > 0),
+                          key=lambda p: units_7d.get(p.pk, 0))][:5] if units_7d else []
+    reorder_suggestions = [
+        {"name": p.name, "stock_left": p.quantity_in_stock,
+         "sold_7d": units_7d.get(p.pk, 0)} for p in low_stock_items]
+
+    n_out = sum(1 for p in products if (p.quantity_in_stock or 0) <= 0)
+    n_low = sum(1 for p in products if 0 < (p.quantity_in_stock or 0) < 10)
+    n_ok = max(0, total_products - n_out - n_low)
+    pct = (lambda n: int(round(n * 100 / total_products))) if total_products else (lambda n: 0)
+
+    has_records = bool(total_products or sold_today_count or by_day)
+    smart_insight = None
+    if fast_movers:
+        top = fast_movers[0]
+        smart_insight = f"{top['name']} sold the most units in the last 7 days ({top['units_sold']})."
 
     context = {
         "business": business,
-        "is_demo": is_demo,
+        "has_records": has_records,
         "total_revenue": total_revenue,
         "total_profit": total_profit,
         "total_costs": total_costs,
@@ -197,77 +201,22 @@ def dashboard(request):
         "recent_products": recent_products,
         "active_mode": mode,
         "active_tab": "dashboard",
-        # Extended dashboard context
-        "avg_basket_size": (total_revenue / sold_today_count) if sold_today_count else Decimal("1550"),
-        "top_category": "Food & Staples",
-        "expiry_risk_count": 3,
-        "cash_pct": cash_pct,
-        "mobile_pct": mobile_pct,
-        "credit_pct": credit_pct,
-        "cash_sales": cash_sales,
-        "mobile_sales": mobile_sales,
-        "credit_sales": credit_sales,
-        "top_products_today": [],
-        "demo_top_products": demo_top_products,
-        "fast_movers": [],
-        "slow_movers": [],
-        "reorder_suggestions": [],
-        "demo_reorder": demo_reorder,
-        "weekly_trend": [],
-        "inv_ok_pct": 70,
-        "inv_low_pct": 20,
-        "inv_expiry_pct": 10,
-        "reorder_ok": max(0, items_in_stock - 6),
-        "smart_insight": (
-            "Cooking oil and sugar are moving fastest. "
-            "Restock before weekend demand peaks — current stock covers approx. 2 more days at today's velocity."
-        ),
+        "avg_basket_size": (total_revenue / sold_today_count) if sold_today_count else None,
+        "top_category": top_cat["product__category"] if top_cat else None,
+        "top_products_today": top_products_today,
+        "fast_movers": fast_movers,
+        "slow_movers": slow_movers,
+        "reorder_suggestions": reorder_suggestions,
+        "weekly_trend": weekly_trend,
+        "week_revenue": sum(by_day.values(), Decimal("0")),
+        "inv_counts": {"ok": n_ok, "low": n_low, "out": n_out},
+        "inv_ok_pct": pct(n_ok), "inv_low_pct": pct(n_low), "inv_out_pct": pct(n_out),
+        "smart_insight": smart_insight,
     }
-    
+
     # Apply SSOT defaults to prevent KeyError failures
     from reports.services.context_defaults import apply_default_report_context
     context = apply_default_report_context(context)
-
-    # ===== PREMIUM: Personalized dashboard enhancements (quotes & greetings) =====
-    ctx_enhancements = {}
-    try:
-        import json as json_lib
-
-        from dashboard.helpers_greetings import get_personalized_greeting
-        from dashboard.helpers_quotes import get_todays_quotes
-
-        # Personalized greeting (changes 3x daily: morning, afternoon, evening)
-        greeting_ctx = get_personalized_greeting(request.user, business)
-
-        # Brand header context
-        brand_logo_url = None
-        if business and hasattr(business, "logo") and business.logo:
-            brand_logo_url = business.logo.url
-
-        # Hourly quotes (rotates every hour)
-        daily_quotes = get_todays_quotes(request.user, count=10)
-
-        # Extract quote texts for JavaScript rotation
-        quote_texts = [q.get("text", "") for q in daily_quotes.get("quotes", []) if q.get("text")]
-        quotes_json_data = json_lib.dumps(quote_texts)
-
-        ctx_enhancements.update(
-            {
-                "DASHBOARD_GREETING": greeting_ctx.get("greeting"),
-                "DASHBOARD_USER_NAME": greeting_ctx.get("user_name"),
-                "DASHBOARD_SHOW_WELCOME": greeting_ctx.get("show_welcome"),
-                "DASHBOARD_MILESTONE_MESSAGE": greeting_ctx.get("milestone"),
-                "DASHBOARD_BRAND_LOGO_URL": brand_logo_url,
-                "DASHBOARD_BRAND_TITLE": business.name if business else "Groceries Dashboard",
-                "DASHBOARD_QUOTES": daily_quotes,
-                "quotes_json": quotes_json_data,
-            }
-        )
-    except Exception:
-        # Gracefully degrade if helpers not available
-        pass
-
-    context.update(ctx_enhancements)
 
     # ===== PREMIUM: Personalized dashboard enhancements (quotes & greetings) =====
     ctx_enhancements = {}

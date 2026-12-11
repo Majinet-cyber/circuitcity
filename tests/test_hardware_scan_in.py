@@ -11,6 +11,11 @@ from tests.critical.conftest import bootstrap_business_with_user
 def hw(db):
     user, biz, loc = bootstrap_business_with_user(BusinessKind.HARDWARE, role="MANAGER")
     product = Product.objects.create(business=biz, name="Bosch drill")
+    # These legacy scan pages serve hardware businesses that already hold legacy
+    # stock; new hardware businesses use the shared store (tenants/services/engine.py).
+    from inventory.models import MerchProduct
+
+    MerchProduct.objects.create(business=biz, name="Legacy nails", kind=BusinessKind.HARDWARE, is_active=True)
     c = Client()
     c.force_login(user)
     s = c.session

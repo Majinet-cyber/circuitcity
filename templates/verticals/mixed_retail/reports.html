@@ -45,7 +45,7 @@
   <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:20px; flex-wrap:wrap; gap:10px;">
     <div>
       <h1 style="font-size:1.4rem;font-weight:900;margin:0 0 4px;color:#0f172a;">Reports</h1>
-      <p style="color:#64748b;font-size:.85rem;margin:0;">{{ business.name }} &middot; Mixed Retail</p>
+      <p style="color:#64748b;font-size:.85rem;margin:0;">{{ business.name }} &middot; {{ business.get_business_kind_display|default:"Store" }}</p>
     </div>
     <a href="{% url 'mixed_retail:dashboard' %}" style="display:inline-flex;align-items:center;gap:6px;padding:8px 16px;border:1px solid #e2e8f0;border-radius:9px;background:#fff;font-size:.85rem;font-weight:600;text-decoration:none;color:#374151;">
       <i class="bi bi-arrow-left"></i> Dashboard

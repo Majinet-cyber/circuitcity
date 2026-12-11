@@ -9,6 +9,8 @@ Hierarchy: Department → Category → Product → Sale
 """
 from __future__ import annotations
 
+import logging
+
 import uuid
 from datetime import timedelta
 from decimal import Decimal
@@ -46,6 +48,19 @@ _DEC = DecimalField(max_digits=16, decimal_places=2)
 _ZERO = Decimal("0.00")
 
 
+def _ensure_departments(business) -> None:
+    """First visit only: create this business's department rows (all off, except
+    what its own identity implies, e.g. Hardware). Never changes existing rows."""
+    try:
+        from inventory.models_mixed_retail import RetailBusinessDepartment
+        from inventory.mixed_retail_seed import ensure_mixed_retail_defaults
+
+        if business is not None and not RetailBusinessDepartment.objects.filter(business=business).exists():
+            ensure_mixed_retail_defaults(business)
+    except Exception:
+        logging.getLogger(__name__).exception("mixed retail: department setup failed for business %s", getattr(business, "pk", None))
+
+
 def _coalesce(qs, field: str) -> Decimal:
     val = qs.aggregate(total=Coalesce(Sum(field), Value(0), output_field=_DEC))["total"]
     return Decimal(str(val or 0))
@@ -68,6 +83,7 @@ def _dept_and_cat(business, dept_id, cat_id):
 @require_business
 def dashboard(request):
     business = get_active_business(request)
+    _ensure_departments(business)
     today = timezone.localdate()
     month_start = today.replace(day=1)
     week_start = today - timedelta(days=today.weekday())
@@ -426,6 +442,7 @@ def products_list(request):
 @require_business
 def product_add(request):
     business = get_active_business(request)
+    _ensure_departments(business)
 
     departments = get_departments_for_business(business)
 

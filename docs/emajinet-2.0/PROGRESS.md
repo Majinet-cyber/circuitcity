@@ -39,6 +39,17 @@ or a business id is listed in `EMAJINET_PILOT_BUSINESS_IDS`.
 
 - Africa's Talking stays HQ-only (owner decision 2026-12-11): merchants do not send SMS, airtime or data from their workspaces, and there is no merchant SMS pricing. Costs come from the Emajinet Africa's Talking wallet.
 
+- Unification mandate (2026-12-11) adopted. Binding register: `docs/EMAJINET_UNIFICATION_STATUS.md`
+  (milestones, route matrix, root causes). HQ redesign work paused under its scope freeze (HQ command
+  centre, search palette, comms readiness and financial readiness are committed and kept).
+- M1 routing: one engine resolver `tenants/services/engine.py`. New Hardware businesses (no legacy
+  items, bulk products or bulk sales) run on the shared store: dashboard, products, stock-in, sell,
+  sidebar and bottom bar; legacy IMEI pages redirect there on GET. Hardware with legacy records is
+  unchanged. General Store starts with zero departments and never re-enables one the merchant
+  switched off (`ensure_mixed_retail_defaults` used to). Groceries dashboard: all fabricated figures
+  removed (sample revenue, payment mix, expiry count, basket, insight, trend and mover lists).
+  Tests: `tests/test_unification_m1_routing.py`; old tests that required sample values rewritten.
+
 ## Not done yet (next, in order)
 
 1. Catalog follow-ons: put the shared picker on the remaining stock-in forms (hardware, groceries, clothing, spares), quotations and marketplace; reservation expiry job; merge `liquor_images` and phone brand dicts into `assetlib`.

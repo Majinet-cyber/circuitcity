@@ -319,6 +319,32 @@ def _redirect_to(view_name: str):
     return _v
 
 
+def _shared_store_redirect(target_name: str):
+    """GET on a legacy serialised-item page (IMEI stock list, scan-in, scan-sold)
+    by a business that runs on the shared store engine goes to the shared
+    screen instead (tenants/services/engine.py). Posts are untouched so no
+    in-flight form loses data; phones and every other kind are unaffected."""
+    def deco(view):
+        def _v(request, *args, **kwargs):
+            if request.method in ("GET", "HEAD"):
+                try:
+                    from tenants.services.engine import uses_shared_store
+                    from tenants.utils import get_active_business
+
+                    business = getattr(request, "business", None) or get_active_business(request)
+                    if business is not None and uses_shared_store(business):
+                        url = _safe_reverse(target_name)
+                        if url:
+                            return redirect(url)
+                except Exception:
+                    pass
+            return view(request, *args, **kwargs)
+
+        return _v
+
+    return deco
+
+
 _LEGACY_SELL_PATHS = ("/inventory/scan-sold", "/inventory/scan-sell", "/inventory/sell-landing",
                       "/inventory/sell/quick")
 
@@ -1170,9 +1196,9 @@ urlpatterns = [
     re_path(r"^(?:.*/)?accounts/login/?$", _forward_to_root_login, name="inventory_accounts_login_catchall"),
     path("", _home_redirect, name="home"),
     # Stock + dashboard (pages)
-    path("list/", _need_biz(_stock_list_wrapper(_stock_list)), name="stock_list"),
-    path("products/", _need_biz(_stock_list_wrapper(_stock_list)), name="product_list"),
-    path("stock/", _need_biz(_stock_list_wrapper(_stock_list))),
+    path("list/", _need_biz(_shared_store_redirect("mixed_retail:products")(_stock_list_wrapper(_stock_list))), name="stock_list"),
+    path("products/", _need_biz(_shared_store_redirect("mixed_retail:products")(_stock_list_wrapper(_stock_list))), name="product_list"),
+    path("stock/", _need_biz(_shared_store_redirect("mixed_retail:products")(_stock_list_wrapper(_stock_list)))),
     path("list/all/", _need_biz(_stock_list_wrapper(_list_all_redirect)), name="stock_list_all"),
     path("stocks/", _redirect_to("inventory:stock_list")),
     # Generic dashboard (safe fallback for unrecognized verticals - NO redirects)
@@ -1306,9 +1332,9 @@ urlpatterns = [
     # Main scan-in: unified category selector (Phones/Laptops/Desktops) -> phone_scan_in or electronics flow
     path(
         "scan-in/",
-        _need_biz(
+        _need_biz(_shared_store_redirect("mixed_retail:stock_in")(
             getattr(_electronics_unified, "scan_in_unified", getattr(_phones_views, "phone_scan_in", _scan_in_page_view))
-        ),
+        )),
         name="scan_in",
     ),
     # Scan & Sell Landing: polished 3-card category chooser (Phones / Laptops / Desktops)
@@ -1316,20 +1342,20 @@ urlpatterns = [
     # Scan & Sell: unified category selector; scan-sell and scan-sold both use unified view
     path(
         "scan-sell/",
-        _need_biz(_legacy_sell_page(
+        _need_biz(_shared_store_redirect("mixed_retail:sell")(_legacy_sell_page(
             getattr(_electronics_unified, "scan_sell_unified", _scan_sold_page_view)
-        )),
+        ))),
         name="scan_sell",
     ),
     path(
         "scan-sold/",
-        _need_biz(_legacy_sell_page(
+        _need_biz(_shared_store_redirect("mixed_retail:sell")(_legacy_sell_page(
             getattr(_electronics_unified, "scan_sell_unified", _scan_sold_page_view)
-        )),
+        ))),
         name="scan_sold",
     ),
     # NEW — Quick Sell page (no post-sale probe)
-    path("sell/quick/", _need_biz(_legacy_sell_page(_sell_quick_page)), name="sell_quick"),
+    path("sell/quick/", _need_biz(_shared_store_redirect("mixed_retail:sell")(_legacy_sell_page(_sell_quick_page))), name="sell_quick"),
     # NEW — direct Sell submit endpoint (business-wide; prefers local view)
     path("scan-sold/submit/", _need_biz(_scan_sold_submit_view), name="scan_sold_submit"),
     path("api/scan-sold/submit/", _need_biz(_scan_sold_submit_view), name="api_scan_sold_submit"),

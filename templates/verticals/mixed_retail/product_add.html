@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 {% load humanize %}
 
-{% block title %}Add Product · Mixed Retail · {{ business.name }}{% endblock %}
+{% block title %}Add Product · {{ business.name }}{% endblock %}
 
 {% block extra_css %}
 <style>
@@ -332,7 +332,7 @@
       <div class="form-group">
         <label class="form-label">Product Name *</label>
         <input type="text" name="name" id="product-name" class="form-control"
-               placeholder="e.g. Samsung A15, Office Chair, White Rice 2kg" required autofocus>
+               placeholder="{% if business.business_kind == 'hardware' %}e.g. Cement 50kg, Claw hammer, 2.5mm cable{% else %}e.g. A4 paper ream, Sugar 2kg, T-shirt{% endif %}" required autofocus>
         <div class="form-hint" id="name-hint" style="display:none;color:#059669;">
           <i class="bi bi-check-circle"></i> Pre-filled from template — edit freely.
         </div>
@@ -340,7 +340,7 @@
       <div class="form-row">
         <div class="form-group">
           <label class="form-label">Brand</label>
-          <input type="text" name="brand" class="form-control" placeholder="e.g. Samsung, Nike, Generic">
+          <input type="text" name="brand" class="form-control" placeholder="{% if business.business_kind == 'hardware' %}e.g. Lafarge, Stanley{% else %}Optional{% endif %}">
         </div>
         <div class="form-group">
           <label class="form-label">SKU / Code</label>

@@ -64,7 +64,9 @@ def _own_kind_nav(request: HttpRequest) -> List[Dict[str, Any]]:
     try:
         from tenants.utils import get_active_business
 
-        kind = getattr(get_active_business(request), "business_kind", "") or ""
+        from tenants.services.engine import engine_kind
+
+        kind = engine_kind(get_active_business(request))
     except Exception:
         return []
     spec = _OWN_KIND_NAV.get(kind)

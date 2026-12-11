@@ -172,19 +172,18 @@ class AgentSignupGuestUITest(TestCase):
         )
     
     def test_authenticated_user_can_still_accept(self):
-        """Test that authenticated users can also accept invites (edge case)."""
-        # Create and login a user
-        user = User.objects.create_user(username='testuser', password='test123')
-        self.client.login(username='testuser', password='test123')
-        
+        """A signed-in user whose email matches the invite can accept it; anyone
+        else gets 403 (an invite never joins a different account: CLAUDE.md 24)."""
+        User.objects.create_user(username='agentuser', email='agent@test.com', password='test123')
+        self.client.login(username='agentuser', password='test123')
         url = reverse('tenants:invite_accept', args=[self.token])
         response = self.client.get(url, follow=True)
-        
-        # Should either show success or redirect to dashboard
-        self.assertTrue(
-            response.status_code == 200 or response.status_code == 302,
-            "Authenticated users should be able to accept invites"
-        )
+        self.assertEqual(response.status_code, 200)
+
+        self.client.logout()
+        User.objects.create_user(username='testuser', password='test123')
+        self.client.login(username='testuser', password='test123')
+        self.assertEqual(self.client.get(url).status_code, 403)
 
 
 @pytest.mark.django_db

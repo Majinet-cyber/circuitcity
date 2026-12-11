@@ -38,6 +38,10 @@ def test_login_switch_and_sidebar_open_the_same_dashboard(client, kind):
     assert via_dashboard.status_code == 200
     assert via_dashboard.request["PATH_INFO"] == landing, (landing, via_dashboard.redirect_chain)
 
-    sidebar = _sidebar_dashboard(kind)
+    # The sidebar a business sees is chosen by its engine (tenants/services/engine.py):
+    # a new hardware business runs on the shared store.
+    from tenants.services.engine import engine_kind
+
+    sidebar = _sidebar_dashboard(engine_kind(biz) or kind)
     if sidebar:
         assert sidebar == landing, (kind, sidebar, landing)

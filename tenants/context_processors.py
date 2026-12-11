@@ -316,6 +316,15 @@ def tenant_context(request) -> Dict[str, Any]:
                 mode = bd
         except Exception:
             pass
+    # The engine decides the screens, not the label alone (tenants/services/engine.py).
+    if biz is not None and not dev_mode_override:
+        try:
+            from tenants.services.engine import SHARED_STORE, uses_shared_store
+
+            if uses_shared_store(biz):
+                mode = SHARED_STORE
+        except Exception:
+            pass
 
     # Persist for consistency with middleware (best effort)
     try:

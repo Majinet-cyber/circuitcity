@@ -1300,7 +1300,8 @@ def test_groceries_dashboard_loads(client):
 
     assert response.status_code == 200
     content = response.content.decode()
-    assert "Groceries Dashboard" in content
+    # Heading is the business name; the subtitle names the activity.
+    assert 'data-testid="groceries-kpi-grid"' in content and "Groceries ·" in content
 
 
 @pytest.mark.django_db
@@ -1332,13 +1333,11 @@ def test_groceries_dashboard_has_payment_mix(client):
     assert response.status_code == 200
     content = response.content.decode()
 
-    assert "payment-mix-section" in content or "Payment Mix" in content, (
-        "Groceries dashboard must contain a Payment Mix section"
-    )
-    assert "Cash" in content, "Payment Mix must show Cash"
-    assert "Mobile Money" in content, "Payment Mix must show Mobile Money"
-    assert "Credit" in content, "Payment Mix must show Credit"
-
+    # Payment methods are not stored on grocery sales, so no mix is invented
+    # (owner mandate 2026-12-11, section 10.5: no fake financial data).
+    assert "payment-mix-section" not in content
+    assert "pmix-pct" not in content and "5,580" not in content
+    assert "payment mix is not shown" in content
 
 @pytest.mark.django_db
 def test_groceries_dashboard_demo_values_are_nonzero(client):
@@ -1369,22 +1368,11 @@ def test_groceries_dashboard_demo_values_are_nonzero(client):
     assert response.status_code == 200
     content = response.content.decode()
 
-    # Demo banner must be present (no real products)
-    assert "Demo Preview" in content or "groceries-demo-banner" in content, (
-        "Demo banner must be shown when no real data exists"
-    )
-
-    # KPI values must not be zero — demo fills in non-zero values
-    assert "12,400" in content or "K 0" not in content, (
-        "Demo revenue must be non-zero (12,400 expected)"
-    )
-    assert "3,200" in content or "K 0" not in content, (
-        "Demo profit must be non-zero (3,200 expected)"
-    )
-    assert "48,000" in content, (
-        "Demo stock value must be 48,000"
-    )
-
+    # An empty workspace shows true zeros and an honest empty state, never
+    # sample values (owner mandate 2026-12-11, section 10.5).
+    assert "groceries-empty-state" in content
+    for fake in ("12,400", "3,200", "48,000", "Demo Preview", "Sugar 2kg", "Cooking Oil 2L"):
+        assert fake not in content, fake
 
 @pytest.mark.django_db
 def test_groceries_dashboard_has_smart_insight(client):
@@ -1415,13 +1403,9 @@ def test_groceries_dashboard_has_smart_insight(client):
     assert response.status_code == 200
     content = response.content.decode()
 
-    assert "Smart Insight" in content or "smart-insight-card" in content, (
-        "Groceries dashboard must contain Smart Insight card"
-    )
-    assert "Cooking oil" in content or "Restock" in content, (
-        "Smart Insight must contain actionable restock advice"
-    )
-
+    # No sales: no invented insight.
+    assert "Cooking oil and sugar" not in content
+    assert "smart-insight-card" not in content
 
 @pytest.mark.django_db
 def test_groceries_dashboard_has_top_groceries_section(client):

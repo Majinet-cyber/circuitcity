@@ -618,7 +618,7 @@ class TestGroceriesDashboardDemo:
         assert response.status_code == 200
 
     def test_groceries_dashboard_demo_when_empty(self, grocery_client):
-        """Empty groceries workspace shows demo context."""
+        """Empty groceries workspace shows true zeros, no sample values (mandate 10.5)."""
         c, user, business = grocery_client
         try:
             url = reverse("groceries:dashboard")
@@ -627,10 +627,11 @@ class TestGroceriesDashboardDemo:
         response = c.get(url)
         if response.status_code == 200:
             ctx = response.context
-            assert ctx.get("is_demo") is True
+            assert ctx.get("has_records") is False
+            assert ctx.get("total_revenue") == 0 and ctx.get("stock_value") == 0
 
     def test_groceries_dashboard_real_data_overrides_demo(self, grocery_client):
-        """Adding a product disables demo mode."""
+        """With a product the dashboard reports it (no empty state)."""
         from inventory.models import MerchProduct
         from inventory.business_kinds import BusinessKind
         c, user, business = grocery_client
@@ -652,7 +653,8 @@ class TestGroceriesDashboardDemo:
         response = c.get(url)
         if response.status_code == 200:
             ctx = response.context
-            assert ctx.get("is_demo") is False
+            assert ctx.get("has_records") is True
+            assert ctx.get("stock_value") == Decimal("3000")
 
     def test_groceries_sell_page_product_cards_render(self, grocery_client):
         """Sell page shows product cards when products exist."""

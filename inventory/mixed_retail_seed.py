@@ -661,12 +661,10 @@ PRODUCT_TEMPLATE_CATALOG: dict[str, list[dict]] = {
 
 
 # Departments enabled by default when a new mixed-retail workspace is created
-DEFAULT_ENABLED_DEPT_SLUGS = [
-    "electronics",
-    "clothing-fashion",
-    "general-goods",
-    "other-custom",
-]
+# A new General Store starts neutral: no department is switched on for the
+# merchant (unification mandate 7.4). Kinds that move onto this engine start
+# with the departments their own identity implies (tenants/services/engine.py).
+DEFAULT_ENABLED_DEPT_SLUGS: list[str] = []
 
 
 # ---------------------------------------------------------------------------
@@ -826,19 +824,22 @@ def ensure_mixed_retail_defaults(business) -> None:
             RetailDepartment.objects.filter(business=None, is_seeded=True)
         )
 
+    try:
+        from tenants.services.engine import start_departments
+
+        start = set(DEFAULT_ENABLED_DEPT_SLUGS) | set(start_departments(business))
+    except Exception:
+        start = set(DEFAULT_ENABLED_DEPT_SLUGS)
+    first_time = not RetailBusinessDepartment.objects.filter(business=business).exists()
     for dept in global_depts:
-        should_enable = dept.slug in DEFAULT_ENABLED_DEPT_SLUGS
-        enrollment, created = RetailBusinessDepartment.objects.get_or_create(
+        # Only a brand-new enrollment gets a starting state. An existing row is the
+        # merchant's choice and is never switched back on here (this used to
+        # re-enable Electronics and Clothing every time Departments was opened).
+        RetailBusinessDepartment.objects.get_or_create(
             business=business,
             department=dept,
-            defaults={"is_enabled": should_enable},
+            defaults={"is_enabled": first_time and dept.slug in start},
         )
-        if created and should_enable:
-            pass  # Already set via defaults
-        elif not created and should_enable and not enrollment.is_enabled:
-            # First-time enable for default depts (migration/upgrade scenario)
-            enrollment.is_enabled = True
-            enrollment.save(update_fields=["is_enabled"])
 
 
 # ---------------------------------------------------------------------------

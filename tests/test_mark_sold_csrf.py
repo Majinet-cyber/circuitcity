@@ -39,6 +39,12 @@ def test_post_with_token_reaches_the_view(manager):
 
 
 def test_hardware_quick_sell_page_sends_a_csrf_token(manager):
+    # The legacy quick-sell page now serves hardware businesses that already have
+    # legacy products (new ones use the shared store, tenants/services/engine.py).
+    from inventory.models import MerchProduct
+
+    MerchProduct.objects.create(business=Business.objects.get(name="CSRF Hardware"), name="Legacy drill",
+                                kind="hardware", is_active=True)
     c = Client()
     c.force_login(manager)
     r = c.get("/inventory/sell/quick/", follow=True)
