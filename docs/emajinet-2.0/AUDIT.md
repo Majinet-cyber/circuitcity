@@ -117,7 +117,7 @@ materials), Butchery (intake/yield), Pharmacy (batches/expiry), Liquor (shots/bo
 | Hardware sell | CSRF enforced; callers send token; tests | Improved (still no Sale row — §4.1) |
 | Business settings & switching | Make It Yours is flag-gated (off); no business_kind change | Unchanged when flag off |
 | Subscriptions / billing / PayChangu | untouched | Unchanged |
-| Data model | one additive table (`capabilities_businessprofile`) | Additive only |
+| Data model | one additive table (`capabilities_businessprofile`), one nullable column + index (`inventory_inventoryitem.sku`) | Additive only |
 
 ## 8. Test baseline
 
