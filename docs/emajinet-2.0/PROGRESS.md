@@ -37,6 +37,8 @@ or a business id is listed in `EMAJINET_PILOT_BUSINESS_IDS`.
 
 - Car dealer profit uses landed cost (owner decision 2026-12-11): sale price minus purchase + import + clearing + transport + repair + other costs. Vehicles with no extra costs recorded keep the same profit. `CarDealerVehicle.cost_basis`.
 
+- Africa's Talking stays HQ-only (owner decision 2026-12-11): merchants do not send SMS, airtime or data from their workspaces, and there is no merchant SMS pricing. Costs come from the Emajinet Africa's Talking wallet.
+
 ## Not done yet (next, in order)
 
 1. Catalog follow-ons: put the shared picker on the remaining stock-in forms (hardware, groceries, clothing, spares), quotations and marketplace; reservation expiry job; merge `liquor_images` and phone brand dicts into `assetlib`.
