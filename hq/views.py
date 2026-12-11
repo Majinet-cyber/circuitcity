@@ -322,7 +322,11 @@ def dashboard(request):
             v=Coalesce(Sum("amount"), zero_dec)
         )["v"]
 
-    open_inv = Invoice.objects.filter(status__in=["OPEN", "PAST_DUE", "UNPAID", "DUE", "open", "past_due"])
+    from hq.services import command_centre as _cc
+
+    # Real stored statuses are issued/sent/overdue; the old list never matched, so
+    # "Open invoices" always showed 0.
+    open_inv = Invoice.objects.filter(status__in=_cc.INVOICE_OPEN)
     ctx["open_invoices"] = open_inv.count()
     ctx["open_total"] = open_inv.aggregate(
         v=Coalesce(Sum("total"), Value(0, output_field=DecimalField(max_digits=18, decimal_places=2)))
@@ -340,7 +344,7 @@ def dashboard(request):
     ctx["stock_in_7d"] = inv_mgr.filter(received_at__gte=seven).count()
     ctx["stock_out_7d"] = inv_mgr.filter(sold_at__isnull=False, sold_at__gte=seven).count()
 
-    ctx["any_trials"] = Subscription.objects.filter(status__in=["TRIAL", "trial"]).exists()
+    ctx["any_trials"] = Subscription.objects.filter(status__in=_cc.SUB_TRIAL).exists()
 
     # === NEW: Sales metrics for the selected period ===
     sales_qs = Sale.objects.all()
@@ -806,8 +810,13 @@ def dashboard(request):
     ctx["active_biz_count"] = Business.objects.filter(status__in=["ACTIVE", "active"]).count()
 
     # Subscription health
-    ctx["trial_subs"] = Subscription.objects.filter(status__in=["TRIAL", "trial"]).count()
-    ctx["expired_subs"] = Subscription.objects.filter(status__in=["EXPIRED", "expired", "CANCELLED", "cancelled"]).count()
+    ctx["trial_subs"] = Subscription.objects.filter(status__in=_cc.SUB_TRIAL).count()
+    ctx["expired_subs"] = Subscription.objects.filter(status__in=_cc.SUB_ENDED).count()
+    try:
+        ctx["cc"] = _cc.build(now)
+    except Exception:  # the command centre must never take the dashboard down
+        logging.getLogger(__name__).exception("HQ command centre failed")
+        ctx["cc"] = None
 
     return _render_safe(request, "hq/dashboard.html", ctx, _dashboard_inline)
 
