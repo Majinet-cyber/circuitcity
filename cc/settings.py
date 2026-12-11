@@ -290,7 +290,18 @@ INSTALLED_APPS = [
     "anymail",  # SendGrid email backend via django-anymail
     # Developer integrations & webhook infrastructure
     "integrations",
+    # Emajinet 2.0: activities, capabilities and business profiles (additive)
+    "capabilities.apps.CapabilitiesConfig",
 ]
+
+# Emajinet 2.0 feature flags. Off by default; turn on per environment once verified.
+# "Make It Yours" settings page (business activities and optional tools).
+EMAJINET_MAKE_IT_YOURS = env_bool("EMAJINET_MAKE_IT_YOURS", False)
+# Comma-separated business ids that see 2.0 features even when the flag is off
+# (pilot businesses). Example: EMAJINET_PILOT_BUSINESS_IDS=12,40
+EMAJINET_PILOT_BUSINESS_IDS = frozenset(
+    int(x) for x in os.environ.get("EMAJINET_PILOT_BUSINESS_IDS", "").replace(" ", "").split(",") if x.isdigit()
+)
 
 # Optional dev/helper apps
 INSTALLED_APPS += [

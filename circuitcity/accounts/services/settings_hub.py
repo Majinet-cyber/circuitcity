@@ -147,6 +147,13 @@ def build_settings_hub(request) -> dict:
     if business is None:
         return hub
 
+    # Emajinet 2.0 "Make It Yours" (flag-gated, managers only)
+    if is_manager:
+        def _miy_url():
+            from capabilities.flags import make_it_yours_enabled
+            return reverse("capabilities:make_it_yours") if make_it_yours_enabled(business) else ""
+        hub["make_it_yours_url"] = _safe(_miy_url) or ""
+
     # --- Business snapshot (real counts only) ---
     from tenants.models import Membership
     team = _safe(lambda: Membership.objects.filter(business=business, status="ACTIVE").count(), 0)

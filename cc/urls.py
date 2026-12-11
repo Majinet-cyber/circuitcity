@@ -727,6 +727,8 @@ urlpatterns += [
     # Sales app (rollback, commissions, etc.)
     path("sales/", include_or_raise("sales.urls", "sales")),
     path("tenants/", include_or_raise("tenants.urls", "tenants")),
+    # Emajinet 2.0: business activities and optional tools (flag-gated)
+    path("settings/make-it-yours/", include(("capabilities.urls", "capabilities"), namespace="capabilities")),
     path("dashboard/", include_or_raise("dashboard.urls", "dashboard")),
     path("timelogs/", include(("timelogs.urls", "timelogs"), namespace="timelogs")),
     # Layby app include

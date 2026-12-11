@@ -5,6 +5,7 @@ Pharmacy vertical views: batch management, sales, expiry tracking, and dashboard
 from __future__ import annotations
 
 import logging
+import uuid
 from decimal import Decimal
 from datetime import timedelta
 from typing import Optional
@@ -1793,7 +1794,7 @@ def pharmacy_stock_in(request: HttpRequest) -> HttpResponse:
                 .aggregate(total=Sum("quantity"))["total"] or 0
             )
 
-            existing_batch = PharmacyBatch.objects.filter(
+            existing_batch = PharmacyBatch.objects.select_for_update().filter(  # lock: concurrent stock-ins both count
                 business=business, merch_product=product, batch_number=batch_number, expiry_date=expiry_date
             ).first()
 
@@ -2334,6 +2335,7 @@ def pharmacy_sell(request: HttpRequest) -> HttpResponse:
 
     ctx = {
         "success_data": success_data,
+        "receipt_ref": uuid.uuid4().hex[:10].upper(),  # one per rendered form
         "batches": batch_data,
     }
 
@@ -2888,6 +2890,7 @@ def pharmacy_sell_simple(request: HttpRequest) -> HttpResponse:
         "active_business": business,
         "active_location": getattr(request, "location", None),
         "top_products": top_products,
+        "receipt_ref": uuid.uuid4().hex[:10].upper(),
     }
 
     return render(request, "verticals/pharmacy/sell_simple.html", ctx)

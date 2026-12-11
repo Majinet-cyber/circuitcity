@@ -2114,7 +2114,8 @@ def scan_sold(request: HttpRequest):
 
 
 @login_required
-@csrf_exempt
+# No csrf_exempt: this changes stock with session auth, and every caller
+# (scan_sold, scan_unified, scan_web, sell_quick) sends X-CSRFToken.
 @require_POST
 @transaction.atomic
 def api_mark_sold(request: HttpRequest):

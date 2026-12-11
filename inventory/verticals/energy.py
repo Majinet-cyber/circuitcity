@@ -2054,7 +2054,8 @@ def energy_stock_in(request: HttpRequest) -> HttpResponse:
                         messages.error(request, "Select an existing product or enter a new product name.")
                         return redirect(request.path)
 
-                    # Update product prices and stock
+                    # Lock the row so two stock-ins at once both count.
+                    product = EnergyProduct.objects.select_for_update().get(pk=product.pk)
                     product.cost_price = cost_price
                     if selling_price > 0:
                         product.selling_price = selling_price
@@ -2220,13 +2221,17 @@ def energy_sell(request: HttpRequest) -> HttpResponse:
             try:
                 product = EnergyProduct.objects.get(id=product_id, business=biz, is_active=True)
 
-                if product.quantity_in_stock < qty:
-                    messages.error(
-                        request,
-                        f"Insufficient stock. Requested {qty}, available {product.quantity_in_stock}."
-                    )
-                else:
-                    with db_tx.atomic():
+                with db_tx.atomic():
+                    # Check and take stock under a row lock: two sellers can't
+                    # both sell the last unit.
+                    product = EnergyProduct.objects.select_for_update().get(pk=product.pk)
+                    if product.quantity_in_stock < qty:
+                        messages.error(
+                            request,
+                            f"Insufficient stock. Requested {qty}, available {product.quantity_in_stock}."
+                        )
+                        sale = None
+                    else:
                         sale = EnergyItemSale.objects.create(
                             business=biz,
                             product=product,
@@ -2248,6 +2253,7 @@ def energy_sell(request: HttpRequest) -> HttpResponse:
                             lambda: _email_managers_on_energy_sale(_sale_id, _biz_id)
                         )
 
+                if sale is not None:  # committed above
                     messages.success(
                         request,
                         f"✅ Sale recorded: {product.name} ×{qty} — {biz.currency if hasattr(biz, 'currency') else 'MWK'} {sale.total_amount:,.2f}"

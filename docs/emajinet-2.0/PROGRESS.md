@@ -1,0 +1,40 @@
+# Emajinet 2.0 — Progress (resume here)
+
+Branch: `emajinet-2.0/foundation` (from production `9a326fc4`).
+All 2.0 behaviour is **off in production** until `EMAJINET_MAKE_IT_YOURS=1`
+or a business id is listed in `EMAJINET_PILOT_BUSINESS_IDS`.
+
+## Done (tested)
+
+| Stage | What | Tests |
+| --- | --- | --- |
+| A Audit | `AUDIT.md` (findings, preservation matrix), `ARCHITECTURE.md`, `CLAUDE.md`/`AGENTS.md` constitution | — |
+| B Capabilities | `capabilities/` registry (34 capabilities, 30 activities, revenue models), rules-based recommender, resolver, `BusinessProfile` (1 additive table) | `capabilities/tests` (31) |
+| C Make It Yours | Settings → Make it yours (flag-gated, manager-only, audited, records untouched) | `test_make_it_yours.py` |
+| Signup | Mobile Money + Consultancy cards; Energy card route fixed | `test_signup_offers_every_business_kind` |
+| Security | CSRF enforced on `/inventory/api/mark-sold/`; callers send token | `tests/test_mark_sold_csrf.py` |
+| Money | Agent wallet posting locked + atomic | `tests/test_agent_wallet.py` |
+| Sales | Pharmacy double-submit → one sale | `tests/test_pharmacy_double_submit.py` |
+| Stock | Energy sell/stock-in, cement, groceries, pharmacy, welding locks; groceries single rollback; welding validation | `EnergySellStockGuardTest`, `tests/test_stock_integrity_dec2026.py` |
+
+## Not done yet (next, in order)
+
+1. Hardware sell → shared sale service (AUDIT §4.1). Needs owner decision.
+2. Capability-driven nav (mobile nav + sidebar hide switched-off tools), flag-gated.
+3. Signup step 2 uses `capabilities.taxonomy.recommend()` (flag `EMAJINET_ONBOARDING_V2`, not yet defined).
+4. Canonical asset registry (merge `brand_icons`, `liquor_images`, phone brand dicts, `identity_tags.VERTICAL_STYLE`).
+5. One design token set (brand orange conflict `#ff6a1a` vs `#e85d10`); vendored Chart.js with shared theme.
+6. Shared success component (from `liquor_v3/pos.html` + phones POS).
+7. Owner consolidated report across businesses.
+8. Finance owner decisions: AUDIT §4.3–4.8.
+9. Gamification, credit readiness, marketplace rebuild, agents/teams: not started.
+
+## Rollback
+
+- Feature: unset the flag. Profiles are ignored when off.
+- Code: redeploy tag `prod-2026-12-02-restore` or the previous production sha.
+- Schema: `capabilities_businessprofile` is standalone; leaving it in place is harmless.
+
+## Test results
+
+See the ship notes in the commit that merges this branch.
