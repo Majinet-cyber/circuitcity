@@ -38,7 +38,7 @@
       <a href="{{ url_hq_businesses|default:'/hq/businesses/' }}"><i class="bi bi-buildings"></i><span>Businesses</span></a>
     </li>
     <li class="{% if '/hq/business-credit-scores' in request.path %}active{% endif %}">
-      <a href="{{ url_hq_business_credit_scores|default:'/hq/business-credit-scores/' }}"><i class="bi bi-shield-check"></i><span>Business Credit</span></a>
+      <a href="{{ url_hq_business_credit_scores|default:'/hq/business-credit-scores/' }}"><i class="bi bi-shield-check"></i><span>Financial Readiness</span></a>
     </li>
 
     {% if contracts_enabled|default:False %}

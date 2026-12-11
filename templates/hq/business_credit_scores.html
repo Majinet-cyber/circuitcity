@@ -1,8 +1,8 @@
 {% extends "hq/base_hq.html" %}
 
 {% load humanize %}
-{% block title %}Business Credit Scores - HQ{% endblock %}
-{% block topbar_title %}Business Credit Scores{% endblock %}
+{% block title %}Financial readiness - HQ{% endblock %}
+{% block topbar_title %}Financial readiness{% endblock %}
 
 {% block content %}
 <style>
@@ -18,7 +18,7 @@
   .bcs-table th, .bcs-table td { padding:.9rem 1rem; border-bottom:1px solid #ecfdf5; vertical-align:middle; font-size:.9rem; }
   .bcs-table th { background:#f0fdf4; color:#047857; text-transform:uppercase; font-size:.72rem; letter-spacing:.04em; }
   .bcs-table tr:last-child td { border-bottom:0; }
-  .risk-pill { display:inline-flex; align-items:center; border-radius:999px; padding:.24rem .65rem; font-weight:800; font-size:.78rem; }
+  .risk-pill { display:inline-flex; align-items:center; white-space:nowrap; border-radius:999px; padding:.24rem .65rem; font-weight:800; font-size:.78rem; }
   .risk-green { color:#166534; background:#dcfce7; }
   .risk-amber { color:#92400e; background:#fef3c7; }
   .risk-orange { color:#9a3412; background:#fed7aa; }
@@ -26,18 +26,32 @@
   .risk-gray { color:#475569; background:#f1f5f9; }
   .score { color:#0f172a; font-weight:900; font-size:1.05rem; }
   .muted { color:#64748b; }
+  .bcs-dist { display:flex; gap:.5rem; flex-wrap:wrap; margin:0 0 1rem; }
+  .bcs-dist a { display:inline-flex; gap:.4rem; align-items:baseline; padding:.4rem .75rem; border-radius:10px;
+    border:1px solid #e2e8f0; background:#fff; color:#0f172a; text-decoration:none; font-size:.85rem; }
+  .bcs-dist a.on { border-color:#047857; box-shadow:0 0 0 1px #047857 inset; }
+  .bcs-dist b { font-size:1.05rem; }
+  .bcs-note { font-size:.8rem; color:#64748b; margin:.75rem 0 0; }
 </style>
 
 <div class="bcs-page">
   <div class="bcs-header">
     <div>
-      <h1 class="bcs-title">Business Credit Scores</h1>
-      <p class="bcs-sub">HQ view of business-level creditworthiness for lender, supplier, investor, and partner readiness. Scores are calculated per business and do not expose customer-level credit profiles.</p>
+      <h1 class="bcs-title">Financial readiness</h1>
+      <p class="bcs-sub">How complete and healthy each business's own financial records are. {{ disclaimer }}
+        Businesses without enough revenue history are not scored.</p>
     </div>
     <form class="bcs-search" method="get">
       <input type="search" name="q" value="{{ query }}" placeholder="Search businesses">
       <button class="btn btn-success rounded-pill" type="submit">Search</button>
     </form>
+  </div>
+
+  <div class="bcs-dist" data-testid="readiness-distribution">
+    <a href="?{% if query %}q={{ query|urlencode }}&{% endif %}" class="{% if not status %}on{% endif %}"><b>{{ counts.all }}</b> all</a>
+    <a href="?status=assessed{% if query %}&q={{ query|urlencode }}{% endif %}" class="{% if status == 'assessed' %}on{% endif %}"><b>{{ counts.assessed }}</b> assessed</a>
+    <a href="?status=building{% if query %}&q={{ query|urlencode }}{% endif %}" class="{% if status == 'building' %}on{% endif %}"><b>{{ counts.building }}</b> building history</a>
+    <a href="?status=insufficient{% if query %}&q={{ query|urlencode }}{% endif %}" class="{% if status == 'insufficient' %}on{% endif %}"><b>{{ counts.insufficient }}</b> insufficient history</a>
   </div>
 
   <div class="bcs-card">
@@ -47,10 +61,10 @@
           <tr>
             <th>Business</th>
             <th>Score</th>
-            <th>Risk</th>
-            <th>Avg Monthly Revenue</th>
-            <th>Monthly Obligations</th>
-            <th>Recommended Limit</th>
+            <th>Status</th>
+            <th>Avg monthly revenue</th>
+            <th>Monthly obligations</th>
+            <th>Missing data</th>
             <th>Readiness</th>
           </tr>
         </thead>
@@ -65,26 +79,18 @@
               {% if row.score is not None %}
               <span class="score">{{ row.score }}</span><span class="muted">/100</span>
               {% else %}
-              <span class="muted">No score yet</span>
+              <span class="muted">Not scored</span>
               {% endif %}
             </td>
             <td><span class="risk-pill risk-{{ row.status_color|default:'gray' }}">{{ row.label }}</span></td>
-            <td>MWK {{ row.summary.avg_monthly_revenue|default:0|floatformat:0|intcomma }}</td>
-            <td>MWK {{ row.summary.monthly_recurring_obligations|default:0|floatformat:0|intcomma }}</td>
+            <td>{% if row.data_status == "insufficient" %}<span class="muted">Not recorded</span>{% else %}MWK {{ row.summary.avg_monthly_revenue|default:0|floatformat:0|intcomma }}{% endif %}</td>
+            <td>{% if row.summary.monthly_recurring_obligations %}MWK {{ row.summary.monthly_recurring_obligations|floatformat:0|intcomma }}{% else %}<span class="muted">Not recorded</span>{% endif %}</td>
             <td>
-              {% if row.limit_range.low %}
-              MWK {{ row.limit_range.low|floatformat:0|intcomma }} - {{ row.limit_range.high|floatformat:0|intcomma }}
-              {% else %}
-              <span class="muted">Build more history</span>
-              {% endif %}
+              {% if row.missing %}
+              <span class="muted" title="{% for m in row.missing %}{{ m.factor }}: {{ m.why }}&#10;{% endfor %}">{{ row.missing|length }} of 11 factors</span>
+              {% else %}<span class="muted">None</span>{% endif %}
             </td>
-            <td>
-              {% if row.is_onboarding %}
-              <span class="muted">Needs operating data</span>
-              {% else %}
-              Ready for consent-based lender review
-              {% endif %}
-            </td>
+            <td>{{ row.readiness_title }}</td>
           </tr>
           {% empty %}
           <tr>
@@ -95,5 +101,7 @@
       </table>
     </div>
   </div>
+  <p class="bcs-note">Methodology {{ methodology_version }}. Missing records are treated as unknown, never as good.
+    No credit limits are shown: Emajinet has no validated affordability model. Hover "Missing data" to see what is absent.</p>
 </div>
 {% endblock %}

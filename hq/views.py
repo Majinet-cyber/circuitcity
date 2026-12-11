@@ -131,20 +131,29 @@ def business_credit_scores(request):
     if query:
         businesses = businesses.filter(Q(name__icontains=query) | Q(slug__icontains=query))
 
+    from dashboard.services_credit import DISCLAIMER, METHODOLOGY_VERSION
+
+    status = (request.GET.get("status") or "").strip()
     rows = []
+    counts = {"all": 0, "assessed": 0, "building": 0, "insufficient": 0}
     for business in businesses[:100]:
         credit = calculate_business_credit_score(business)
-        summary = credit.get("summary", {})
-        limit_range = credit.get("recommended_credit_limit_range") or {"low": None, "high": None}
+        data_status = credit.get("data_status") or ("insufficient" if credit.get("is_onboarding") else "assessed")
+        counts["all"] += 1
+        counts[data_status] = counts.get(data_status, 0) + 1
+        if status and data_status != status:
+            continue
         rows.append(
             {
                 "business": business,
                 "score": credit.get("score"),
                 "label": credit.get("label"),
                 "status_color": credit.get("status_color"),
-                "summary": summary,
-                "limit_range": limit_range,
+                "summary": credit.get("summary", {}),
                 "is_onboarding": credit.get("is_onboarding"),
+                "data_status": data_status,
+                "missing": credit.get("missing", []),
+                "readiness_title": credit.get("financing_readiness_title"),
             }
         )
 
@@ -154,6 +163,10 @@ def business_credit_scores(request):
         {
             "rows": rows,
             "query": query,
+            "status": status,
+            "counts": counts,
+            "disclaimer": DISCLAIMER,
+            "methodology_version": METHODOLOGY_VERSION,
             "contracts_enabled": CONTRACTS_ENABLED,
         },
     )

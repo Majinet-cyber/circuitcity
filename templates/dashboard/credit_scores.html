@@ -219,9 +219,9 @@
 
   {% if credit.is_onboarding %}
     <div class="bc-card bc-empty">
-      <h2 class="bc-section-title" style="margin-top:0;">No lender-ready score yet</h2>
-      <p class="bc-muted">
-        Record sales, stock, costs, and payment activity to build a consent-based business credit profile.
+      <h2 class="bc-section-title" style="margin-top:0;">{{ credit.financing_readiness_title }}</h2>
+      <p class="bc-muted">{{ credit.financing_readiness }}
+        Keep recording sales, stock, costs and payments; your readiness is assessed once two months of revenue are on record.
       </p>
       <a href="{% url 'dashboard:home' %}" class="btn btn-primary rounded-pill mt-2">Go to Dashboard</a>
     </div>
@@ -233,17 +233,9 @@
         <p class="bc-muted mb-0 mt-2">{{ credit.financing_readiness }}</p>
       </div>
       <div class="bc-card">
-        <div class="bc-card-title">Recommended Credit Limit</div>
-        {% if credit.recommended_credit_limit_range %}
-          <div class="bc-card-value">
-            MWK {{ credit.recommended_credit_limit_range.low|floatformat:0|intcomma }}
-            - {{ credit.recommended_credit_limit_range.high|floatformat:0 }}
-          </div>
-          <p class="bc-muted mb-0 mt-2">{{ credit.recommended_credit_limit_range.basis }}</p>
-        {% else %}
-          <div class="bc-card-value">Not recommended yet</div>
-          <p class="bc-muted mb-0 mt-2">More revenue history is needed before suggesting a limit.</p>
-        {% endif %}
+        <div class="bc-card-title">About this indicator</div>
+        <p class="bc-muted mb-0 mt-2">{{ credit.disclaimer }} Emajinet does not suggest borrowing limits;
+          a lender works out what you can afford. Methodology {{ credit.methodology_version }}.</p>
       </div>
       <div class="bc-card">
         <div class="bc-card-title">Average Monthly Revenue</div>

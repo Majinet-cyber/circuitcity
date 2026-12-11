@@ -1,9 +1,15 @@
 """
-Business Credit Score service.
+Business financial readiness service.
 
-This score represents the business's creditworthiness for lender, supplier,
-bank, investor, and partner review. It is business-scoped and never uses
-customer-level credit as the primary subject.
+A transparent readiness indicator built from the business's own records. It is
+NOT a validated credit-risk model and must never be presented as an underwriting
+decision. Business-scoped; never uses customer-level credit as the subject.
+
+Rules (methodology readiness-v2, 2026-12-11):
+- Missing data is unknown, never good: no debt records is not "no debt".
+- No overall score without revenue evidence (two revenue months plus a cash-flow
+  or profit reading). Account age alone can never produce a score.
+- No recommended credit limit: there is no validated affordability model.
 """
 from __future__ import annotations
 
@@ -32,6 +38,11 @@ WEIGHTS = {
     "operational_activity": 6,
     "reporting_completeness": 4,
 }
+
+
+METHODOLOGY_VERSION = "readiness-v2 (2026-12-11)"
+DISCLAIMER = ("A readiness indicator from this business's own records, not a validated credit "
+              "assessment or lending decision.")
 
 
 def _clamp(value: float, low: int = 0, high: int = 100) -> int:
@@ -321,7 +332,9 @@ def _score_recurring_obligations(business) -> dict:
 def _score_debt_exposure(business) -> dict:
     orders = list(_layby_orders(business))
     if not orders:
-        return {"score": 78, "label": "No recorded debt exposure", "explanation": "No open layby balances are recorded for this business."}
+        # Missing information is not evidence of no debt.
+        return _empty_component("Not recorded", "No debt or customer-credit records exist in Emajinet; "
+                                "this is unknown, not zero.")
     outstanding = sum((order.balance or Decimal("0")) for order in orders if order.status == "active")
     monthly_revenue = Decimal(str(sum(_monthly_revenue_series(business, 3)) / 3))
     if outstanding <= 0:
@@ -398,38 +411,32 @@ def _score_reporting_completeness(business, start: date, end: date) -> dict:
     }
 
 
-def _financing_summary(score: Optional[int], revenue: Decimal) -> tuple[str, str]:
+def _financing_summary(score: Optional[int], revenue: Decimal, data_status: str = "") -> tuple[str, str]:
     if score is None:
-        return "Not ready yet", "No lender-ready score is available until business activity is recorded."
+        if data_status == "building":
+            return ("Building financial profile",
+                    "Some sales are recorded. Two or more months of revenue are needed before readiness can be assessed.")
+        return ("Insufficient financial history",
+                "No revenue history is recorded yet, so financial readiness cannot be assessed.")
     if score >= 85:
-        return "Strong lender-ready profile", "The business shows strong creditworthiness for supplier finance, bank review, or investor diligence."
+        return ("Strong financial records",
+                "Records show consistent revenue and healthy operations. A lender would still run its own checks.")
     if score >= 72:
-        return "Finance-ready with standard checks", "The business is a good candidate for financing, subject to normal affordability and document checks."
+        return ("Ready for a financing conversation",
+                "Records are good enough to start a conversation with a financing partner, subject to their own checks.")
     if score >= 58:
-        return "Potentially financeable", "The business may qualify for smaller facilities while improving consistency and reporting."
+        return ("Building toward readiness",
+                "Improve consistency and record keeping before approaching lenders.")
     if score >= 42:
-        return "Watchlist", "The business should improve cash flow, expense control, and reporting before taking on larger obligations."
-    return "High risk", "The business is not ready for new credit without operational improvements."
+        return ("Needs improvement",
+                "Cash flow, costs or record keeping need attention before taking on new obligations.")
+    return "Not ready", "Records show operating difficulties; new credit is not advisable yet."
 
 
 def _limit_range(score: Optional[int], avg_monthly_revenue: Decimal) -> Optional[dict]:
-    if score is None or avg_monthly_revenue <= 0:
-        return None
-    if score >= 85:
-        low, high = Decimal("0.35"), Decimal("0.60")
-    elif score >= 72:
-        low, high = Decimal("0.20"), Decimal("0.40")
-    elif score >= 58:
-        low, high = Decimal("0.10"), Decimal("0.22")
-    elif score >= 42:
-        low, high = Decimal("0.04"), Decimal("0.10")
-    else:
-        return None
-    return {
-        "low": int(avg_monthly_revenue * low),
-        "high": int(avg_monthly_revenue * high),
-        "basis": "Based on average monthly recorded revenue and current score band.",
-    }
+    """Retired: a percentage of revenue per score band is not an affordability
+    methodology. Kept so callers keep working; always None until a validated model exists."""
+    return None
 
 
 def calculate_business_credit_score(
@@ -463,15 +470,23 @@ def calculate_business_credit_score(
             weighted += score * weight
             available += weight
 
-    if available <= 12:
+    # Revenue evidence gate: the factors that measure money must be present.
+    has_revenue_history = components["revenue_consistency"].get("score") is not None
+    has_flow = (components["cash_flow_stability"].get("score") is not None
+                or components["profit_trend"].get("score") is not None)
+    any_sales = _sales_totals(business, start, end)["count"] > 0 or any(v > 0 for v in _monthly_revenue_series(business))
+    if not (has_revenue_history and has_flow) or available <= 12:
         overall = None
-        label, color = "No data yet", "gray"
+        data_status = "building" if any_sales else "insufficient"
+        label, color = (("Building financial profile", "gray") if data_status == "building"
+                        else ("Insufficient financial history", "gray"))
     else:
         overall = _clamp(weighted / available)
         label, color = _label(overall)
+        data_status = "assessed"
 
     monthly_revenue = Decimal(str(sum(_monthly_revenue_series(business, 3)) / 3))
-    readiness_title, readiness = _financing_summary(overall, monthly_revenue)
+    readiness_title, readiness = _financing_summary(overall, monthly_revenue, data_status)
     limit = _limit_range(overall, monthly_revenue)
 
     reasons = []
@@ -514,6 +529,11 @@ def calculate_business_credit_score(
         },
         "period": {"start": start, "end": end},
         "is_onboarding": overall is None,
+        "data_status": data_status,
+        "missing": [{"factor": k.replace("_", " ").title(), "why": c.get("explanation", "")}
+                    for k, c in components.items() if c.get("score") is None],
+        "methodology_version": METHODOLOGY_VERSION,
+        "disclaimer": DISCLAIMER,
     }
 
 
