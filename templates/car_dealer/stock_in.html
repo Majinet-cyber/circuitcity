@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% load static %}
+{% load static catalog_tags %}
 
 {% block title %}Add Vehicle – {{ business.name }}{% endblock %}
 
@@ -485,6 +485,22 @@
             <label class="form-label">Stock Reference</label>
             <input type="text" name="stock_ref" class="form-control" placeholder="e.g. CD-001">
           </div>
+          {% catalog_picker_on as catalog_on %}{% if catalog_on %}
+          <div class="col-12" data-testid="landed-costs">
+            <details>
+              <summary class="form-label" style="cursor:pointer">Landed costs (optional): import, clearing, transport, repairs</summary>
+              <div class="row g-2 mt-1">
+                {% for f, label in landed_cost_fields %}
+                <div class="col-6 col-md-4">
+                  <label class="form-label small">{{ label }}</label>
+                  <input type="number" name="{{ f }}" class="form-control" step="0.01" min="0" placeholder="0.00" autocomplete="off">
+                </div>
+                {% endfor %}
+              </div>
+              <div class="form-text">Kept with this car so you can see its full cost. Buying price above stays the purchase price.</div>
+            </details>
+          </div>
+          {% endif %}
 
           {# DEAL HEALTH CARD #}
           <div class="col-12">
@@ -522,6 +538,16 @@
             <label class="form-label">Chassis / VIN Number</label>
             <input type="text" name="chassis_no" class="form-control" placeholder="e.g. JTNB11HK0J3…">
           </div>
+          {% if catalog_on %}
+          <div class="col-6 col-md-3">
+            <label class="form-label">Registration (plate)</label>
+            <input type="text" name="registration_no" class="form-control" maxlength="20" placeholder="e.g. BT 1234">
+          </div>
+          <div class="col-6 col-md-3">
+            <label class="form-label">Generation / code</label>
+            <input type="text" name="generation" class="form-control" maxlength="60" placeholder="e.g. GE6, E120">
+          </div>
+          {% endif %}
           <div class="col-md-7">
             <label class="form-label">Location</label>
             <input type="text" name="location_text" class="form-control" placeholder="e.g. Showroom – Area 25">

@@ -294,6 +294,8 @@ INSTALLED_APPS = [
     "capabilities.apps.CapabilitiesConfig",
     # Emajinet 2.0: canonical visual asset registry + merchant uploads (additive)
     "assetlib.apps.AssetlibConfig",
+    # Emajinet 2.0: universal product / service / vehicle catalog (global reference data, additive)
+    "catalog.apps.CatalogConfig",
 ]
 
 # Emajinet 2.0 feature flags. Off by default; turn on per environment once verified.
@@ -303,6 +305,8 @@ EMAJINET_MAKE_IT_YOURS = env_bool("EMAJINET_MAKE_IT_YOURS", False)
 EMAJINET_ONBOARDING_V2 = env_bool("EMAJINET_ONBOARDING_V2", False)
 # Pictures & icons library page (browse registry, jersey maker, uploads).
 EMAJINET_ASSET_LIBRARY = env_bool("EMAJINET_ASSET_LIBRARY", False)
+# Universal catalog: browse page, "My catalog" focus, and the shared picker in product forms.
+EMAJINET_CATALOG = env_bool("EMAJINET_CATALOG", False)
 # Comma-separated business ids that see 2.0 features even when the flag is off
 # (pilot businesses). Example: EMAJINET_PILOT_BUSINESS_IDS=12,40
 EMAJINET_PILOT_BUSINESS_IDS = frozenset(

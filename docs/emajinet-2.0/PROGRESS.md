@@ -22,10 +22,15 @@ or a business id is listed in `EMAJINET_PILOT_BUSINESS_IDS`.
 | Hardware stock | Scan In saves again (generic flow); barcode / SKU with quantity; sell by exact code (`InventoryItem.sku`, additive migration 1102) | `tests/test_hardware_scan_in.py` |
 | Signup profile | Describe text + implied activities saved to the new business (flagged) | `capabilities/tests/test_signup_profile.py` |
 | Onboarding | Signup step 2 "What do you sell or do?" suggests a type (`EMAJINET_ONBOARDING_V2`) | `capabilities/tests/test_capabilities.py` |
+| Asset library | `assetlib/`: one registry for illustrations, business tiles, brand monograms, 51 team jerseys + jersey maker, safe merchant uploads (`EMAJINET_ASSET_LIBRARY`) | `assetlib/tests` |
+| Jerseys | Clothing stock-in narrows to jerseys for jersey shops; team subtypes; product pictures | `tests/test_jersey_catalog.py` |
+| Universal catalog | `catalog/`: 18 departments, ~130 categories, ~235 brands, 784 product/service templates (stationery, lubricants, car + motorcycle parts, clothing, electronics, energy, drinks, groceries, butchery, beauty, food service, cleaning, furniture, fitness, hardware, welding, farming, services), units (piece/packet/box, sheet/ream/carton, litre/container/drum), attribute options; shared vehicle library (30 makes, 270 models, aliases, `CarModel.aliases`); "My catalog" focus; shared picker on General Store add-product; HQ admin + JSON import/export; merchant suggestions (`EMAJINET_CATALOG`) | `catalog/tests` |
+| Vehicles | Optional registration, generation, import/clearing/transport/repair/other costs, reservation fields; `landed_cost`; reference body-style illustration (migration 1104, additive) | `catalog/tests/test_vehicle_fields.py` |
 
 ## Not done yet (next, in order)
 
-1. Canonical asset registry (merge `brand_icons`, `liquor_images`, phone brand dicts, `identity_tags.VERTICAL_STYLE`).
+1. Catalog follow-ons: put the shared picker on the remaining stock-in forms (hardware, groceries, clothing, spares), quotations and marketplace; show `landed_cost` in car dealer profit (owner decision: today profit uses `buying_price`); reservation expiry job; merge `liquor_images` and phone brand dicts into `assetlib`.
+2. Known data issues, left untouched: `seed_car_dealer_data` lists "Sorento" under Mazda and, if re-run after the catalog seed, can add near-duplicates ("Land Cruiser 200" next to "Land Cruiser"); `seed_clothing_jerseys` creates priced products (do not run for merchants); Malawi club kit colours are unverified and render neutral.
 5. One design token set (brand orange conflict `#ff6a1a` vs `#e85d10`); vendored Chart.js with shared theme.
 6. Shared success component (from `liquor_v3/pos.html` + phones POS).
 7. Owner consolidated report across businesses.
@@ -37,6 +42,7 @@ or a business id is listed in `EMAJINET_PILOT_BUSINESS_IDS`.
 - Feature: unset the flag. Profiles are ignored when off.
 - Code: redeploy tag `prod-2026-12-02-restore` or the previous production sha.
 - Schema: `capabilities_businessprofile` is standalone; leaving it in place is harmless.
+- Catalog: tables are standalone reference data; `catalog.0002` and the vehicle seed only add rows (never update merchant data). Reversing is a no-op: the rows stay and are ignored when the flag is off.
 
 ## Test results
 

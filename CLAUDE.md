@@ -76,6 +76,7 @@ Existing businesses must experience every change as an upgrade, not a restart.
 | General Store (unified-engine prototype) | `inventory/models_mixed_retail.py`, `inventory/mixed_retail_seed.py`, `inventory/services/mixed_retail.py` |
 | Stock-in category registry | `inventory/catalog/registry.py` |
 | **Visual assets (2.0)** | `assetlib/registry.py` — the one place for icons, logos, jerseys, illustrations. Look here before drawing anything; add new art to `assetlib/svg_sources.py` / `jerseys.py` and run `manage.py build_assets`. Tags: `{% load assets %}` |
+| **Universal catalog (2.0)** | `catalog/` — departments, brands, product/service templates, units, vehicle library lookups (`catalog/services.py`); seed data in `catalog/data/`; picker partial `catalog/_picker.html`. Templates are suggestions only: never prices, stock or barcodes |
 | Settings hub | `/accounts/settings/` → `circuitcity/accounts/services/settings_hub.py`, `templates/inventory/settings.html` |
 | Tests | `pytest.ini` testpaths; Postgres via `TEST_DATABASE_URL`; Cypress in `cypress/` |
 

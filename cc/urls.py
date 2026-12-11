@@ -730,6 +730,7 @@ urlpatterns += [
     # Emajinet 2.0: business activities and optional tools (flag-gated)
     path("settings/make-it-yours/", include(("capabilities.urls", "capabilities"), namespace="capabilities")),
     path("assets/", include(("assetlib.urls", "assetlib"), namespace="assetlib")),
+    path("catalog/", include(("catalog.urls", "catalog"), namespace="catalog")),
     path("dashboard/", include_or_raise("dashboard.urls", "dashboard")),
     path("timelogs/", include(("timelogs.urls", "timelogs"), namespace="timelogs")),
     # Layby app include

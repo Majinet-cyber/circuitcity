@@ -367,6 +367,10 @@ ILLUSTRATIONS = {
                         '<g fill="none" stroke="currentColor" stroke-width="4" stroke-linejoin="round"><path d="M6 24 12 8h40l6 16"/><path d="M6 24c0 5 4 8 9 8s9-3 9-8c0 5 4 8 8 8s8-3 8-8c0 5 4 8 9 8s9-3 9-8"/><path d="M10 32v24h44V32M26 56V42h12v14"/></g>'),
 }
 
+from .svg_sources_more import MORE as _MORE  # noqa: E402
+
+ILLUSTRATIONS.update(_MORE)
+
 # Business-category tiles: (label, colour, glyph id). Colours follow
 # inventory.templatetags.identity_tags.VERTICAL_STYLE so a vertical looks the same everywhere.
 BUSINESS_TILES = {
@@ -393,7 +397,14 @@ BUSINESS_TILES = {
     "repairs": ("Repairs", "#64748b", "repair"),
     "transport": ("Transport & Delivery", "#f97316", "delivery"),
     "restaurant": ("Restaurant & Takeaway", "#ea580c", "bread"),
-    "stationery": ("Printing & Stationery", "#475569", "printing"),
+    "stationery": ("Printing & Stationery", "#475569", "stationery-ream"),
+    "lubricants": ("Oils & Lubricants", "#ca8a04", "lube-container"),
+    "auto_parts": ("Spare Parts", "#475569", "part-brake-disc"),
+    "electrical": ("Electrical", "#ca8a04", "wire"),
+    "furniture": ("Furniture", "#a16207", "timber"),
+    "cleaning": ("Cleaning", "#0891b2", "cleaning"),
+    "beauty": ("Cosmetics & Beauty", "#db2777", "perfume"),
+    "bakery": ("Cakes & Baking", "#d97706", "bread"),
 }
 
 

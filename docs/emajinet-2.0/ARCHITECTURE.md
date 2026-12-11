@@ -58,10 +58,33 @@ text still yields a complete setup. Mixed product activities → General Store h
 | --- | --- | --- |
 | `EMAJINET_MAKE_IT_YOURS` | off | Settings → Make it yours page + link |
 | `EMAJINET_ONBOARDING_V2` | off | Signup step 2 describe box + `/settings/make-it-yours/recommend/` |
+| `EMAJINET_ASSET_LIBRARY` | off | `/assets/` library, jersey maker, merchant picture uploads |
+| `EMAJINET_CATALOG` | off | `/catalog/` browse + "My catalog", shared picker in product forms, optional vehicle cost fields |
 | `EMAJINET_PILOT_BUSINESS_IDS` | empty | Comma-separated business ids that get 2.0 features with the flags off |
 
 Rollback = turn the flag off. Profiles stay in their own table and are ignored by every
 legacy code path, so records created while on are harmless when off.
+
+## Universal catalog
+
+Layers, each separate (no Cartesian product rows):
+
+| Layer | Where | Owned by |
+| --- | --- | --- |
+| Department / category tree | `catalog.Category` (parent FK) | HQ (seed + admin) |
+| Brand | `catalog.Brand` | HQ |
+| Template (product or service, attributes, units, picture) | `catalog.Template` | HQ; merchant suggestions via `CatalogContribution` |
+| Vehicle make / model / aliases | `inventory.CarMake`, `CarModel` (shared with car dealer, hire, spares) | HQ |
+| Merchant focus and history | `BusinessCatalogFocus`, `TemplateUse` | merchant |
+| Merchant product, stock, price | existing vertical tables, unchanged | merchant |
+| Picture | `assetlib` registry id on category/template | HQ; merchant uploads in `MerchantAsset` |
+
+Seeds live in `catalog/data/*.py`, are validated (`catalog.seed.validate`), versioned
+(`SEED_VERSION`) and idempotent: they create missing rows, refresh only unreviewed seed rows,
+and never delete. Templates carry no prices, stock or barcodes. Lookups go through
+`catalog/services.py` (`search`, `effective_focus`, `find_vehicle`), paginated, so the page
+never loads the whole catalog. Forms include `catalog/_picker.html`, which only fills fields
+the merchant can still edit.
 
 ## Rejected alternatives
 

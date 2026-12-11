@@ -332,6 +332,21 @@ def stock_in_vehicle(request: HttpRequest) -> HttpResponse:
             year_str = data.get("year", "").strip()
             year = int(year_str) if year_str.isdigit() else None
 
+            # Optional 2.0 fields (landed cost, identity). Blank stays blank.
+            extra = {}
+            for f in ("import_cost", "clearing_cost", "transport_cost", "repair_cost", "other_cost"):
+                raw = (data.get(f) or "").replace(",", "").strip()
+                if raw:
+                    try:
+                        val = Decimal(raw)
+                        if val >= 0:
+                            extra[f] = val
+                    except (InvalidOperation, ValueError):
+                        pass
+            for f, n in (("registration_no", 20), ("generation", 60)):
+                if (data.get(f) or "").strip():
+                    extra[f] = data.get(f).strip()[:n]
+
             mileage_str = data.get("mileage", "").strip()
             mileage = int(mileage_str) if mileage_str.isdigit() else None
 
@@ -362,6 +377,7 @@ def stock_in_vehicle(request: HttpRequest) -> HttpResponse:
                 import_source_notes=data.get("import_source_notes", "").strip(),
                 stocked_by=request.user,
                 status="in_stock",
+                **extra,
             )
 
             # Handle photo uploads
@@ -417,6 +433,9 @@ def stock_in_vehicle(request: HttpRequest) -> HttpResponse:
             "business": biz,
             "BUSINESS_VERTICAL": "car_dealer",
             "current_year": timezone.now().year,
+            "landed_cost_fields": [("import_cost", "Shipping / import"), ("clearing_cost", "Duty & clearing"),
+                                   ("transport_cost", "Transport"), ("repair_cost", "Repairs / prep"),
+                                   ("other_cost", "Other")],
         },
     )
 

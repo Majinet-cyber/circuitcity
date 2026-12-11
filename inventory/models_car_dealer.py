@@ -74,6 +74,7 @@ class CarModel(models.Model):
         ("convertible", "Convertible"),
         ("bus", "Bus / Minibus"),
         ("van", "Van"),
+        ("truck", "Truck / Lorry"),
         ("other", "Other"),
     ]
 
@@ -87,6 +88,8 @@ class CarModel(models.Model):
         default="",
         help_text="e.g. '2010-2020' or '2015+'",
     )
+    # 2.0 shared vehicle library: regional / alternative names (Fit = Jazz, L200 = Triton)
+    aliases = models.JSONField(default=list, blank=True)
     sort_order = models.PositiveSmallIntegerField(default=0, db_index=True)
 
     class Meta:
@@ -254,6 +257,23 @@ class CarDealerVehicle(models.Model):
         help_text="Asking / selling price",
     )
 
+    # Emajinet 2.0 (additive, all optional): identity and landed cost.
+    # buying_price stays the purchase price; existing profit reports are unchanged.
+    registration_no = models.CharField(max_length=20, blank=True, default="", help_text="Number plate, if registered")
+    generation = models.CharField(max_length=60, blank=True, default="", help_text="e.g. GE6/GE8, E120, XV40")
+    import_cost = models.DecimalField(max_digits=14, decimal_places=2, null=True, blank=True,
+                                      validators=[MinValueValidator(Decimal("0.00"))], help_text="Shipping / import")
+    clearing_cost = models.DecimalField(max_digits=14, decimal_places=2, null=True, blank=True,
+                                        validators=[MinValueValidator(Decimal("0.00"))], help_text="Duty and clearing")
+    transport_cost = models.DecimalField(max_digits=14, decimal_places=2, null=True, blank=True,
+                                         validators=[MinValueValidator(Decimal("0.00"))], help_text="Inland transport")
+    repair_cost = models.DecimalField(max_digits=14, decimal_places=2, null=True, blank=True,
+                                      validators=[MinValueValidator(Decimal("0.00"))], help_text="Repairs / preparation")
+    other_cost = models.DecimalField(max_digits=14, decimal_places=2, null=True, blank=True,
+                                     validators=[MinValueValidator(Decimal("0.00"))], help_text="Any other cost")
+    reserved_for = models.CharField(max_length=120, blank=True, default="", help_text="Customer holding a reservation")
+    reserved_until = models.DateTimeField(null=True, blank=True)
+
     # Condition & status
     condition = models.CharField(
         max_length=15,
@@ -373,6 +393,24 @@ class CarDealerVehicle(models.Model):
     @property
     def is_available(self) -> bool:
         return self.status == self.VehicleStatus.IN_STOCK
+
+    LANDED_COST_FIELDS = ("buying_price", "import_cost", "clearing_cost", "transport_cost", "repair_cost", "other_cost")
+
+    @property
+    def landed_cost(self):
+        """Purchase price plus every recorded cost, or None when nothing is recorded."""
+        parts = [getattr(self, f) for f in self.LANDED_COST_FIELDS if getattr(self, f) is not None]
+        return sum(parts, Decimal("0")) if parts else None
+
+    @property
+    def reference_picture(self) -> str:
+        """Catalog illustration of the body style. A reference, never presented as a photo of this car."""
+        from assetlib import registry
+
+        body = (self.body_type or (self.model.body_type if self.model_id else "") or "sedan").lower()
+        body = {"pickup": "truck", "crossover": "suv", "convertible": "coupe"}.get(body, body)
+        a = registry.resolve(f"vehicle-{body}") or registry.resolve("vehicle-sedan")
+        return a.url if a else ""
 
     def mark_sold(
         self,

@@ -136,7 +136,8 @@ class TestLibraryViews:
         from assetlib.models import MerchantAsset
 
         m = MerchantAsset.objects.get(business=business)
-        assert b"script" not in m.file.read()
+        with m.file.open("rb") as fh:
+            assert b"script" not in fh.read()
         r = c.get(reverse("assetlib:search") + "?q=airtel")
         assert r.json()["results"][0]["id"] == "airtel-money"
 

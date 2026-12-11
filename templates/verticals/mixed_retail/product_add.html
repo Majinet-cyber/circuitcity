@@ -298,6 +298,7 @@
     <div class="form-section">
       <div class="form-section-title"><i class="bi bi-tag"></i> Step 3 — Product Details</div>
 
+      {% include "catalog/_picker.html" with fill_name="#product-name" fill_brand="[name=brand]" fill_unit="#unit_select" %}
       <div class="form-group">
         <label class="form-label">Product Name *</label>
         <input type="text" name="name" id="product-name" class="form-control"

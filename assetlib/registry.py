@@ -42,7 +42,7 @@ CATEGORY_LABELS = {
     "clothing": "Clothing", "jerseys": "Football jerseys", "electronics": "Electronics", "hardware": "Hardware & building",
     "energy": "Energy", "motor": "Motor & transport", "drinks": "Drinks", "drink_photos": "Drink photos",
     "pharmacy": "Pharmacy & cosmetics", "grocery": "Grocery & food", "produce": "Farm & produce",
-    "fitness": "Gym & sport", "services": "Services",
+    "fitness": "Gym & sport", "services": "Services", "stationery": "Stationery", "vehicles": "Vehicle body types",
 }
 
 
@@ -224,7 +224,7 @@ def categories() -> list[tuple[str, str, int]]:
 
 # Categories that describe what a product *is*, in the order a product name is tried.
 _MATCH_ORDER = ("jerseys", "drink_photos", "phone_brands", "electronics_brands", "auto_brands", "lubricant_brands",
-                "clothing", "electronics", "hardware", "energy", "motor", "drinks", "pharmacy", "grocery", "produce",
+                "stationery", "clothing", "electronics", "hardware", "energy", "motor", "drinks", "pharmacy", "grocery", "produce",
                 "fitness")
 
 
