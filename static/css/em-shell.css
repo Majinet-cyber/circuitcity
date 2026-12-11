@@ -81,3 +81,7 @@ body .cc-sidebar .cc-brand-name {
   min-width: 0; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2;
   overflow: hidden; overflow-wrap: anywhere; line-height: 1.25; text-decoration: none;
 }
+
+/* Page headings that carry a business or product name: wrap long unbroken words
+   instead of widening the page (which pushed cards off the right edge on phones). */
+body main h1, body main h2, body main h3 { overflow-wrap: anywhere; min-width: 0; }
