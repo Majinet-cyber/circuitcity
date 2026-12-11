@@ -102,7 +102,7 @@ CANONICAL_BUSINESS_KINDS = {
         "display_name": "Renewable Energy",
         "icon": "☀️",
         "description": "Solar energy, battery systems, inverters & renewable power solutions",
-        "dashboard_route": "energy:dashboard",  # Energy vertical dashboard
+        "dashboard_route": "verticals:energy_dashboard",
     },
     "butchery": {
         "display_name": "Butchery",
@@ -115,6 +115,20 @@ CANONICAL_BUSINESS_KINDS = {
         "icon": "🏬",
         "description": "Any mix of products: phones (by serial), groceries, clothing, hardware...",
         "dashboard_route": "mixed_retail:dashboard",
+    },
+    # In BusinessKind since 2026 but missing here, so signup never offered them
+    # and is_valid_business_kind() refused them.
+    "mobile_money": {
+        "display_name": "Mobile Money Agent",
+        "icon": "📲",
+        "description": "Airtel Money & Mpamba agents: float, cash, commission and reconciliation",
+        "dashboard_route": "mobilemoney:dashboard",
+    },
+    "consultancy": {
+        "display_name": "Consultancy & Services",
+        "icon": "💼",
+        "description": "Consultants, freelancers, agencies, repairs: clients, invoices, hours, projects",
+        "dashboard_route": "consultancy:dashboard",
     },
 }
 

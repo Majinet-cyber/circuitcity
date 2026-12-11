@@ -173,3 +173,16 @@ def test_overrides_only_change_tools_and_are_reversible():
     caps = resolve_capabilities(biz)
     assert caps.has("layby")
     assert caps.activities[0] == "phones_electronics"
+
+
+def test_signup_offers_every_business_kind():
+    from inventory.business_kinds import BusinessKind
+    from tenants.services.business_kind import CANONICAL_BUSINESS_KINDS, validate_business_kind
+
+    for code in BusinessKind.values:
+        assert code in CANONICAL_BUSINESS_KINDS, f"signup grid is missing {code}"
+        assert validate_business_kind(code)
+    from django.urls import reverse
+
+    for code, info in CANONICAL_BUSINESS_KINDS.items():
+        reverse(info["dashboard_route"])  # every card leads somewhere real
