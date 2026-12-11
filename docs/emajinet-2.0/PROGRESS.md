@@ -16,12 +16,15 @@ or a business id is listed in `EMAJINET_PILOT_BUSINESS_IDS`.
 | Money | Agent wallet posting locked + atomic | `tests/test_agent_wallet.py` |
 | Sales | Pharmacy double-submit → one sale | `tests/test_pharmacy_double_submit.py` |
 | Stock | Energy sell/stock-in, cement, groceries, pharmacy, welding locks; groceries single rollback; welding validation | `EnergySellStockGuardTest`, `tests/test_stock_integrity_dec2026.py` |
+| Hardware sales | mark-sold creates a `Sale` (cash + commission via existing signals); item locked; commission overflow guarded | `tests/test_mark_sold_records_sale.py` |
+| Nav | Tools switched off in Make it yours leave the sidebar / bottom bar (credits & layby never hidden) | `capabilities/tests/test_nav.py` |
+| Onboarding | Signup step 2 "What do you sell or do?" suggests a type (`EMAJINET_ONBOARDING_V2`) | `capabilities/tests/test_capabilities.py` |
 
 ## Not done yet (next, in order)
 
-1. Hardware sell → shared sale service (AUDIT §4.1). Needs owner decision.
-2. Capability-driven nav (mobile nav + sidebar hide switched-off tools), flag-gated.
-3. Signup step 2 uses `capabilities.taxonomy.recommend()` (flag `EMAJINET_ONBOARDING_V2`, not yet defined).
+1. Save the signup description + suggested activities into `BusinessProfile` when the business is created.
+2. Hardware payment split (cash/bank/mobile money) on the quick-sell page; today hardware sales post as cash.
+3. Hardware scan-in check (AUDIT §4.2).
 4. Canonical asset registry (merge `brand_icons`, `liquor_images`, phone brand dicts, `identity_tags.VERTICAL_STYLE`).
 5. One design token set (brand orange conflict `#ff6a1a` vs `#e85d10`); vendored Chart.js with shared theme.
 6. Shared success component (from `liquor_v3/pos.html` + phones POS).

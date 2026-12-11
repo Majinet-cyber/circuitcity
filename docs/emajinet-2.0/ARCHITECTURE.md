@@ -57,6 +57,7 @@ text still yields a complete setup. Mixed product activities → General Store h
 | Flag | Default | Effect |
 | --- | --- | --- |
 | `EMAJINET_MAKE_IT_YOURS` | off | Settings → Make it yours page + link |
+| `EMAJINET_ONBOARDING_V2` | off | Signup step 2 describe box + `/settings/make-it-yours/recommend/` |
 | `EMAJINET_PILOT_BUSINESS_IDS` | empty | Comma-separated business ids that get 2.0 features with the flags off |
 
 Rollback = turn the flag off. Profiles stay in their own table and are ignored by every
@@ -74,8 +75,8 @@ legacy code path, so records created while on are harmless when off.
 
 ## Next integration points (in order)
 
-1. Mobile nav + sidebar read capabilities to hide tools a business switched off
-   (`inventory/mobile_nav.py`, `utils_verticals.get_vertical_sidebar_items`) — flag-gated.
-2. Signup step 2 uses `recommend()` and the full 17-kind list.
-3. Shared sale service for hardware (AUDIT §4.1), then department snapshot on sale lines
+1. Done: nav hides switched-off tools (`capabilities/nav.py`, applied in
+   `tenants/context_processors.py`); signup suggests a type (`recommend_api`).
+2. Persist the signup description into `BusinessProfile` on business creation.
+3. Department snapshot on sale lines
    (additive nullable column) for department P&L.

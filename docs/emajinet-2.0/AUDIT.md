@@ -48,7 +48,8 @@ Findings marked **verified** were re-checked by hand; others are audit leads.
 
 ## 4. Broken — needs the owner (not changed)
 
-1. **Hardware Sell records no sale and no money.** `api_views.api_mark_sold` only flips the
+1. ~~**Hardware Sell records no sale and no money.**~~ **Fixed** (`6ece37cd`): a Sale row is
+   created; payments post as cash until the quick-sell page offers a payment split. `api_views.api_mark_sold` only flips the
    item to SOLD: no Sale row, no SalePayment, no Cash & Bank. Hardware revenue is invisible.
    Fix = route hardware through the shared sale service (needs a product decision on
    which model hardware sales live in). Highest-value next engineering item.
