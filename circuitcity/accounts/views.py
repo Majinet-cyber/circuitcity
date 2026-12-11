@@ -1675,6 +1675,8 @@ def signup_manager(request):
                 return redirect(f"{reverse('accounts:signup_manager')}?step=1")
             elif action == "next" and form.is_valid():
                 wizard_data["step2"] = form.cleaned_data
+                if getattr(settings, "EMAJINET_ONBOARDING_V2", False):
+                    wizard_data["describe"] = (request.POST.get("business_description") or "").strip()[:300]
                 _set_manager_wizard_data(request, wizard_data)
                 return redirect(f"{reverse('accounts:signup_manager')}?step=3")
         
@@ -1999,6 +2001,16 @@ def _complete_manager_wizard_signup(request, wizard_data, request_id=None):
                     business=biz,
                     defaults={"role": "MANAGER", "status": "ACTIVE"},
                 )
+
+            # Emajinet 2.0: keep what the merchant said they sell (signup describe box).
+            if getattr(settings, "EMAJINET_ONBOARDING_V2", False) and wizard_data.get("describe"):
+                try:
+                    with transaction.atomic():
+                        from capabilities.services import profile_from_signup
+
+                        profile_from_signup(biz, wizard_data["describe"], user=user)
+                except Exception as e:
+                    log.warning("Failed to save signup description | RequestID: %s | Error: %s", request_id, e)
 
             # Seed defaults
             try:
