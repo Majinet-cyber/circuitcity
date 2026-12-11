@@ -236,5 +236,9 @@ class SenderClient:
         return self._request("POST", f"campaigns/{campaign_id}/send",
                              idem_key=idem_key or idempotency_key("send", campaign_id))
 
+    def ping(self) -> SenderResult:
+        """Cheapest authenticated read: proves the token works and the account is usable."""
+        return self._request("GET", "groups", params={"limit": 1})
+
     def get_campaign(self, campaign_id: str) -> dict:
         return self._request("GET", f"campaigns/{campaign_id}").data.get("data") or {}

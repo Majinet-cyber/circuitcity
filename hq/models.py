@@ -222,3 +222,31 @@ class MerchantContract(models.Model):
 
     def __str__(self):
         return f"{self.business.name} - {self.title}"
+
+
+class PlatformSwitch(models.Model):
+    """An HQ-controlled operational switch (e.g. the communications emergency pause).
+
+    Switches can only *restrict* behaviour that configuration already allows; they never
+    override environment safety switches, provider restrictions or consent. Every change
+    is written to the HQ audit log by the view that makes it.
+    """
+
+    key = models.SlugField(max_length=60, unique=True)
+    is_on = models.BooleanField(default=False)
+    reason = models.CharField(max_length=255, blank=True, default="")
+    changed_by = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, blank=True,
+                                   on_delete=models.SET_NULL, related_name="+")
+    changed_at = models.DateTimeField(auto_now=True)
+
+    COMMS_BULK_PAUSED = "comms-bulk-paused"
+
+    class Meta:
+        verbose_name = "platform switch"
+
+    def __str__(self) -> str:
+        return f"{self.key}={'on' if self.is_on else 'off'}"
+
+    @classmethod
+    def is_active(cls, key: str) -> bool:
+        return cls.objects.filter(key=key, is_on=True).exists()

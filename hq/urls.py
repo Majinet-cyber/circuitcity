@@ -150,6 +150,8 @@ from . import views_comms, views_messaging  # noqa: E402
 urlpatterns.extend([
     path("messaging/", views_messaging.messaging, name="messaging"),
     path("comms/", views_comms.comms_home, name="comms_home"),
+    path("comms/check-provider/", views_comms.comms_check_provider, name="comms_check_provider"),
+    path("comms/pause/", views_comms.comms_pause, name="comms_pause"),
     path("comms/new/", views_comms.comms_compose, name="comms_new"),
     path("comms/<int:pk>/", views_comms.comms_detail, name="comms_detail"),
     path("comms/<int:pk>/edit/", views_comms.comms_compose, name="comms_edit"),

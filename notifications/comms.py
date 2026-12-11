@@ -203,6 +203,121 @@ def send_test(campaign, *, to: str, by_user) -> None:
     campaign.save(update_fields=["test_sent_to", "test_sent_at", "updated_at"])
 
 
+# ---------------------------------------------------------------- readiness
+PROVIDER_CACHE_KEY = "hq:comms:sender-ping"
+PROVIDER_OK_KEY = "hq:comms:sender-last-ok"
+
+
+def bulk_paused() -> bool:
+    try:
+        from hq.models import PlatformSwitch
+
+        return PlatformSwitch.is_active(PlatformSwitch.COMMS_BULK_PAUSED)
+    except Exception:  # table missing during a deploy: fail safe (paused)
+        logger.warning("comms pause switch unreadable; treating as paused")
+        return True
+
+
+def check_provider(force: bool = False, client: SenderClient | None = None) -> dict:
+    """Ask Sender.net whether the token and account work. Cached for 10 minutes.
+
+    Returns {"state": ok|blocked|unknown, "detail": str, "checked_at": dt, "last_ok": dt|None}.
+    Never includes the token.
+    """
+    from django.core.cache import cache
+
+    if not force:
+        hit = cache.get(PROVIDER_CACHE_KEY)
+        if hit:
+            return hit
+    now = timezone.now()
+    if not is_configured():
+        out = {"state": "unknown", "detail": "Not checked: Sender.net is not switched on in Emajinet.",
+               "checked_at": now}
+    else:
+        try:
+            (client or SenderClient()).ping()
+            cache.set(PROVIDER_OK_KEY, now, 60 * 60 * 24 * 30)
+            out = {"state": "ok", "detail": "Sender.net accepted Emajinet's token.", "checked_at": now}
+        except SenderError as exc:
+            status = getattr(exc, "status", 0)
+            if status in (401, 403):
+                detail = (f"Sender.net refused the token ({exc}). If the account is suspended or the token "
+                          "was revoked, only Sender.net support or a new API token fixes this; Emajinet cannot "
+                          "override it.")
+            elif status == 0:
+                detail = f"Could not reach Sender.net ({exc}). Try again in a few minutes."
+            else:
+                detail = f"Sender.net answered with an error ({exc})."
+            out = {"state": "blocked" if status in (401, 403) else "unknown", "detail": detail, "checked_at": now}
+    out["last_ok"] = cache.get(PROVIDER_OK_KEY)
+    cache.set(PROVIDER_CACHE_KEY, out, 600)
+    return out
+
+
+def audience_breakdown() -> dict:
+    """Why the opted-in audience is the size it is (counts only, no personal data)."""
+    from tenants.models import Membership
+
+    base = (Membership.objects.filter(status="ACTIVE", role__in=["MANAGER", "BAR_MANAGER"], user__is_active=True,
+                                      business__status="ACTIVE")
+            .exclude(user__email=""))
+    people = base.values("user_id").distinct().count()
+    opted = (base.filter(user__email_notification_preference__marketing_emails=True,
+                         user__email_notification_preference__marketing_unsubscribed_at__isnull=True)
+             .values("user_id").distinct().count())
+    unsubscribed = (base.filter(user__email_notification_preference__marketing_unsubscribed_at__isnull=False)
+                    .values("user_id").distinct().count())
+    return {"managers_with_email": people, "opted_in": opted, "unsubscribed": unsubscribed,
+            "never_opted_in": max(people - opted - unsubscribed, 0)}
+
+
+def readiness(force_provider: bool = False) -> dict:
+    """Every prerequisite for a bulk campaign, each with its source and the fix."""
+    sender_on = bool(getattr(settings, "SENDER_ENABLED", False))
+    token = bool(getattr(settings, "SENDER_API_TOKEN", ""))
+    bulk_env = bool(getattr(settings, "SENDER_BULK_ENABLED", False))
+    paused = bulk_paused()
+    provider = check_provider(force=force_provider)
+    aud = audience_breakdown()
+    tests = list(getattr(settings, "SENDER_TEST_EMAILS", []) or [])
+    checks = [
+        {"key": "sender", "label": "Sender.net switched on", "source": "Emajinet setting",
+         "state": "ok" if sender_on else "blocked",
+         "detail": "SENDER_ENABLED is on." if sender_on else "Set SENDER_ENABLED=1 on Render."},
+        {"key": "token", "label": "API token present", "source": "Emajinet setting",
+         "state": "ok" if token else "blocked",
+         "detail": "A token is set (never shown here)." if token else "Set SENDER_API_TOKEN on Render."},
+        {"key": "provider", "label": "Sender.net account accepts the token", "source": "Sender.net, live",
+         "state": provider["state"], "detail": provider["detail"],
+         "checked_at": provider.get("checked_at"), "last_ok": provider.get("last_ok")},
+        {"key": "sender_identity", "label": "Sender identity", "source": "Emajinet setting",
+         "state": "ok",
+         "detail": f"From {getattr(settings, 'SENDER_FROM_NAME', '')} <{getattr(settings, 'SENDER_FROM_EMAIL', '')}>, "
+                   f"replies to {getattr(settings, 'SENDER_REPLY_TO', '')}. The domain must be verified in Sender.net."},
+        {"key": "bulk_switch", "label": "Bulk sending safety switch", "source": "Emajinet setting",
+         "state": "ok" if bulk_env else "blocked",
+         "detail": ("SENDER_BULK_ENABLED is on." if bulk_env else
+                    "Off by design until test sends look right. The platform owner sets SENDER_BULK_ENABLED=1 "
+                    "on Render; it cannot be switched on from this page.")},
+        {"key": "pause", "label": "HQ emergency pause", "source": "HQ switch",
+         "state": "blocked" if paused else "ok",
+         "detail": "Paused from this page. Resume below." if paused else "Not paused."},
+        {"key": "audience", "label": "People who agreed to HQ emails", "source": "Emajinet records",
+         "state": "ok" if aud["opted_in"] else "blocked",
+         "detail": (f"{aud['opted_in']} of {aud['managers_with_email']} managers opted in; "
+                    f"{aud['never_opted_in']} never ticked the box; {aud['unsubscribed']} unsubscribed. "
+                    "Consent is never assumed.")},
+        {"key": "tests", "label": "Test addresses", "source": "Emajinet setting",
+         "state": "ok" if tests else "warn",
+         "detail": (f"{len(tests)} test address(es) set." if tests else
+                    "No SENDER_TEST_EMAILS set: tests go only to your own HQ email.")},
+    ]
+    blocking = [c for c in checks if c["state"] == "blocked"]
+    return {"checks": checks, "ready": not blocking, "blocking": blocking, "paused": paused,
+            "audience": aud, "limit": int(getattr(settings, "SENDER_MAX_CAMPAIGN_RECIPIENTS", 2000))}
+
+
 # ---------------------------------------------------------------- bulk send
 class CampaignBlocked(Exception):
     pass
@@ -214,6 +329,8 @@ def check_can_send(campaign, typed_count: str) -> list[Recipient]:
         raise CampaignBlocked("This campaign has already been sent or is sending.")
     if not getattr(settings, "SENDER_BULK_ENABLED", False) or not is_configured():
         raise CampaignBlocked("Bulk sending is switched off. Ask the platform owner to enable it.")
+    if bulk_paused():
+        raise CampaignBlocked("Sending is paused by HQ. Resume it on the Communications page first.")
     if not campaign.test_sent_at:
         raise CampaignBlocked("Send yourself a test first and check it on your phone.")
     recipients = eligible_recipients(campaign.audience)

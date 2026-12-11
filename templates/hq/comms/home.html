@@ -7,10 +7,46 @@
     <div><h1>Communications</h1><p class="sub">Email businesses that agreed to hear from Emajinet. Sent through Sender.net.</p></div>
     <a class="btn btn-dark" href="{% url 'hq:comms_new' %}">New email</a>
   </div>
-  <div class="card row">
-    <span class="pill {% if sender_on %}ok{% else %}warn{% endif %}">Sender.net {% if sender_on %}connected{% else %}not switched on{% endif %}</span>
-    <span class="pill {% if bulk_on %}ok{% else %}warn{% endif %}">Bulk sending {% if bulk_on %}allowed{% else %}off{% endif %}</span>
-    <span class="pill">{{ eligible_total }} people opted in</span>
+  <style>
+    .rd-head{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+    .rd-state{font-weight:700}.rd-state.ok{color:#047857}.rd-state.no{color:#b45309}
+    .rd-list{list-style:none;margin:12px 0 0;padding:0;display:grid;gap:2px}
+    .rd-list li{display:grid;grid-template-columns:20px minmax(0,1fr);gap:10px;padding:9px 0;border-top:1px solid #f1f1f1}
+    .rd-dot{width:10px;height:10px;border-radius:50%;margin-top:6px;background:#a3a3a3}
+    .rd-dot.ok{background:#10b981}.rd-dot.blocked{background:#dc2626}.rd-dot.warn,.rd-dot.unknown{background:#f59e0b}
+    .rd-label{font-weight:600;color:#171717}.rd-src{font-size:.72rem;color:#737373;margin-left:6px;text-transform:uppercase;letter-spacing:.04em}
+    .rd-detail{font-size:.86rem;color:#525252;overflow-wrap:anywhere}
+    .rd-actions{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:12px}
+    .rd-actions input{border:1px solid #d4d4d4;border-radius:8px;padding:6px 10px;min-width:min(260px,100%)}
+  </style>
+  <div class="card" data-testid="comms-readiness">
+    <div class="rd-head">
+      <div><strong>Sending readiness</strong>
+        <div class="rd-state {% if ready.ready %}ok{% else %}no{% endif %}">
+          {% if ready.ready %}Ready to send campaigns{% else %}Campaigns cannot be sent: {{ ready.blocking|length }} thing{{ ready.blocking|length|pluralize }} to fix{% endif %}
+        </div></div>
+      <form method="post" action="{% url 'hq:comms_check_provider' %}">{% csrf_token %}
+        <button class="btn" type="submit">Check Sender.net now</button></form>
+    </div>
+    <ul class="rd-list">
+      {% for c in ready.checks %}
+      <li><span class="rd-dot {{ c.state }}" aria-hidden="true"></span>
+        <div><span class="rd-label">{{ c.label }}</span><span class="rd-src">{{ c.source }}</span>
+          <div class="rd-detail">{{ c.detail }}
+            {% if c.checked_at %}<span class="hint"> Checked {{ c.checked_at|timesince }} ago{% if c.last_ok %}; last success {{ c.last_ok|timesince }} ago{% else %}; no success on record{% endif %}.</span>{% endif %}
+          </div></div></li>
+      {% endfor %}
+    </ul>
+    <form class="rd-actions" method="post" action="{% url 'hq:comms_pause' %}">{% csrf_token %}
+      {% if ready.paused %}
+        <input name="reason" required placeholder="Why it is safe to resume" maxlength="255">
+        <button class="btn btn-dark" name="action" value="resume" type="submit">Resume sending</button>
+      {% else %}
+        <button class="btn" name="action" value="pause" type="submit"
+          onclick="return confirm('Pause all HQ campaign sending now?')">Emergency pause</button>
+        <span class="hint">Stops campaigns immediately. Only restricts; it can never override the safety switch or consent.</span>
+      {% endif %}
+    </form>
   </div>
   {% if templates %}
   <div class="card"><strong>Saved templates</strong>

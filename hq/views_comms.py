@@ -28,13 +28,44 @@ def _audience_from_post(post) -> dict:
 
 @hq_admin_required
 def comms_home(request):
+    ready = comms.readiness()
     return render(request, "hq/comms/home.html", {
         "campaigns": CommsCampaign.objects.all()[:50],
         "templates": CommsTemplate.objects.all(),
         "sender_on": is_configured(),
-        "bulk_on": bool(getattr(settings, "SENDER_BULK_ENABLED", False)),
-        "eligible_total": len(comms.eligible_recipients({})),
+        "bulk_on": bool(getattr(settings, "SENDER_BULK_ENABLED", False)) and not ready["paused"],
+        "eligible_total": ready["audience"]["opted_in"],
+        "ready": ready,
     })
+
+
+@hq_admin_required
+@require_POST
+def comms_check_provider(request):
+    result = comms.check_provider(force=True)
+    (messages.success if result["state"] == "ok" else messages.warning)(request, result["detail"])
+    return redirect("hq:comms_home")
+
+
+@hq_admin_required
+@require_POST
+def comms_pause(request):
+    """Emergency pause / resume. Pausing needs no reason; resuming must say why."""
+    from hq.models import AdminAuditLog, PlatformSwitch
+
+    turn_on = request.POST.get("action") == "pause"
+    reason = (request.POST.get("reason") or "").strip()[:255]
+    if not turn_on and not reason:
+        messages.error(request, "Say why sending is safe to resume.")
+        return redirect("hq:comms_home")
+    switch, _ = PlatformSwitch.objects.get_or_create(key=PlatformSwitch.COMMS_BULK_PAUSED)
+    before = {"is_on": switch.is_on, "reason": switch.reason}
+    switch.is_on, switch.reason, switch.changed_by = turn_on, reason or "Emergency pause", request.user
+    switch.save()
+    AdminAuditLog.record(request.user, "COMMS_PAUSE" if turn_on else "COMMS_RESUME", target=switch,
+                         before=before, after={"is_on": switch.is_on, "reason": switch.reason}, request=request)
+    messages.success(request, "HQ email sending paused." if turn_on else "HQ email sending resumed.")
+    return redirect("hq:comms_home")
 
 
 @hq_admin_required
