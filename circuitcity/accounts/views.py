@@ -1699,6 +1699,7 @@ def signup_manager(request):
                 "total_steps": 3,
                 "wizard_data": wizard_data,
                 "business_kinds": business_kinds,  # SSOT-driven
+                "onboarding_v2": bool(getattr(settings, "EMAJINET_ONBOARDING_V2", False)),
             },
         )
 

@@ -186,3 +186,32 @@ def test_signup_offers_every_business_kind():
 
     for code, info in CANONICAL_BUSINESS_KINDS.items():
         reverse(info["dashboard_route"])  # every card leads somewhere real
+
+
+def test_recommend_endpoint_is_off_by_default(client, settings):
+    settings.EMAJINET_ONBOARDING_V2 = False
+    assert client.get("/settings/make-it-yours/recommend/?q=phones").status_code == 404
+
+
+def test_recommend_endpoint_suggests_a_signup_kind(client, settings):
+    settings.EMAJINET_ONBOARDING_V2 = True
+    r = client.get("/settings/make-it-yours/recommend/?q=we+sell+phones+and+chargers")
+    assert r.status_code == 200
+    j = r.json()
+    assert j["home_kind"] == "phones"
+    r = client.get("/settings/make-it-yours/recommend/?q=zzqx")
+    assert r.json()["home_kind"] is None
+
+
+def test_signup_step2_shows_describe_box_only_when_enabled(client, settings, db):
+    from circuitcity.accounts.views import MANAGER_WIZARD_SESSION_KEY
+
+    url = "/accounts/signup/manager/?step=2"
+    sess = client.session
+    sess[MANAGER_WIZARD_SESSION_KEY] = {"step1": {"username": "newshop", "email": "new@example.com"}}
+    sess.save()
+    settings.EMAJINET_ONBOARDING_V2 = False
+    assert b"signup-describe" not in client.get(url, follow=True).content
+    settings.EMAJINET_ONBOARDING_V2 = True
+    body = client.get(url, follow=True).content
+    assert b"signup-describe" in body

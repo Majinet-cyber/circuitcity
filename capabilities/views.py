@@ -12,6 +12,7 @@ from django.contrib.auth.decorators import login_required
 from django.db import transaction
 from django.http import Http404, HttpResponseForbidden
 from django.shortcuts import redirect, render
+from django.views.decorators.http import require_GET
 from django.views.decorators.http import require_http_methods
 
 from . import registry as R
@@ -133,3 +134,35 @@ def _save(request, business):
         pass
     messages.success(request, "Saved. Your records are unchanged; only the tools on offer changed.")
     return redirect("capabilities:make_it_yours")
+
+
+@require_GET
+def recommend_api(request):
+    """Signup helper: suggest a business type from a free-text description.
+
+    Pure computation over the registry (no records read or written), so it is
+    open to signed-out visitors on signup. 404 while EMAJINET_ONBOARDING_V2 is off.
+    """
+    from django.conf import settings as dj_settings
+    from django.http import Http404, JsonResponse
+
+    from capabilities.registry import ACTIVITIES
+    from capabilities.taxonomy import recommend
+    from tenants.services.business_kind import CANONICAL_BUSINESS_KINDS
+
+    if not getattr(dj_settings, "EMAJINET_ONBOARDING_V2", False):
+        raise Http404
+    text = (request.GET.get("q") or "").strip()[:300]
+    if len(text) < 3:
+        return JsonResponse({"ok": True, "home_kind": None, "activities": []})
+    rec = recommend(description=text)
+    if rec.unmatched_text:
+        return JsonResponse({"ok": True, "home_kind": None, "activities": []})
+    kind = rec.home_kind if rec.home_kind in CANONICAL_BUSINESS_KINDS else None
+    labels = [ACTIVITIES[a].label for a in rec.activities if a in ACTIVITIES and a != "other"][:4]
+    return JsonResponse({
+        "ok": True,
+        "home_kind": kind,
+        "home_label": CANONICAL_BUSINESS_KINDS[kind]["display_name"] if kind else None,
+        "activities": labels,
+    })
