@@ -46,7 +46,7 @@
       <div class="hq-topbar-title">{% block topbar_title %}Emajinet HQ{% endblock %}</div>
       <div class="hq-topbar-actions">
         {% block topbar_actions %}
-        <!-- Optional: Add search icon, profile, etc. -->
+        <button type="button" class="hq-icon-btn" data-hq-palette aria-label="Search HQ"><i class="bi bi-search"></i></button>
         {% endblock %}
       </div>
     </header>
@@ -136,6 +136,7 @@
   window.HQ_NOTIFICATIONS_URL = "{% url 'hq:hq_notifications_api' %}";
 </script>
 
+{% include "hq/_palette.html" %}
 {% block extra_js %}{% endblock %}
 </body>
 </html>
