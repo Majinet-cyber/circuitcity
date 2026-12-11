@@ -2113,6 +2113,19 @@ def scan_sold(request: HttpRequest):
         return _err(f"scan_sold failed: {e}", status=500)
 
 
+_SALE_METHOD_FOR = {"cash": "CASH", "bank": "BANK", "airtel_money": "MOBILE_MONEY", "mpamba": "MOBILE_MONEY"}
+
+
+def _mark_sold_payment_method(raw):
+    """None when not given, the canonical method, or False when unknown."""
+    if raw in (None, ""):
+        return None
+    from wallet import payment_allocation as PA
+
+    method = PA.ALIASES.get(str(raw).strip().lower(), str(raw).strip().lower())
+    return method if method in PA.RECEIVED_METHODS else False
+
+
 def _record_sale_for_marked_item(request, item, data, price_val, commission_val):
     """Create the Sale row for an item api_mark_sold just marked sold.
 
@@ -2147,7 +2160,16 @@ def _record_sale_for_marked_item(request, item, data, price_val, commission_val)
         price = getattr(item, "selling_price", None) or Decimal("0.00")
     if price < 0:
         price = Decimal("0.00")
+    method = data.get("_payment_method")
+    alloc = None
+    extra = {}
+    if method and price > 0:
+        from wallet import payment_allocation as PA
+
+        alloc = PA.single(price, method)
+        extra["payment_method"] = _SALE_METHOD_FOR[method]
     sale = Sale.objects.create(
+        **extra,
         item=item,
         agent=request.user if getattr(request.user, "is_authenticated", False) else None,
         location=location,
@@ -2157,6 +2179,14 @@ def _record_sale_for_marked_item(request, item, data, price_val, commission_val)
         # value is a percentage the Sale can hold.
         commission_pct=commission_val if commission_val is not None and 0 <= commission_val <= 100 else Decimal("0"),
     )
+    if alloc is not None:
+        # Books the money to the right account (Cash & Bank per method); the
+        # Sale cash signal sees these payments and doesn't post a second time.
+        from wallet import payment_allocation as PA
+
+        PA.record(location.business, f"sale:Sale:{sale.pk}", alloc,
+                  created_by=request.user if getattr(request.user, "is_authenticated", False) else None,
+                  category="Hardware sale")
     return sale.pk
 
 
@@ -2188,6 +2218,12 @@ def api_mark_sold(request: HttpRequest):
     price_val = _money(data.get("price") or request.POST.get("price"))
     commission_val = _money(data.get("commission") or data.get("commission_pct") or request.POST.get("commission"))
 
+    # How the customer paid (optional). Checked before anything is written.
+    pay_method = _mark_sold_payment_method(data.get("payment_method") or request.POST.get("payment_method"))
+    if pay_method is False:
+        return _err("Unknown payment method. Use cash, bank, airtel_money or mpamba.")
+    data["_payment_method"] = pay_method
+
     norm_code = _normalize_code(code)
 
     item, matched_field = _find_in_stock_by_code(request, norm_code, business_wide_fallback=True)
@@ -2199,7 +2235,7 @@ def api_mark_sold(request: HttpRequest):
     # Lock the row and re-check: two scans of the same item must not both sell it.
     item = _manager(model).select_for_update().get(pk=item.pk)
     if str(getattr(item, "status", "") or "").upper() == "SOLD" or getattr(item, "sold_at", None):
-        return _err("Item is already sold.", status=409)
+        return _err("Item is already sold.", status=409, error_code="ALREADY_SOLD", status_text="already_sold")
     qty_now = _get_qty(item)
 
     updates: Dict[str, Any] = {}

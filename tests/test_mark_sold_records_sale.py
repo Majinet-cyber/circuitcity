@@ -80,3 +80,50 @@ def test_commission_amount_does_not_break_the_sale(shop):
     c, business, location, item = shop
     assert _sell(c, {"code": item.imei, "price": "90000", "commission": "5000"}).status_code == 200
     assert Sale.objects.get(item=item).commission_pct == Decimal("0")
+
+
+@pytest.mark.parametrize("method,sale_method", [
+    ("cash", "CASH"), ("bank", "BANK"), ("airtel_money", "MOBILE_MONEY"), ("mpamba", "MOBILE_MONEY"),
+])
+def test_payment_method_books_money_to_that_account(shop, django_capture_on_commit_callbacks, method, sale_method):
+    from wallet.models import CashBankTransaction, SalePayment
+
+    c, business, location, item = shop
+    with django_capture_on_commit_callbacks(execute=True):
+        r = _sell(c, {"code": item.imei, "price": "90000", "payment_method": method})
+    assert r.status_code == 200, r.content
+    sale = Sale.objects.get(item=item)
+    assert sale.payment_method == sale_method
+    pay = SalePayment.objects.get(business=business, reference=f"sale:Sale:{sale.pk}")
+    assert (pay.method, pay.amount) == (method, Decimal("90000"))
+    cash = CashBankTransaction.objects.filter(business=business, related_sale_reference__startswith=f"sale:Sale:{sale.pk}")
+    assert cash.count() == 1  # posted once, by the payment step, not again by the signal
+    assert cash.get().payment_method == method
+    assert cash.get().amount == Decimal("90000")
+
+
+def test_unknown_payment_method_is_refused_and_nothing_sold(shop):
+    c, business, location, item = shop
+    r = _sell(c, {"code": item.imei, "price": "90000", "payment_method": "bitcoin"})
+    assert r.status_code == 400
+    item.refresh_from_db()
+    assert str(item.status).upper() != "SOLD"
+    assert not Sale.objects.filter(item=item).exists()
+
+
+def test_hardware_sell_page_offers_payment_methods(shop):
+    """Hardware's Sell entry is scan-sold (quick-sell redirects there)."""
+    c, *_ = shop
+    r = c.get("/inventory/sell/quick/", follow=True)
+    body = r.content.decode()
+    assert "scan-sold-paid-by" in body
+    for v in ("cash", "bank", "airtel_money", "mpamba"):
+        assert f'value="{v}"' in body
+    assert "payment_method:" in body
+
+
+def test_already_sold_reply_is_recognised_by_the_page(shop):
+    c, business, location, item = shop
+    assert _sell(c, {"code": item.imei, "price": "90000"}).status_code == 200
+    j = _sell(c, {"code": item.imei, "price": "90000"}).json()
+    assert j.get("error_code") == "ALREADY_SOLD" or "not in stock" in (j.get("error") or "").lower()

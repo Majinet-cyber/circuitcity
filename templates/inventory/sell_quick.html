@@ -45,6 +45,15 @@
         <input id="f-price" type="number" min="0" step="1" placeholder="Enter final price">
       </div>
       <div class="col">
+        <label for="f-pay">Paid by</label>
+        <select id="f-pay" data-testid="quick-sell-paid-by">
+          <option value="cash" selected>Cash</option>
+          <option value="bank">Bank transfer</option>
+          <option value="airtel_money">Airtel Money</option>
+          <option value="mpamba">TNM Mpamba</option>
+        </select>
+      </div>
+      <div class="col">
         <label>Commission %</label>
         <input id="f-comm" type="number" min="0" step="0.01" placeholder="e.g. 5">
       </div>
@@ -106,6 +115,7 @@
         const commission = $("f-comm").value.trim();
         const sold_date = $("f-date").value.trim();
         const location_id = $("f-loc").value.trim();
+        const payment_method = $("f-pay").value;
 
         if (!code) { showToast("Enter an IMEI/code"); $("f-code").focus(); return; }
 
@@ -117,7 +127,8 @@
           price: price || undefined,
           commission: commission || undefined,
           sold_date: sold_date || undefined,
-          location_id: location_id || undefined
+          location_id: location_id || undefined,
+          payment_method: payment_method || undefined
         };
 
         const { ok, data } = await postJSON("/inventory/api/mark-sold/", payload);

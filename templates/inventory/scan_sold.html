@@ -158,6 +158,20 @@
         </div>
       </div>
 
+      <div class="row">
+        <div>
+          <label for="id_payment_method">Paid by</label>
+          <div class="field">
+            <select id="id_payment_method" name="payment_method" data-testid="scan-sold-paid-by">
+              <option value="cash" selected>Cash</option>
+              <option value="bank">Bank transfer</option>
+              <option value="airtel_money">Airtel Money</option>
+              <option value="mpamba">TNM Mpamba</option>
+            </select>
+          </div>
+        </div>
+      </div>
+
       <!-- Commission / Location -->
       <div class="row">
         <div>
@@ -398,7 +412,7 @@
 
   // ---------- Form submission ----------
   function parseSoldResult(resp, data, text){
-    const msg=(data&&(data.message||data.msg))||text||'';
+    const msg=(data&&(data.message||data.msg||data.error))||text||'';
     const alreadySold=(data&&(data.status==='already_sold'||data.error_code==='ALREADY_SOLD'))||/already\s*sold/i.test(msg||'');
     const notInStock=(resp&&resp.status===400)||(data&&data.ok===false&&/not.*stock|missing/i.test(msg||''));
     return { alreadySold, notInStock };
@@ -433,7 +447,8 @@
       sold_date:(dateEl?.value||'').trim(),
       price:priceEl?.value?Number(priceEl.value):'',
       commission:commEl?.value?Number(commEl.value):'',
-      location_id:(locWidget?.value||'').trim()
+      location_id:(locWidget?.value||'').trim(),
+      payment_method:(document.getElementById('id_payment_method')?.value||'cash')
     };
 
     try{
@@ -453,6 +468,7 @@
 
       if (verdict.notInStock){ toast('IMEI not in stock for your business','warn'); setBadge('badge-warn','Not in stock'); return; }
       if (verdict.alreadySold){ toast('IMEI already SOLD','warn'); setBadge('badge-warn','Already sold'); return; }
+      if (!resp.ok || (data && data.ok===false)){ toast((data&&(data.error||data.message))||'Sale not saved. Try again.','error',2600); return; }
 
       toast('Marked as SOLD','ok',1600);
 
