@@ -292,6 +292,8 @@ INSTALLED_APPS = [
     "integrations",
     # Emajinet 2.0: activities, capabilities and business profiles (additive)
     "capabilities.apps.CapabilitiesConfig",
+    # Emajinet 2.0: canonical visual asset registry + merchant uploads (additive)
+    "assetlib.apps.AssetlibConfig",
 ]
 
 # Emajinet 2.0 feature flags. Off by default; turn on per environment once verified.
@@ -299,6 +301,8 @@ INSTALLED_APPS = [
 EMAJINET_MAKE_IT_YOURS = env_bool("EMAJINET_MAKE_IT_YOURS", False)
 # Signup step 2: "What do you sell or do?" suggests a business type.
 EMAJINET_ONBOARDING_V2 = env_bool("EMAJINET_ONBOARDING_V2", False)
+# Pictures & icons library page (browse registry, jersey maker, uploads).
+EMAJINET_ASSET_LIBRARY = env_bool("EMAJINET_ASSET_LIBRARY", False)
 # Comma-separated business ids that see 2.0 features even when the flag is off
 # (pilot businesses). Example: EMAJINET_PILOT_BUSINESS_IDS=12,40
 EMAJINET_PILOT_BUSINESS_IDS = frozenset(

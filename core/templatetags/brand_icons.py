@@ -78,9 +78,13 @@ def brand_icon(brand_name: str) -> str:
         # This prevents WhiteNoise from raising ValueError on missing files
         if _static_exists(brand_path):
             return static(brand_path)
-        else:
-            # File doesn't exist, use fallback
-            return static(fallback_path)
+        # Canonical asset registry (aliases, monograms for brands without a logo file)
+        from assetlib import registry
+
+        asset = registry.resolve(brand_name)
+        if asset is not None and asset.kind in ("logo", "monogram") and _static_exists(asset.path):
+            return asset.url
+        return static(fallback_path)
 
     except Exception:
         # Catch-all safety net: if anything goes wrong, return fallback
