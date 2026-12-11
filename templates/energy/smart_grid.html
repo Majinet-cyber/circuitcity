@@ -609,7 +609,7 @@ function recalcMiniGrid() {
     </div>
   `;
 
-  // Demand profile chart (24h simulation)
+  // Demand profile chart (24h, deterministic: the same inputs always give the same curve)
   const hours = Array.from({length:24}, (_,i) => `${i.toString().padStart(2,'0')}:00`);
   const baseLoad = totalPeakKW * 0.3;
   const demandData = hours.map((_, h) => {
@@ -618,7 +618,7 @@ function recalcMiniGrid() {
     if (h >= 8 && h <= 17) factor = 0.55;
     if (h >= 17 && h <= 21) factor = 1.0;
     if (h >= 21) factor = 0.4;
-    return totalPeakKW * factor * (0.9 + Math.random()*0.2);
+    return totalPeakKW * factor;
   });
   const peakHour = demandData.indexOf(Math.max(...demandData));
   const ctx = document.getElementById('demandChart').getContext('2d');
@@ -634,7 +634,11 @@ function recalcMiniGrid() {
         fill:true, tension:0.4, borderWidth:2, pointRadius:0
       }, {
         label: 'Available Generation (kW)',
-        data: hours.map((_, h) => h >= 7 && h <= 18 ? genSolar * psh / 11 * Math.sin(Math.PI*(h-7)/11) * (0.85+Math.random()*0.1) + backupAvailKW : backupAvailKW),
+        // Half-sine from 07:00 to 18:00 whose area equals the array's daily yield
+        // (kWp x peak sun hours x 0.8 system derate): peak = yield x pi / 22, never above kWp.
+        data: hours.map((_, h) => h >= 7 && h <= 18
+          ? Math.min(genSolar, genSolar * psh * 0.8 * Math.PI / 22) * Math.sin(Math.PI*(h-7)/11) + backupAvailKW
+          : backupAvailKW),
         borderColor:'#059669', backgroundColor:'rgba(5,150,105,.08)',
         fill:true, tension:0.4, borderWidth:2, pointRadius:0, borderDash:[5,5]
       }]
