@@ -353,14 +353,14 @@
                         <span class="badge bg-secondary ms-2" style="font-size: 11px;">ID: {{ biz.id }}</span>
                     </div>
                     <div class="business-meta">
-                        {{ biz.business_kind|default:"General" }} •
+                        {% if biz.business_kind %}{{ biz.get_business_kind_display }}{% else %}General{% endif %} •
                         Created {{ biz.created_at|date:"M d, Y" }}
                     </div>
                 </div>
                 <div class="col-md-3">
                     <div class="business-meta">
                         {% if biz.created_by %}
-                        👤 {{ biz.created_by.email }}
+                        <i class="bi bi-person" aria-hidden="true"></i> {{ biz.created_by.email }}
                         {% else %}
                         No owner
                         {% endif %}
@@ -369,7 +369,7 @@
                 <div class="col-md-2">
                     {% with state=biz.sub_state %}
                     <span class="status-badge badge-{{ state.status|default:'none' }}">
-                        {{ state.status|default:"None"|title }}
+                        {% if state.status and state.status|lower != 'none' %}{{ state.status|title }}{% else %}No subscription{% endif %}
                     </span>
                     {% if state.days_remaining %}
                     <div class="business-meta mt-1">

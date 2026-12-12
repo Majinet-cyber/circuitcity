@@ -1,0 +1,169 @@
+/*
+ * Sign-up and sign-in in the Emajinet design language (same tokens as Add product,
+ * Sell and the update notice): warm paper, ink text, one orange primary action,
+ * a thin progress bar with step names, 44px targets. Loaded AFTER each page's
+ * legacy <style>, scoped to body.em-auth, so it only restyles; markup, field names
+ * and scripts stay as they were.
+ */
+body.em-auth {
+  --ea-ink: #16130f; --ea-ink2: #57524b; --ea-ink3: #8a847b;
+  --ea-line: #e7e3dc; --ea-line-strong: #d6d1c8; --ea-paper: #faf8f5; --ea-card: #fff;
+  --ea-accent: #ea580c; --ea-accent-hover: #c2410c; --ea-accent-ink: #9a3412; --ea-accent-soft: #fff3eb;
+  --ea-ok: #15803d; --ea-danger: #b91c1c; --ea-danger-soft: #fef2f2;
+  /* legacy variable names used by the page styles */
+  --ink: var(--ea-ink); --muted: var(--ea-ink2); --line: var(--ea-line);
+  --blue: var(--ea-accent); --green: var(--ea-ink2); --rose: var(--ea-danger);
+  --bg1: var(--ea-paper); --bg2: var(--ea-paper);
+  color: var(--ea-ink);
+  background: var(--ea-paper) !important;
+  font: 500 15px/1.45 Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+}
+
+/* card */
+body.em-auth .signup-flow .card,
+body.em-auth .auth-card {
+  background: var(--ea-card);
+  backdrop-filter: none;
+  border: 1px solid var(--ea-line);
+  border-radius: 16px;
+  box-shadow: 0 1px 2px rgba(22, 19, 15, .04), 0 12px 32px rgba(22, 19, 15, .06);
+  width: min(560px, 100%);
+  padding: clamp(18px, 3.2vw, 28px);
+  animation: eaIn .22s ease-out both;
+}
+@keyframes eaIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { body.em-auth .signup-flow .card { animation: none; } }
+
+body.em-auth .brand { color: var(--ea-ink); font-weight: 750; gap: 8px; margin: 0 0 16px; }
+body.em-auth .brand img { width: 22px; height: 22px; }
+body.em-auth .page-title { font-size: clamp(22px, 3vw, 26px); font-weight: 750; letter-spacing: -.01em; margin: 0 0 4px; color: var(--ea-ink); }
+body.em-auth .subtitle { color: var(--ea-ink2); font-size: .94rem; margin: 0 0 18px; }
+
+/* progress: same pattern as Add product (Pick item → Set prices → Done) */
+body.em-auth .step-indicator { display: none; }
+.ea-prog { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin: 0 0 18px; padding: 0; list-style: none; }
+.ea-prog li { font-size: .74rem; font-weight: 700; color: var(--ea-ink3); display: flex; flex-direction: column; gap: 6px; }
+.ea-prog li::before { content: ""; height: 4px; border-radius: 4px; background: var(--ea-line); }
+.ea-prog li.on { color: var(--ea-ink); }
+.ea-prog li.on::before { background: var(--ea-accent); }
+.ea-prog li.done::before { background: var(--ea-ink); }
+.ea-prog-count { font-size: .78rem; font-weight: 650; color: var(--ea-ink3); margin: -10px 0 14px; }
+
+/* fields */
+body.em-auth form { gap: 14px; }
+body.em-auth .grid { gap: 14px; }
+body.em-auth .field { gap: 6px; }
+body.em-auth .label, body.em-auth legend.label { font-size: .86rem; font-weight: 650; color: var(--ea-ink); }
+body.em-auth .hint { font-size: .8rem; color: var(--ea-ink3); }
+body.em-auth .input,
+body.em-auth .file,
+body.em-auth select.input,
+body.em-auth .cc-select-btn {
+  min-height: 46px; height: 46px;
+  border: 1px solid var(--ea-line-strong) !important;
+  border-radius: 10px;
+  background: #fff !important;
+  color: var(--ea-ink) !important;
+  font-weight: 500; font-size: 1rem; /* 16px: no zoom on phones */
+  box-shadow: none;
+}
+body.em-auth .input::placeholder { color: var(--ea-ink3); font-weight: 400; }
+body.em-auth .input:focus,
+body.em-auth .file:focus,
+body.em-auth .cc-select-btn:focus {
+  border-color: var(--ea-accent) !important;
+  box-shadow: 0 0 0 3px var(--ea-accent-soft) !important;
+  outline: none;
+}
+body.em-auth .is-error { border-color: var(--ea-danger) !important; box-shadow: 0 0 0 3px var(--ea-danger-soft) !important; }
+body.em-auth .err { color: var(--ea-danger); font-size: .8rem; font-weight: 600; }
+body.em-auth .addon, body.em-auth .eye { color: var(--ea-ink3) !important; }
+body.em-auth .addon svg, body.em-auth .eye svg { width: 18px; height: 18px; display: block; }
+body.em-auth .eye { width: 40px; height: 40px; right: 3px; border-radius: 8px; }
+body.em-auth .eye:hover { background: var(--ea-paper); color: var(--ea-ink) !important; }
+body.em-auth .eye[aria-pressed="true"] { color: var(--ea-accent-ink) !important; }
+body.em-auth .meter { height: 4px; background: var(--ea-line); margin-top: 6px; }
+body.em-auth .meter > span { background: var(--ea-accent); }
+
+/* chips (step 2 activities etc.) */
+body.em-auth .ob-chip span { border-color: var(--ea-line-strong) !important; color: var(--ea-ink) !important; background: #fff !important; min-height: 40px; }
+body.em-auth .ob-chip input:checked + span { background: var(--ea-ink) !important; border-color: var(--ea-ink) !important; color: #fff !important; }
+body.em-auth .ob-chip input:focus-visible + span { box-shadow: 0 0 0 3px var(--ea-accent-soft); }
+body.em-auth .ob-rec { background: var(--ea-paper) !important; border: 1px solid var(--ea-line) !important; color: var(--ea-ink2) !important; border-radius: 10px; }
+body.em-auth .cc-select-list, body.em-auth [role="listbox"] { border-color: var(--ea-line) !important; border-radius: 10px; }
+
+/* actions: one orange primary, quiet secondary */
+body.em-auth .actions { gap: 10px; margin-top: 8px; flex-wrap: wrap; }
+body.em-auth .btn {
+  min-height: 46px; min-width: 140px; padding: 10px 18px;
+  border-radius: 10px; font-weight: 650; font-size: .98rem;
+  background: var(--ea-accent); border: 1px solid var(--ea-accent); color: #fff;
+  box-shadow: 0 1px 2px rgba(154, 52, 18, .25);
+  transition: background .15s, transform .1s;
+}
+body.em-auth .btn:hover { background: var(--ea-accent-hover); border-color: var(--ea-accent-hover); transform: none; box-shadow: 0 1px 2px rgba(154, 52, 18, .25); }
+body.em-auth .btn:active { transform: scale(.98); }
+body.em-auth .btn:focus-visible { outline: 3px solid var(--ea-accent-soft); outline-offset: 2px; }
+body.em-auth .btn.secondary {
+  background: #fff; color: var(--ea-ink); border-color: var(--ea-line-strong);
+  box-shadow: none; min-width: auto; filter: none;
+}
+body.em-auth .btn.secondary:hover { background: var(--ea-paper); }
+@media (max-width: 480px) {
+  body.em-auth .actions { flex-direction: column-reverse; align-items: stretch; }
+  body.em-auth .actions .btn { width: 100%; }
+}
+
+/* messages */
+body.em-auth .alert { background: var(--ea-danger-soft); border: 1px solid #fecaca; color: var(--ea-danger); border-radius: 10px; font-weight: 600; }
+
+/* footer */
+body.em-auth .footer-links { border-top: 1px solid var(--ea-line); margin-top: 18px; padding-top: 14px; }
+body.em-auth .footer-link { color: var(--ea-ink2); font-size: .84rem; min-height: 32px; display: inline-flex; align-items: center; }
+body.em-auth .footer-link:hover { color: var(--ea-accent-ink); }
+body.em-auth .terms-text { color: var(--ea-ink3); }
+body.em-auth a { color: var(--ea-accent-ink); }
+body.em-auth .footer-link, body.em-auth .btn { text-decoration: none; }
+
+/* review step */
+body.em-auth .summary-card { background: var(--ea-paper); border: 1px solid var(--ea-line); border-radius: 12px; padding: 4px 16px; margin: 0 0 16px; box-shadow: none; }
+body.em-auth .summary-title { font-size: .8rem; font-weight: 700; color: var(--ea-ink3); text-transform: none; letter-spacing: 0; margin: 12px 0 4px; }
+body.em-auth .summary-row { display: flex; justify-content: space-between; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--ea-line); background: none; }
+body.em-auth .summary-row:last-child { border-bottom: 0; }
+body.em-auth .summary-label { color: var(--ea-ink2); font-weight: 500; font-size: .9rem; }
+body.em-auth .summary-value { color: var(--ea-ink); font-weight: 650; font-size: .92rem; text-align: right; overflow-wrap: anywhere; }
+body.em-auth .checkbox-field { display: flex; gap: 10px; align-items: flex-start; background: none; border: 0; padding: 4px 0; color: var(--ea-ink2); font-size: .9rem; }
+body.em-auth .checkbox-field input[type="checkbox"] { width: 20px; height: 20px; margin-top: 1px; accent-color: var(--ea-accent); flex-shrink: 0; }
+body.em-auth .checkbox-field.is-error { box-shadow: none !important; border: 0 !important; color: var(--ea-danger); }
+
+/* every step uses the same card, whatever its legacy wrapper */
+body.em-auth .wrap { padding: clamp(12px, 3vw, 28px); place-items: center; }
+body.em-auth .card {
+  width: 100%; max-width: 560px; margin: 0 auto;
+  background: var(--ea-card); backdrop-filter: none;
+  border: 1px solid var(--ea-line); border-radius: 16px;
+  box-shadow: 0 1px 2px rgba(22, 19, 15, .04), 0 12px 32px rgba(22, 19, 15, .06);
+  padding: clamp(18px, 3.2vw, 28px);
+}
+body.em-auth button, body.em-auth input, body.em-auth select, body.em-auth textarea { font-family: inherit; }
+body.em-auth .ea-opt, body.em-auth .ob-opt { color: var(--ea-ink3); font-weight: 500; }
+body.em-auth .ea-pair { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+@media (max-width: 480px) { body.em-auth .ea-pair { grid-template-columns: 1fr; } }
+
+/* business type picker */
+body.em-auth .cc-select-btn { padding: 0 12px; font-weight: 500; justify-content: space-between; }
+body.em-auth .cc-value, body.em-auth #bizLabel { color: var(--ea-ink); font-weight: 500; }
+body.em-auth .cc-icon svg { fill: var(--ea-ink2); }
+body.em-auth .cc-menu { border: 1px solid var(--ea-line); border-radius: 12px; box-shadow: 0 12px 32px rgba(22, 19, 15, .10); }
+body.em-auth .cc-option { color: var(--ea-ink); font-weight: 500; min-height: 44px; }
+body.em-auth .cc-option:hover { background: var(--ea-paper); }
+body.em-auth .cc-option[data-active="true"] { background: var(--ea-accent-soft); outline: 1px solid #fed7aa; }
+
+/* onboarding chip lists: short lists show in full; the long activity list scrolls with a visible fade */
+body.em-auth [data-testid="signup-revenue"] .ob-chips,
+body.em-auth [data-testid="signup-stock"] .ob-chips { max-height: none; overflow: visible; }
+body.em-auth [data-testid="signup-activities"] .ob-chips {
+  max-height: 232px; padding-bottom: 18px;
+  -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 28px), transparent);
+          mask-image: linear-gradient(to bottom, #000 calc(100% - 28px), transparent);
+}

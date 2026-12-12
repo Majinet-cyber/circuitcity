@@ -5,7 +5,7 @@
   <meta charset="utf-8" />
   <title>Create your store · Step 2 of 3 · Emajinet</title>
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-  <meta name="theme-color" content="#0b1220" />
+  <meta name="theme-color" content="#faf8f5" />
   <style>
     :root{
       --ink:#0b1220;
@@ -153,8 +153,9 @@
     .is-error{ border-color:var(--rose)!important; box-shadow:0 0 0 3px rgba(239,68,68,.12)!important; }
     .err{ color:var(--rose); font-size:.85rem; margin-top:6px; font-weight:700 }
   </style>
+  <link rel="stylesheet" href="{% static 'css/em-auth.css' %}?v={{ STATIC_VERSION }}">
 </head>
-<body>
+<body class="em-auth">
 <div class="wrap">
   <section class="card">
     <div class="brand">
@@ -163,6 +164,7 @@
     </div>
 
     <div class="step-indicator">Step 2 of 3</div>
+    {% include "accounts/_signup_progress.html" with n=2 %}
     <h1 class="page-title">Your store</h1>
     <p class="subtitle">Tell us about your business.</p>
 
@@ -180,7 +182,7 @@
         <!-- Store name (posted as business_name) -->
         <div class="field">
           <div class="label">Store name</div>
-          <span class="addon">🏬</span>
+          <span class="addon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 10v10h16V10"/><path d="M3 10l2-6h14l2 6"/><path d="M9 20v-5h6v5"/></svg></span>
           <input class="input{% if form.business_name.errors %} is-error{% endif %}" aria-invalid="{% if form.business_name.errors %}true{% else %}false{% endif %}"
                  type="text" name="business_name" required placeholder="e.g. Circuitly"
                  value="{{ form.business_name.value|default:'' }}"
@@ -247,7 +249,7 @@
             <button type="button" class="cc-select-btn{% if form.business_kind.errors %} is-error{% endif %}" aria-haspopup="listbox" aria-expanded="false">
               <span class="cc-value">
                 <span class="cc-icon" id="bizIcon"></span>
-                <span id="bizLabel" style="font-weight:800;color:#1c2b55">Choose business type…</span>
+                <span id="bizLabel">Choose business type…</span>
               </span>
               <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
             </button>
@@ -265,15 +267,14 @@
         </div>
 
         <!-- Country & Currency (2-column on wider screens) -->
-        <div style="display:grid; grid-template-columns:1fr 1fr; gap:14px;">
+        <div class="ea-pair">
           <!-- Country -->
           <div class="field">
             <div class="label">Country</div>
             <div style="position:relative">
-              <span class="addon" style="top:50%;translate:0 -50%">🌍</span>
               <select class="input{% if form.country.errors %} is-error{% endif %}"
                       name="country" id="id_country"
-                      style="padding-left:42px; appearance:auto; cursor:pointer;"
+                      style="padding-left:12px; appearance:auto; cursor:pointer;"
                       data-auto-currency="true">
                 {% for val, label in form.country.field.choices %}
                   <option value="{{ val }}" {% if form.country.value == val or not form.country.value and val == 'MW' %}selected{% endif %}>{{ label }}</option>
@@ -287,10 +288,9 @@
           <div class="field">
             <div class="label">Currency</div>
             <div style="position:relative">
-              <span class="addon" style="top:50%;translate:0 -50%">💱</span>
               <select class="input{% if form.currency.errors %} is-error{% endif %}"
                       name="currency" id="id_currency"
-                      style="padding-left:42px; appearance:auto; cursor:pointer;">
+                      style="padding-left:12px; appearance:auto; cursor:pointer;">
                 {% for val, label in form.currency.field.choices %}
                   <option value="{{ val }}" {% if form.currency.value == val or not form.currency.value and val == 'MWK' %}selected{% endif %}>{{ label }}</option>
                 {% endfor %}
@@ -302,8 +302,8 @@
 
         <!-- Subdomain -->
         <div class="field">
-          <div class="label">Subdomain <span style="color:#7c8aa3">(optional)</span></div>
-          <span class="addon">🔗</span>
+          <div class="label">Subdomain <span class="ea-opt">(optional)</span></div>
+          <span class="addon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></svg></span>
           <input class="input{% if form.subdomain.errors %} is-error{% endif %}" aria-invalid="{% if form.subdomain.errors %}true{% else %}false{% endif %}"
                  type="text" name="subdomain" inputmode="lowercase" placeholder="e.g. circuitly"
                  value="{{ form.subdomain.value|default:'' }}">
@@ -313,8 +313,8 @@
       </div>
 
       <div class="actions">
-        <button class="btn secondary" type="submit" name="action" value="back" data-testid="signup-step2-back">← Back</button>
-        <button class="btn" type="submit" name="action" value="next" data-testid="signup-step2-submit">Next →</button>
+        <button class="btn secondary" type="submit" name="action" value="back" data-testid="signup-step2-back">Back</button>
+        <button class="btn" type="submit" name="action" value="next" data-testid="signup-step2-submit">Continue</button>
       </div>
     </form>
 

@@ -4363,9 +4363,9 @@
        FLAGSHIP: RENEWABLE ENERGY DAILY SIMULATION DEMO
   ============================================================ -->
   <section id="energy-demo-simulation" aria-label="Renewable Energy Daily Simulation Demo" style="
-    background: #f0fdf9;
-    border-top: 1px solid #ffd1b5;
-    border-bottom: 1px solid #ffe2cf;
+    background: #faf8f5;
+    border-top: 1px solid #e7e3dc;
+    border-bottom: 1px solid #e7e3dc;
     padding: 4.5rem 0 4rem;
   ">
     <div class="container">
@@ -4374,7 +4374,7 @@
       <div style="text-align:center;max-width:680px;margin:0 auto 2.5rem;">
         <span style="
           display:inline-flex;align-items:center;gap:0.45rem;
-          background:#fff1e8;border:1px solid #ffd1b5;
+          background:#fff;border:1px solid #e7e3dc;
           color:#9a3412;font-size:0.7rem;font-weight:700;
           letter-spacing:0.09em;text-transform:uppercase;
           padding:0.3rem 0.8rem;border-radius:20px;margin-bottom:1.1rem;
@@ -4384,20 +4384,20 @@
         </span>
         <h2 id="energy-sim-heading" style="
           font-size:clamp(1.7rem,3.8vw,2.6rem);font-weight:800;
-          color:#0f172a;line-height:1.18;letter-spacing:-0.025em;
+          color:#16130f;line-height:1.18;letter-spacing:-0.025em;
           margin-bottom:0.9rem;
         ">
           See tomorrow's blackout<br>before it happens.
         </h2>
-        <p style="font-size:1rem;color:#475569;line-height:1.7;max-width:580px;margin:0 auto 1.25rem;">
+        <p style="font-size:1rem;color:#57524b;line-height:1.7;max-width:580px;margin:0 auto 1.25rem;">
           Emajinet simulates solar generation, load demand, battery state, blackout risk,
           energy shortfall, and savings across a normal day — before a business invests
           in panels, batteries, or an inverter.
         </p>
         <span id="energy-demo-badge" style="
           display:inline-flex;align-items:center;gap:0.4rem;
-          background:#fef3c7;border:1px solid #fde68a;
-          color:#92400e;font-size:0.72rem;font-weight:600;
+          background:#fff;border:1px solid #e7e3dc;
+          color:#57524b;font-size:0.72rem;font-weight:600;
           padding:0.25rem 0.75rem;border-radius:14px;
         ">
           <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
@@ -4408,26 +4408,26 @@
       {# Simulation card #}
       <div id="energy-sim-card" style="
         background:#ffffff;
-        border:1.5px solid #ffd1b5;
-        border-radius:20px;
+        border:1px solid #e7e3dc;
+        border-radius:16px;
         padding:1.75rem 1.75rem 1.5rem;
         max-width:900px;
         margin:0 auto;
-        box-shadow:0 4px 24px rgba(255,106,26,0.08),0 1px 4px rgba(0,0,0,0.04);
+        box-shadow:0 1px 2px rgba(22,19,15,.04),0 12px 32px rgba(22,19,15,.06);
       ">
 
         {# Time controls #}
-        <div style="display:flex;align-items:center;gap:0.75rem;margin-bottom:1.25rem;flex-wrap:wrap;padding-bottom:1.125rem;border-bottom:1px solid #f1f5f9;">
-          <span style="font-size:0.78rem;font-weight:700;color:#64748b;white-space:nowrap;">Time of Day</span>
-          <input type="range" id="demoSimSlider" min="0" max="1440" value="480" step="15" aria-label="Simulation time of day" style="flex:1;min-width:160px;accent-color:#ff6a1a;cursor:pointer;">
-          <span id="demoSimTime" style="font-size:1.1rem;font-weight:800;color:#ff6a1a;min-width:4rem;font-feature-settings:'tnum';letter-spacing:.02em;">08:00</span>
+        <div style="display:flex;align-items:center;gap:0.75rem;margin-bottom:1.25rem;flex-wrap:wrap;padding-bottom:1.125rem;border-bottom:1px solid #e7e3dc;">
+          <span style="font-size:0.78rem;font-weight:650;color:#57524b;white-space:nowrap;">Time of day</span>
+          <input type="range" id="demoSimSlider" min="0" max="1440" value="480" step="15" aria-label="Simulation time of day" style="flex:1;min-width:160px;accent-color:#ea580c;cursor:pointer;">
+          <span id="demoSimTime" style="font-size:1.1rem;font-weight:750;color:#16130f;min-width:4rem;font-feature-settings:'tnum';letter-spacing:.02em;">08:00</span>
           <button id="demoSimPlayBtn" aria-label="Play simulation" style="
             display:inline-flex;align-items:center;gap:0.4rem;
-            background:linear-gradient(135deg,#ff7a2e,#f25c05);color:#fff;
-            border:none;border-radius:30px;
-            padding:0.35rem 1rem;font-size:0.78rem;font-weight:700;
+            background:#fff;color:#16130f;
+            border:1px solid #d6d1c8;border-radius:10px;
+            padding:0 1rem;min-height:40px;font-size:0.78rem;font-weight:700;
             cursor:pointer;white-space:nowrap;
-            transition:background 0.2s;box-shadow:0 4px 12px rgba(255,106,26,0.28);
+            transition:background 0.2s;
           ">▶ Play</button>
         </div>
 
@@ -4435,30 +4435,30 @@
         <div style="display:grid;grid-template-columns:repeat(5,1fr);gap:0.625rem;margin-bottom:1rem;" class="demo-sim-kpi-grid">
 
           <div style="background:#fff;border:1px solid #e9e4dd;border-radius:12px;padding:0.8rem 0.5rem;text-align:center;">
-            <div id="demoSimSolar" style="font-size:1.2rem;font-weight:800;color:#d97706;letter-spacing:-.01em;">0 W</div>
+            <div id="demoSimSolar" style="font-size:1.2rem;font-weight:750;color:#16130f;letter-spacing:-.01em;">0 W</div>
             <div style="font-size:0.6rem;color:#78716c;text-transform:uppercase;letter-spacing:0.05em;margin-top:0.15rem;">Solar Output</div>
           </div>
 
           <div style="background:#fff;border:1px solid #e9e4dd;border-radius:12px;padding:0.8rem 0.5rem;text-align:center;">
-            <div id="demoSimLoad" style="font-size:1.2rem;font-weight:800;color:#26231f;letter-spacing:-.01em;">0 W</div>
+            <div id="demoSimLoad" style="font-size:1.2rem;font-weight:750;color:#16130f;letter-spacing:-.01em;">0 W</div>
             <div style="font-size:0.6rem;color:#64748b;text-transform:uppercase;letter-spacing:0.05em;margin-top:0.15rem;">Load Demand</div>
           </div>
 
           <div style="background:#fff;border:1px solid #e9e4dd;border-radius:12px;padding:0.8rem 0.5rem;text-align:center;">
-            <div id="demoSimBattery" style="font-size:1.2rem;font-weight:800;color:#059669;letter-spacing:-.01em;">70%</div>
+            <div id="demoSimBattery" style="font-size:1.2rem;font-weight:750;color:#16130f;letter-spacing:-.01em;">70%</div>
             <div style="font-size:0.6rem;color:#64748b;text-transform:uppercase;letter-spacing:0.05em;margin-top:0.15rem;">Battery State</div>
-            <div style="height:4px;border-radius:2px;background:#e2e8f0;margin-top:0.3rem;overflow:hidden;">
-              <div id="demoSimBatFill" style="height:100%;width:70%;background:#10b981;border-radius:2px;transition:width 0.3s ease,background 0.3s ease;"></div>
+            <div style="height:4px;border-radius:2px;background:#e7e3dc;margin-top:0.3rem;overflow:hidden;">
+              <div id="demoSimBatFill" style="height:100%;width:70%;background:#16130f;border-radius:2px;transition:width 0.3s ease,background 0.3s ease;"></div>
             </div>
           </div>
 
           <div style="background:#fff;border:1px solid #e9e4dd;border-radius:12px;padding:0.8rem 0.5rem;text-align:center;">
-            <div id="demoSimNet" style="font-size:1.2rem;font-weight:800;color:#26231f;letter-spacing:-.01em;">0 W</div>
+            <div id="demoSimNet" style="font-size:1.2rem;font-weight:750;color:#16130f;letter-spacing:-.01em;">0 W</div>
             <div style="font-size:0.6rem;color:#64748b;text-transform:uppercase;letter-spacing:0.05em;margin-top:0.15rem;">Net Power</div>
           </div>
 
           <div style="background:#fff;border:1px solid #e9e4dd;border-radius:12px;padding:0.8rem 0.5rem;text-align:center;">
-            <div id="demoSimStatus" style="font-size:0.82rem;font-weight:700;color:#059669;line-height:1.25;">Normal</div>
+            <div id="demoSimStatus" style="font-size:0.82rem;font-weight:700;color:#16130f;line-height:1.25;">Normal</div>
             <div style="font-size:0.6rem;color:#64748b;text-transform:uppercase;letter-spacing:0.05em;margin-top:0.15rem;">System State</div>
           </div>
 
@@ -4467,25 +4467,26 @@
         {# Energy balance strip #}
         <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:0.5rem;margin-bottom:1rem;font-size:0.78rem;text-align:center;">
           <div style="background:#faf8f5;border:1px solid #eee9e2;border-radius:9px;padding:0.45rem 0.25rem;">
-            <span id="demoSimServed" style="font-weight:800;color:#059669;">0</span>
+            <span id="demoSimServed" style="font-weight:750;color:#16130f;">0</span>
             <span style="color:#6b7280;"> kWh served</span>
           </div>
           <div style="background:#faf8f5;border:1px solid #eee9e2;border-radius:9px;padding:0.45rem 0.25rem;">
-            <span id="demoSimShortfall" style="font-weight:800;color:#dc2626;">0</span>
+            <span id="demoSimShortfall" style="font-weight:750;color:#16130f;">0</span>
             <span style="color:#6b7280;"> kWh shortfall</span>
           </div>
           <div style="background:#faf8f5;border:1px solid #eee9e2;border-radius:9px;padding:0.45rem 0.25rem;">
-            <span id="demoSimSavedMWK" style="font-weight:800;color:#d97706;">MWK —</span>
+            <span id="demoSimSavedMWK" style="font-weight:750;color:#16130f;">MWK —</span>
             <span style="color:#6b7280;"> saved</span>
           </div>
         </div>
 
         {# Canvas chart #}
-        <div style="position:relative;height:175px;background:#f8fafc;border:1.5px solid #e2e8f0;border-radius:12px;overflow:hidden;margin-bottom:1rem;">
-          <canvas id="demoSimChart" aria-label="Energy flow chart" role="img" style="width:100%;height:100%;display:block;"></canvas>
-          <div aria-hidden="true" style="position:absolute;bottom:4px;left:50%;transform:translateX(-50%);font-size:0.6rem;color:#94a3b8;white-space:nowrap;">
-            Solar (amber) · Load (charcoal) · Battery % (green) · Current Time Marker (orange)
+        <div aria-hidden="true" style="justify-content:flex-end;flex-wrap:wrap;margin:0 0 6px;font-size:0.72rem;color:#57524b;white-space:nowrap;display:flex;gap:12px;align-items:center;">
+            <span><i style="display:inline-block;width:12px;height:3px;background:#ea580c;vertical-align:middle;margin-right:4px"></i>Solar</span><span><i style="display:inline-block;width:12px;height:3px;background:#16130f;vertical-align:middle;margin-right:4px"></i>Load</span><span><i style="display:inline-block;width:12px;border-top:2px dashed #8a847b;vertical-align:middle;margin-right:4px"></i>Battery %</span><span><i style="display:inline-block;width:2px;height:10px;background:#57524b;vertical-align:middle;margin-right:4px"></i>Current time</span>
           </div>
+        <div style="position:relative;height:175px;background:#fff;border:1px solid #e7e3dc;border-radius:12px;overflow:hidden;margin-bottom:1rem;">
+          <canvas id="demoSimChart" aria-label="Energy flow chart" role="img" style="width:100%;height:100%;display:block;"></canvas>
+          
         </div>
 
         {# Dynamic warning panel #}
@@ -4493,25 +4494,25 @@
 
         {# Static risk panel — always shown #}
         <div id="energy-risk-panel" style="
-          background:#fff1f2;
-          border:1px solid #fecaca;
+          background:#faf8f5;
+          border:1px solid #e7e3dc;
           border-radius:12px;padding:0.875rem 1rem;
           margin-bottom:0.875rem;
         ">
-          <div style="font-size:0.72rem;font-weight:700;text-transform:uppercase;letter-spacing:0.07em;color:#991b1b;margin-bottom:0.5rem;">
-            Predicted risk events — Today's Simulation
+          <div style="font-size:0.72rem;font-weight:700;text-transform:uppercase;letter-spacing:0;text-transform:none;color:#16130f;margin-bottom:0.5rem;font-size:0.82rem;">
+            What this example day shows
           </div>
           <ul style="margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:0.35rem;">
-            <li style="font-size:0.8rem;color:#7f1d1d;display:flex;align-items:flex-start;gap:0.5rem;">
-              <span aria-hidden="true" style="flex-shrink:0;margin-top:6px;width:7px;height:7px;border-radius:50%;background:#dc2626;"></span>
+            <li style="font-size:0.82rem;color:#57524b;display:flex;align-items:flex-start;gap:0.5rem;">
+              <span aria-hidden="true" style="flex-shrink:0;margin-top:6px;width:7px;height:7px;border-radius:50%;background:#b91c1c;"></span>
               <span><strong>Blackout risk begins around 22:30</strong> — battery depletes if loads are not reduced after evening peak.</span>
             </li>
-            <li style="font-size:0.8rem;color:#7f1d1d;display:flex;align-items:flex-start;gap:0.5rem;">
-              <span aria-hidden="true" style="flex-shrink:0;margin-top:6px;width:7px;height:7px;border-radius:50%;background:#ff6a1a;"></span>
+            <li style="font-size:0.82rem;color:#57524b;display:flex;align-items:flex-start;gap:0.5rem;">
+              <span aria-hidden="true" style="flex-shrink:0;margin-top:6px;width:7px;height:7px;border-radius:50%;background:#ea580c;"></span>
               <span><strong>Battery drops below safe level after evening peak</strong> — high load from 17:00–21:00 drains reserve built during solar hours.</span>
             </li>
-            <li style="font-size:0.8rem;color:#065f46;display:flex;align-items:flex-start;gap:0.5rem;">
-              <span aria-hidden="true" style="flex-shrink:0;margin-top:6px;width:7px;height:7px;border-radius:50%;background:#059669;"></span>
+            <li style="font-size:0.82rem;color:#57524b;display:flex;align-items:flex-start;gap:0.5rem;">
+              <span aria-hidden="true" style="flex-shrink:0;margin-top:6px;width:7px;height:7px;border-radius:50%;background:#8a847b;"></span>
               <span><strong>Shift ironing/pumping to solar hours</strong> to improve battery autonomy and reduce blackout probability by up to 60%.</span>
             </li>
           </ul>
@@ -4526,17 +4527,17 @@
       <div style="text-align:center;margin-top:2.25rem;">
         <a href="{% url 'staticpages:pricing' %}" style="
           display:inline-flex;align-items:center;gap:0.5rem;
-          background:#059669;color:#fff;
-          border-radius:30px;padding:0.75rem 2rem;
+          background:#ea580c;color:#fff;
+          border-radius:12px;padding:0.75rem 2rem;
           font-size:0.9375rem;font-weight:700;
           text-decoration:none;
-          box-shadow:0 4px 16px rgba(5,150,105,0.22);
+          box-shadow:0 1px 2px rgba(154,52,18,.25);
           transition:background 0.2s,box-shadow 0.2s;
         " class="energy-sim-cta-btn">
           Run a Real Simulation for Your Site
           <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
         </a>
-        <p style="font-size:0.8rem;color:#64748b;margin-top:0.75rem;">Full system sizing, payback analysis, and blackout prediction — inside Emajinet.</p>
+        <p style="font-size:0.8rem;color:#57524b;margin-top:0.75rem;">Full system sizing, payback analysis, and blackout prediction — inside Emajinet.</p>
       </div>
 
     </div>
@@ -4557,9 +4558,9 @@
       }
     }
     .energy-sim-cta-btn:hover {
-      background: #047857 !important;
-      box-shadow: 0 6px 22px rgba(5,150,105,0.32) !important;
-      transform: translateY(-2px) scale(1.02) !important;
+      background: #c2410c !important;
+      box-shadow: 0 1px 2px rgba(154,52,18,.25) !important;
+      transform: none !important;
     }
     .energy-sim-cta-btn {
       transition: background 0.2s ease, box-shadow 0.2s ease, transform 0.18s cubic-bezier(0.34,1.56,0.64,1) !important;
@@ -4572,9 +4573,9 @@
     }
     /* Play button polish */
     #demoSimPlayBtn:hover {
-      background: #059669 !important;
-      box-shadow: 0 4px 12px rgba(16,185,129,0.3) !important;
-      transform: translateY(-1px) scale(1.04) !important;
+      background: #faf8f5 !important;
+      box-shadow: none !important;
+      transform: none !important;
     }
     #demoSimPlayBtn {
       transition: background 0.18s ease, box-shadow 0.2s ease, transform 0.18s cubic-bezier(0.34,1.56,0.64,1) !important;
@@ -4696,7 +4697,7 @@
       function yBat(p) { return H - (p / 100) * (H - 22) - 12; }
 
       // Night shading (very light, for light bg)
-      ctx.fillStyle = 'rgba(15,23,42,0.04)';
+      ctx.fillStyle = 'rgba(22,19,15,0.035)';
       ctx.fillRect(0, 0, xP(6.5 * 60), H);
       ctx.fillRect(xP(18.5 * 60), 0, W - xP(18.5 * 60), H);
 
@@ -4706,33 +4707,33 @@
       steps.forEach(function (p) { ctx.lineTo(xP(p.t), yPow(p.s)); });
       ctx.lineTo(W, H);
       ctx.closePath();
-      ctx.fillStyle = 'rgba(245,158,11,0.14)';
+      ctx.fillStyle = 'rgba(234,88,12,0.10)';
       ctx.fill();
 
       // Solar line
       ctx.beginPath();
       steps.forEach(function (p, i) { i === 0 ? ctx.moveTo(xP(p.t), yPow(p.s)) : ctx.lineTo(xP(p.t), yPow(p.s)); });
-      ctx.strokeStyle = '#d97706'; ctx.lineWidth = 2; ctx.setLineDash([]); ctx.stroke();
+      ctx.strokeStyle = '#ea580c'; ctx.lineWidth = 2; ctx.setLineDash([]); ctx.stroke();
 
       // Load line
       ctx.beginPath();
       steps.forEach(function (p, i) { i === 0 ? ctx.moveTo(xP(p.t), yPow(p.l)) : ctx.lineTo(xP(p.t), yPow(p.l)); });
-      ctx.strokeStyle = '#3a3631'; ctx.lineWidth = 2; ctx.stroke();
+      ctx.strokeStyle = '#16130f'; ctx.lineWidth = 2; ctx.stroke();
 
       // Battery % (dashed green)
       ctx.beginPath();
       steps.forEach(function (p, i) { i === 0 ? ctx.moveTo(xP(p.t), yBat(p.b)) : ctx.lineTo(xP(p.t), yBat(p.b)); });
-      ctx.strokeStyle = '#10b981'; ctx.lineWidth = 1.5; ctx.setLineDash([4, 3]); ctx.stroke();
+      ctx.strokeStyle = '#8a847b'; ctx.lineWidth = 1.5; ctx.setLineDash([4, 3]); ctx.stroke();
       ctx.setLineDash([]);
 
       // Time cursor
       var cx = xP(currentMin);
       ctx.beginPath(); ctx.moveTo(cx, 0); ctx.lineTo(cx, H);
-      ctx.strokeStyle = '#ff6a1a'; ctx.lineWidth = 1.5; ctx.setLineDash([4, 3]); ctx.stroke();
+      ctx.strokeStyle = '#57524b'; ctx.lineWidth = 1.5; ctx.setLineDash([]); ctx.stroke();
       ctx.setLineDash([]);
 
       // Hour labels
-      ctx.fillStyle = '#94a3b8'; ctx.font = '8px Inter,system-ui,sans-serif';
+      ctx.fillStyle = '#8a847b'; ctx.font = '9px Inter,system-ui,sans-serif';
       for (var hh = 0; hh <= 24; hh += 3) {
         ctx.fillText(hh + ':00', xP(hh * 60) - 8, H - 1);
       }
@@ -4758,40 +4759,40 @@
       simLoad.textContent  = load  >= 1000 ? (load  / 1000).toFixed(1) + ' kW' : Math.round(load)  + ' W';
       simBatt.textContent  = batPct + '%';
       simNet.textContent   = (net >= 0 ? '+' : '') + (Math.abs(net) >= 1000 ? (net / 1000).toFixed(1) + ' kW' : Math.round(net) + ' W');
-      simNet.style.color   = net >= 0 ? '#059669' : '#dc2626';
+      simNet.style.color   = '#16130f';
 
       // Battery bar
-      var batColor = batPct < 15 ? '#dc2626' : batPct < 35 ? '#ea580c' : batPct < 60 ? '#d97706' : '#059669';
+      var batColor = batPct < 15 ? '#b91c1c' : batPct < 35 ? '#ea580c' : '#16130f';
       simBatt.style.color = batColor;
       simBatFill.style.width      = batPct + '%';
       simBatFill.style.background = batColor;
 
       // Status and warnings
       var warnings = [], recs = [];
-      var status = 'Normal', statColor = '#059669';
+      var status = 'Normal', statColor = '#16130f';
 
       if (batWh <= 50 && solar < load) {
-        status    = 'Blackout Risk';
-        statColor = '#dc2626';
+        status    = 'Blackout risk';
+        statColor = '#b91c1c';
         warnings.push('<strong>Battery depleted — blackout risk at ' + simTime.textContent + '!</strong> Unless grid/generator backup is active, loads will be interrupted.');
       } else if (batPct < 20) {
-        status    = 'Low Battery';
-        statColor = '#ea580c';
+        status    = 'Low battery';
+        statColor = '#9a3412';
         warnings.push('Battery below 20% at ' + simTime.textContent + '. Evening loads may cause blackout. Reduce non-critical loads or activate backup.');
       } else if (load > INV_KW * 1000 * 0.88) {
-        status    = 'Inverter Stressed';
-        statColor = '#d97706';
+        status    = 'Inverter near limit';
+        statColor = '#9a3412';
         warnings.push('Load approaching inverter comfort zone. Peak demand may cause tripping.');
       } else if (solar > load * 1.4 && batPct > 95) {
         status    = 'Surplus';
-        statColor = '#3a3631';
+        statColor = '#16130f';
         recs.push('Solar surplus! Run water heater or other resistive loads during peak sun hours.');
       } else if (h >= 6.5 && h <= 18.5 && solar < load * 0.3) {
-        status    = 'Low Generation';
-        statColor = '#d97706';
+        status    = 'Low generation';
+        statColor = '#16130f';
       } else if (h >= 6.5 && h <= 18.5) {
         status    = 'Charging';
-        statColor = '#059669';
+        statColor = '#16130f';
       }
 
       simStat.textContent = status;
@@ -4818,8 +4819,8 @@
       // Render warnings (light-mode colours)
       if (warnings.length) {
         simWarn.style.display    = '';
-        simWarn.style.background = statColor === '#dc2626' ? '#fff1f2' : '#fff7ed';
-        simWarn.style.border     = '1.5px solid ' + (statColor === '#dc2626' ? '#fecaca' : '#fed7aa');
+        simWarn.style.background = statColor === '#b91c1c' ? '#fef2f2' : '#fff7ed';
+        simWarn.style.border     = '1px solid ' + (statColor === '#b91c1c' ? '#fecaca' : '#fed7aa');
         simWarn.style.color      = statColor;
         simWarn.innerHTML        = warnings.join('<br>');
       } else {
@@ -4827,7 +4828,7 @@
       }
       if (simRecs) {
         simRecs.innerHTML = recs.map(function (r) {
-          return '<div style="background:#eff6ff;border:1px solid #bfdbfe;border-radius:8px;padding:0.35rem 0.7rem;margin-bottom:0.3rem;font-size:0.78rem;color:#1e40af;">' + r + '</div>';
+          return '<div style="background:#fff;border:1px solid #e7e3dc;border-radius:8px;padding:0.45rem 0.75rem;margin-bottom:0.3rem;font-size:0.8rem;color:#57524b;">' + r + '</div>';
         }).join('');
       }
 
@@ -4840,10 +4841,10 @@
         clearInterval(playInterval);
         playInterval = null;
         playBtn.textContent = '▶ Play';
-        playBtn.style.background = '#10b981';
+        playBtn.style.background = '#fff';
       } else {
         playBtn.textContent = '⏸ Pause';
-        playBtn.style.background = '#3a3631';
+        playBtn.style.background = '#faf8f5';
         playInterval = setInterval(function () {
           var v = parseInt(slider.value, 10) + 15;
           if (v > 1440) v = 0;

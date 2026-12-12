@@ -573,3 +573,55 @@ body[data-layout="hq"] .hq-empty-state p {
 body[data-layout="hq"] .kpi-card::before,
 body[data-layout="hq"] .kpi-cmd-card::before,
 body[data-layout="hq"] .bm-stat-card::before { display: none !important; }
+
+/* =============================================================================
+   ONE DESIGN WITH THE MERCHANT APP (2026-12-12)
+   Same dark sidebar, green-tinted active item and icons, orange primary action,
+   neutral surfaces. Loaded last, so it aligns every HQ page without touching
+   page logic. Status colours (success/warning/danger) keep their meaning.
+   ============================================================================= */
+body[data-layout="hq"] {
+  --hq-accent: #ea580c; --hq-accent-hover: #c2410c; --hq-accent-ink: #9a3412; --hq-accent-soft: #fff3eb;
+  --hq-ink: #0f172a; --hq-ink2: #475569; --hq-ink3: #94a3b8; --hq-line: #e5e7eb; --hq-bg: #f4f6fa;
+  --bs-primary: #ea580c; --bs-primary-rgb: 234, 88, 12;
+  --bs-link-color: #c2410c; --bs-link-color-rgb: 194, 65, 12; --bs-link-hover-color: #9a3412; --bs-link-hover-color-rgb: 154, 52, 18;
+  --bs-focus-ring-color: rgba(234, 88, 12, .25);
+  background: var(--hq-bg);
+}
+/* sidebar: same surface as the app's .cc-sidebar */
+body[data-layout="hq"] #hqSidebar, body[data-layout="hq"] .hq-sidebar {
+  background: linear-gradient(180deg, #0f172a 0%, #0b1324 100%);
+  box-shadow: none; border-right: 1px solid rgba(255, 255, 255, .06);
+  overscroll-behavior: contain;
+}
+body[data-layout="hq"] .cc-nav li.active a {
+  background: rgba(16, 185, 129, .12) !important; color: #fff !important;
+  border-left: 0; padding-left: 12px;
+  box-shadow: inset 0 0 0 1px rgba(16, 185, 129, .24);
+}
+body[data-layout="hq"] .cc-nav li.active a i { color: #10b981 !important; }
+body[data-layout="hq"] .cc-nav li a:hover { background: rgba(16, 185, 129, .08); color: #fff; }
+/* buttons: one orange primary, neutral secondary */
+body[data-layout="hq"] .btn-primary {
+  --bs-btn-bg: #ea580c; --bs-btn-border-color: #ea580c; --bs-btn-hover-bg: #c2410c; --bs-btn-hover-border-color: #c2410c;
+  --bs-btn-active-bg: #9a3412; --bs-btn-active-border-color: #9a3412; --bs-btn-disabled-bg: #ea580c; --bs-btn-disabled-border-color: #ea580c;
+  --bs-btn-focus-shadow-rgb: 234, 88, 12;
+}
+body[data-layout="hq"] .btn-outline-primary {
+  --bs-btn-color: #9a3412; --bs-btn-border-color: #fdba74; --bs-btn-hover-bg: #fff3eb; --bs-btn-hover-color: #9a3412; --bs-btn-hover-border-color: #ea580c;
+  --bs-btn-active-bg: #ffedd5; --bs-btn-active-color: #9a3412; --bs-btn-active-border-color: #ea580c;
+}
+body[data-layout="hq"] .btn-outline-secondary { --bs-btn-color: #334155; --bs-btn-border-color: #d1d5db; --bs-btn-hover-bg: #f8fafc; --bs-btn-hover-color: #0f172a; --bs-btn-hover-border-color: #94a3b8; }
+body[data-layout="hq"] .btn-check:checked + .btn-outline-primary, body[data-layout="hq"] .btn-outline-primary.active { background: #ea580c; border-color: #ea580c; color: #fff; }
+body[data-layout="hq"] .text-primary { color: #c2410c !important; }
+body[data-layout="hq"] .bg-primary { background-color: #ea580c !important; }
+body[data-layout="hq"] .border-primary { border-color: #ea580c !important; }
+body[data-layout="hq"] .page-link { color: #9a3412; }
+body[data-layout="hq"] .page-item.active .page-link { background: #ea580c; border-color: #ea580c; color: #fff; }
+body[data-layout="hq"] .nav-pills .nav-link.active, body[data-layout="hq"] .nav-pills .show > .nav-link { background: #ea580c; }
+body[data-layout="hq"] .nav-tabs .nav-link.active { color: #0f172a; border-bottom-color: #ea580c; }
+body[data-layout="hq"] .form-control:focus, body[data-layout="hq"] .form-select:focus { border-color: #fdba74; box-shadow: 0 0 0 .2rem rgba(234, 88, 12, .18); }
+body[data-layout="hq"] .form-check-input:checked { background-color: #ea580c; border-color: #ea580c; }
+body[data-layout="hq"] .hq-badge-info, body[data-layout="hq"] .hq-badge-purple { background: #f1f5f9; color: #334155; }
+body[data-layout="hq"] .card { border-color: var(--hq-line); border-radius: 14px; }
+body[data-layout="hq"] .hq-content a:not(.btn):not(.page-link):not(.nav-link):not(.dropdown-item):not(.list-group-item) { color: #c2410c; }

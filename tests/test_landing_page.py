@@ -790,8 +790,9 @@ def test_landing_page_energy_simulation_section_present(client):
         "Energy simulation section must not use the dark navy #0a1628 background"
     )
     # Light background colour must be present in the section
-    assert "#f0fdf9" in content, (
-        "Energy simulation section must use the light green #f0fdf9 background"
+    # 2026-12-12: the section moved from mint green to the landing page's warm paper (one palette)
+    assert "background: #faf8f5;" in content.split('id="energy-demo-simulation"')[1][:400], (
+        "Energy simulation section must use the light paper #faf8f5 background"
     )
 
 
@@ -1147,7 +1148,8 @@ def test_landing_page_chart_legend_has_current_time_marker(client):
     assert response.status_code == 200
     content = response.content.decode()
 
-    assert "Current Time Marker" in content, (
+    # 2026-12-12: legend drawn with swatches; the marker is labelled "Current time"
+    assert "Current time" in content, (
         "Energy simulation chart legend must contain 'Current Time Marker'"
     )
 

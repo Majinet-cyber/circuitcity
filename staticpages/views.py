@@ -1068,7 +1068,7 @@ def developers(request):
 
 const char* ssid = "YOUR_WIFI";
 const char* password = "YOUR_PASS";
-const char* webhookUrl = "https://emajinet.africa/iot/webhook/";
+const char* webhookUrl = "https://www.emajinet.africa/iot/webhook/";
 const char* apiKey = "YOUR_DEVICE_API_KEY";
 
 void sendReading(float voltage, float current, float power) {

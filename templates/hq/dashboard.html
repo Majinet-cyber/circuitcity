@@ -109,8 +109,8 @@
   transition: all .18s;
   white-space: nowrap;
 }
-.filter-preset-btn:hover  { border-color: #a5b4fc; background: #eef2ff; color: #3730a3; }
-.filter-preset-btn.active { border-color: #6366f1; background: linear-gradient(135deg,#eef2ff,#e0e7ff); color: #4338ca; font-weight: 700; }
+.filter-preset-btn:hover  { border-color: #fdba74; background: #fff7ed; color: #9a3412; }
+.filter-preset-btn.active { border-color: #ea580c; background: #fff3eb; color: #9a3412; font-weight: 700; }
 
 /* ---- Section heading ---- */
 .section-label {
@@ -156,15 +156,15 @@
   height: 2px;
   border-radius: 14px 14px 0 0;
 }
-.kpi-card.acc-blue::before    { background: #3b82f6; }
+.kpi-card.acc-blue::before    { background: #334155; }
 .kpi-card.acc-green::before   { background: #10b981; }
-.kpi-card.acc-purple::before  { background: #8b5cf6; }
+.kpi-card.acc-purple::before  { background: #ea580c; }
 .kpi-card.acc-amber::before   { background: #f59e0b; }
 .kpi-card.acc-red::before     { background: #ef4444; }
 .kpi-card.acc-sky::before     { background: #0ea5e9; }
 .kpi-card.acc-teal::before    { background: #14b8a6; }
 .kpi-card.acc-rose::before    { background: #f43f5e; }
-.kpi-card.acc-indigo::before  { background: #6366f1; }
+.kpi-card.acc-indigo::before  { background: #64748b; }
 
 .kpi-icon {
   width: 34px; height: 34px;
@@ -175,15 +175,15 @@
   font-size: 1rem;
   margin-bottom: 12px;
 }
-.kpi-icon.bg-blue   { background:#dbeafe; color:#2563eb; }
+.kpi-icon.bg-blue   { background:#f1f5f9; color:#334155; }
 .kpi-icon.bg-green  { background:#d1fae5; color:#059669; }
-.kpi-icon.bg-purple { background:#ede9fe; color:#7c3aed; }
+.kpi-icon.bg-purple { background:#fff3eb; color:#c2410c; }
 .kpi-icon.bg-amber  { background:#fef3c7; color:#d97706; }
 .kpi-icon.bg-red    { background:#fee2e2; color:#dc2626; }
 .kpi-icon.bg-sky    { background:#e0f2fe; color:#0284c7; }
 .kpi-icon.bg-teal   { background:#ccfbf1; color:#0d9488; }
 .kpi-icon.bg-rose   { background:#ffe4e6; color:#e11d48; }
-.kpi-icon.bg-indigo { background:#e0e7ff; color:#4338ca; }
+.kpi-icon.bg-indigo { background:#f1f5f9; color:#475569; }
 
 .kpi-label {
   font-size: 11px;
@@ -391,7 +391,7 @@
   flex-shrink: 0;
 }
 .insight-icon.positive { background: #dcfce7; color: #166534; }
-.insight-icon.info     { background: #dbeafe; color: #1d4ed8; }
+.insight-icon.info     { background: #f1f5f9; color: #334155; }
 .insight-icon.warning  { background: #fef3c7; color: #92400e; }
 .insight-icon.alert    { background: #fee2e2; color: #991b1b; }
 .insight-text strong { font-size: 13px; font-weight: 700; color: #0f172a; display: block; margin-bottom: 3px; }
@@ -652,7 +652,7 @@
           <div><div style="font-size:10.5px;color:#94a3b8;font-weight:700;text-transform:uppercase;letter-spacing:.5px;">Merchant takings {{ selected_year }}</div>
             <div style="font-size:1.15rem;font-weight:800;color:#0f172a;" id="ytdTakings">MWK 0</div></div>
           <div style="text-align:right;"><div style="font-size:10.5px;color:#94a3b8;font-weight:700;text-transform:uppercase;letter-spacing:.5px;">Emajinet income {{ selected_year }}</div>
-            <div style="font-size:1.15rem;font-weight:800;color:#7c3aed;" id="ytdIncome">MWK 0</div></div>
+            <div style="font-size:1.15rem;font-weight:800;color:#c2410c;" id="ytdIncome">MWK 0</div></div>
         </div>
         <div class="chart-wrap">
           <canvas id="salesChart"></canvas>
@@ -1114,7 +1114,7 @@
   // ============================================================
   //  CHART HELPERS
   // ============================================================
-  const PALETTE = ['#3b82f6','#10b981','#f59e0b','#ef4444','#8b5cf6','#ec4899','#06b6d4','#84cc16','#f97316','#14b8a6'];
+  const PALETTE = ['#0f172a','#ea580c','#64748b','#10b981','#94a3b8','#c2410c','#334155','#fdba74','#cbd5e1','#047857'];
 
   function makeLineChart(canvasId, labels, data, color, label) {
     const canvas = $(canvasId);
@@ -1181,8 +1181,8 @@
     else if (window.Chart && $('salesChart')) new Chart($('salesChart'), {
       type: 'bar',
       data: { labels: Y.labels, datasets: [
-        { label: 'Merchant takings', data: Y.merchant_takings, backgroundColor: '#3b82f6cc', borderRadius: 6 },
-        { label: 'Emajinet income', data: Y.platform_income, backgroundColor: '#8b5cf6cc', borderRadius: 6 } ] },
+        { label: 'Merchant takings', data: Y.merchant_takings, backgroundColor: '#94a3b8cc', borderRadius: 6 },
+        { label: 'Emajinet income', data: Y.platform_income, backgroundColor: '#ea580ccc', borderRadius: 6 } ] },
       options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'bottom' },
         tooltip: { callbacks: { label: c => c.dataset.label + ': ' + money(c.parsed.y) } } },
         scales: { y: { beginAtZero: true, ticks: { callback: v => fmtK(v) } } } }
@@ -1207,8 +1207,8 @@
     else if (window.Chart && $('walletChart')) new Chart($('walletChart'), {
       type: 'line',
       data: { labels: D.labels, datasets: [
-        { label: 'Merchant takings', data: D.merchant_takings, borderColor: '#3b82f6', backgroundColor: '#3b82f620', fill: true, tension: .3, pointRadius: 2 },
-        { label: 'Emajinet income', data: D.platform_income, borderColor: '#8b5cf6', backgroundColor: 'transparent', tension: .3, pointRadius: 2 } ] },
+        { label: 'Merchant takings', data: D.merchant_takings, borderColor: '#64748b', backgroundColor: '#64748b1a', fill: true, tension: .3, pointRadius: 2 },
+        { label: 'Emajinet income', data: D.platform_income, borderColor: '#ea580c', backgroundColor: 'transparent', tension: .3, pointRadius: 2 } ] },
       options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'bottom' },
         tooltip: { callbacks: { label: c => c.dataset.label + ': ' + money(c.parsed.y) } } },
         scales: { y: { beginAtZero: true, ticks: { callback: v => fmtK(v) } } } }

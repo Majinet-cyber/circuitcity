@@ -1,0 +1,6 @@
+{# Sign-up progress, same pattern as Add product. `n` = current step (1–3). #}
+<ol class="ea-prog" aria-label="Sign-up progress">
+  <li class="{% if n == 1 %}on{% else %}done{% endif %}"{% if n == 1 %} aria-current="step"{% endif %}>Your account</li>
+  <li class="{% if n == 2 %}on{% elif n > 2 %}done{% endif %}"{% if n == 2 %} aria-current="step"{% endif %}>Your store</li>
+  <li class="{% if n == 3 %}on{% endif %}"{% if n == 3 %} aria-current="step"{% endif %}>Review</li>
+</ol>

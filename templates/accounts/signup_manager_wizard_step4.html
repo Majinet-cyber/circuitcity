@@ -5,7 +5,7 @@
   <meta charset="utf-8" />
   <title>Create your store · Step 3 of 3 · Emajinet</title>
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-  <meta name="theme-color" content="#0b1220" />
+  <meta name="theme-color" content="#faf8f5" />
   <style>
     :root{
       --ink:#0b1220;
@@ -153,8 +153,9 @@
       .actions{ justify-content:center; }
     }
   </style>
+  <link rel="stylesheet" href="{% static 'css/em-auth.css' %}?v={{ STATIC_VERSION }}">
 </head>
-<body>
+<body class="em-auth">
 <div class="wrap signup-flow">
   <section class="card">
     <div class="brand">
@@ -163,8 +164,9 @@
     </div>
 
     <div class="step-indicator">Step 3 of 3</div>
+    {% include "accounts/_signup_progress.html" with n=3 %}
     <h1 class="page-title">Review & create</h1>
-    <p class="subtitle">Everything looks good? Let's create your store!</p>
+    <p class="subtitle">Check your details, then create your store.</p>
 
     {% if messages %}
       {% for m in messages %}
@@ -174,45 +176,45 @@
 
     <!-- Summary Card -->
     <div class="summary-card">
-      <h2 class="summary-title">Your Store Summary</h2>
+      <h2 class="summary-title">Your details</h2>
       
       <div class="summary-row">
-        <span class="summary-label"><span class="summary-icon">👤</span> Full name</span>
+        <span class="summary-label">Full name</span>
         <span class="summary-value">{{ summary.full_name|default:"—" }}</span>
       </div>
       
       <div class="summary-row">
-        <span class="summary-label"><span class="summary-icon">✉️</span> Email</span>
+        <span class="summary-label">Email</span>
         <span class="summary-value">{{ summary.email|default:"—" }}</span>
       </div>
       
       <div class="summary-row">
-        <span class="summary-label"><span class="summary-icon">🏬</span> Store name</span>
+        <span class="summary-label">Store name</span>
         <span class="summary-value">{{ summary.business_name|default:"—" }}</span>
       </div>
       
       <div class="summary-row">
-        <span class="summary-label"><span class="summary-icon">📊</span> Business type</span>
+        <span class="summary-label">Business type</span>
         <span class="summary-value">{{ summary.business_kind_display|default:"—" }}</span>
       </div>
       
       {% if summary.country %}
       <div class="summary-row">
-        <span class="summary-label"><span class="summary-icon">🌍</span> Country</span>
+        <span class="summary-label">Country</span>
         <span class="summary-value">{{ summary.country }}</span>
       </div>
       {% endif %}
 
       {% if summary.currency %}
       <div class="summary-row">
-        <span class="summary-label"><span class="summary-icon">💱</span> Currency</span>
+        <span class="summary-label">Currency</span>
         <span class="summary-value">{{ summary.currency }}</span>
       </div>
       {% endif %}
 
       {% if summary.subdomain %}
       <div class="summary-row">
-        <span class="summary-label"><span class="summary-icon">🔗</span> Subdomain</span>
+        <span class="summary-label">Subdomain</span>
         <span class="summary-value">{{ summary.subdomain }}.emajinet.africa</span>
       </div>
       {% endif %}
@@ -252,8 +254,8 @@
       </div>
 
       <div class="actions">
-        <button class="btn secondary" type="submit" name="action" value="back" data-testid="signup-step4-back">← Back</button>
-        <button class="btn primary" type="submit" name="action" value="create" data-testid="signup-step4-submit">🎉 Create my store</button>
+        <button class="btn secondary" type="submit" name="action" value="back" data-testid="signup-step4-back">Back</button>
+        <button class="btn primary" type="submit" name="action" value="create" data-testid="signup-step4-submit">Create my store</button>
       </div>
     </form>
 

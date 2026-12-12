@@ -1,8 +1,9 @@
-{% extends "base.html" %}
+{% extends "hq/base_hq.html" %}
 {% load static %}
 
 {% block title %}All Tickets - HQ - Emajinet{% endblock %}
 
+{% block topbar_title %}Tickets{% endblock %}
 {% block content %}
 <div class="container-fluid py-4">
   <h1 class="h3 mb-4">All Support Tickets</h1>
@@ -42,7 +43,7 @@
         </div>
         <div class="col-md-3">
           <label class="form-label small fw-bold">Search</label>
-          <input type="text" name="search" class="form-control form-control-sm" placeholder="Reference or subject..." value="{{ search_query }}">
+          <input type="text" name="search" class="form-control form-control-sm" placeholder="Reference or subject..." value="{{ search_query|default_if_none:'' }}">
         </div>
         <div class="col-md-2">
           <label class="form-label small fw-bold">&nbsp;</label>
