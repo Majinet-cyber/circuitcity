@@ -108,3 +108,21 @@ def test_blank_kind_is_not_phones():
         pk = 0
         business_kind = ""
     assert engine.engine_kind(B()) == ""
+
+
+def test_consultancy_has_no_stock_or_scanning():
+    client, biz = _client(BusinessKind.CONSULTANCY)
+    r = client.get(reverse("consultancy:dashboard"))
+    assert r.status_code == 200
+    html = r.content.decode()
+    nav = html[html.find("<aside"):html.find("</aside>")] if "<aside" in html else html
+    for word in ("Stock In", "Scan IN", "Scan IMEI", "IMEI", "/inventory/scan-in/", "/inventory/scan-sold/"):
+        assert word not in nav, word
+    assert "IMEI" not in html
+
+
+def test_blank_kind_analytics_are_generic_not_phones():
+    class B:
+        pk = 0
+        business_kind = None
+    assert engine.analytics_kind(B()) == "generic"

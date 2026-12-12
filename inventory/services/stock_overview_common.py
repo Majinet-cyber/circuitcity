@@ -35,7 +35,8 @@ def get_stock_overview(
             - categories: List[Dict] - Breakdown by category/brand
     """
     if not vertical:
-        vertical = getattr(business, "business_kind", "phones").lower()
+        from tenants.services.engine import analytics_kind
+        vertical = analytics_kind(business)
 
     # Route to vertical-specific handler
     if vertical == "phones":

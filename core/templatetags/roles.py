@@ -219,7 +219,7 @@ def is_agent_filter(user):
 
 
 @register.filter(name="business_kind")
-def business_kind(business, default="phones"):
+def business_kind(business, default=""):
     """
     Template filter: {{ request.business|business_kind }}
     Returns the business_kind or a default.

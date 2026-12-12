@@ -807,7 +807,8 @@ def manager_locations(request: HttpRequest) -> HttpResponse:
     except Exception:
         # Fallback: try to get from business model
         try:
-            vertical = getattr(b, "business_kind", "phones") or "phones"
+            from tenants.services.engine import analytics_kind
+            vertical = analytics_kind(b)
         except Exception:
             pass
     

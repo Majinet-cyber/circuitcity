@@ -160,7 +160,8 @@ def admin_cost_list(request: HttpRequest) -> HttpResponse:
     sales_profit = None
     try:
         from inventory.analytics.registry import get_adapter
-        kind = getattr(business, "business_kind", None) or getattr(business, "vertical", None) or "phones"
+        from tenants.services.engine import analytics_kind
+        kind = analytics_kind(business)
         k = get_adapter(kind, business).kpis(business, month_start, today)
         sales_profit = Decimal(str(k.get("profit") or 0)) + Decimal(str(k.get("costs") or 0))
     except Exception:

@@ -42,7 +42,8 @@ def get_sales_trend_by_product(
             - period: str - Date range description
     """
     if not vertical:
-        vertical = getattr(business, "business_kind", "phones").lower()
+        from tenants.services.engine import analytics_kind
+        vertical = analytics_kind(business)
 
     # Route to vertical-specific handler
     if vertical == "phones":

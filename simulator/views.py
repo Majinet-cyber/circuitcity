@@ -313,7 +313,8 @@ def _business_baseline(business) -> dict:
 
     today = timezone.localdate()
     start = today - timedelta(days=29)
-    kind = (getattr(business, "business_kind", None) or "phones")
+    from tenants.services.engine import analytics_kind
+    kind = analytics_kind(business)
     kind = str(getattr(kind, "value", kind)).lower()
 
     revenue = cogs = running = Decimal("0")

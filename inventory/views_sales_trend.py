@@ -73,7 +73,8 @@ def sales_trend_json(request):
         end_date = today
 
     # Get vertical
-    vertical = getattr(business, "business_kind", "phones").lower()
+    from tenants.services.engine import analytics_kind
+    vertical = analytics_kind(business)
 
     # Get sales trend data
     try:

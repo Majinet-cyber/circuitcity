@@ -92,3 +92,9 @@ def uses_shared_store(business) -> bool:
 def start_departments(business) -> tuple:
     kind = (getattr(business, "business_kind", "") or "").strip().lower()
     return KIND_START_DEPARTMENTS.get(kind, ())
+
+
+def analytics_kind(business) -> str:
+    """Kind to use for analytics and reports. Follows the engine; a business with
+    no kind gets the generic handlers, never Phones."""
+    return engine_kind(business) or "generic"
