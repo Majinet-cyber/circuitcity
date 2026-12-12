@@ -842,6 +842,29 @@ def ensure_mixed_retail_defaults(business) -> None:
         )
 
 
+def seed_department_choices(business, slugs=None) -> None:
+    """Signup: record the merchant's department choices for a brand-new store.
+
+    ``slugs`` are the departments the merchant chose (an empty list means none).
+    ``None`` means they were not asked, so the business's own starting set
+    applies (see ensure_mixed_retail_defaults). Only acts when the business has
+    no department rows yet, so it can never change an existing merchant's setup.
+    """
+    from inventory.models_mixed_retail import RetailBusinessDepartment, RetailDepartment
+
+    if RetailBusinessDepartment.objects.filter(business=business).exists():
+        return
+    if slugs is None:
+        ensure_mixed_retail_defaults(business)
+        return
+    if not RetailDepartment.objects.filter(business=None, is_seeded=True).exists():
+        seed_mixed_retail_catalog()
+    wanted = set(slugs)
+    for dept in RetailDepartment.objects.filter(business=None, is_seeded=True):
+        RetailBusinessDepartment.objects.get_or_create(
+            business=business, department=dept, defaults={"is_enabled": dept.slug in wanted})
+
+
 # ---------------------------------------------------------------------------
 # Query helpers
 # ---------------------------------------------------------------------------

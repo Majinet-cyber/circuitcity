@@ -152,11 +152,17 @@ def recommend_api(request):
 
     if not getattr(dj_settings, "EMAJINET_ONBOARDING_V2", False):
         raise Http404
+    from capabilities.registry import REVENUE_MODELS
+
     text = (request.GET.get("q") or "").strip()[:300]
-    if len(text) < 3:
+    acts = [a for a in (request.GET.get("acts") or "").split(",") if a in ACTIVITIES and a != "other"][:20]
+    revs = [r for r in (request.GET.get("rev") or "").split(",") if r in REVENUE_MODELS][:15]
+    stock = {"yes": True, "no": False}.get(request.GET.get("stock") or "")
+    if len(text) < 3 and not acts:
         return JsonResponse({"ok": True, "home_kind": None, "activities": []})
-    rec = recommend(description=text)
-    if rec.unmatched_text:
+    answers = {"keeps_stock": stock} if stock is not None else None
+    rec = recommend(description=text, offerings=acts, revenue_models=revs, answers=answers)
+    if rec.unmatched_text and not acts:
         return JsonResponse({"ok": True, "home_kind": None, "activities": []})
     kind = rec.home_kind if rec.home_kind in CANONICAL_BUSINESS_KINDS else None
     labels = [ACTIVITIES[a].label for a in rec.activities if a in ACTIVITIES and a != "other"][:4]
@@ -165,4 +171,5 @@ def recommend_api(request):
         "home_kind": kind,
         "home_label": CANONICAL_BUSINESS_KINDS[kind]["display_name"] if kind else None,
         "activities": labels,
+        "stock_tools": "inventory" in rec.capabilities,
     })

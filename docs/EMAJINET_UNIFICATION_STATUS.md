@@ -40,16 +40,16 @@ Behind flags, **off in production**: `EMAJINET_ONBOARDING_V2`, `EMAJINET_MAKE_IT
 | General Store shows Phones/Clothing on | `DEFAULT_ENABLED_DEPT_SLUGS` = electronics, clothing; `ensure_mixed_retail_defaults` re-enabled them on every Departments visit, undoing the merchant | Fixed (M1) |
 | Groceries demo money | `inventory/verticals/groceries.py` injected 12,400 / 3,200 / 48,000 when empty, and always a 45/40/15 payment mix, 3 "expiry risk", 1,550 basket, a fixed "smart insight"; template `default:` filters repeated them | Fixed (M1, critical integrity) |
 | Groceries own stock-in | Grocery engine is separate (`MerchProduct` + `GrocerySale`), not the shared store | Open (M7) |
-| Old signup | New onboarding exists but is behind `EMAJINET_ONBOARDING_V2` (off) | Open (M2) |
-| Unknown kind → phones | Context processor maps unknown kinds to `generic` (setup menu); `_raw_vertical_sidebar_items` `else` branch and several `or "phones"` defaults remain | Partly: resolver returns '' for blank; remaining defaults listed in M1 |
+| Old signup | Real signup step 2 now asks what you sell, how you earn, whether you keep stock; still behind `EMAJINET_ONBOARDING_V2` (off in production) | Verified locally (M2); owner switches flag on |
+| Unknown kind → phones | Context processor maps unknown kinds to `generic` (setup menu); `_raw_vertical_sidebar_items` `else` branch and several `or "phones"` defaults remain | Fixed (M1, `analytics_kind`) except the product-create default in `inventory/urls.py` |
 
 ## Milestone register
 
 | # | Requirement | Status | Evidence / files | Remaining |
 | --- | --- | --- | --- | --- |
 | 0 | Audit, matrix, root causes | Verified locally | this file | Deployed revision check at ship |
-| 1 | One engine decision; no phone defaults; correct routing | In progress (verified locally for hardware, General Store, groceries data) | `tenants/services/engine.py`; `inventory/urls.py` `_shared_store_redirect`; `inventory/urls_cement.py`; `tenants/context_processors.py`; `inventory/mobile_nav.py`; `inventory/mixed_retail_seed.py`; tests `tests/test_unification_m1_routing.py`; rendered: new hardware Products/Sell/Dashboard/Add Product, empty grocery dashboard (desktop + 375px) | Consultancy-without-inventory check; remaining `or "phones"` defaults (`core/templatetags/roles.py`, `wallet/views_costs.py`, `simulator/views.py`, `inventory/urls.py` product-create); legacy hardware businesses: offer an opt-in move to the shared store |
-| 2 | Merchant-aware registration in the real signup | Implemented but not integrated (flag off) | `capabilities/`, signup step 2 | Make it the default signup; zero-department General Store; 7 acceptance signups |
+| 1 | One engine decision; no phone defaults; correct routing | In progress (verified locally for hardware, General Store, groceries data) | `tenants/services/engine.py`; `inventory/urls.py` `_shared_store_redirect`; `inventory/urls_cement.py`; `tenants/context_processors.py`; `inventory/mobile_nav.py`; `inventory/mixed_retail_seed.py`; tests `tests/test_unification_m1_routing.py`; rendered: new hardware Products/Sell/Dashboard/Add Product, empty grocery dashboard (desktop + 375px) | `inventory/urls.py` product-create default (`v or "phones"`); legacy hardware businesses: offer an opt-in move to the shared store. Done: consultancy has no stock/scanning; blank kinds use `analytics_kind` (generic) in costs, simulator, sales trend, stock overview, roles filter |
+| 2 | Merchant-aware registration in the real signup | Verified locally (behind `EMAJINET_ONBOARDING_V2`, off in production) | `/accounts/signup/manager/` step 2 (activities search + chips, own-words "something else", revenue models, keeps-stock, live suggestion that never overrides the merchant's own type choice); `capabilities/services.py` `profile_from_onboarding` (profile only; departments only from ticked activities; never products/stock/prices); `inventory/mixed_retail_seed.py` `seed_department_choices` (only when no rows exist); tests `tests/test_unification_m2_signup.py` (7 acceptance signups through the real wizard + unknown keys + existing businesses untouched + API), Postgres 144 pass; rendered: jersey signup at desktop → Clothing dashboard, profile `jerseys`, 0 products; consultancy at 375px → consultancy dashboard, no stock words, no overflow | Owner turns the flag on in Render; then verify in production. Not yet rendered in a browser: neutral General Store, hardware, stationery, mixed, Other (covered by route tests) |
 | 3 | Settings → Make it yours, non-destructive | Implemented but not integrated (flag off) | `capabilities/views.py` | Enable; expansion scenarios |
 | 4 | One shell, titles, no duplicates | In progress | `em-shell.css`, long names verified 320–1440 | Duplicate trial/logout audit; titles on legacy pages |
 | 5 | One dashboard framework | Not started | — | Extract from mixed_retail + identity card; groceries first |
@@ -63,5 +63,5 @@ Behind flags, **off in production**: `EMAJINET_ONBOARDING_V2`, `EMAJINET_MAKE_IT
 
 ## Deployment
 
-Production (`mobile-layout-v1`) runs `367eff2b` (verified live, build stamp). Commits after it
+Production (`mobile-layout-v1`) runs `78ac75af` (verified live, build stamp). Commits after it
 are local on `emajinet-2.0/foundation` until the owner approves a ship.

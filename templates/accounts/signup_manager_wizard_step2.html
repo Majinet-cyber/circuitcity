@@ -32,6 +32,21 @@
         linear-gradient(180deg, var(--bg1), var(--bg2));
     }
 
+    /* Signup step 2 choices (EMAJINET_ONBOARDING_V2) */
+    fieldset.ob{border:0;padding:0;margin:0;min-width:0}
+    .ob-opt{font-weight:500;color:#7c8aa3;font-size:.82rem;margin-left:6px}
+    .ob-search{margin-bottom:8px}
+    fieldset.ob .input{padding-left:14px}
+    #bizDescribe{padding-left:14px}
+    .ob-chips{display:flex;flex-wrap:wrap;gap:8px;max-height:220px;overflow-y:auto;padding:2px}
+    .ob-chip{position:relative;display:inline-flex}
+    .ob-chip input{position:absolute;opacity:0;width:1px;height:1px}
+    .ob-chip span{display:inline-flex;align-items:center;min-height:38px;padding:7px 12px;border-radius:10px;border:1px solid var(--line);background:#fff;font-size:.9rem;font-weight:600;color:#1c2b55;cursor:pointer;user-select:none}
+    .ob-chip input:checked + span{background:#0b1220;border-color:#0b1220;color:#fff}
+    .ob-chip input:focus-visible + span{outline:2px solid var(--blue);outline-offset:2px}
+    .ob-chip.hidden{display:none}
+    .ob-rec{border:1px solid var(--line);background:#fff;border-radius:12px;padding:12px 14px;font-size:.92rem;color:#1c2b55}
+    .ob-rec b{font-weight:750}
     .wrap{ min-height:100dvh; display:grid; place-items:start center; padding:clamp(14px, 2.8vw, 28px); }
     .card{
       width:min(720px, 96vw);
@@ -181,8 +196,40 @@
           <input class="input" id="bizDescribe" name="business_description" type="text" maxlength="300" autocomplete="off"
                  value="{{ wizard_data.describe|default:'' }}"
                  placeholder="e.g. phones and chargers, salon, solar panels, bar">
-          <div class="hint" id="bizSuggest" aria-live="polite">Describe it in your own words and we'll pick a starting setup. You can change it any time.</div>
+          <div class="hint">In your own words. Optional.</div>
         </div>
+
+        <fieldset class="field ob" data-testid="signup-activities">
+          <legend class="label">What do you sell or offer? <span class="ob-opt">Pick any, or none</span></legend>
+          <input class="input ob-search" id="obSearch" type="search" placeholder="Search: jerseys, cement, salon, paper…" autocomplete="off" aria-label="Search activities">
+          <div class="ob-chips" id="obActs">
+            {% for a in onboarding_activities %}
+            <label class="ob-chip" data-words="{{ a.label|lower }} {{ a.aliases|lower }}"><input type="checkbox" name="activities" value="{{ a.key }}" {% if a.key in onboarding_picked.activities %}checked{% endif %}><span>{{ a.label }}</span></label>
+            {% endfor %}
+          </div>
+          <input class="input" name="custom_offerings" id="obCustom" type="text" maxlength="200" autocomplete="off"
+                 value="{{ onboarding_picked.custom|join:', ' }}" placeholder="Something else? Type it, separated by commas" style="margin-top:8px">
+        </fieldset>
+
+        <fieldset class="field ob" data-testid="signup-revenue">
+          <legend class="label">How do you make money? <span class="ob-opt">Optional</span></legend>
+          <div class="ob-chips">
+            {% for r in onboarding_revenue %}
+            <label class="ob-chip"><input type="checkbox" name="revenue_models" value="{{ r.key }}" {% if r.key in onboarding_picked.revenue_models %}checked{% endif %}><span>{{ r.label }}</span></label>
+            {% endfor %}
+          </div>
+        </fieldset>
+
+        <fieldset class="field ob" data-testid="signup-stock">
+          <legend class="label">Do you keep stock?</legend>
+          <div class="ob-chips">
+            <label class="ob-chip"><input type="radio" name="keeps_stock" value="yes" {% if onboarding_picked.keeps_stock == True %}checked{% endif %}><span>Yes</span></label>
+            <label class="ob-chip"><input type="radio" name="keeps_stock" value="no" {% if onboarding_picked.keeps_stock == False %}checked{% endif %}><span>No, I sell services or work</span></label>
+            <label class="ob-chip"><input type="radio" name="keeps_stock" value="" {% if onboarding_picked.keeps_stock is None %}checked{% endif %}><span>Not sure</span></label>
+          </div>
+        </fieldset>
+
+        <div class="ob-rec" id="bizSuggest" aria-live="polite" data-testid="signup-recommendation">Tell us a little and we'll suggest a starting setup. Nothing is switched on that you didn't choose, and you can change everything later.</div>
         {% endif %}
         <!-- Business type (custom icon dropdown + hidden real select) -->
         <!-- SSOT: Options are dynamically rendered from business_kinds context variable -->
@@ -344,26 +391,39 @@
     {% if onboarding_v2 %}
     (function(){
       const box=document.getElementById('bizDescribe'), hint=document.getElementById('bizSuggest');
-      if(!box) return;
-      let t=null, last='';
-      box.addEventListener('input',()=>{
-        clearTimeout(t);
-        t=setTimeout(async()=>{
-          const q=box.value.trim();
-          if(q===last) return; last=q;
-          if(q.length<3) return;
-          try{
-            const r=await fetch("{% url 'capabilities:recommend' %}?q="+encodeURIComponent(q),{credentials:'same-origin',headers:{'Accept':'application/json'}});
-            const j=await r.json();
-            if(j.home_kind && textMap[j.home_kind]){
-              setValue(j.home_kind);
-              hint.textContent='Suggested: '+j.home_label+(j.activities.length?' (for '+j.activities.join(', ')+')':'')+'. You can change it below.';
-            }else{
-              hint.textContent="We'll set you up as a General Store if nothing below fits. You can add more later.";
-            }
-          }catch(e){}
-        },400);
+      const search=document.getElementById('obSearch'), custom=document.getElementById('obCustom');
+      if(!box||!hint) return;
+      let userPicked=!!real.value, t=null, seq=0;
+      host.querySelectorAll('.cc-option').forEach(o=>o.addEventListener('click',()=>{ userPicked=true; }));
+      const val=(n)=>[...document.querySelectorAll('input[name="'+n+'"]:checked')].map(i=>i.value);
+      const esc=(s)=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+      if(search) search.addEventListener('input',()=>{
+        const q=search.value.trim().toLowerCase();
+        document.querySelectorAll('#obActs .ob-chip').forEach(c=>c.classList.toggle('hidden', !!q && !c.dataset.words.includes(q) && !c.querySelector('input').checked));
       });
+      async function suggest(){
+        const mine=++seq;
+        const q=[box.value.trim(), custom?custom.value.trim():''].filter(Boolean).join(' ');
+        const acts=val('activities'), rev=val('revenue_models'), stock=(val('keeps_stock')[0]||'');
+        if(q.length<3 && !acts.length){ return; }
+        try{
+          const u="{% url 'capabilities:recommend' %}?q="+encodeURIComponent(q)+"&acts="+acts.join(',')+"&rev="+rev.join(',')+"&stock="+stock;
+          const j=await (await fetch(u,{credentials:'same-origin',headers:{'Accept':'application/json'}})).json();
+          if(mine!==seq) return;
+          if(j.home_kind && textMap[j.home_kind]){
+            if(!userPicked) setValue(j.home_kind);
+            hint.innerHTML='Suggested setup: <b>'+esc(j.home_label)+'</b>'+(j.activities.length?' for '+esc(j.activities.join(', ')):'')+
+              (j.stock_tools===false?'. No stock tools.':'.')+(userPicked?' You chose <b>'+esc(textMap[real.value]||'')+'</b>, which we\'ll keep.':' You can change the business type below.');
+          }else{
+            hint.textContent="Nothing specific matched, so you'll start as a General Store with no departments switched on. Add anything later.";
+            if(!userPicked && textMap['mixed_retail']) setValue('mixed_retail');
+          }
+        }catch(e){}
+      }
+      const later=()=>{ clearTimeout(t); t=setTimeout(suggest,350); };
+      [box, custom].forEach(el=>el&&el.addEventListener('input',later));
+      document.querySelectorAll('input[name="activities"],input[name="revenue_models"],input[name="keeps_stock"]').forEach(i=>i.addEventListener('change',later));
+      later();
     })();
     {% endif %}
   })();

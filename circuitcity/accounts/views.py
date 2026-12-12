@@ -1506,6 +1506,21 @@ def settings_unified(request):
 
 
 # ---------- seeding for fresh tenants ----------
+def _onboarding_choices(wizard_data) -> dict:
+    """Signup step 2 choices (EMAJINET_ONBOARDING_V2): activities, revenue models."""
+    if not getattr(settings, "EMAJINET_ONBOARDING_V2", False):
+        return {}
+    from capabilities.registry import ACTIVITIES, REVENUE_MODELS
+
+    picked = (wizard_data or {}).get("onboarding") or {}
+    return {
+        "onboarding_activities": [{"key": a.key, "label": a.label, "aliases": " ".join(a.aliases[:8])}
+                                  for a in ACTIVITIES.values() if a.key != "other"],
+        "onboarding_revenue": [{"key": k, "label": v[0]} for k, v in REVENUE_MODELS.items()],
+        "onboarding_picked": picked,
+    }
+
+
 def _seed_defaults_for_business(biz) -> None:
     """
     Create minimal per-tenant objects so new managers see a ready UI.
@@ -1676,7 +1691,10 @@ def signup_manager(request):
             elif action == "next" and form.is_valid():
                 wizard_data["step2"] = form.cleaned_data
                 if getattr(settings, "EMAJINET_ONBOARDING_V2", False):
+                    from capabilities.services import clean_onboarding
+
                     wizard_data["describe"] = (request.POST.get("business_description") or "").strip()[:300]
+                    wizard_data["onboarding"] = clean_onboarding(request.POST)
                 _set_manager_wizard_data(request, wizard_data)
                 return redirect(f"{reverse('accounts:signup_manager')}?step=3")
         
@@ -1702,6 +1720,7 @@ def signup_manager(request):
                 "wizard_data": wizard_data,
                 "business_kinds": business_kinds,  # SSOT-driven
                 "onboarding_v2": bool(getattr(settings, "EMAJINET_ONBOARDING_V2", False)),
+                **_onboarding_choices(wizard_data),
             },
         )
 
@@ -2002,15 +2021,17 @@ def _complete_manager_wizard_signup(request, wizard_data, request_id=None):
                     defaults={"role": "MANAGER", "status": "ACTIVE"},
                 )
 
-            # Emajinet 2.0: keep what the merchant said they sell (signup describe box).
-            if getattr(settings, "EMAJINET_ONBOARDING_V2", False) and wizard_data.get("describe"):
+            # Emajinet 2.0: keep what the merchant told us (configuration only: no
+            # products, stock or prices are created; capabilities/services.py).
+            if getattr(settings, "EMAJINET_ONBOARDING_V2", False):
                 try:
                     with transaction.atomic():
-                        from capabilities.services import profile_from_signup
+                        from capabilities.services import profile_from_onboarding
 
-                        profile_from_signup(biz, wizard_data["describe"], user=user)
+                        profile_from_onboarding(biz, wizard_data.get("describe", ""),
+                                                wizard_data.get("onboarding") or {}, user=user)
                 except Exception as e:
-                    log.warning("Failed to save signup description | RequestID: %s | Error: %s", request_id, e)
+                    log.warning("Failed to save signup answers | RequestID: %s | Error: %s", request_id, e)
 
             # Seed defaults
             try:

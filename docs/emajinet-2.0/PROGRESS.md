@@ -27,6 +27,11 @@ or a business id is listed in `EMAJINET_PILOT_BUSINESS_IDS`.
 | Universal catalog | `catalog/`: 18 departments, ~130 categories, ~235 brands, 784 product/service templates (stationery, lubricants, car + motorcycle parts, clothing, electronics, energy, drinks, groceries, butchery, beauty, food service, cleaning, furniture, fitness, hardware, welding, farming, services), units (piece/packet/box, sheet/ream/carton, litre/container/drum), attribute options; shared vehicle library (30 makes, 270 models, aliases, `CarModel.aliases`); "My catalog" focus; shared picker on General Store add-product; HQ admin + JSON import/export; merchant suggestions (`EMAJINET_CATALOG`) | `catalog/tests` |
 | Vehicles | Optional registration, generation, import/clearing/transport/repair/other costs, reservation fields; `landed_cost`; reference body-style illustration (migration 1104, additive) | `catalog/tests/test_vehicle_fields.py` |
 
+### December 12 2026
+
+- Unification M1 finished for phone defaults: blank or unknown kinds use `analytics_kind` (generic), never Phones.
+- Unification M2: the real signup (step 2) asks what the merchant sells (searchable activities plus their own words), how they earn and whether they keep stock. It saves a profile and switches on only the General Store departments they ticked (none ticked = none). It creates no products, stock or prices. Behind `EMAJINET_ONBOARDING_V2`. Tests: `tests/test_unification_m2_signup.py`.
+
 ### December 11 2026
 
 - General Store: no department setup barrier. Departments are added inline on Add Product (seeded or custom); picking a catalog item suggests its department and adds it only on the merchant's click (`mixed_retail:api_department_enable`, enable-only). New seeded departments: Motor Oils & Lubricants, Vehicle & Motorcycle Parts, Electrical & Solar. More units: sheet, ream, carton, dozen, bag, bottle, tin, container, drum (choices only, migration 1105). Tests: `tests/test_general_store_inline_department.py`.
