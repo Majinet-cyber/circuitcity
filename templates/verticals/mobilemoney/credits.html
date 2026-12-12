@@ -1,0 +1,78 @@
+{% extends "verticals/mobilemoney/base.html" %}
+{% load mm_display %}
+{% block mm_title %}Credits &amp; debts{% endblock %}
+{% block ledger %}
+  <header class="em-head">
+    <h1>Credits &amp; debts</h1>
+    <a class="mm-link" href="{% url 'mobilemoney:settlements' %}">Inter-agent settlements</a>
+  </header>
+  <div class="mm-balances">
+    <article class="mm-balance cash">
+      <span>Customers owe you</span>
+      <strong>{{ credits_outstanding|kwacha }}</strong>
+    </article>
+    <article class="mm-balance">
+      <span>You owe others</span>
+      <strong>{{ debts_outstanding|kwacha }}</strong>
+    </article>
+  </div>
+  <details class="mm-section"
+           {% if request.GET.new or not customer_credits and not agent_debts %}open{% endif %}>
+    <summary>Record credit or debt</summary>
+    <form class="mm-form" method="post">
+      {% csrf_token %}
+      <input type="hidden" name="action" value="create">
+      <input type="hidden" name="request_id" value="{{ request_id }}">
+      <fieldset>
+        <legend>Who owes the money?</legend>
+        <div class="mm-tiles small">
+          <label class="mm-choice">
+            <input type="radio" name="credit_type" value="customer_credit" checked>
+            <span>A customer owes us</span>
+          </label>
+          <label class="mm-choice">
+            <input type="radio" name="credit_type" value="agent_debt">
+            <span>We owe someone</span>
+          </label>
+        </div>
+      </fieldset>
+      <div class="em-row">
+        <label class="em-field">
+          Name<input class="em-input" name="customer_name" maxlength="150" required>
+        </label>
+        <label class="em-field">
+          Amount (MWK)<input class="em-input"
+                             type="number"
+                             name="amount_credited"
+                             inputmode="decimal"
+                             min="0.01"
+                             step="0.01"
+                             required>
+        </label>
+      </div>
+      <details class="mm-more">
+        <summary>Due date &amp; details</summary>
+        <div class="em-row">
+          <label class="em-field">
+            Due date<input class="em-input" name="due_date" type="date">
+          </label>
+          <label class="em-field">
+            Phone<input class="em-input" name="customer_phone" type="tel" maxlength="20">
+          </label>
+          <label class="em-field">
+            Reason<input class="em-input" name="reason" maxlength="200">
+          </label>
+        </div>
+        <label class="em-field">
+          Notes<textarea class="em-textarea" name="notes" rows="2">
+</textarea>
+        </label>
+      </details>
+      <button class="em-btn em-btn-primary">Save credit or debt</button>
+    </form>
+  </details>
+  <div class="mm-columns">
+    {% include "verticals/mobilemoney/credit_list.html" with title="Customer credits" rows=customer_credits %}
+    {% include "verticals/mobilemoney/credit_list.html" with title="Agent debts" rows=agent_debts %}
+  </div>
+  <p class="em-help">Repayments update the amount owed. The repayment register does not identify the cash or wallet used.</p>{% endblock %}

@@ -77,7 +77,7 @@ class TestAgentRanking:
                 item=item,
                 agent=agent1,
                 location=location,
-                sold_at=date.today(),
+                sold_at=timezone.localdate(),
                 price=Decimal("200000")
             )
         
@@ -96,7 +96,7 @@ class TestAgentRanking:
                 item=item,
                 agent=agent2,
                 location=location,
-                sold_at=date.today(),
+                sold_at=timezone.localdate(),
                 price=Decimal("250000")
             )
         
@@ -114,7 +114,7 @@ class TestAgentRanking:
             item=item,
             agent=agent3,
             location=location,
-            sold_at=date.today(),
+            sold_at=timezone.localdate(),
             price=Decimal("150000")
         )
         
@@ -410,7 +410,7 @@ class TestPhoneTotals:
             item=stock,
             agent=agent,
             location=location,
-            sold_at=date.today(),
+            sold_at=timezone.localdate(),
             price=Decimal("120000")
         )
         

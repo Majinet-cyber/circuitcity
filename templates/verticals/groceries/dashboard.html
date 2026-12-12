@@ -1,0 +1,165 @@
+{% extends "base.html" %}
+{% load humanize %}
+
+{% block title %}Dashboard · {{ business.name }}{% endblock %}
+
+{% block extra_css %}
+<style>
+  /* Groceries dashboard. Real records only: when nothing is recorded the page
+     says so (unification mandate 10.5). Calm, neutral cards; one accent. */
+  .gd{display:flex;flex-direction:column;gap:16px;padding:12px;max-width:1280px;margin:0 auto;min-width:0}
+  .gd-head{display:flex;flex-wrap:wrap;gap:12px;align-items:flex-end;justify-content:space-between}
+  .gd-head h1{margin:0;font-size:clamp(1.25rem,2.4vw,1.6rem);font-weight:750;color:#0f172a;overflow-wrap:anywhere}
+  .gd-head p{margin:2px 0 0;color:#64748b;font-size:.9rem}
+  .gd-actions{display:flex;gap:8px;flex-wrap:wrap}
+  .gd-btn{display:inline-flex;align-items:center;gap:6px;min-height:40px;padding:8px 14px;border-radius:10px;font-weight:600;font-size:.9rem;text-decoration:none;border:1px solid #e2e8f0;background:#fff;color:#0f172a}
+  .gd-btn.primary{background:#0f172a;border-color:#0f172a;color:#fff}
+  .gd-btn:hover{border-color:#94a3b8}
+  .gd-card{background:#fff;border:1px solid #e5e7eb;border-radius:14px;padding:16px 18px;min-width:0}
+  .gd-card h2{margin:0 0 12px;font-size:.95rem;font-weight:700;color:#0f172a;display:flex;justify-content:space-between;gap:8px;align-items:baseline}
+  .gd-card h2 small{font-weight:500;color:#64748b;font-size:.75rem}
+  .gd-kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:14px 12px}
+  .gd-kpi span{display:block;font-size:.72rem;color:#64748b;text-transform:uppercase;letter-spacing:.04em}
+  .gd-kpi b{display:block;font-size:1.35rem;font-weight:750;color:#0f172a;font-variant-numeric:tabular-nums;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .gd-kpi b small{font-size:.72rem;color:#64748b;font-weight:600;margin-right:3px}
+  .gd-kpi em{display:block;font-style:normal;font-size:.75rem;color:#94a3b8;margin-top:2px}
+  .gd-two{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(320px,100%),1fr));gap:16px}
+  .gd-row{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:9px 0;border-top:1px solid #f1f5f9;font-size:.9rem;color:#334155}
+  .gd-row:first-of-type{border-top:0}
+  .gd-row strong{color:#0f172a;font-weight:600;overflow-wrap:anywhere}
+  .gd-row small{color:#94a3b8;display:block}
+  .gd-num{font-variant-numeric:tabular-nums;white-space:nowrap;color:#0f172a;font-weight:600}
+  .gd-empty{color:#64748b;font-size:.88rem;margin:0}
+  .gd-mode{display:inline-flex;border:1px solid #e2e8f0;border-radius:10px;overflow:hidden}
+  .gd-mode a{padding:7px 12px;font-size:.85rem;font-weight:600;color:#475569;text-decoration:none}
+  .gd-mode a.on{background:#0f172a;color:#fff}
+  .gd-trend{display:flex;align-items:flex-end;gap:6px;height:96px}
+  .gd-trend div{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;min-width:0}
+  .gd-trend i{display:block;width:100%;background:#e2e8f0;border-radius:4px 4px 0 0;min-height:2px}
+  .gd-trend i.peak{background:#ea580c}
+  .gd-trend span{font-size:.68rem;color:#94a3b8;margin-top:4px}
+  .gd-bar{display:grid;grid-template-columns:90px minmax(0,1fr) 48px;gap:10px;align-items:center;margin:8px 0;font-size:.85rem;color:#475569}
+  .gd-bar div{height:8px;background:#f1f5f9;border-radius:8px;overflow:hidden}
+  .gd-bar div i{display:block;height:100%}
+  .gd-note{font-size:.75rem;color:#94a3b8;margin:10px 0 0}
+  .gd-start{border:1px dashed #cbd5e1;background:#f8fafc}
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="gd">
+
+  {% include "partials/dashboard_brand_header.html" %}
+  {% include "partials/dashboard_quotes.html" %}
+
+  <header class="gd-head">
+    <div>
+      <h1>{{ business.name }}</h1>
+      <p>Groceries · {% if active_mode == 'retail' %}Retail sales{% elif active_mode == 'wholesale' %}Wholesale sales{% else %}Retail and wholesale{% endif %} · Today</p>
+    </div>
+    <div class="gd-actions">
+      <nav class="gd-mode" aria-label="Sale mode">
+        <a href="?mode=retail" class="{% if active_mode == 'retail' %}on{% endif %}">Retail</a>
+        <a href="?mode=wholesale" class="{% if active_mode == 'wholesale' %}on{% endif %}">Wholesale</a>
+        <a href="?mode=both" class="{% if active_mode == 'both' %}on{% endif %}">Both</a>
+      </nav>
+      <a class="gd-btn primary" href="{% url 'groceries:sell' %}"><i class="bi bi-cart3" aria-hidden="true"></i> Sell</a>
+      <a class="gd-btn" href="{% url 'groceries:stock_in' %}"><i class="bi bi-box-arrow-in-down" aria-hidden="true"></i> Stock in</a>
+      <a class="gd-btn" href="{% url 'groceries:stock_list' %}"><i class="bi bi-list-ul" aria-hidden="true"></i> Products</a>
+    </div>
+  </header>
+
+  {% if not has_records %}
+  <section class="gd-card gd-start" data-testid="groceries-empty-state">
+    <h2>Nothing recorded yet</h2>
+    <p class="gd-empty">Your figures will appear here as soon as you add products and record sales. Nothing on this page is an estimate.</p>
+    <div class="gd-actions" style="margin-top:12px">
+      <a class="gd-btn primary" href="{% url 'groceries:product_add' %}">Add your first product</a>
+      <a class="gd-btn" href="{% url 'groceries:stock_in' %}">Receive stock</a>
+    </div>
+  </section>
+  {% endif %}
+
+  <section class="gd-card" data-testid="groceries-kpi-grid">
+    <div class="gd-kpis">
+      <div class="gd-kpi"><span>Sales today</span><b><small>MWK</small>{{ total_revenue|floatformat:0|intcomma }}</b><em>{{ sold_today }} sale{{ sold_today|pluralize }}</em></div>
+      <div class="gd-kpi"><span>Gross profit today</span><b><small>MWK</small>{{ total_profit|floatformat:0|intcomma }}</b><em>Sales minus recorded cost</em></div>
+      <div class="gd-kpi"><span>Average basket</span><b>{% if avg_basket_size is not None %}<small>MWK</small>{{ avg_basket_size|floatformat:0|intcomma }}{% else %}—{% endif %}</b><em>{% if avg_basket_size is None %}No sales today{% else %}Per sale today{% endif %}</em></div>
+      <div class="gd-kpi"><span>Stock value</span><b><small>MWK</small>{{ stock_value|floatformat:0|intcomma }}</b><em>At recorded cost</em></div>
+      <div class="gd-kpi"><span>Units in stock</span><b>{{ items_in_stock|intcomma }}</b><em>{{ total_products }} product{{ total_products|pluralize }}</em></div>
+      <div class="gd-kpi"><span>Top category today</span><b style="font-size:1rem">{{ top_category|default:"—"|title }}</b><em>By sales value</em></div>
+    </div>
+  </section>
+
+  <div class="gd-two">
+    <section class="gd-card">
+      <h2>Last 7 days <small>MWK {{ week_revenue|floatformat:0|intcomma }}</small></h2>
+      {% if week_revenue %}
+      <div class="gd-trend" role="img" aria-label="Sales for each of the last 7 days">
+        {% for day in weekly_trend %}
+        <div title="{{ day.label }}: MWK {{ day.amount|floatformat:0|intcomma }}"><i class="{% if day.is_peak %}peak{% endif %}" style="height:{{ day.height_pct }}%"></i><span>{{ day.label }}</span></div>
+        {% endfor %}
+      </div>
+      {% else %}
+      <p class="gd-empty">No sales in the last 7 days.</p>
+      {% endif %}
+    </section>
+
+    <section class="gd-card" data-testid="top-groceries-section">
+      <h2>Top products today</h2>
+      {% for item in top_products_today %}
+      <div class="gd-row"><div><strong>{{ item.name }}</strong>{% if item.category %}<small>{{ item.category|title }}</small>{% endif %}</div>
+        <div style="text-align:right"><span class="gd-num">MWK {{ item.revenue|floatformat:0|intcomma }}</span><small>{{ item.units_sold }} sold</small></div></div>
+      {% empty %}
+      <p class="gd-empty">No sales recorded today.</p>
+      {% endfor %}
+    </section>
+  </div>
+
+  <div class="gd-two">
+    <section class="gd-card">
+      <h2>Stock health <small>{{ total_products }} product{{ total_products|pluralize }}</small></h2>
+      {% if total_products %}
+      <div class="gd-bar"><span>In stock</span><div><i style="width:{{ inv_ok_pct }}%;background:#16a34a"></i></div><span class="gd-num">{{ inv_counts.ok }}</span></div>
+      <div class="gd-bar"><span>Low (under 10)</span><div><i style="width:{{ inv_low_pct }}%;background:#d97706"></i></div><span class="gd-num">{{ inv_counts.low }}</span></div>
+      <div class="gd-bar"><span>Out of stock</span><div><i style="width:{{ inv_out_pct }}%;background:#dc2626"></i></div><span class="gd-num">{{ inv_counts.out }}</span></div>
+      <p class="gd-note">Expiry dates are not recorded for grocery products, so expiry risk is not shown.</p>
+      {% else %}
+      <p class="gd-empty">Add products to see stock health.</p>
+      {% endif %}
+    </section>
+
+    <section class="gd-card" data-testid="reorder-suggestions">
+      <h2>Running low</h2>
+      {% for item in reorder_suggestions %}
+      <div class="gd-row"><div><strong>{{ item.name }}</strong><small>{% if item.sold_7d %}{{ item.sold_7d }} sold in 7 days{% else %}No sales in 7 days{% endif %}</small></div>
+        <span class="gd-num">{{ item.stock_left }} left</span></div>
+      {% empty %}
+      <p class="gd-empty">Nothing is running low.</p>
+      {% endfor %}
+    </section>
+  </div>
+
+  <div class="gd-two">
+    <section class="gd-card">
+      <h2>Selling fastest <small>Last 7 days</small></h2>
+      {% for item in fast_movers %}
+      <div class="gd-row"><strong>{{ item.name }}</strong><span class="gd-num">{{ item.units_sold }} sold</span></div>
+      {% empty %}
+      <p class="gd-empty">Appears after your first sales.</p>
+      {% endfor %}
+      {% if smart_insight %}<p class="gd-note" data-testid="smart-insight-card">{{ smart_insight }}</p>{% endif %}
+    </section>
+    <section class="gd-card">
+      <h2>Selling slowest <small>In stock, last 7 days</small></h2>
+      {% for item in slow_movers %}
+      <div class="gd-row"><strong>{{ item.name }}</strong><span class="gd-num">{{ item.units_sold }} sold</span></div>
+      {% empty %}
+      <p class="gd-empty">Appears after your first sales.</p>
+      {% endfor %}
+    </section>
+  </div>
+
+  <p class="gd-note">Payment methods are not recorded on grocery sales yet, so a payment mix is not shown.</p>
+</div>
+{% endblock %}

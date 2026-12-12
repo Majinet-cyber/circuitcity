@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% load static %}
+{% block title %}{% block mm_title %}Mobile money{% endblock %} · {{ business.name }}{% endblock %}
+{% block header_title %}Mobile money{% endblock %}
+{% block extra_css %}{{ block.super }}<link rel="stylesheet" href="{% static 'css/em-ui.css' %}">
+  <link rel="stylesheet" href="{% static 'css/mobilemoney.css' %}">
+{% endblock %}
+{% block content %}
+  <div class="em mm" data-mm-page="{{ active_tab }}">
+    {% block identity %}{% endblock %}
+    <nav class="em-tabs mm-tabs" aria-label="Mobile money">
+      {% for link in mm_links %}
+        <a href="{{ link.url }}"{% if link.active %} aria-current="page"{% endif %}>{{ link.label }}</a>
+      {% endfor %}
+    </nav>
+    {% block ledger %}{% endblock %}
+  </div>
+{% endblock %}
+{% block extra_js %}{{ block.super }}<script defer src="{% static 'js/mobilemoney.js' %}"></script>
+{% endblock %}

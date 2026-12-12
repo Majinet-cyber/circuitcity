@@ -1,0 +1,110 @@
+{% extends "base.html" %}
+{% load humanize %}
+{% block title %}{{ credit.dealer_name }} · Dealer credit{% endblock %}
+{% block header_title %}Dealer credit{% endblock %}
+{% block extra_css %}{% include "phones/credit/_style.html" %}{% endblock %}
+
+{% block content %}
+<div class="pc" data-testid="phone-credit-detail">
+  <div class="pc-top">
+    <div>
+      <h1>{{ credit.dealer_name }}</h1>
+      <p class="sub">{% if credit.dealer_shop %}{{ credit.dealer_shop }} · {% endif %}{% if credit.dealer_phone %}<a href="tel:{{ credit.dealer_phone }}">{{ credit.dealer_phone }}</a> · {% endif %}given {{ credit.created_at|date:"j M Y" }}</p>
+    </div>
+    <a class="pc-link" href="{% url 'inventory:phone_credit' %}"><i class="bi bi-arrow-left"></i> Credit book</a>
+  </div>
+
+  <div class="pc-card pc-hero">
+    {% if credit.is_settled %}
+      <div class="lbl">Paid in full</div>
+      <div class="big">🎉 MK {{ credit.total|floatformat:0|intcomma }}</div>
+    {% else %}
+      <div class="lbl">Still to collect {% if credit.is_overdue %}<span class="pc-pill red" style="margin-left:.3rem">Overdue since {{ credit.due_date|date:"j M" }}</span>{% elif credit.due_date %}· due {{ credit.due_date|date:"j M Y" }}{% endif %}</div>
+      <div class="big">MK {{ credit.balance|floatformat:0|intcomma }}</div>
+    {% endif %}
+    <div class="pc-bar" style="background:rgba(255,255,255,.18)"><i style="width: {{ paid_pct }}%"></i></div>
+    <div style="font-size:.85rem;opacity:.9">Paid MK {{ credit.paid|floatformat:0|intcomma }} of MK {{ credit.total|floatformat:0|intcomma }} · {{ credit.phones_count }} phone{{ credit.phones_count|pluralize }}</div>
+  </div>
+
+  {% if not credit.is_settled and credit.total %}
+  <div class="pc-card">
+    <h2>💵 Record a payment</h2>
+    <form method="post" action="{% url 'inventory:phone_credit_pay' credit.pk %}" id="payForm">
+      {% csrf_token %}
+      <div class="pc-field">
+        <label for="payAmt">Amount received</label>
+        <input class="pc-input" id="payAmt" name="amount" type="number" min="1" step="1" inputmode="numeric" max="{{ credit.balance|floatformat:0 }}" required style="font-size:1.3rem;font-weight:900">
+        <div class="pc-chips" style="margin-top:.45rem">
+          <button type="button" class="pc-chip" data-fill="{{ credit.balance|floatformat:0 }}">All: MK {{ credit.balance|floatformat:0|intcomma }}</button>
+        </div>
+      </div>
+      <div class="pc-field">
+        <label>How did they pay?</label>
+        <div class="pc-chips" id="payMethods">
+          {% for code, label in methods %}
+            <button type="button" class="pc-chip {% if forloop.first %}on{% endif %}" data-m="{{ code }}">{{ label }}</button>
+          {% endfor %}
+        </div>
+        <input type="hidden" name="method" id="payMethod" value="cash">
+      </div>
+      <div class="pc-field"><label for="payRef">Reference <span class="pc-muted">(optional)</span></label>
+        <input class="pc-input" id="payRef" name="reference" maxlength="100" placeholder="e.g. Airtel Money transaction ID"></div>
+      <button type="submit" class="pc-cta">Save payment</button>
+    </form>
+  </div>
+  {% endif %}
+
+  <div class="pc-card">
+    <h2>📱 Phones given</h2>
+    {% for l in lines %}
+      <div class="pc-row">
+        <div class="pc-main">
+          <div class="t">{{ l.item.product.brand }} {{ l.item.product.model }} {% if l.sale.is_rolled_back %}<span class="pc-pill">Returned</span>{% endif %}</div>
+          <div class="s">IMEI {{ l.item.imei|default:"—" }}</div>
+        </div>
+        <div class="pc-amt" {% if l.sale.is_rolled_back %}style="text-decoration:line-through;color:#94a3b8"{% endif %}>MK {{ l.price|floatformat:0|intcomma }}</div>
+      </div>
+    {% endfor %}
+  </div>
+
+  <div class="pc-card">
+    <h2>🧾 Payments</h2>
+    {% for p in payments %}
+      <div class="pc-row">
+        <div class="pc-main">
+          <div class="t">{{ p.get_method_display }} {% if p.is_reversed %}<span class="pc-pill red">Undone</span>{% endif %}</div>
+          <div class="s">{{ p.created_at|date:"j M Y, H:i" }}{% if p.reference %} · {{ p.reference }}{% endif %}{% if p.received_by %} · {{ p.received_by.get_full_name|default:p.received_by.username }}{% endif %}</div>
+        </div>
+        <div style="text-align:right">
+          <div class="pc-amt" {% if p.is_reversed %}style="text-decoration:line-through;color:#94a3b8"{% endif %}>MK {{ p.amount|floatformat:0|intcomma }}</div>
+          {% if not p.is_reversed %}
+          <form method="post" action="{% url 'inventory:phone_credit_payment_undo' p.pk %}" onsubmit="return confirm('Undo this MK {{ p.amount|floatformat:0|intcomma }} payment? Use this only if it was entered by mistake.');">
+            {% csrf_token %}<button class="pc-btn ghost sm" type="submit" style="margin-top:.25rem">Undo</button>
+          </form>
+          {% endif %}
+        </div>
+      </div>
+    {% empty %}
+      <div class="pc-empty">No payments yet.</div>
+    {% endfor %}
+  </div>
+
+  {% if credit.notes %}<div class="pc-card"><h2>📝 Note</h2><div>{{ credit.notes }}</div></div>{% endif %}
+</div>
+
+<script>
+(function () {
+  var amt = document.getElementById('payAmt');
+  document.querySelectorAll('[data-fill]').forEach(function (b) { b.addEventListener('click', function () { amt.value = b.getAttribute('data-fill'); amt.focus(); }); });
+  var hidden = document.getElementById('payMethod');
+  document.querySelectorAll('#payMethods [data-m]').forEach(function (b) {
+    b.addEventListener('click', function () {
+      document.querySelectorAll('#payMethods [data-m]').forEach(function (x) { x.classList.remove('on'); });
+      b.classList.add('on'); hidden.value = b.getAttribute('data-m');
+    });
+  });
+  var f = document.getElementById('payForm');
+  if (f) f.addEventListener('submit', function () { var s = f.querySelector('[type=submit]'); s.disabled = true; s.textContent = 'Saving…'; });
+})();
+</script>
+{% endblock %}

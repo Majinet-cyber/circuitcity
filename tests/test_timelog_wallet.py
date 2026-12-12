@@ -2,6 +2,7 @@
 """
 Tests for time-log wallet integration (bonuses and penalties).
 """
+from datetime import timedelta
 import pytest
 from decimal import Decimal
 from datetime import time, date
@@ -20,7 +21,8 @@ User = get_user_model()
 
 @pytest.fixture
 def business(db):
-    return Business.objects.create(name="Test Biz", slug="test-biz", status="ACTIVE")
+    from conftest import unique_slug
+    return Business.objects.create(name="Test Biz", slug=unique_slug("Test Biz"), status="ACTIVE")
 
 
 @pytest.fixture
@@ -236,19 +238,20 @@ class TestTimelogWalletSync:
         
         # Create multiple work logs
         today = timezone.localdate()
-        for i in range(3):
+        start = today - timedelta(days=2)
+        for i in range(3):  # one log per agent per day
             AgentWorkLog.objects.create(
                 agent=agent_user,
                 business=business,
                 location=location,
-                work_date=today,
+                work_date=start + timedelta(days=i),
                 bonus_amount=Decimal("5000.00"),
                 penalty_amount=Decimal("3000.00"),
                 wallet_processed=False
             )
         
         # Bulk sync
-        result = bulk_sync_timelogs_to_wallet(business, today, today)
+        result = bulk_sync_timelogs_to_wallet(business, start, today)
         
         assert result["processed"] == 3
         assert result["total_bonus"] == Decimal("15000.00")
@@ -266,40 +269,19 @@ class TestAgentWalletBalance:
     """Test agent wallet balance with commissions, bonuses, and penalties."""
     
     def test_wallet_balance_includes_all_transactions(self, business, location, agent_user, agent_membership):
-        """Wallet balance should reflect commissions, bonuses, penalties."""
-        from wallet.agent_models import get_or_create_agent_wallet
-        
-        # Create various wallet transactions
-        WalletTransaction.objects.create(
-            agent=agent_user,
-            ledger=Ledger.AGENT,
-            type=TxnType.COMMISSION,
-            amount=Decimal("50000.00"),
-            effective_date=timezone.localdate(),
-            business=business
+        """Agent wallet balance reflects commissions, bonuses and penalties posted to it."""
+        from wallet.agent_models import (
+            add_commission, add_deduction, add_manual_adjustment, get_or_create_agent_wallet,
         )
-        
-        WalletTransaction.objects.create(
-            agent=agent_user,
-            ledger=Ledger.AGENT,
-            type=TxnType.BONUS,
-            amount=Decimal("10000.00"),
-            effective_date=timezone.localdate(),
-            business=business
-        )
-        
-        WalletTransaction.objects.create(
-            agent=agent_user,
-            ledger=Ledger.AGENT,
-            type=TxnType.PENALTY,
-            amount=Decimal("-5000.00"),
-            effective_date=timezone.localdate(),
-            business=business
-        )
-        
-        # Get wallet
+
+        add_commission(agent_membership, Decimal("50000.00"), "Sale commission")
+        add_manual_adjustment(agent_membership, Decimal("10000.00"), is_debit=False,
+                              reason="Bonus", created_by=agent_user)
+        add_deduction(agent_membership, Decimal("5000.00"), "Late penalty")
+
         wallet = get_or_create_agent_wallet(agent_membership)
-        
+        wallet.refresh_from_db()
+
         # Balance should be 50000 + 10000 - 5000 = 55000
         assert wallet.balance == Decimal("55000.00")
 

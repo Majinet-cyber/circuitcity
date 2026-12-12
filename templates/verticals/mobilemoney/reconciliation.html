@@ -1,0 +1,204 @@
+{% extends "verticals/mobilemoney/base.html" %}
+{% load mm_display l10n %}
+{% block mm_title %}End of day{% endblock %}{% block ledger %}
+<header class="em-head">
+  <div>
+    <h1>End of day</h1>
+    <p class="muted">Compare the till and provider wallet counts against the ledger.</p>
+  </div>
+  <form class="mm-inline" method="get">
+    <label class="em-field">
+      Closing date<input name="date"
+                         type="date"
+                         class="em-input"
+                         max="{{ today|date:'Y-m-d' }}"
+                         value="{{ selected|date:'Y-m-d' }}"
+                         required>
+    </label>
+    <button class="em-btn">Review day</button>
+  </form>
+</header>
+<section class="mm-section">
+  <div class="mm-heading">
+    <h2>{{ selected|date:"l, j F Y" }}</h2>
+    <span>{{ day.count }} entr{{ day.count|pluralize:"y,ies" }}</span>
+  </div>
+  <details class="mm-more">
+    <summary>Review recorded transactions</summary>
+    {% include "verticals/mobilemoney/activity.html" with rows=day_transactions %}
+  </details>
+  <dl class="mm-dl">
+    <div>
+      <dt>Cash in / out</dt>
+      <dd>
+        {{ day.cash_in|kwacha }} / {{ day.cash_out|kwacha }}
+      </dd>
+    </div>
+    <div>
+      <dt>Float in / out</dt>
+      <dd>
+        {{ day.float_in|kwacha }} / {{ day.float_out|kwacha }}
+      </dd>
+    </div>
+    <div>
+      <dt>Recorded commission</dt>
+      <dd>
+        {{ day.commissions|kwacha }}
+      </dd>
+    </div>
+  </dl>
+</section>
+{% if locked %}
+  <p class="mm-notice">This date is closed for posting. Saved counts appear below.</p>{% elif can_close %}
+  <form method="post" class="mm-section mm-form" id="mm-close">
+    {% csrf_token %}
+    <input type="hidden" name="date" value="{{ selected|date:'Y-m-d' }}">
+    <h2>Count the till &amp; wallets</h2>
+    {% if opening.established %}
+      <p class="muted">Opening cash {{ opening.cash|kwacha }} · Opening float {{ opening.float|kwacha }}</p>
+      <input type="hidden"
+             name="opening_cash"
+             value="{{ opening.cash|unlocalize }}">
+      <input type="hidden"
+             name="opening_float"
+             value="{{ opening.float|unlocalize }}">
+    {% else %}
+      <p class="mm-notice">Enter the balances at the start of this day. For a provider-by-provider opening, use <a href="{% url 'mobilemoney:setup' %}">ledger settings</a>.</p>
+      <div class="em-row">
+        <label class="em-field">
+          Opening cash (MWK)<input class="em-input"
+                                   type="number"
+                                   name="opening_cash"
+                                   inputmode="decimal"
+                                   min="0"
+                                   step="0.01"
+                                   required>
+        </label>
+        <label class="em-field">
+          Opening electronic float (MWK)<input class="em-input"
+                                               name="opening_float"
+                                               type="number"
+                                               inputmode="decimal"
+                                               min="0"
+                                               step="0.01"
+                                               required>
+        </label>
+      </div>
+    {% endif %}
+    <div class="em-row">
+      <label class="em-field">
+        Physical cash counted (MWK)<input class="em-input"
+                                          type="number"
+                                          name="actual_closing_cash"
+                                          inputmode="decimal"
+                                          min="0"
+                                          step="0.01"
+                                          required>
+      </label>
+      <label class="em-field">
+        Total electronic float counted (MWK)<input class="em-input"
+                                                   name="actual_closing_float"
+                                                   type="number"
+                                                   inputmode="decimal"
+                                                   min="0"
+                                                   step="0.01"
+                                                   placeholder="Optional">
+      </label>
+    </div>
+    <details class="mm-more">
+      <summary>Count float by provider</summary>
+      <p class="em-help">Enter all four balances, including zero for unused wallets. Their sum supplies the total counted.</p>
+      <div class="em-row">{% include "verticals/mobilemoney/wallet_fields.html" with show_comparison=expected_wallets %}</div>
+    </details>
+    <div class="mm-effect" aria-live="polite">
+      <span>
+        <small>Cash difference</small>
+        <b id="mm-cash-diff">Awaiting count</b>
+      </span>
+      <span>
+        <small>Float difference</small>
+        <b id="mm-float-diff">Awaiting count</b>
+      </span>
+    </div>
+    <details class="mm-more">
+      <summary>Compare provider statement count</summary>
+      <p class="em-help">The ledger contains {{ day.provider_count }} deposit, withdrawal, transfer, float, airtime and bill entries. Compare the combined entry count across your providers for {{ selected|date:"j F" }}.</p>
+      <label class="em-field">
+        Entries on provider statements<input class="em-input"
+                                             name="statement_entry_count"
+                                             type="number"
+                                             inputmode="numeric"
+                                             min="0"
+                                             max="999999999"
+                                             step="1">
+      </label>
+    </details>
+    <label class="em-field">
+      Notes about differences<textarea class="em-textarea" name="notes" rows="2">
+</textarea>
+    </label>
+    <p class="em-help">Closing saves the counts and differences and ends posting for this day. Counted totals carry into the next day.</p>
+    <button class="em-btn em-btn-primary">Complete reconciliation</button>
+  </form>
+  {{ movements|json_script:"mm-close-movements" }}
+  {{ expected_wallets|json_script:"mm-expected-wallets" }}
+{% else %}
+  <p class="mm-notice">Ask a manager to establish opening balances before the first close.</p>{% endif %}
+<section class="mm-section">
+  <h2>Closing history</h2>
+  {% for r in reconciliations %}
+    <article class="mm-entry">
+      <div class="mm-line">
+        <strong>{{ r.date|date:"j F Y" }}</strong>
+        {% if r.counts_balanced %}<span class="mm-good">Balanced</span>
+        {% elif r.difference == 0 and r.actual_closing_float == None and not r.statement_mismatch %}<span>Cash balanced · float uncounted</span>
+        {% else %}<span class="mm-warn">Difference recorded</span>{% endif %}
+      </div>
+      <dl class="mm-dl">
+        <div>
+          <dt>Cash · expected / counted</dt>
+          <dd>
+            {{ r.expected_closing_cash|kwacha }} / {{ r.actual_closing_cash|kwacha }}
+          </dd>
+        </div>
+        <div>
+          <dt>Cash difference</dt>
+          <dd>
+            {{ r.difference|kwacha }}
+          </dd>
+        </div>
+        <div>
+          <dt>Float · expected / counted</dt>
+          <dd>
+            {{ r.expected_closing_float|kwacha }} / {{ r.actual_closing_float|kwacha }}
+          </dd>
+        </div>
+        <div>
+          <dt>Float difference</dt>
+          <dd>
+            {{ r.float_difference|kwacha }}
+          </dd>
+        </div>
+      </dl>
+      {% if r.counted_wallets %}
+        <details class="mm-more" {% if r.wallet_mismatch %}open{% endif %}>
+          <summary>Provider wallet counts{% if r.wallet_mismatch %} · differences recorded{% endif %}</summary>
+          {% if not r.expected_wallets %}<p class="em-help">This count establishes the provider split. Earlier expected balances are unavailable for individual wallets.</p>{% endif %}
+          <dl class="mm-dl">
+            {% for wallet in r.wallet_comparisons %}
+              <div><dt>{{ wallet.label }}</dt><dd>
+                {% if wallet.expected != None %}Expected {{ wallet.expected|kwacha }} · {% endif %}Counted {{ wallet.counted|kwacha }}
+                {% if wallet.difference %}<strong class="mm-warn"> · Difference {{ wallet.difference|kwacha }}</strong>{% endif %}
+              </dd></div>
+            {% endfor %}
+          </dl>
+        </details>
+      {% endif %}
+      {% if r.statement_entry_count != None %}
+        <p class="{% if r.statement_entry_count == r.recorded_entry_count %}mm-good{% else %}mm-warn{% endif %}">Entry counts {% if r.statement_entry_count == r.recorded_entry_count %}match{% else %}differ{% endif %} · Ledger {{ r.recorded_entry_count }} / statements {{ r.statement_entry_count }}</p>{% endif %}{% if r.notes %}<p>{{ r.notes }}</p>{% endif %}<small class="em-help">{{ r.created_by.get_username }} · {{ r.created_at|date:"j M Y, H:i" }}</small>
+    </article>
+  {% empty %}
+    <p class="mm-empty">No closing count has been recorded.</p>
+  {% endfor %}
+</section>
+{% endblock %}

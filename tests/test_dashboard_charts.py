@@ -294,10 +294,11 @@ class TestDashboardTopModelsAPI:
         # Should have the product in results
         assert len(data["labels"]) > 0
         assert len(data["values"]) > 0
-        assert phone_product.name in data["labels"]
+        # Labels read "Brand Model" (e.g. "Apple iPhone 13 Pro")
+        assert any(phone_product.name in label for label in data["labels"]), data["labels"]
         
         # Should have count = 3
-        idx = data["labels"].index(phone_product.name)
+        idx = next(i for i, label in enumerate(data["labels"]) if phone_product.name in label)
         assert data["values"][idx] == 3
     
     def test_top_models_returns_top_5(self, authenticated_client, manager_user, business):
@@ -377,7 +378,7 @@ class TestDashboardTopModelsAPI:
         
         # Should only include today's sale (count = 1)
         if phone_product.name in data["labels"]:
-            idx = data["labels"].index(phone_product.name)
+            idx = next(i for i, label in enumerate(data["labels"]) if phone_product.name in label)
             assert data["values"][idx] == 1
     
     def test_top_models_scoped_to_business(self, authenticated_client, manager_user, business, other_business, phone_product):
@@ -417,5 +418,5 @@ class TestDashboardTopModelsAPI:
         
         # Should only include current business sales (2), not other business (5)
         if phone_product.name in data["labels"]:
-            idx = data["labels"].index(phone_product.name)
+            idx = next(i for i, label in enumerate(data["labels"]) if phone_product.name in label)
             assert data["values"][idx] == 2

@@ -1,0 +1,177 @@
+{% extends "verticals/mobilemoney/base.html" %}
+{% load static mm_display identity_tags %}
+{% block identity %}
+  {% identity_card %}
+{% endblock %}
+{% block ledger %}
+  <header class="em-head">
+    <div>
+      <p class="mm-kicker">{{ today|date:"l, j F" }}</p>
+      <h1>Cash &amp; float</h1>
+    </div>
+    {% if can_manage %}
+      <a class="mm-link" href="{% url 'mobilemoney:setup' %}">Ledger settings</a>{% endif %}
+  </header>
+  <section class="mm-balances" aria-label="Recorded balances">
+    <article class="mm-balance cash">
+      <div class="mm-balance-label">
+        Physical cash
+        <svg viewBox="0 0 52 36" aria-hidden="true">
+          <g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round">
+          <path opacity=".5" d="m3 15 27 13 19-10M3 20l27 13 19-10" />
+          <path fill="#fae5cb" d="M3 10 23 2l26 12-19 10z" />
+          <ellipse cx="26" cy="13" rx="5" ry="3" transform="rotate(15 26 13)" />
+          </g>
+        </svg>
+      </div>
+      <strong data-cy="cash-balance">{% if position.established %}{{ position.cash|kwacha }}{% else %}—{% endif %}</strong>
+      <small>{% if position.established %}Recorded till balance{% else %}Opening count needed{% endif %}</small>
+    </article>
+    <article class="mm-balance">
+      <div class="mm-balance-label">
+        Electronic float
+        <svg viewBox="0 0 52 36" aria-hidden="true">
+          <g stroke="currentColor" stroke-width="1.8" fill="none" stroke-linejoin="round">
+          <path opacity=".55" d="m4 17 22 11 22-11M4 22l22 11 22-11" />
+          <path fill="#e3eae4" d="M4 12 26 2l22 10-22 11z" />
+          <path d="m20 12 5 2.5 8-4" />
+          </g>
+        </svg>
+      </div>
+      <strong data-cy="float-balance">{% if position.established %}{{ position.float|kwacha }}{% else %}—{% endif %}</strong>
+      <small>Agent ledger · manually recorded</small>
+    </article>
+  </section>
+  {% if not position.established %}
+    <p class="mm-notice">
+      {% if can_manage %}
+        <a href="{% url 'mobilemoney:setup' %}">Enter opening balances</a> to see the cash and float available.{% else %}Ask your manager to enter the opening balances.{% endif %}
+    </p>
+  {% endif %}
+  {% for warning in warnings %}
+    <p class="mm-notice warn">{{ warning }}</p>
+  {% endfor %}
+  <nav class="mm-actions" aria-label="Quick actions">
+    {% for action in quick_actions %}
+      <a href="{{ action.url }}">
+        {% include "verticals/mobilemoney/icon.html" with icon=action.icon %}<span>{{ action.label }}</span>
+      </a>
+    {% endfor %}
+  </nav>
+  <section class="mm-columns">
+    <div class="mm-section">
+      <div class="mm-heading">
+        <h2>Today</h2>
+        <a href="{% url 'mobilemoney:commissions' %}">Commissions</a>
+      </div>
+      <dl class="mm-dl">
+        <div>
+          <dt>Commission recorded</dt>
+          <dd>
+            {{ today_commission|kwacha }}
+          </dd>
+        </div>
+        <div>
+          <dt>Transactions recorded</dt>
+          <dd>
+            {{ today_tx_count }}
+          </dd>
+        </div>
+        <div>
+          <dt>Float purchased</dt>
+          <dd>
+            {{ float_purchased|kwacha }}
+          </dd>
+        </div>
+      </dl>
+    </div>
+    <div class="mm-section">
+      <div class="mm-heading">
+        <h2>Provider float</h2>
+      </div>
+      {% if wallets %}
+        <dl class="mm-dl">
+          {% for label, amount in wallets %}
+            <div>
+              <dt>{{ label }}</dt>
+              <dd>
+                {{ amount|kwacha }}
+              </dd>
+            </div>
+          {% endfor %}
+        </dl>
+      {% else %}
+        <p class="muted">A count for each provider is needed to show its balance.</p>{% endif %}
+    </div>
+  </section>
+  <section class="mm-section">
+    <div class="mm-heading">
+      <h2>Financial position</h2>
+      <a href="{% url 'mobilemoney:credits' %}">Credits &amp; debts</a>
+    </div>
+    <dl class="mm-dl">
+      <div>
+        <dt>Customers owe you</dt>
+        <dd>
+          {{ credits_outstanding|kwacha }}
+        </dd>
+      </div>
+      <div>
+        <dt>You owe others</dt>
+        <dd>
+          {{ total_agent_debts|kwacha }}
+        </dd>
+      </div>
+      <div>
+        <dt>Net position</dt>
+        <dd>
+          {{ net_balance|kwacha }}
+        </dd>
+      </div>
+    </dl>
+    <p class="em-help">Cash + float + customer credit − agent debts. Inter-agent settlements have their own register.</p>{% if overdue_count %}
+    <a href="{% url 'mobilemoney:credits' %}">{{ overdue_count }} overdue account{{ overdue_count|pluralize }}</a>{% endif %} {% if pending_settlements %}
+    <a href="{% url 'mobilemoney:settlements' %}">{{ pending_settlements }} open settlement{{ pending_settlements|pluralize }}</a>{% endif %}
+</section>
+<section class="mm-section">
+  <div class="mm-heading">
+    <h2>Closing record</h2>
+    <a href="{% url 'mobilemoney:reconciliation' %}">Review counts</a>
+    </div>{% if latest_recon %}<p>Last close {{ latest_recon.date|date:"j M" }} · Cash difference <b>{{ latest_recon.difference|kwacha }}</b>{% if latest_recon.float_difference != None %} · Float difference <b>{{ latest_recon.float_difference|kwacha }}</b>{% else %} · Float uncounted{% endif %}
+      {% if latest_recon.wallet_mismatch %} · <a href="{% url 'mobilemoney:reconciliation' %}">Provider wallet differences</a>{% endif %}
+      {% if latest_recon.statement_mismatch %} · Statement counts differ{% endif %}
+    </p>
+  {% else %}
+    <p class="muted">Your first end-of-day count starts the closing record.</p>{% endif %}
+  <div class="mm-metrics">
+    <span>
+      <b>{{ streak }}</b> consecutive balanced day{{ streak|pluralize }}</span>
+    <span>
+      <b>{{ closed_month }}</b> day{{ closed_month|pluralize }} closed this month</span>{% if recovered %}<span>
+        <b>{{ recovered|kwacha }}</b> recovered this month</span>{% endif %}
+    </div>
+  </section>
+  <details class="mm-section">
+    <summary>Today’s turnover &amp; insights</summary>
+    <dl class="mm-dl">
+      <div>
+        <dt>Customer cash in</dt>
+        <dd>
+          {{ turnover_in|kwacha }}
+        </dd>
+      </div>
+      <div>
+        <dt>Customer cash out</dt>
+        <dd>
+          {{ turnover_out|kwacha }}
+        </dd>
+      </div>
+    </dl>
+    {% for insight in insights %}<p>{{ insight }}</p>
+    {% endfor %}
+  </details>
+  <details class="mm-section">
+    <summary>Recent transactions</summary>
+    {% include "verticals/mobilemoney/activity.html" with rows=recent_transactions %}
+  </details>
+{% endblock %}

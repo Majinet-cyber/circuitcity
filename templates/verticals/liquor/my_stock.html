@@ -1,0 +1,161 @@
+{% extends "base.html" %}
+{% load humanize %}
+{% block title %}My Stock · Liquor · {{ business.name }}{% endblock %}
+{% block extra_css %}
+<style>
+.ms{max-width:1000px;margin:0 auto;padding:12px 12px 40px;color:#0f172a;font-variant-numeric:tabular-nums}
+.ms-hero{background:linear-gradient(135deg,#db2777 0%,#a21caf 55%,#7c3aed 100%);color:#fff;border-radius:24px;padding:20px;position:relative;overflow:hidden;box-shadow:0 16px 40px rgba(162,28,175,.25)}
+.ms-hero::after{content:"";position:absolute;right:-60px;top:-60px;width:220px;height:220px;border-radius:50%;background:rgba(255,255,255,.1)}
+.ms-hero small{opacity:.85;font-weight:650}
+.ms-hero h1{color:#fff;font-size:clamp(1.5rem,5vw,2rem);font-weight:800;margin:.2rem 0 .1rem}
+.ms-big{font-size:clamp(2rem,8vw,2.8rem);font-weight:900;line-height:1.1;margin-top:.6rem;position:relative;z-index:1}
+.ms-big span{font-size:1rem;font-weight:650;opacity:.85}
+.ms-split{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:14px;position:relative;z-index:1}
+.ms-split div{background:rgba(255,255,255,.16);border-radius:14px;padding:9px 10px}
+.ms-split small{display:block;font-size:.72rem;opacity:.85}.ms-split b{font-size:1.05rem}
+.ms-go{display:flex;gap:8px;margin-top:14px;position:relative;z-index:1}
+.ms-go a{flex:1;text-align:center;background:#fff;color:#a21caf;font-weight:800;border-radius:14px;padding:13px;text-decoration:none;font-size:1rem}
+.ms-go a.alt{background:rgba(0,0,0,.18);color:#fff}
+
+.ms-kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px;margin-top:14px}
+.ms-kpi{background:#fff;border:1px solid #eef2f7;border-radius:16px;padding:12px 14px;box-shadow:0 6px 16px rgba(15,23,42,.04)}
+.ms-kpi small{color:#64748b;font-weight:650;font-size:.78rem}.ms-kpi b{display:block;font-size:1.35rem;font-weight:800}
+.ms-kpi .in{color:#15803d}
+
+.ms-h{display:flex;align-items:center;justify-content:space-between;margin:22px 2px 10px}
+.ms-h h2{font-size:1.05rem;font-weight:800;margin:0;display:flex;gap:8px;align-items:center}
+.ms-h h2 i{color:#a21caf}
+.ms-count{background:#fdf2f8;color:#a21caf;border-radius:999px;padding:2px 10px;font-weight:800;font-size:.8rem}
+
+.ms-shelf{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:12px}
+.ms-item{background:#fff;border:1px solid #eef2f7;border-radius:18px;padding:14px;box-shadow:0 8px 20px rgba(15,23,42,.05);display:flex;flex-direction:column;gap:10px}
+.ms-item.low{border-color:#fcd34d;box-shadow:0 8px 20px rgba(245,158,11,.15)}
+.ms-top{display:flex;gap:12px;align-items:center}
+.ms-ic{width:46px;height:46px;border-radius:14px;background:#fdf2f8;color:#a21caf;display:grid;place-items:center;font-size:1.4rem;flex:0 0 auto}
+.ms-name{font-weight:750;line-height:1.2}
+.ms-meta{color:#64748b;font-size:.78rem}
+.ms-left{margin-left:auto;text-align:right}
+.ms-left b{display:block;font-size:1.6rem;font-weight:900;line-height:1}
+.ms-left small{color:#64748b;font-size:.72rem;font-weight:650}
+.ms-item.low .ms-left b{color:#b45309}
+.ms-bar{height:8px;background:#f1f5f9;border-radius:999px;overflow:hidden}
+.ms-bar i{display:block;height:100%;background:linear-gradient(90deg,#db2777,#7c3aed);border-radius:999px}
+.ms-stats{display:flex;justify-content:space-between;font-size:.82rem;color:#475569}
+.ms-stats b{color:#0f172a}
+.ms-ret{display:flex;gap:6px;align-items:center}
+.ms-step{display:flex;align-items:center;border:1px solid #e2e8f0;border-radius:12px;overflow:hidden}
+.ms-step button{border:0;background:#f8fafc;width:38px;height:40px;font-size:1.1rem;font-weight:800;color:#475569}
+.ms-step input{width:52px;border:0;text-align:center;font-weight:800;font-size:1rem;-moz-appearance:textfield}
+.ms-step input::-webkit-inner-spin-button{display:none}
+.ms-ret .go{flex:1;border:0;background:#fff7ed;color:#c2410c;border-radius:12px;height:42px;font-weight:800}
+.ms-ret .go:hover{background:#ffedd5}
+.ms-low-tag{font-size:.72rem;font-weight:800;color:#92400e;background:#fef3c7;border-radius:999px;padding:2px 8px}
+
+.ms-card{background:#fff;border:1px solid #eef2f7;border-radius:18px;padding:6px 14px;box-shadow:0 6px 16px rgba(15,23,42,.04)}
+.ms-row{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid #f1f5f9}
+.ms-row:last-child{border-bottom:0}
+.ms-row small{color:#64748b;display:block;font-size:.78rem}
+.ms-row b{white-space:nowrap}
+.ms-pill{font-size:.7rem;font-weight:800;border-radius:999px;padding:2px 8px;margin-left:6px}
+.ms-pill.cr{background:#fef3c7;color:#92400e}.ms-pill.done{background:#dcfce7;color:#166534}
+.ms-empty{background:#fff;border:1px dashed #e2c6dc;border-radius:18px;padding:28px 18px;text-align:center;color:#64748b}
+.ms-empty i{font-size:2rem;color:#e879f9;display:block;margin-bottom:6px}
+.ms-empty b{display:block;color:#0f172a;font-size:1.05rem;margin-bottom:4px}
+.ms-two{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:12px}
+@media (max-width:420px){.ms-split b{font-size:.92rem}}
+</style>
+{% endblock %}
+{% block content %}
+<div class="ms" data-testid="liquor-my-stock">
+  <section class="ms-hero">
+    <small>{% now "l j F" %}</small>
+    <h1>My Stock</h1>
+    <div class="ms-big">MK {{ sold_today_total|floatformat:0|intcomma }} <span>sold by you today</span></div>
+    <div class="ms-split">
+      <div><small>Drinks</small><b>{{ drinks_today }}</b></div>
+      <div><small>Cash &amp; mobile</small><b>MK {{ cash_today|floatformat:0|intcomma }}</b></div>
+      <div><small>On credit</small><b>MK {{ credit_today|floatformat:0|intcomma }}</b></div>
+    </div>
+    <div class="ms-go">
+      <a href="{% url 'liquor:sell' %}"><i class="bi bi-lightning-charge-fill"></i> Sell now</a>
+      <a class="alt" href="{% url 'inventory:time_checkin' %}"><i class="bi bi-clock"></i> My shift</a>
+    </div>
+  </section>
+
+  <section class="ms-kpis">
+    <div class="ms-kpi"><small>Bottles in hand</small><b>{{ total_bottles_in_hand }}</b></div>
+    <div class="ms-kpi"><small>Worth when sold</small><b class="in">MK {{ total_inventory_value|floatformat:0|intcomma }}</b></div>
+    <div class="ms-kpi"><small>Sold in 30 days</small><b>{{ performance.total_bottles_sold|default:0 }}</b></div>
+    <div class="ms-kpi"><small>Sell-through</small><b>{{ performance.sell_through_rate|default:0|floatformat:0 }}%</b></div>
+  </section>
+
+  <div class="ms-h"><h2><i class="bi bi-bag-check"></i> Stock you are holding</h2><span class="ms-count">{{ my_assignments|length }}</span></div>
+  {% if my_assignments %}
+  <div class="ms-shelf">
+    {% for a in my_assignments %}
+    <article class="ms-item {% if a.low %}low{% endif %}">
+      <div class="ms-top">
+        <span class="ms-ic"><i class="bi {% if a.product.category == 'beer' or a.product.category == 'cider' %}bi-cup-straw{% elif a.product.category == 'wine' %}bi-cup{% elif a.product.category == 'spirits' %}bi-droplet-half{% else %}bi-basket{% endif %}"></i></span>
+        <div>
+          <div class="ms-name">{{ a.product.name }}</div>
+          <div class="ms-meta">From {{ a.assigned_by.get_full_name|default:a.assigned_by.username|default:"manager" }} · {{ a.assigned_at|timesince }} ago</div>
+        </div>
+        <div class="ms-left"><b>{{ a.bottles_remaining }}</b><small>left</small></div>
+      </div>
+      <div class="ms-bar" title="{{ a.sold_pct }}% sold"><i style="width: {{ a.sold_pct }}%"></i></div>
+      <div class="ms-stats">
+        <span><b>{{ a.bottles_sold }}</b> of {{ a.bottles_assigned }} sold{% if a.low %} <span class="ms-low-tag">Running low</span>{% endif %}</span>
+        <span class="in"><b>MK {{ a.actual_revenue|floatformat:0|intcomma }}</b></span>
+      </div>
+      {% if a.bottles_remaining > 0 %}
+      <form method="post" action="{% url 'liquor:return_stock' a.id %}" class="ms-ret">
+        {% csrf_token %}
+        <div class="ms-step">
+          <button type="button" data-step="-1" aria-label="One less">−</button>
+          <input type="number" name="bottles_count" min="1" max="{{ a.bottles_remaining }}" value="1" required aria-label="Bottles to return">
+          <button type="button" data-step="1" aria-label="One more">+</button>
+        </div>
+        <button type="submit" class="go"><i class="bi bi-arrow-return-left"></i> Return to bar</button>
+      </form>
+      {% endif %}
+    </article>
+    {% endfor %}
+  </div>
+  {% else %}
+  <div class="ms-empty"><i class="bi bi-bag"></i><b>No stock handed to you right now</b>When your manager assigns bottles to you, they show up here so you can track what you sold and return what's left.</div>
+  {% endif %}
+
+  <div class="ms-two">
+    <div>
+      <div class="ms-h"><h2><i class="bi bi-trophy"></i> Your best sellers today</h2></div>
+      {% if best_today %}
+      <div class="ms-card">
+        {% for b in best_today %}<div class="ms-row"><span>{{ b.name }}<small>{{ b.qty }} sold</small></span><b>MK {{ b.total|floatformat:0|intcomma }}</b></div>{% endfor %}
+      </div>
+      {% else %}<div class="ms-empty"><i class="bi bi-stars"></i><b>No sales yet today</b>Your first sale will show up here.</div>{% endif %}
+    </div>
+    <div>
+      <div class="ms-h"><h2><i class="bi bi-clock-history"></i> Your latest sales</h2></div>
+      {% if recent_mine %}
+      <div class="ms-card">
+        {% for x in recent_mine %}<div class="ms-row"><span>{{ x.quantity }} × {{ x.product.name }}{% if x.is_credit %}<span class="ms-pill cr">Credit</span>{% endif %}<small>{{ x.sold_at|date:"H:i" }}</small></span><b>MK {{ x.total_price|floatformat:0|intcomma }}</b></div>{% endfor %}
+      </div>
+      {% else %}<div class="ms-empty"><i class="bi bi-receipt"></i><b>Nothing sold yet today</b>Tap Sell now to start.</div>{% endif %}
+    </div>
+  </div>
+
+  {% if recent_soldout %}
+  <div class="ms-h"><h2><i class="bi bi-check2-circle"></i> Sold out this week</h2><span class="ms-count">{{ recent_soldout|length }}</span></div>
+  <div class="ms-card">
+    {% for a in recent_soldout %}<div class="ms-row"><span>{{ a.product.name }}<span class="ms-pill done">Sold out</span><small>{{ a.bottles_assigned }} bottles · {{ a.assigned_at|timesince }} ago</small></span><b>MK {{ a.actual_revenue|floatformat:0|intcomma }}</b></div>{% endfor %}
+  </div>
+  {% endif %}
+</div>
+<script>
+document.addEventListener('click', function (e) {
+  var b = e.target.closest('[data-step]'); if (!b) return;
+  var i = b.parentNode.querySelector('input'), max = +i.max || 1;
+  i.value = Math.min(max, Math.max(1, (+i.value || 1) + (+b.dataset.step)));
+});
+</script>
+{% endblock %}

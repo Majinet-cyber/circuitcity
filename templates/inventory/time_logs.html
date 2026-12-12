@@ -1,308 +1,336 @@
 {% extends "base.html" %}
 {% load static %}
 
-{% block title %}Time Logs · Emajinet{% endblock %}
+{% block title %}Time Logs - Emajinet{% endblock %}
 {% block header_title %}{% endblock %}
 
 {% block content %}
 <style>
-  header.page-header,.page-header,.app-header,.dashboard-header,.dashboard-banner,.header-cloud,.page-head{display:none!important}
-  main,.page,.content{padding-top:12px!important}
+.tl{max-width:1220px;margin:0 auto;padding:8px 12px 40px;color:#0f172a;font-variant-numeric:tabular-nums}
+.tl-top{display:flex;justify-content:space-between;align-items:flex-end;gap:12px;flex-wrap:wrap;margin-bottom:14px}
+.tl-top h1{font-size:1.6rem;font-weight:900;margin:0}
+.tl-top p{margin:.2rem 0 0;color:#64748b;font-size:.9rem}
+.tl-tools{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.tl-tools input{border:1px solid #cbd5e1;border-radius:10px;padding:7px 10px}
+.tl-tools a,.tl-tools button{border:1px solid #e2e8f0;background:#fff;border-radius:10px;padding:7px 12px;font-weight:650;color:#334155;text-decoration:none}
 
-  .tl-wrap{max-width:1100px;margin-inline:auto}
-  .glass{background:color-mix(in oklab,#ffffff 78%,transparent);border:1px solid rgba(148,163,184,.35);border-radius:14px;padding:14px;box-shadow:0 12px 40px rgba(2,6,23,.08);backdrop-filter:blur(14px) saturate(140%)}
-  .pill{display:inline-flex;gap:.35rem;align-items:center;border-radius:999px;padding:.18rem .5rem;font-weight:800}
-  .pill-ok{background:#eafff7;border:1px solid #88e0c1;color:#065f46}
-  .pill-warn{background:#fff1f2;border:1px solid #fecdd3;color:#7f1d1d}
-  .pill-info{background:#e7efff;border:1px solid #c8dcff;color:#0b132b}
-  .muted{color:var(--cc-muted)}
-  .mono{font-variant-numeric:tabular-nums}
-  .tl-toolbar{gap:.6rem;margin:.5rem 0 1rem;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between}
-  .tl-filters{display:flex;gap:.5rem;align-items:center;flex-wrap:wrap}
-  .tl-scroller{overflow:auto;border-radius:12px}
-  table.tl{width:100%;border-collapse:collapse;min-width:900px}
-  table.tl th,table.tl td{padding:.55rem .5rem;border-bottom:1px solid var(--cc-border);text-align:left;vertical-align:middle}
-  table.tl thead th{background:#f6f9ff;font-weight:900;border-bottom:2px solid #c7d2fe;position:sticky;top:0}
-  @media (prefers-color-scheme: dark){table.tl thead th{background:#1a2233;border-color:#223049}}
-  .bar{height:8px;border-radius:999px;background:#e2e8f0;position:relative}
-  .bar>span{position:absolute;left:0;top:0;height:8px;border-radius:999px}
-  .bar-success>span{background:#16a34a}
-  .bar-primary>span{background:#2563eb}
-  .bar-warning>span{background:#f59f00}
-  .bar-danger>span{background:#e03131}
-  .small-muted{font-size:.8rem;color:var(--cc-muted)}
-  tr.agent:hover{background:#f8fafc}
-  tr.details td{background:#fbfdff}
+/* My shift */
+.me{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:14px;background:#0f172a;color:#e2e8f0;border-radius:22px;padding:18px;box-shadow:0 18px 44px rgba(15,23,42,.2)}
+@media (max-width:760px){.me{grid-template-columns:1fr}}
+.me-state{display:inline-flex;align-items:center;gap:8px;font-weight:800;font-size:.85rem;border-radius:999px;padding:5px 12px;background:rgba(255,255,255,.1)}
+.me-dot{width:9px;height:9px;border-radius:50%;background:#94a3b8}
+.st-on_duty .me-dot{background:#22c55e;box-shadow:0 0 0 4px rgba(34,197,94,.25)}
+.st-break .me-dot{background:#38bdf8}.st-away .me-dot{background:#f59e0b}.st-offsite .me-dot{background:#a78bfa}
+.me-clock{font-size:clamp(2.4rem,9vw,3.4rem);font-weight:900;color:#fff;line-height:1.05;margin:.6rem 0 .2rem;letter-spacing:-.02em}
+.me-sub{color:#94a3b8;font-size:.9rem}
+.me-split{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:12px}
+.me-split div{background:rgba(255,255,255,.06);border-radius:12px;padding:8px 10px}
+.me-split small{display:block;color:#94a3b8;font-size:.72rem}.me-split b{color:#fff}
+.me-actions{display:flex;flex-direction:column;gap:10px;justify-content:center}
+.me-primary{border:0;border-radius:16px;min-height:76px;font-size:1.35rem;font-weight:900;color:#fff;background:#16a34a;box-shadow:0 12px 26px rgba(22,163,74,.35)}
+.me-primary.out{background:#dc2626;box-shadow:0 12px 26px rgba(220,38,38,.35)}
+.me-primary:disabled{opacity:.6}
+.me-row{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px}
+.me-row button{border:1px solid rgba(255,255,255,.18);background:rgba(255,255,255,.06);color:#fff;border-radius:12px;padding:11px;font-weight:700}
+.me-row button:hover{background:rgba(255,255,255,.14)}
+.me-msg{font-size:.88rem;min-height:1.2em}
+.me-msg.ok{color:#86efac}.me-msg.err{color:#fca5a5}
+.me-review{background:#78350f;color:#fde68a;border-radius:12px;padding:10px 12px;font-size:.88rem;margin-top:10px}
+.me-gps{color:#94a3b8;font-size:.78rem}
+
+/* KPIs */
+.k{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px;margin:16px 0}
+.k div{background:#fff;border:1px solid #eef2f7;border-radius:16px;padding:12px 14px}
+.k small{color:#64748b;font-weight:650;font-size:.78rem}.k b{display:block;font-size:1.45rem;font-weight:900}
+.k .warn b{color:#b45309}.k .good b{color:#15803d}
+
+.card{background:#fff;border:1px solid #eef2f7;border-radius:20px;padding:16px;box-shadow:0 8px 22px rgba(15,23,42,.04);margin-bottom:16px}
+.card h2{font-size:1.05rem;font-weight:800;margin:0 0 .2rem}
+.card .hint{color:#64748b;font-size:.84rem;margin:0 0 12px}
+.legend{display:flex;gap:14px;flex-wrap:wrap;font-size:.78rem;color:#475569;margin-bottom:10px}
+.legend span::before{content:"";display:inline-block;width:12px;height:8px;border-radius:3px;margin-right:5px;vertical-align:0}
+.lg-on_duty::before,.iv-on_duty{background:#22c55e}
+.lg-break::before,.iv-break{background:#38bdf8}
+.lg-away::before,.iv-away{background:#f59e0b}
+.lg-offsite::before,.iv-offsite{background:#a78bfa}
+
+/* Timeline */
+.tln{display:flex;flex-direction:column;gap:8px}
+.tln-row{display:grid;grid-template-columns:170px 1fr 92px;gap:10px;align-items:center}
+@media (max-width:640px){.tln-row{grid-template-columns:1fr 70px}.tln-row .tln-track{grid-column:1/-1;order:3}}
+.tln-name b{display:block;font-size:.92rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tln-name small{color:#64748b;font-size:.75rem}
+.tln-track{position:relative;height:22px;background:#f1f5f9;border-radius:8px;overflow:hidden}
+.tln-track i{position:absolute;top:3px;bottom:3px;border-radius:5px}
+.tln-now{position:absolute;top:0;bottom:0;width:2px;background:#0f172a;opacity:.5}
+.tln-hours{position:relative;height:16px;margin-left:180px;margin-right:102px;font-size:.68rem;color:#94a3b8}
+.tln-hours span{position:absolute;transform:translateX(-50%)}
+@media (max-width:640px){.tln-hours{display:none}}
+.tln-total{text-align:right;font-weight:800;font-size:.9rem}
+
+.tbl{width:100%;border-collapse:collapse;font-size:.88rem}
+.tbl th{text-align:left;color:#64748b;font-size:.74rem;text-transform:uppercase;letter-spacing:.03em;padding:8px;border-bottom:1px solid #eef2f7;white-space:nowrap}
+.tbl td{padding:9px 8px;border-bottom:1px solid #f1f5f9;vertical-align:top}
+.wrap{overflow-x:auto}
+.pill{display:inline-block;border-radius:999px;padding:2px 9px;font-size:.74rem;font-weight:800;white-space:nowrap}
+.t-ok{background:#dcfce7;color:#166534}.t-info{background:#e0f2fe;color:#075985}.t-warn{background:#fef3c7;color:#92400e}.t-muted{background:#f1f5f9;color:#64748b}
+.fix{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.fix input,.fix select{border:1px solid #cbd5e1;border-radius:8px;padding:5px 7px;font-size:.82rem}
+.fix button{border:0;background:#0f172a;color:#fff;border-radius:8px;padding:6px 10px;font-weight:700;font-size:.8rem}
+details summary{cursor:pointer;color:#2563eb;font-weight:650;font-size:.84rem}
+.note{color:#64748b;font-size:.8rem;white-space:pre-line}
+.muted{color:#94a3b8}
 </style>
 
-{# CSRF token to ensure cookie exists for any POSTs triggered from this page #}
-<form id="csrf-form" style="display:none">{% csrf_token %}</form>
+<div class="tl" id="tl-root"
+     data-api-url="{% url 'inventory:time_logs_api' %}"
+     data-action-url="{% url 'inventory:time_attendance_action' %}"
+     data-export-url="{% url 'inventory:time_logs_export_csv' %}">
 
-{# expose values to JS #}
-<div id="page-data"
-     data-business-id="{{ active_business_id|default:'' }}"
-     data-api-url="{% url 'inventory:time_logs_api' %}"></div>
-
-<div class="tl-wrap">
-  <div class="tl-toolbar">
-    <h1 class="m-0">Time Logs</h1>
-
-    <div class="tl-filters">
-      <label class="small-muted">Day</label>
-      <input type="date" id="fDay" class="form-control form-control-sm" value="{{ window_start|date:'Y-m-d'|default:'' }}">
-
-      <label class="small-muted">Shift (hrs)</label>
-      {% with sh=expected_shift_seconds|default:28800 %}
-        {% widthratio sh 3600 1 as shift_hours %}
-        <input type="number" id="fShift" class="form-control form-control-sm" min="0" max="24" step="1" value="{{ shift_hours }}">
-      {% endwith %}
-
-      <button id="btnApply" class="btn btn-sm btn-primary">Apply</button>
-      <a id="btnCSV" class="btn btn-sm btn-outline" href="#">Export CSV</a>
-
-      <span class="text-muted small">Local time: <b id="nowClock" class="mono">—:—:—</b></span>
-      <div class="form-check form-switch m-0">
-        <input class="form-check-input" type="checkbox" id="autoRefresh" checked>
-        <label class="form-check-label small" for="autoRefresh">Auto-refresh</label>
-      </div>
-      <button id="btnRefresh" class="btn btn-sm btn-outline">Refresh now</button>
+  <div class="tl-top">
+    <div>
+      <h1>Time Logs</h1>
+      <p>Clock in and out, breaks, time away and off-site work. Times are recorded by the server.</p>
     </div>
-    <p class="text-muted small mb-0">Track when agents start and end their shifts. Monitor location accuracy and geofence compliance.</p>
+    <form class="tl-tools" method="get">
+      <input type="date" name="day" value="{{ request.GET.day|default:'' }}" aria-label="Day">
+      <button type="submit">Show day</button>
+      <a href="{% url 'inventory:time_logs_export_csv' %}?{{ request.GET.urlencode }}"><i class="bi bi-download"></i> Export</a>
+    </form>
   </div>
 
-  <div class="glass">
-    <div class="tl-scroller" aria-live="polite">
-      <table class="tl" aria-label="Recent time logs" id="tl">
-        <thead>
+  {% with st=attendance_status %}
+  {% if st %}
+  <section class="me st-{{ st.state|default:'off' }}" id="me" data-testid="my-shift">
+    <div>
+      <span class="me-state"><span class="me-dot"></span><span id="me-label">{{ st.state_label|default:"Off duty" }}</span></span>
+      <div class="me-clock" id="me-clock" data-worked="{{ st.active_work_seconds|default:0 }}" data-running="{% if st.state == 'on_duty' or st.state == 'offsite' %}1{% endif %}">00:00:00</div>
+      <div class="me-sub" id="me-sub">{{ st.status_text }}</div>
+      <div class="me-split">
+        <div><small>Breaks</small><b id="me-break">{{ st.break_seconds|default:0 }}</b></div>
+        <div><small>Away</small><b id="me-away">{{ st.away_seconds|default:0 }}</b></div>
+        <div><small>Off-site</small><b id="me-off">{{ st.offsite_seconds|default:0 }}</b></div>
+      </div>
+      <div class="me-review" id="me-review" {% if not st.needs_review %}hidden{% endif %}>
+        <i class="bi bi-exclamation-triangle"></i> An earlier shift was never clocked out. Your manager will record the right time.
+      </div>
+    </div>
+    <div class="me-actions">
+      <button type="button" class="me-primary {% if st.is_checked_in %}out{% endif %}" id="me-primary" data-action="{% if st.is_checked_in %}CHECK_OUT{% else %}CHECK_IN{% endif %}">{% if st.is_checked_in %}Check Out{% else %}Check In{% endif %}</button>
+      <div class="me-row" id="me-more"></div>
+      <div class="me-msg" id="me-msg" role="status" aria-live="polite"></div>
+      <div class="me-gps"><i class="bi bi-geo-alt"></i> Your location is only checked when you tap a button or keep this page open while on duty, to confirm you are at {{ attendance_location.name|default:"the shop" }}. It is never tracked off duty.</div>
+    </div>
+  </section>
+  {{ st.actions|json_script:"me-actions-data" }}
+  {% endif %}
+  {% endwith %}
+
+  {% if kpis %}
+  <section class="k">
+    <div><small>Present Today</small><b>{{ kpis.present_today }}</b></div>
+    <div class="good"><small>Active Shifts</small><b>{{ kpis.active_shifts }}</b></div>
+    <div class="{% if kpis.late_today %}warn{% endif %}"><small>Late Today</small><b>{{ kpis.late_today }}</b></div>
+    <div><small>On break</small><b>{{ kpis.on_break|default:0 }}</b></div>
+    <div class="{% if kpis.away_now %}warn{% endif %}"><small>Away now</small><b>{{ kpis.away_now|default:0 }}</b></div>
+    <div class="{% if kpis.no_checkout %}warn{% endif %}"><small>No Checkout (review)</small><b>{{ kpis.no_checkout }}</b></div>
+    <div><small>Hours worked</small><b>{{ kpis.total_hours_worked }}</b></div>
+    <div><small>Recorded away</small><b>{{ kpis.total_idle_time }}</b></div>
+  </section>
+  {% endif %}
+
+  {% if attendance_rows %}
+  <section class="card">
+    <h2>Today at a Glance</h2>
+    <p class="hint">Each bar is one person's shift. Gaps are time not on shift.</p>
+    <div class="legend"><span class="lg-on_duty">On duty</span><span class="lg-break">Break</span><span class="lg-away">Away</span><span class="lg-offsite">Off-site</span></div>
+    {% if single_day and timeline_hours %}<div class="tln-hours">{% for h in timeline_hours %}<span style="left: {{ h.left }}%">{{ h.label }}</span>{% endfor %}</div>{% endif %}
+    <div class="tln">
+      {% for r in attendance_rows %}
+      <div class="tln-row">
+        <div class="tln-name"><b>{{ r.staff }}</b><small><span class="pill t-{{ r.status_tone }}">{{ r.status }}</span></small></div>
+        <div class="tln-track">
+          {% for iv in r.timeline %}<i class="iv-{{ iv.state }}" style="left: {{ iv.left }}%; width: {{ iv.width }}%" title="{{ iv.label }} {{ iv.from }}–{{ iv.to }}"></i>{% endfor %}
+          {% if single_day %}<span class="tln-now" style="left: {{ now_left }}%"></span>{% endif %}
+        </div>
+        <div class="tln-total">{{ r.worked_label }}</div>
+      </div>
+      {% endfor %}
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>Staff Attendance Summary</h2>
+    <p class="hint">Worked = on duty plus approved off-site work. Breaks and recorded time away are shown separately, never guessed from app activity.</p>
+    <div class="wrap">
+      <table class="tbl">
+        <thead><tr><th>Staff</th><th>Status</th><th>Check In</th><th>Scheduled</th><th>Check Out</th><th>Worked</th><th>Break</th><th>Away</th><th>Off-site</th><th>GPS/Zone</th></tr></thead>
+        <tbody>
+        {% for r in attendance_rows %}
           <tr>
-            <th>User</th><th>Logged at</th><th>Type</th><th>Location</th>
-            <th>Lat</th><th>Lon</th><th>Accuracy (m)</th><th>Distance (m)</th>
-            <th>Geofence</th><th>Note</th><th>Work</th><th>Idle</th>
+            <td><b>{{ r.staff }}</b>{% if r.role %}<div class="muted">{{ r.role }}</div>{% endif %}</td>
+            <td><span class="pill t-{{ r.status_tone }}">{{ r.status }}</span>
+              {% if r.late_minutes %}<div><span class="pill t-warn">{{ r.late_label }}</span></div>{% endif %}</td>
+            <td>{% if r.check_in %}<span class="js-time" data-ts="{{ r.check_in }}"></span>{% else %}<span class="muted">-</span>{% endif %}</td>
+            <td>{{ r.scheduled|default:"-" }}</td>
+            <td>{% if r.check_out %}<span class="js-time" data-ts="{{ r.check_out }}"></span>{% elif r.on_shift %}<span class="muted">on shift</span>{% else %}<span class="muted">-</span>{% endif %}</td>
+            <td><b>{{ r.worked_label }}</b></td>
+            <td>{{ r.break_label|default:"0m" }}</td>
+            <td>{{ r.idle_label }}</td>
+            <td>{{ r.offsite_label|default:"0m" }}</td>
+            <td><span class="pill t-{{ r.gps_tone|default:'muted' }}">{{ r.gps_zone }}</span>{% if r.distance_m is not None %}<div class="muted">{{ r.distance_label }}</div>{% endif %}</td>
           </tr>
-        </thead>
-        <tbody id="tl-body">
-          <tr><td colspan="12" style="text-align:center;color:var(--cc-muted);padding:1rem;">Loading…</td></tr>
+          {% if r.needs_review and can_manage_time_logs %}
+          <tr><td colspan="10">
+            <form class="fix" method="post" action="{% url 'inventory:time_missed_clockout' %}">
+              {% csrf_token %}<input type="hidden" name="user_id" value="{{ r.user_id }}">
+              <span class="pill t-warn">Missed clock-out</span> When did {{ r.staff }} leave?
+              <input type="date" name="date" required><input type="time" name="time" required>
+              <input name="reason" required placeholder="Reason (e.g. forgot to clock out)" style="min-width:200px">
+              <button type="submit">Record clock-out</button>
+            </form>
+          </td></tr>
+          {% endif %}
+        {% endfor %}
         </tbody>
       </table>
     </div>
-  </div>
+  </section>
+  {% endif %}
+
+  {% if raw_logs or kpis %}
+  <section class="card">
+    <h2>Raw Event Logs / Audit Trail</h2>
+    <p class="hint">Every event as recorded. Corrections keep the original time in the note.</p>
+    <div class="wrap">
+      <table class="tbl">
+        <thead><tr><th>Time</th><th>Staff</th><th>Event</th><th>GPS/Zone</th><th>Note</th>{% if can_manage_time_logs %}<th>Correct</th>{% endif %}</tr></thead>
+        <tbody>
+        {% for l in raw_logs %}
+          <tr>
+            <td><span class="js-time" data-ts="{{ l.ts }}" data-full="1"></span></td>
+            <td>{{ l.user }}</td>
+            <td><span class="pill t-muted">{{ l.kind }}</span></td>
+            <td>{{ l.geofence|default:"-" }}{% if l.distance_m is not None %} · {{ l.distance_m }}m{% endif %}</td>
+            <td class="note">{{ l.note|default:"" }}</td>
+            {% if can_manage_time_logs %}
+            <td>
+              <details><summary>Correct</summary>
+                <form class="fix" method="post" action="{% url 'inventory:time_log_correct' l.id %}" style="margin-top:6px">
+                  {% csrf_token %}
+                  <select name="kind">
+                    <option value="ARRIVAL" {% if l.kind == "ARRIVAL" %}selected{% endif %}>Arrival</option>
+                    <option value="DEPARTURE" {% if l.kind == "DEPARTURE" %}selected{% endif %}>Departure</option>
+                    <option value="BREAK" {% if l.kind == "BREAK" %}selected{% endif %}>Break started</option>
+                    <option value="BREAK_END" {% if l.kind == "BREAK_END" %}selected{% endif %}>Break ended</option>
+                    <option value="AWAY" {% if l.kind == "AWAY" %}selected{% endif %}>Left premises</option>
+                    <option value="RETURN" {% if l.kind == "RETURN" %}selected{% endif %}>Returned</option>
+                    <option value="OFFSITE" {% if l.kind == "OFFSITE" %}selected{% endif %}>Off-site started</option>
+                    <option value="ONSITE" {% if l.kind == "ONSITE" %}selected{% endif %}>Off-site ended</option>
+                  </select>
+                  <input type="date" name="date" required><input type="time" name="time" required>
+                  <input name="reason" required placeholder="Reason">
+                  <button type="submit">Save</button>
+                </form>
+              </details>
+            </td>
+            {% endif %}
+          </tr>
+        {% empty %}<tr><td colspan="6" class="muted">No events recorded for this day.</td></tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+  {% elif logs %}
+  <section class="card">
+    <h2>My time logs</h2>
+    <table class="tbl"><thead><tr><th>Time</th><th>Event</th><th>Location</th><th>Note</th></tr></thead><tbody>
+      {% for l in logs %}<tr><td>{{ l.ts|date:"D j M H:i" }}</td><td><span class="pill t-muted">{{ l.kind }}</span></td><td>{{ l.location.name|default:"-" }}</td><td class="note">{{ l.note }}</td></tr>{% endfor %}
+    </tbody></table>
+  </section>
+  {% elif not attendance_rows %}
+  <section class="card"><p class="hint" style="margin:0">No time logs for this day yet.</p></section>
+  {% endif %}
 </div>
-{% endblock %}
 
-{% block extra_js %}
 <script>
-  // ---------- Clock
-  (function(){
-    const el=document.getElementById('nowClock'), pad=n=>n<10?'0'+n:n;
-    function tick(){ const d=new Date(); if(el) el.textContent=`${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`; }
-    tick(); setInterval(tick,1000);
-  })();
+(function () {
+  var root = document.getElementById('tl-root');
+  document.querySelectorAll('.js-time').forEach(function (el) {
+    var d = new Date(el.dataset.ts); if (isNaN(d)) return;
+    el.textContent = el.dataset.full ? d.toLocaleString([], {weekday:'short', day:'numeric', month:'short', hour:'2-digit', minute:'2-digit'})
+                                     : d.toLocaleTimeString([], {hour:'2-digit', minute:'2-digit'});
+  });
+  var me = document.getElementById('me'); if (!me) return;
+  var actionUrl = root.dataset.actionUrl, clock = document.getElementById('me-clock'), msg = document.getElementById('me-msg');
+  var primary = document.getElementById('me-primary'), more = document.getElementById('me-more');
+  var LABEL = {BREAK:'Start break', BREAK_END:'End break', AWAY:'Leaving premises', RETURN:'Back on premises', OFFSITE:'Off-site work', ONSITE:'Back from off-site'};
+  var base = +clock.dataset.worked || 0, t0 = Date.now(), running = !!clock.dataset.running;
+  var fmt = function (s) { s = Math.max(0, Math.floor(s)); var h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60), x = s % 60; return [h, m, x].map(function (n) { return String(n).padStart(2, '0'); }).join(':'); };
+  var hm = function (s) { s = +s || 0; var h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60); return h ? h + 'h ' + String(m).padStart(2, '0') + 'm' : m + 'm'; };
+  function tick() { clock.textContent = fmt(base + (running ? (Date.now() - t0) / 1000 : 0)); }
+  setInterval(tick, 1000); tick();
+  ['me-break', 'me-away', 'me-off'].forEach(function (id) { var e = document.getElementById(id); e.textContent = hm(e.textContent); });
 
-  // ---------- CSRF fetch shim
-  (function(){
-    function getCookie(name){
-      const m = document.cookie.match('(^|;)\\s*' + name + '\\s*=\\s*([^;]+)');
-      return m ? m.pop() : '';
-    }
-    const csrf = (function(){
-      const f = document.getElementById('csrf-form');
-      const i = f ? f.querySelector('input[name="csrfmiddlewaretoken"]') : null;
-      return (i && i.value) || getCookie('csrftoken') || getCookie('CSRF-TOKEN') || '';
-    })();
-
-    const _fetch = window.fetch;
-    window.fetch = function(resource, options){
-      options = options || {};
-      const url = (typeof resource === 'string') ? resource : (resource.url || '');
-      const isSameOrigin = !/^https?:\/\//i.test(url);
-      const method = (options.method || 'GET').toUpperCase();
-      const needsCsrf = isSameOrigin && ['POST','PUT','PATCH','DELETE'].includes(method);
-      if(needsCsrf){
-        options.headers = Object.assign({'X-CSRFToken': csrf}, options.headers || {});
-        options.credentials = options.credentials || 'same-origin';
-      }
-      return _fetch(resource, options);
-    };
-  })();
-
-  // ---------- Utils
-  const pad=n=>n<10?'0'+n:n;
-  const todayYMD=()=>{const d=new Date(); return `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;};
-  const esc=s=>(s==null?'':String(s)).replace(/[&<>"']/g,m=>({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[m]));
-
-  const root    = document.getElementById('page-data');
-  const apiUrl  = (root?.dataset.apiUrl||'/inventory/api/time-logs/').trim();
-  const bizId   = (root?.dataset.businessId||'').trim();   // from context
-
-  const fDay    = document.getElementById('fDay');
-  const fShift  = document.getElementById('fShift');
-  const btnApply= document.getElementById('btnApply');
-  const btnCSV  = document.getElementById('btnCSV');
-
-  if(fDay && !fDay.value){ fDay.value = todayYMD(); }
-
-  // includeBiz=true -> includes business_id param, false -> omits
-  function qp(includeBiz=true){
-    const day   = (fDay && fDay.value) ? fDay.value : todayYMD();
-    const shift = (fShift && fShift.value) ? String(parseInt(fShift.value||'8',10)) : '8';
-    const p = new URLSearchParams({ day, shift_hours: shift });
-    if(includeBiz && bizId) p.set('business_id', bizId);
-    return p.toString();
-  }
-
-  function errorRow(msg){
-    const body=document.getElementById('tl-body');
-    body.innerHTML = `<tr><td colspan="12" style="text-align:center;color:#b42318;padding:1rem;">${esc(msg)}</td></tr>`;
-  }
-
-  // ----- timeago for <time> tags
-  function refreshTimeago(){
-    const now=Date.now();
-    document.querySelectorAll('time.timeago').forEach(t=>{
-      const iso=t.getAttribute('datetime'); const when=iso?Date.parse(iso):NaN;
-      if(!isNaN(when)){
-        const abs=t.getAttribute('title')||t.textContent.trim();
-        const s=Math.floor((now-when)/1000), m=Math.floor(s/60), h=Math.floor(m/60), d=Math.floor(h/24);
-        let rel='just now'; if(s>=5&&s<60) rel=`${s}s ago`; else if(m<60) rel=`${m}m ago`; else if(h<24) rel=`${h}h ago`; else rel=`${d}d ago`;
-        t.innerHTML=`${abs} <span class="text-muted">(${rel})</span>`;
-      }
+  function csrf() { var m = document.cookie.match(/(?:^|;\s*)(?:cc_csrftoken|csrftoken)=([^;]+)/); return m ? decodeURIComponent(m[1]) : ''; }
+  function where() {
+    return new Promise(function (res) {
+      if (!navigator.geolocation) return res({});
+      navigator.geolocation.getCurrentPosition(function (p) { res({latitude: p.coords.latitude, longitude: p.coords.longitude, accuracy_m: Math.round(p.coords.accuracy)}); },
+        function () { res({}); }, {enableHighAccuracy: true, timeout: 8000, maximumAge: 60000});
     });
   }
-
-  function rowMarkup(a){
-    const pct = Math.max(0, Math.min(100, typeof a.pct==='number'?a.pct:0));
-    const latestTs = a.latest_ts ? a.latest_ts.slice(0,19).replace('T',' ') : '—';
-    const kind = a.latest_kind || '—';
-    const kindPill = (kind==='ARRIVAL') ? `<span class="pill pill-ok">Arrival</span>`
-      : (kind==='DEPARTURE' ? `<span class="pill pill-warn">Departure</span>` : `<span class="pill pill-info">${esc(kind)}</span>`);
-    const geofence = a.latest_geofence ? `<span class="pill pill-ok" title="${esc(a.latest_geofence)}">${esc(a.latest_geofence)}</span>` : `<span class="pill pill-warn">Outside</span>`;
-    const color = a.color || 'primary';
-    const workSecs = Math.max(0, Math.round(a.work_secs||0));
-    const idleSecs = Math.max(0, Math.round(a.idle_secs||0));
-    return `
-      <tr class="agent" data-user-id="${a.user_id}">
-        <td>${esc(a.name)}</td>
-        <td class="mono">${a.latest_ts ? `<time class="timeago" datetime="${esc(a.latest_ts)}" title="${esc(latestTs)}">${esc(latestTs)}</time>` : '<span class="muted">—</span>'}</td>
-        <td>${kindPill}</td>
-        <td>${esc(a.latest_location)||'—'}</td>
-        <td class="mono">${esc(a.latest_lat||'')}</td>
-        <td class="mono">${esc(a.latest_lon||'')}</td>
-        <td class="mono">${esc(a.latest_accuracy_m||'')}</td>
-        <td class="mono">${esc(a.latest_distance_m||'')}</td>
-        <td>${geofence}</td>
-        <td class="text-wrap">${esc(a.latest_note||'')}</td>
-        <td style="min-width:180px">
-          <div class="bar bar-${esc(color)}" title="${pct}% • ${workSecs}s"><span style="width:${pct}%"></span></div>
-          <div class="small-muted mono">${pct}% (${workSecs.toLocaleString()}s)</div>
-        </td>
-        <td style="min-width:180px">
-          <div class="bar bar-warning" title="Idle • ${idleSecs}s"><span style="width: calc(100% - ${pct}%)"></span></div>
-          <div class="small-muted mono">Idle (${idleSecs.toLocaleString()}s)</div>
-        </td>
-      </tr>
-      <tr class="details" data-details-for="${a.user_id}" style="display:none">
-        <td colspan="12">
-          <div class="small-muted">Last 30 logs</div>
-          <div class="table-responsive">
-            <table class="table table-sm mono" style="font-size:.86rem">
-              <thead><tr><th>When</th><th>Type</th><th>Location</th><th>Lat</th><th>Lon</th><th>Acc</th><th>Dist</th><th>Geofence</th><th>Note</th></tr></thead>
-              <tbody class="detail-body"><tr><td colspan="9" class="text-muted">Loading…</td></tr></tbody>
-            </table>
-          </div>
-        </td>
-      </tr>`;
+  function render(st) {
+    me.className = 'me st-' + (st.state || 'off');
+    document.getElementById('me-label').textContent = st.state_label || 'Off duty';
+    document.getElementById('me-sub').textContent = st.status_text || '';
+    document.getElementById('me-break').textContent = hm(st.break_seconds);
+    document.getElementById('me-away').textContent = hm(st.away_seconds);
+    document.getElementById('me-off').textContent = hm(st.offsite_seconds);
+    document.getElementById('me-review').hidden = !st.needs_review;
+    base = +st.active_work_seconds || 0; t0 = Date.now(); running = st.state === 'on_duty' || st.state === 'offsite'; tick();
+    primary.dataset.action = st.is_checked_in ? 'CHECK_OUT' : 'CHECK_IN';
+    primary.textContent = st.is_checked_in ? 'Check Out' : 'Check In';
+    primary.classList.toggle('out', !!st.is_checked_in);
+    more.innerHTML = '';
+    (st.actions || []).forEach(function (a) {
+      if (a.action === 'ARRIVAL' || a.action === 'DEPARTURE') return;
+      var b = document.createElement('button'); b.type = 'button'; b.dataset.action = a.action; b.textContent = LABEL[a.action] || a.label; more.appendChild(b);
+    });
   }
-
-  function renderAgents(list){
-    const body=document.getElementById('tl-body');
-    if(!Array.isArray(list) || list.length===0){
-      body.innerHTML = `<tr><td colspan="12" style="text-align:center;color:var(--cc-muted);padding:1rem;">No logs yet.</td></tr>`;
-      return;
-    }
-    body.innerHTML = list.map(rowMarkup).join('');
-    refreshTimeago();
+  async function act(action, extra) {
+    if (action === 'CHECK_OUT' && !confirm('Clock out now?')) return;
+    var note = '';
+    if (action === 'OFFSITE') { note = prompt('Where are you going? (e.g. delivery to Area 47)') || ''; if (!note.trim()) return; }
+    msg.className = 'me-msg'; msg.textContent = 'Saving…'; primary.disabled = true;
+    try {
+      var body = Object.assign({action: action, note: note}, extra || await where());
+      var r = await fetch(actionUrl, {method: 'POST', credentials: 'same-origin', headers: {'Content-Type': 'application/json', 'X-CSRFToken': csrf()}, body: JSON.stringify(body)});
+      var d = await r.json();
+      if (d.status) render(d.status);
+      msg.className = 'me-msg ' + (r.ok ? 'ok' : 'err');
+      msg.textContent = d.message || (r.ok ? 'Saved.' : 'Could not save. Try again.');
+    } catch (e) { msg.className = 'me-msg err'; msg.textContent = 'No connection. Nothing was saved; try again when you are back online.'; }
+    finally { primary.disabled = false; }
   }
+  me.addEventListener('click', function (e) { var b = e.target.closest('[data-action]'); if (b) act(b.dataset.action); });
+  try { render({state: '{{ attendance_status.state|default:"off" }}', state_label: document.getElementById('me-label').textContent,
+    status_text: document.getElementById('me-sub').textContent, break_seconds: {{ attendance_status.break_seconds|default:0 }},
+    away_seconds: {{ attendance_status.away_seconds|default:0 }}, offsite_seconds: {{ attendance_status.offsite_seconds|default:0 }},
+    needs_review: {% if attendance_status.needs_review %}true{% else %}false{% endif %}, is_checked_in: {% if attendance_status.is_checked_in %}true{% else %}false{% endif %},
+    active_work_seconds: base, actions: JSON.parse(document.getElementById('me-actions-data').textContent) }); } catch (e) {}
 
-  // ---------- Load overview with fallback:
-  // Try WITH ?business_id=..., if 400 then retry WITHOUT it.
-  async function fetchOverview(){
-    const urlWith = `${apiUrl}?${qp(true)}`;
-    const urlSans = `${apiUrl}?${qp(false)}`;
-    try{
-      let res = await fetch(urlWith, { headers:{ 'X-Requested-With':'XMLHttpRequest' }, credentials:'same-origin' });
-      let txt = await res.text();
-
-      if(res.status === 400 && /no_active_business/.test(txt||'')){
-        // Retry without the param (session-only)
-        res = await fetch(urlSans, { headers:{ 'X-Requested-With':'XMLHttpRequest' }, credentials:'same-origin' });
-        txt = await res.text();
-      }
-
-      if(!res.ok){
-        errorRow(`Failed to load (status ${res.status}). ${txt || 'Check server logs.'}`);
-        return;
-      }
-
-      let data={}; try{ data = JSON.parse(txt); }catch(_){}
-      if(data && data.ok === false){
-        errorRow(data.error || 'Server returned an error.');
-        return;
-      }
-      const list = data.agents || data.rows || [];
-      renderAgents(list);
-    }catch(err){
-      errorRow('Network error loading time logs.');
-      console.error(err);
-    }
-  }
-
-  // CSV link uses the same qp(true) so it carries business_id when present
-  if(btnCSV){
-    btnCSV.href = apiUrl.replace('/api/time-logs/','/api/time-logs/export/') + '?' + qp(true);
-  }
-  if(btnApply){ btnApply.addEventListener('click', fetchOverview); }
-
-  // initial load
-  fetchOverview();
-
-  // auto/Manual refresh
-  (function autoreload(){
-    const chk=document.getElementById('autoRefresh'); const btn=document.getElementById('btnRefresh');
-    let timer=null; function stop(){ if(timer){clearInterval(timer); timer=null;} }
-    function start(){ stop(); timer=setInterval(fetchOverview, 30000); }
-    document.addEventListener('visibilitychange', ()=>{ if(document.visibilityState==='visible'){ start(); } else { stop(); } });
-    chk && chk.addEventListener('change', ()=> chk.checked?start():stop());
-    btn && btn.addEventListener('click', fetchOverview);
-    start();
-  })();
-
-  // drill-down (honors same includeBiz behavior for consistency: we send with param)
-  document.getElementById('tl').addEventListener('click', async (e)=>{
-    const tr = e.target.closest('tr.agent'); if(!tr) return;
-    const uid = tr.getAttribute('data-user-id');
-    const details = document.querySelector(`tr.details[data-details-for="${uid}"]`);
-    if(!details) return;
-    const box = details.querySelector('.detail-body');
-    details.style.display = details.style.display==='none' ? '' : 'none';
-    if(!box || box.getAttribute('data-loaded')==='1') return;
-    try{
-      const url = `${apiUrl}?${qp(true)}&user_id=${encodeURIComponent(uid)}`;
-      const res = await fetch(url, { headers:{ 'X-Requested-With':'XMLHttpRequest' }, credentials:'same-origin' });
-      if(!res.ok){ box.innerHTML = `<tr><td colspan="9" class="text-muted">Failed to load.</td></tr>`; return; }
-      const data = await res.json();
-      if((data.logs||[]).length===0){ box.innerHTML = `<tr><td colspan="9" class="text-muted">No logs.</td></tr>`; box.setAttribute('data-loaded','1'); return; }
-      box.innerHTML = data.logs.map(l=>{
-        const when = l.ts ? l.ts.slice(0,19).replace('T',' ') : '—';
-        return `<tr>
-          <td>${when}</td><td>${esc(l.kind)||'—'}</td><td>${esc(l.location)||'—'}</td>
-          <td>${esc(l.lat||'')}</td><td>${esc(l.lon||'')}</td><td>${esc(l.accuracy_m||'')}</td>
-          <td>${esc(l.distance_m||'')}</td><td>${esc(l.geofence||'—')}</td><td>${esc(l.note||'')}</td>
-        </tr>`;
-      }).join('');
-      box.setAttribute('data-loaded','1');
-    }catch(_){
-      box.innerHTML = `<tr><td colspan="9" class="text-muted">Network error.</td></tr>`;
-    }
-  });
+  // While on duty and this page is open, check the zone every 5 minutes (only if location is already allowed).
+  setInterval(async function () {
+    if (!(me.className.indexOf('st-on_duty') >= 0 || me.className.indexOf('st-away') >= 0)) return;
+    try { var p = navigator.permissions && await navigator.permissions.query({name: 'geolocation'}); if (!p || p.state !== 'granted') return; } catch (e) { return; }
+    var pos = await where(); if (pos.latitude == null) return;
+    try {
+      var r = await fetch(actionUrl, {method: 'POST', credentials: 'same-origin', headers: {'Content-Type': 'application/json', 'X-CSRFToken': csrf()}, body: JSON.stringify(Object.assign({action: 'GPS_CHECK'}, pos))});
+      var d = await r.json(); if (d.status) render(d.status);
+    } catch (e) {}
+  }, 300000);
+})();
 </script>
 {% endblock %}

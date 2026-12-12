@@ -263,3 +263,20 @@ def membership(agent_user, business, location):
         status="ACTIVE",
     )
 
+
+
+@pytest.mark.django_db
+def test_posting_through_a_stale_wallet_object_keeps_both_amounts(membership):
+    """Two postings via separately loaded wallet objects must both count
+    (previously the second overwrote the first with a stale balance)."""
+    from wallet.agent_models import AgentWalletTransaction, get_or_create_agent_wallet
+
+    get_or_create_agent_wallet(membership)
+    w1 = AgentWallet.objects.get(membership=membership)
+    w2 = AgentWallet.objects.get(membership=membership)  # stale copy
+    start = w1.balance
+    kind = AgentWalletTransaction._meta.get_field("transaction_type").choices[0][0]
+    AgentWalletTransaction.objects.create(wallet=w1, transaction_type=kind, amount=Decimal("100.00"))
+    AgentWalletTransaction.objects.create(wallet=w2, transaction_type=kind, amount=Decimal("50.00"))
+    assert AgentWallet.objects.get(pk=w1.pk).balance == start + Decimal("150.00")
+    assert w2.balance == start + Decimal("150.00")  # caller's object refreshed

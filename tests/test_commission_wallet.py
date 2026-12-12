@@ -11,7 +11,7 @@ from sales.models import Sale, CommissionConfig
 from wallet.models import WalletTransaction, TxnType, Ledger
 from wallet.services_commission import record_sale_commission_to_wallet, get_agent_commission_summary
 from tenants.models import Business, Membership
-from inventory.models import InventoryItem, Location
+from inventory.models import InventoryItem, Product, Location
 
 User = get_user_model()
 
@@ -20,6 +20,13 @@ User = get_user_model()
 class TestAgentCommission:
     """Test that agent sales get 12% commission automatically."""
     
+    @pytest.fixture(autouse=True)
+    def _commit_callbacks_run(self, monkeypatch):
+        """Commission is posted on commit; tests run inside one transaction."""
+        from django.db import transaction
+
+        monkeypatch.setattr(transaction, "on_commit", lambda fn, using=None, robust=False: fn())
+
     @pytest.fixture
     def setup_business(self):
         """Create business, location, and agents for testing."""
@@ -66,7 +73,11 @@ class TestAgentCommission:
             role="AGENT",
             status="ACTIVE"
         )
-        
+
+        # The shop's saved commission settings (12% default). Shops that never
+        # saved settings use the legacy 3% fallback in get_phone_commission_pct.
+        CommissionConfig.ensure_config(business)
+
         return {
             "business": business,
             "location": location,
@@ -84,7 +95,7 @@ class TestAgentCommission:
         item = InventoryItem.objects.create(
             business=business,
             imei="123456789012345",
-            product_name="iPhone 13",
+            product=Product.objects.get_or_create(brand="TECNO", model="iPhone 13")[0],
             order_price=Decimal("500000.00"),
             selling_price=Decimal("600000.00"),
             status="IN_STOCK",
@@ -116,7 +127,7 @@ class TestAgentCommission:
         
         # Check metadata
         assert txn.meta.get("sale_id") == sale.id
-        assert txn.meta.get("commission_pct") == "12.0"
+        assert Decimal(txn.meta.get("commission_pct")) == Decimal("12")
     
     def test_commission_config_default_is_12_percent(self, setup_business):
         """Test that new CommissionConfig defaults to 12%."""
@@ -142,7 +153,7 @@ class TestAgentCommission:
         item = InventoryItem.objects.create(
             business=business,
             imei="123456789012346",
-            product_name="Samsung S21",
+            product=Product.objects.get_or_create(brand="TECNO", model="Samsung S21")[0],
             order_price=Decimal("400000.00"),
             selling_price=Decimal("500000.00"),
             status="IN_STOCK",
@@ -180,7 +191,7 @@ class TestAgentCommission:
         item = InventoryItem.objects.create(
             business=business,
             imei="123456789012347",
-            product_name="Xiaomi Note 10",
+            product=Product.objects.get_or_create(brand="TECNO", model="Xiaomi Note 10")[0],
             order_price=Decimal("200000.00"),
             selling_price=Decimal("250000.00"),
             status="IN_STOCK",
@@ -230,7 +241,7 @@ class TestAgentCommission:
             item = InventoryItem.objects.create(
                 business=business,
                 imei=f"12345678901234{i}",
-                product_name=f"Phone {i}",
+                product=Product.objects.get_or_create(brand="TECNO", model=f"Phone {i}")[0],
                 order_price=Decimal("100000.00"),
                 selling_price=Decimal("150000.00"),
                 status="IN_STOCK",

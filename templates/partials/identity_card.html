@@ -1,0 +1,24 @@
+{% if business %}
+<section class="idc" style="--idc:{{ color }}" data-testid="identity-card">
+  <style>
+    .idc{display:flex;flex-direction:column;gap:10px;margin:0 0 12px}
+    .idc-card{display:flex;align-items:center;gap:12px;background:rgba(255,255,255,.92);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);border-radius:16px;padding:14px 16px;box-shadow:0 1px 2px rgba(15,23,42,.04),0 8px 24px rgba(15,23,42,.06)}
+    .idc-av{width:46px;height:46px;border-radius:50%;flex:0 0 auto;display:flex;align-items:center;justify-content:center;font-weight:800;color:var(--idc);background:color-mix(in srgb,var(--idc) 12%,#fff)}
+    .idc-tx{min-width:0;flex:1}.idc-tx b{display:block;font-size:1.08rem;color:#0f172a;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+    .idc-tx span{display:block;color:#475569;font-size:.9rem}
+    .idc-tag{flex:0 0 auto;font-size:.72rem;font-weight:700;color:#fff;background:var(--idc);border-radius:999px;padding:4px 10px;white-space:nowrap}
+    .idc-q{display:flex;gap:10px;align-items:flex-start;background:color-mix(in srgb,var(--idc) 7%,#fff);border-radius:14px;padding:10px 14px;color:#334155;font-size:.92rem;font-style:italic;line-height:1.4}
+    .idc-q i{font-style:normal;font-weight:800;color:var(--idc);font-size:1.2rem;line-height:1}
+    .idc-q small{display:block;font-style:normal;color:#64748b;margin-top:2px}
+    @media (max-width:380px){.idc-tag{display:none}}
+  </style>
+  <div class="idc-card">
+    <div class="idc-av" aria-hidden="true">{{ initials }}</div>
+    <div class="idc-tx"><b>{{ business.name }}</b><span>{{ greeting }}{% if name %}, {{ name }}{% endif %}{% if role %} · {{ role }}{% endif %}</span></div>
+    <span class="idc-tag">{{ label }}</span>
+  </div>
+  {% if quote.text %}
+  <div class="idc-q" role="note" aria-label="Quote of the hour"><i aria-hidden="true">&ldquo;</i><div>{{ quote.text }}{% if quote.author %}<small>— {{ quote.author }}</small>{% endif %}</div></div>
+  {% endif %}
+</section>
+{% endif %}

@@ -12,8 +12,8 @@
   --theme-fg-muted:  var(--fg-muted,  var(--cc-muted, #9fb0cf));
 
   /* ALL primary CTAs must use the Forgot-Password blue */
-  --theme-brand:     var(--brand,     var(--cc-accent, #2563eb));  /* blue-500 */
-  --theme-brand-2:   var(--brand-2,   var(--cc-accent-2, #1d4ed8));/* blue-600 hover */
+  --theme-brand:     var(--brand,     var(--cc-accent, #ff6a1a));  /* brand orange */
+  --theme-brand-2:   var(--brand-2,   var(--cc-accent-2, #f25c05));/* brand orange hover */
 
   --theme-border:    var(--border,    var(--cc-border, rgba(148,163,184,.22)));
   --theme-card:      var(--card,      var(--cc-panel, rgba(255,255,255,.06)));
@@ -132,13 +132,13 @@ a:hover{text-decoration:underline}
 
 .card-grid{
   display:grid; gap:var(--gap-3);
-  grid-template-columns:repeat(auto-fit, minmax(280px, 1fr));
+  grid-template-columns:repeat(auto-fit, minmax(min(280px, 100%), 1fr));
   grid-auto-rows:1fr;
 }
 
 .tiles{
   display:grid; gap:var(--gap-3);
-  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(220px, 100%), 1fr));
 }
 .tile{
   display:grid; place-items:center; text-align:center;
@@ -252,7 +252,7 @@ a:hover{text-decoration:underline}
 /* Settings rows */
 .form-row{
   display:grid; gap:10px;
-  grid-template-columns:minmax(140px, 1fr) 2.5fr;
+  grid-template-columns:minmax(min(140px, 100%), 1fr) 2.5fr;
   align-items:center;
 }
 @media (max-width:576px){ .form-row{ grid-template-columns:1fr } }
@@ -421,3 +421,8 @@ a:hover{text-decoration:underline}
    ========================================================================== */
 .bi, .icon, svg.icon { color: var(--icon-green) !important; fill: currentColor; stroke: currentColor; }
 .icon-default { color: inherit !important; } /* opt-out */
+
+/* Product icons ({% icon %} in core/templatetags/ui_icons.py): inline SVGs
+   size with the surrounding text like the Bootstrap icon font does. */
+svg.ui-icon { width: 1.15em; height: 1.15em; vertical-align: -0.2em; flex-shrink: 0; }
+svg.ui-icon.ui-dot { width: .6em; height: .6em; vertical-align: .05em; }

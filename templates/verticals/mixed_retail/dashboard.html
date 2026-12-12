@@ -1,0 +1,214 @@
+{% extends "base.html" %}
+{% load humanize ui_icons %}
+
+{% block title %}Dashboard · {{ business.name }}{% endblock %}
+{% block header_title %}Store{% endblock %}
+
+{% block extra_css %}
+<style>
+.sd{--sd-accent:#c2410c;--sd-ink:#1c1917;--sd-muted:#6b625c;--sd-line:#ebe5e0;--sd-soft:#faf7f5;--sd-good:#15803d;--sd-bad:#b91c1c;
+    max-width:1200px;margin:0 auto;padding:18px 14px 40px;color:var(--sd-ink);font-variant-numeric:tabular-nums}
+.sd *{box-sizing:border-box}
+.sd a{color:inherit}
+.sd-top{display:flex;justify-content:space-between;align-items:flex-end;gap:12px;flex-wrap:wrap;margin-bottom:18px;text-align:left}
+.sd-top h1{font-size:1.45rem;font-weight:750;margin:0;letter-spacing:-.01em}
+.sd-top p{margin:2px 0 0;color:var(--sd-muted);font-size:.86rem}
+.sd-actions{display:flex;gap:8px;flex-wrap:wrap}
+.sd-btn{display:inline-flex;align-items:center;gap:6px;padding:9px 16px;border-radius:10px;font-size:.86rem;font-weight:650;text-decoration:none;border:1px solid var(--sd-line);background:#fff;color:var(--sd-ink)!important;min-height:40px}
+.sd-btn.primary{background:var(--sd-accent);border-color:var(--sd-accent);color:#fff!important}
+.sd-btn:hover{filter:brightness(.97)}
+.sd-card{background:#fff;border:1px solid var(--sd-line);border-radius:14px;padding:16px 18px;min-width:0}
+.sd-h{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin:0 0 12px}
+.sd-h h2{font-size:.95rem;font-weight:700;margin:0;display:flex;align-items:center;gap:7px}
+.sd-h h2 .bi,.sd-h h2 .ui-icon{color:var(--sd-accent)}
+.sd-h a{font-size:.8rem;font-weight:600;color:var(--sd-accent)!important;text-decoration:none}
+.sd-muted{color:var(--sd-muted);font-size:.82rem}
+.sd-kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-bottom:16px}
+.sd-kpi .k{font-size:.72rem;font-weight:600;letter-spacing:.05em;text-transform:uppercase;color:var(--sd-muted);margin:0 0 6px}
+.sd-kpi .v{font-size:1.35rem;font-weight:750;margin:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sd-kpi .s{font-size:.78rem;color:var(--sd-muted);margin:4px 0 0}
+.sd-kpi.warn .v{color:#b45309}.sd-kpi.bad .v{color:var(--sd-bad)}
+.sd-row{display:grid;gap:14px;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);margin-bottom:14px}
+.sd-row.even{grid-template-columns:repeat(2,minmax(0,1fr))}
+.sd-mix{display:flex;flex-direction:column;gap:10px}
+.sd-mix a{display:grid;grid-template-columns:34px minmax(0,1fr) auto;gap:10px;align-items:center;text-decoration:none}
+.sd-mix .ic{width:34px;height:34px;border-radius:9px;background:var(--sd-soft);display:grid;place-items:center;color:var(--sd-accent);font-size:1rem}
+.sd-mix .nm{font-weight:650;font-size:.9rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sd-mix .meta{font-size:.76rem;color:var(--sd-muted)}
+.sd-mix .amt{text-align:right;font-weight:700;font-size:.88rem}
+.sd-bar{height:5px;border-radius:99px;background:var(--sd-soft);overflow:hidden;margin-top:5px}
+.sd-bar i{display:block;height:100%;background:var(--sd-accent);border-radius:99px}
+.sd-list{list-style:none;margin:0;padding:0}
+.sd-list li{display:flex;justify-content:space-between;gap:10px;padding:9px 0;border-bottom:1px solid var(--sd-line);font-size:.87rem;align-items:center}
+.sd-list li:last-child{border-bottom:0}
+.sd-list .nm{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600}
+.sd-list .sub{display:block;font-size:.75rem;color:var(--sd-muted);font-weight:400}
+.sd-list .r{text-align:right;white-space:nowrap;font-weight:650}
+.sd-pill{display:inline-block;font-size:.72rem;font-weight:650;padding:2px 8px;border-radius:99px;background:var(--sd-soft);color:var(--sd-muted)}
+.sd-pill.bad{background:#fef2f2;color:var(--sd-bad)}.sd-pill.warn{background:#fffbeb;color:#b45309}.sd-pill.good{background:#f0fdf4;color:var(--sd-good)}
+.sd-focus li{justify-content:flex-start;align-items:flex-start}
+.sd-focus .bi{color:var(--sd-accent);margin-top:2px}
+.sd-badges{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 14px}
+.sd-badge{display:inline-flex;align-items:center;gap:6px;padding:6px 12px;border-radius:99px;font-size:.78rem;font-weight:650;background:#fff;border:1px solid var(--sd-line)}
+.sd-badge .bi{color:var(--sd-accent)}
+.sd-setup ol{margin:0;padding:0;list-style:none;display:grid;gap:8px}
+.sd-setup li{display:flex;align-items:center;gap:10px;font-size:.9rem}
+.sd-setup li.done{color:var(--sd-muted);text-decoration:line-through}
+.sd-setup .tick{width:22px;height:22px;border-radius:50%;border:2px solid var(--sd-line);display:grid;place-items:center;flex:0 0 22px;font-size:.75rem}
+.sd-setup li.done .tick{background:var(--sd-good);border-color:var(--sd-good);color:#fff}
+.sd-setup a{color:var(--sd-accent)!important;font-weight:650}
+.sd-tools{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.sd-tools a{display:flex;align-items:center;gap:8px;padding:11px 12px;border:1px solid var(--sd-line);border-radius:11px;text-decoration:none;font-size:.85rem;font-weight:600;background:#fff}
+.sd-tools a .bi{color:var(--sd-accent);font-size:1.05rem}
+.sd-tools a:hover{border-color:var(--sd-accent)}
+.sd-empty{text-align:center;padding:22px 10px;color:var(--sd-muted);font-size:.86rem}
+@media (max-width:900px){.sd-row,.sd-row.even{grid-template-columns:1fr}.sd-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.sd-tools{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:420px){.sd-kpi .v{font-size:1.1rem}.sd-top h1{font-size:1.2rem}.sd-btn{padding:8px 12px}}
+</style>
+{% endblock %}
+
+{% block content %}
+{% load identity_tags %}{% identity_card %}
+<div class="sd" data-vertical="mixed_retail" data-testid="store-dashboard">
+
+  <div class="sd-top">
+    <div>
+      <h1>{{ business.name }}</h1>
+      <p>{{ business.get_business_kind_display|default:"Store" }} · {{ today|date:"l, j M Y" }}</p>
+    </div>
+    <div class="sd-actions">
+      <a class="sd-btn primary" href="{% url 'mixed_retail:sell' %}"><i class="bi bi-cart-plus"></i> Sell</a>
+      <a class="sd-btn" href="{% url 'mixed_retail:stock_in' %}"><i class="bi bi-box-arrow-in-down"></i> Stock in</a>
+      <a class="sd-btn" href="{% url 'mixed_retail:product_add' %}"><i class="bi bi-plus-lg"></i> Product</a>
+    </div>
+  </div>
+
+
+  {% if setup_done < 4 %}
+  <section class="sd-card sd-setup" data-testid="store-setup" style="margin-bottom:14px">
+    <div class="sd-h"><h2><i class="bi bi-flag"></i> Get the shop running</h2><span class="sd-muted">{{ setup_done }} of 4 done</span></div>
+    <ol>
+      {% for step in setup_steps %}
+      <li class="{% if step.done %}done{% endif %}"><span class="tick">{% if step.done %}<i class="bi bi-check-lg"></i>{% endif %}</span>
+        {% if step.done %}{{ step.label }}{% else %}<a href="{% url step.url %}">{{ step.label }}</a>{% endif %}</li>
+      {% endfor %}
+    </ol>
+  </section>
+  {% endif %}
+
+  <section class="sd-kpis" data-testid="store-kpis">
+    <div class="sd-card sd-kpi"><p class="k">Profit today</p><p class="v">MK {{ today_profit|floatformat:0|intcomma }}</p>
+      <p class="s">from MK {{ today_sales|floatformat:0|intcomma }} in {{ today_count }} sale{{ today_count|pluralize }}</p></div>
+    <div class="sd-card sd-kpi"><p class="k">This month</p><p class="v">MK {{ month_sales|floatformat:0|intcomma }}</p>
+      <p class="s">{% if month_margin is not None %}{{ month_margin }}% margin · MK {{ month_profit|floatformat:0|intcomma }} profit{% else %}No sales yet{% endif %}</p></div>
+    <div class="sd-card sd-kpi"><p class="k">Stock on shelves</p><p class="v">MK {{ stock_value|floatformat:0|intcomma }}</p>
+      <p class="s">{{ total_products }} product{{ total_products|pluralize }} at cost</p></div>
+    <div class="sd-card sd-kpi {% if out_of_stock_count %}bad{% elif low_stock_count %}warn{% endif %}"><p class="k">Needs restock</p>
+      <p class="v">{{ low_stock_count|add:out_of_stock_count }}</p>
+      <p class="s">{{ out_of_stock_count }} out · {{ low_stock_count }} running low</p></div>
+  </section>
+
+  {% if badges %}
+  <div class="sd-badges" aria-label="Badges earned">
+    {% for badge in badges %}<span class="sd-badge" title="{{ badge.description }}"><i class="bi {{ badge.icon }}"></i> {{ badge.name }} <span class="sd-muted">· {{ badge.description }}</span></span>{% endfor %}
+  </div>
+  {% endif %}
+
+  {% include "partials/dashboard_game.html" %}
+
+  <div class="sd-row">
+    <section class="sd-card" data-testid="store-mix">
+      <div class="sd-h"><h2><i class="bi bi-grid-1x2"></i> What your shop sells</h2><a href="{% url 'mixed_retail:departments' %}">Departments</a></div>
+      {% if shop_mix %}
+      <div class="sd-mix">
+        {% for d in shop_mix %}
+        <a href="{% url 'mixed_retail:products' %}{% if d.id %}?dept={{ d.id }}{% endif %}">
+          <span class="ic"><i class="bi {{ d.icon }}"></i></span>
+          <span style="min-width:0">
+            <span class="nm" style="display:block">{{ d.name }}</span>
+            <span class="meta">{{ d.products }} product{{ d.products|pluralize }} · MK {{ d.stock_value|floatformat:0|intcomma }} in stock{% if d.margin is not None %} · {{ d.margin }}% margin{% endif %}</span>
+            <span class="sd-bar" role="presentation"><i style="width:{{ d.share }}%"></i></span>
+          </span>
+          <span class="amt">MK {{ d.revenue|floatformat:0|intcomma }}<span class="sd-muted" style="display:block;font-weight:400">{{ d.share }}% of month</span></span>
+        </a>
+        {% endfor %}
+      </div>
+      {% else %}
+      <div class="sd-empty">Add products to see your shop's mix by department.<br>
+        <a class="sd-btn" style="margin-top:10px" href="{% url 'mixed_retail:product_add' %}"><i class="bi bi-plus-lg"></i> Add product</a></div>
+      {% endif %}
+    </section>
+
+    <section class="sd-card" data-testid="store-focus">
+      <div class="sd-h"><h2><i class="bi bi-lightbulb"></i> Focus today</h2></div>
+      <ul class="sd-list sd-focus">
+        {% for msg in insights %}<li><i class="bi bi-dot"></i><span>{{ msg }}</span></li>{% endfor %}
+        {% if slow_movers %}<li><i class="bi bi-dot"></i><span>MK {{ slow_value|floatformat:0|intcomma }} of stock has not sold in 30 days. Consider a promotion on the slow movers below.</span></li>{% endif %}
+        {% if total_products and today_count == 0 %}<li><i class="bi bi-dot"></i><span>No sales yet today. Open the till with <a href="{% url 'mixed_retail:sell' %}">Sell</a>.</span></li>{% endif %}
+        {% if not insights and not slow_movers and today_count %}<li><i class="bi bi-check2-circle"></i><span>Stock and sales look healthy. Keep selling.</span></li>{% endif %}
+        {% if not total_products %}<li><i class="bi bi-dot"></i><span>Add your products with cost and selling prices to start.</span></li>{% endif %}
+      </ul>
+    </section>
+  </div>
+
+  <div class="sd-row even">
+    <section class="sd-card" data-testid="store-top">
+      <div class="sd-h"><h2><i class="bi bi-trophy"></i> Best sellers this month</h2><a href="{% url 'mixed_retail:sales' %}">All sales</a></div>
+      {% if top_month %}
+      <ul class="sd-list">
+        {% for p in top_month %}
+        <li><span class="nm">{{ forloop.counter }}. {{ p.product__name }}<span class="sub">{{ p.product__department__name|default:"Unclassified" }} · {{ p.qty|floatformat:"-2" }} sold</span></span>
+          <span class="r">MK {{ p.revenue|floatformat:0|intcomma }}<span class="sub">MK {{ p.profit|floatformat:0|intcomma }} profit</span></span></li>
+        {% endfor %}
+      </ul>
+      {% else %}<div class="sd-empty">Your best sellers will show here after the first sales this month.</div>{% endif %}
+    </section>
+
+    <section class="sd-card" data-testid="store-payments">
+      <div class="sd-h"><h2><i class="bi bi-wallet2"></i> How customers paid</h2><span class="sd-muted">This month</span></div>
+      {% if payment_mix_labeled %}
+      <ul class="sd-list">
+        {% for p in payment_mix_labeled %}<li><span>{{ p.label }}</span><span class="r">MK {{ p.total|floatformat:0|intcomma }}</span></li>{% endfor %}
+      </ul>
+      {% else %}<div class="sd-empty">Cash, bank, Airtel Money, Mpamba and credit totals appear here as you sell.</div>{% endif %}
+    </section>
+  </div>
+
+  <div class="sd-row even">
+    <section class="sd-card" data-testid="store-restock">
+      <div class="sd-h"><h2><i class="bi bi-box-seam"></i> Restock</h2><a href="{% url 'mixed_retail:stock_in' %}">Stock in</a></div>
+      {% if restock %}
+      <ul class="sd-list">
+        {% for p in restock %}
+        <li><span class="nm">{{ p.name }}<span class="sub">{{ p.department.name|default:"Unclassified" }} · reorder at {{ p.reorder_level|floatformat:"-2" }}</span></span>
+          <span class="sd-pill {% if p.stock_quantity <= 0 %}bad{% else %}warn{% endif %}">{% if p.stock_quantity <= 0 %}Out{% else %}{{ p.stock_quantity|floatformat:"-2" }} {{ p.get_unit_display|lower }} left{% endif %}</span></li>
+        {% endfor %}
+      </ul>
+      {% else %}<div class="sd-empty">{% if total_products %}Nothing below its reorder level.{% else %}Products you add will be tracked here.{% endif %}</div>{% endif %}
+    </section>
+
+    <section class="sd-card" data-testid="store-slow">
+      <div class="sd-h"><h2><i class="bi bi-hourglass-split"></i> Slow movers</h2><span class="sd-muted">No sale in 30 days</span></div>
+      {% if slow_movers %}
+      <ul class="sd-list">
+        {% for p in slow_movers %}
+        <li><span class="nm">{{ p.name }}<span class="sub">{{ p.stock_quantity|floatformat:"-2" }} {{ p.get_unit_display|lower }} on the shelf</span></span>
+          <span class="r">MK {{ p.value|floatformat:0|intcomma }}</span></li>
+        {% endfor %}
+      </ul>
+      {% else %}<div class="sd-empty">{% if top_month %}Everything in stock has sold in the last 30 days.{% else %}Shown once the shop has sales history.{% endif %}</div>{% endif %}
+    </section>
+  </div>
+
+  <section class="sd-card" data-testid="store-tools">
+    <div class="sd-h"><h2><i class="bi bi-grid"></i> Shop tools</h2></div>
+    <nav class="sd-tools" aria-label="Shop tools">
+      <a href="{% url 'mixed_retail:products' %}"><i class="bi bi-box-seam"></i> Products</a>
+      <a href="{% url 'mixed_retail:sales' %}"><i class="bi bi-receipt"></i> Sales</a>
+      <a href="{% url 'mixed_retail:expenses' %}"><i class="bi bi-wallet2"></i> Expenses</a>
+      <a href="{% url 'mixed_retail:reports' %}"><i class="bi bi-file-earmark-bar-graph"></i> Reports</a>
+    </nav>
+  </section>
+
+</div>
+{% endblock %}

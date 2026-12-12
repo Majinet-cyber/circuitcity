@@ -235,7 +235,7 @@ class TestCostViews(TestCase):
         session.save()
         
         response = self.client.post(
-            reverse('wallet:admin_cost_create'),
+            reverse('wallet:admin_costs_create'),  # route name is admin_costs_create
             {
                 'name': 'Office Supplies',
                 'amount': '15000.00',
@@ -320,7 +320,7 @@ class TestCostViews(TestCase):
         
         # Delete the cost
         response = self.client.post(
-            reverse('wallet:admin_cost_delete', kwargs={'cost_id': cost.id})
+            reverse('wallet:admin_costs_delete', kwargs={'cost_id': cost.id}),  # route name is admin_costs_delete
         )
         
         self.assertEqual(response.status_code, 302)
@@ -339,7 +339,7 @@ class TestCostViews(TestCase):
         session.save()
         
         response = self.client.post(
-            reverse('wallet:admin_cost_create'),
+            reverse('wallet:admin_costs_create'),  # route name is admin_costs_create
             {
                 'name': 'Invalid Cost',
                 'amount': '-1000.00',  # Negative amount
@@ -347,11 +347,14 @@ class TestCostViews(TestCase):
                 'is_recurring': '',
                 'effective_date': self.today.isoformat(),
                 'note': ''
-            }
+            },
+            follow=True,
         )
         
-        # Should not redirect (form should have errors)
+        # The cost form lives on the cost list (there is no separate form
+        # template), so a rejected entry returns to the list with an error.
         self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "Invalid amount")
         
         # No cost should be created
         count = WalletTransaction.objects.filter(
