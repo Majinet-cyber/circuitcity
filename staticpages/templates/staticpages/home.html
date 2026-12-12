@@ -1,4 +1,4 @@
-{% load static tenga %}
+{% load static tenga assets %}
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -1442,8 +1442,21 @@
       align-items: flex-end;
       gap: 0.75rem;
     }
+    .marketplace-callout { flex-wrap: wrap; }
+    .marketplace-callout > div:first-child { flex: 1 1 320px; }
+    .mp-finance { flex: 1 1 100%; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: .35rem 1.5rem;
+      margin-top: .25rem; padding-top: 1.25rem; border-top: 1px solid var(--line); }
+    .mp-finance-text { display: flex; flex-direction: column; gap: .15rem; min-width: 0; }
+    .mp-finance-text b { color: var(--ink); font-size: 1rem; font-weight: 700; }
+    .mp-finance-text span { color: var(--ink-2); font-size: .95rem; }
+    .mp-finance-link { display: inline-flex; align-items: center; gap: .35rem; min-height: 44px; color: var(--ink) !important; font-weight: 650; font-size: .95rem;
+      text-decoration: underline; text-decoration-color: #d6cfc5; text-underline-offset: 4px; white-space: nowrap; }
+    .mp-finance-link:hover { text-decoration-color: currentColor; }
+    .mp-finance-link:focus-visible { outline: 2px solid var(--orange); outline-offset: 3px; border-radius: 6px; }
     @media (max-width: 768px) {
       .marketplace-callout { flex-direction: column; padding: 2rem; }
+      .marketplace-callout > div:first-child { flex-basis: auto; }
+      .mp-finance { align-items: flex-start; flex-direction: column; flex-basis: auto; }
       .marketplace-callout-actions { align-items: stretch; width: 100%; }
     }
 
@@ -3587,6 +3600,155 @@
     .cta-section .btn { background: var(--orange) !important; color: #fff !important; border: 1px solid var(--orange) !important; }
     .mission-section { background: var(--paper-2) !important; border-top: 0 !important; }
     .simulator-card { border-top: 1px solid var(--line) !important; }
+
+    /* ================================================================
+       HERO + PRODUCT DEMONSTRATION (Dec 2026 landing brief)
+       One example sale on a straight-on laptop. Illustrative demo data.
+    ================================================================ */
+    section[id], #financing { scroll-margin-top: 76px; }
+    .hero { padding: 6.75rem 0 3rem !important; }
+    .hero-content { max-width: 1240px; grid-template-columns: minmax(0, .92fr) minmax(0, 1.08fr); gap: 1.5rem 3.5rem; align-items: center; }
+    @media (min-width: 901px) { .hero-title { font-size: clamp(2.5rem, 4.1vw, 3.6rem) !important; } }
+    .hero-tag { margin-bottom: 1.1rem !important; }
+    .hero-title { margin-bottom: 1.25rem; }
+    .hero-subtitle { margin-bottom: 1.75rem; max-width: 33rem; }
+    .hero-buttons { display: flex; flex-wrap: wrap; gap: .75rem; justify-content: flex-start !important; align-items: center !important; flex-direction: row !important; width: auto; }
+    .hero-buttons .btn { min-height: 48px; font-size: 1rem !important; padding: .75rem 1.4rem; width: auto !important; max-width: none !important; }
+    .hero-terms { margin: .9rem 0 0; font-size: .9rem; color: var(--ink-3); }
+    .hero-proof { grid-column: 1 / -1; display: flex; align-items: center; gap: .55rem; margin: 1rem 0 0; padding-top: 1.1rem;
+      border-top: 1px solid var(--line); font-size: .95rem; color: var(--ink-2); }
+    .hero-proof b { color: var(--ink); font-weight: 700; font-variant-numeric: tabular-nums; }
+    .hero-proof-dot { width: 7px; height: 7px; border-radius: 50%; background: #16a34a; flex: none; }
+
+    .demo { position: relative; margin: 0 auto; width: 100%; max-width: 660px; }
+    .demo-lid { background: #1f1f21; border-radius: 16px 16px 6px 6px; padding: 10px 10px 12px; box-shadow: inset 0 0 0 1px #3b3b3e; }
+    .demo-screen { background: #fff; border-radius: 6px; overflow: hidden; aspect-ratio: 16 / 10; display: flex; flex-direction: column;
+      container-type: inline-size; color: var(--ink); font-size: 14px; line-height: 1.35; font-variant-numeric: normal; }
+    .demo-base { position: relative; height: 9px; margin: 0 -4.5%; background: linear-gradient(#4a4a4d, #2a2a2c); border-radius: 0 0 12px 12px; }
+    .demo-base::before { content: ""; position: absolute; left: 50%; top: 0; width: 15%; height: 4px; transform: translateX(-50%); background: #1c1c1e; border-radius: 0 0 6px 6px; }
+    .demo-base::after { content: ""; position: absolute; left: 6%; right: 6%; top: 100%; height: 16px; background: radial-gradient(ellipse at top, rgba(23,21,15,.16), transparent 70%); pointer-events: none; }
+    .demo-caption { margin: 1.6rem 0 0; font-size: .8rem; color: var(--ink-3); text-align: center; }
+
+    .demo-bar { display: flex; align-items: center; justify-content: space-between; gap: .5rem; padding: .55em 1em; border-bottom: 1px solid var(--line); flex: none; }
+    .demo-brand { display: inline-flex; align-items: center; gap: .45em; font-weight: 700; font-size: .95em; letter-spacing: -.01em; }
+    .demo-brand img { width: 18px; height: 18px; }
+    .demo-label { font-size: .78em; font-weight: 600; color: var(--ink-2); border: 1px solid var(--line); border-radius: 999px; padding: .15em .65em; background: var(--paper-2); white-space: nowrap; }
+
+    .dash-panels-host { position: relative; flex: 1; min-height: 0; overflow: hidden; font-size: clamp(13px, 2.9cqw, 18px); }
+    .demo-bar { font-size: clamp(13px, 2.4cqw, 15px); }
+    .dash-panel { position: absolute; inset: 0; transition: opacity .35s ease, transform .35s ease; }
+    .dash-panel--hidden { visibility: hidden; transition: opacity .35s ease, transform .35s ease, visibility 0s linear .35s; }
+
+    /* Shop panel */
+    .demo-shop { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: 4.5cqw; align-items: center; padding: 4cqw 4.5cqw; }
+    .demo-card { border: 1px solid var(--line); border-radius: 12px; padding: .8em .9em .85em; background: #fff; transition: border-color .35s, background .35s; }
+    .demo-card-head { position: relative; height: 1.5em; margin-bottom: .55em; font-size: .78em; font-weight: 600; color: var(--ink-3); }
+    .demo-head { position: absolute; inset: 0; display: flex; align-items: center; gap: .35em; transition: opacity .3s, transform .3s; }
+    .demo-head--sale { color: #15803d; opacity: 0; transform: translateY(4px); }
+    .demo-item { display: flex; align-items: center; gap: .7em; }
+    .demo-jersey { width: 3.4em; height: 3.4em; flex: none; border-radius: 10px; background: var(--paper-2); padding: .3em; }
+    .demo-item-text { min-width: 0; flex: 1; display: flex; flex-direction: column; }
+    .demo-item-text b { font-size: 1em; font-weight: 700; }
+    .demo-item-text span { font-size: .8em; color: var(--ink-3); }
+    .demo-stock { display: none; align-items: baseline; gap: .3em; flex: none; padding: .25em .6em; border-radius: 8px; background: var(--paper-2); font-size: .82em; color: var(--ink-2); }
+    .demo-qty { position: relative; display: inline-block; width: .7em; height: 1.2em; overflow: hidden; font-weight: 800; color: var(--ink); font-variant-numeric: tabular-nums; vertical-align: bottom; }
+    .demo-qty > span { position: absolute; left: 0; top: 0; transition: transform .45s cubic-bezier(.2,.7,.2,1), opacity .45s; }
+    .demo-q7 { transform: translateY(110%); opacity: 0; }
+    .demo-figs { display: grid; grid-template-columns: auto 1fr 1fr; gap: .9em; margin: .85em 0 0; padding-top: .75em; border-top: 1px solid var(--line); }
+    .demo-figs div { min-width: 0; }
+    .demo-figs dt { font-size: .74em; color: var(--ink-3); }
+    .demo-figs dd { margin: .1em 0 0; font-size: .84em; font-weight: 700; white-space: nowrap; }
+    .demo-price dd { color: var(--orange-ink); }
+
+    .demo-result { position: relative; align-self: stretch; min-height: 7.5em; }
+    .demo-msg { position: absolute; inset: 0; display: flex; flex-direction: column; justify-content: center; gap: .3em;
+      opacity: 0; transform: translateY(6px); transition: opacity .35s ease, transform .35s ease; }
+    .demo-k { font-size: .82em; font-weight: 600; color: var(--ink-3); }
+    .demo-big { display: block; font-size: clamp(1.2rem, 6.2cqw, 2.6rem); font-weight: 800; line-height: 1.05; letter-spacing: -.03em; color: var(--ink); }
+    .demo-profit { color: #15803d; }
+    .demo-profit span { display: block; font-size: .5em; letter-spacing: -.01em; font-weight: 700; margin-top: .15em; }
+    .demo-sub { font-size: .8em; color: var(--ink-3); }
+    .demo-margin { font-weight: 700; color: var(--ink-2); }
+
+    .demo[data-step="0"] .demo-msg[data-at="0"], .demo[data-step="1"] .demo-msg[data-at="1"],
+    .demo[data-step="2"] .demo-msg[data-at="2"], .demo[data-step="3"] .demo-msg[data-at="3"] { opacity: 1; transform: none; }
+    .demo:not([data-step="0"]) .demo-head--item { opacity: 0; transform: translateY(-4px); }
+    .demo:not([data-step="0"]) .demo-head--sale { opacity: 1; transform: none; }
+    .demo:not([data-step="0"]) .demo-card { border-color: #bbe5c8; background: #f6fcf8; }
+    .demo[data-step="2"] .demo-q8, .demo[data-step="3"] .demo-q8 { transform: translateY(-110%); opacity: 0; }
+    .demo[data-step="2"] .demo-q7, .demo[data-step="3"] .demo-q7 { transform: none; opacity: 1; }
+    .demo[data-step="0"] .demo-price dd { text-decoration: underline; text-decoration-color: rgba(242,102,27,.35); text-underline-offset: 3px; }
+
+    /* Energy panel */
+    .demo-energy { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr); grid-template-rows: auto 1fr; gap: 2.5cqw 4.5cqw; padding: 3.5cqw 4.5cqw; }
+    .demo-nrg-top { display: flex; flex-direction: column; gap: .5em; align-items: flex-start; }
+    .demo-nrg-top > div { display: flex; flex-direction: column; gap: .25em; }
+    .demo-chip { font-size: .72em; font-weight: 600; color: var(--ink-2); background: var(--paper-2); border: 1px solid var(--line); border-radius: 6px; padding: .1em .5em; }
+    .demo-chart { grid-row: 1 / span 2; grid-column: 2; display: flex; flex-direction: column; min-height: 0; }
+    .demo-chart-title { font-size: .78em; font-weight: 600; color: var(--ink-3); margin-bottom: .5em; }
+    .demo-bars { flex: 1; display: flex; align-items: flex-end; gap: 4%; min-height: 0; padding-bottom: 1.4em; border-bottom: 1px solid var(--line); }
+    .energy-mini-bar { position: relative; flex: 1; height: calc(var(--h) * 100%); background: #16a34a; border-radius: 4px 4px 0 0; }
+    .energy-mini-bar.is-low { background: #d97706; }
+    .energy-mini-bar i { position: absolute; left: 50%; bottom: 100%; transform: translateX(-50%); font-style: normal; font-size: .68em; font-weight: 600; color: var(--ink-2); padding-bottom: .15em; }
+    .energy-mini-bar em { position: absolute; left: 50%; top: calc(100% + .3em); transform: translateX(-50%); font-style: normal; font-size: .7em; color: var(--ink-3); }
+    .demo-nrg-stats { display: grid; grid-template-columns: 1fr 1fr; gap: .55em .8em; margin: 0; align-self: end; }
+    .demo-nrg-stats dt { font-size: .72em; color: var(--ink-3); }
+    .demo-nrg-stats dd { margin: 0; font-size: .86em; font-weight: 700; }
+
+    /* Narrow laptop screens: fewer, larger things instead of a shrunken dashboard */
+    @container (max-width: 470px) {
+      .demo-shop { grid-template-columns: 1fr; grid-template-rows: auto 1fr; gap: 3cqw; padding: 4cqw 4.5cqw; align-items: stretch; }
+      .demo-figs { display: none; }
+      .demo-stock { display: inline-flex; }
+      .demo-eq { display: none; }
+      .demo-card { padding: .6em .75em; }
+      .demo-card-head { margin-bottom: .35em; }
+      .demo-result { min-height: 0; }
+      .demo-big { font-size: clamp(1.25rem, 8.4cqw, 2rem); }
+      .demo-energy { grid-template-columns: 1fr; grid-template-rows: auto 1fr; }
+      .demo-chart { grid-row: 2; grid-column: 1; }
+      .demo-nrg-stats { display: none; }
+      .demo-nrg-top { flex-direction: row; justify-content: space-between; width: 100%; }
+    }
+    @container (max-width: 340px) { .demo-screen { font-size: 13px; } .demo-sub .demo-margin ~ * { display: none; } }
+
+    .demo-controls { display: flex; align-items: center; justify-content: center; gap: .75rem 1.25rem; flex-wrap: wrap; margin-top: .9rem; }
+    .demo-controls[hidden] { display: none; }
+    .demo-switch { display: inline-flex; padding: 3px; border-radius: 10px; background: var(--paper-2); border: 1px solid var(--line); }
+    .demo-tab { min-height: 40px; min-width: 76px; padding: 0 1rem; border: 0; border-radius: 8px; background: none; font: inherit; font-size: .92rem; font-weight: 600; color: var(--ink-3); cursor: pointer; }
+    .demo-tab[aria-pressed="true"] { background: #fff; color: var(--ink); box-shadow: 0 0 0 1px var(--line); }
+    .demo-replay { display: inline-flex; align-items: center; gap: .4rem; min-height: 44px; padding: 0 .4rem; border: 0; background: none; font: inherit; font-size: .92rem; font-weight: 600; color: var(--ink-2); cursor: pointer; text-decoration: underline; text-decoration-color: var(--line); text-underline-offset: 4px; }
+    .demo-replay:hover { color: var(--ink); text-decoration-color: currentColor; }
+    .demo-replay[disabled] { opacity: .45; cursor: default; }
+    .demo-tab:focus-visible, .demo-replay:focus-visible { outline: 2px solid var(--orange); outline-offset: 2px; }
+    @media (prefers-reduced-motion: reduce) {
+      .demo *, .dash-panel { transition: none !important; }
+    }
+
+    /* Split-screen and smaller: copy, action, preview, proof */
+    @media (max-width: 1023px) {
+      .nav-links, .nav-actions .btn-text { display: none !important; }
+      .mobile-menu-toggle { display: flex; }
+      .mobile-menu { display: block; }
+    }
+    @media (max-width: 900px) {
+      .hero-content { grid-template-columns: minmax(0, 1fr); gap: 2.25rem; }
+      .hero-image { order: 0; }
+      .demo { max-width: 620px; }
+      .hero-proof { margin-top: 0; }
+    }
+    @media (max-width: 600px) {
+      .demo-screen { aspect-ratio: 5 / 4; }
+    }
+    @media (max-width: 480px) {
+      .hero { padding: 5.5rem 0 2.5rem !important; }
+      .hero-content { padding: 0 1.1rem; gap: 1.9rem; }
+      .hero-buttons { flex-direction: column !important; align-items: stretch !important; }
+      .hero-buttons .btn { width: 100% !important; justify-content: center; }
+      .demo-lid { padding: 7px 7px 9px; border-radius: 12px 12px 5px 5px; }
+      .demo-caption { margin-top: 1.3rem; }
+      .demo-screen { aspect-ratio: 10 / 9; }
+    }
 </style>
 </head>
 <body>
@@ -3612,7 +3774,7 @@
 
       <div class="nav-actions">
         <a href="{% url 'login' %}" class="btn btn-text">Sign in</a>
-        <a href="{% url 'accounts:signup_manager' %}" class="btn btn-primary">Get Started Free</a>
+        <a href="{% url 'accounts:signup_manager' %}" class="btn btn-primary">Start free trial</a>
         <button class="mobile-menu-toggle" id="mobileMenuToggle" aria-label="Open menu" aria-expanded="false" aria-controls="mobileMenu">
           <div class="hamburger">
             <span></span><span></span><span></span>
@@ -3631,7 +3793,7 @@
         <a href="{% url 'staticpages:about' %}">About</a>
         <a href="{% url 'staticpages:contact' %}">Contact</a>
         <a href="{% url 'login' %}" class="btn btn-secondary">Sign In</a>
-        <a href="{% url 'accounts:signup_manager' %}" class="btn btn-primary">Get Started Free</a>
+        <a href="{% url 'accounts:signup_manager' %}" class="btn btn-primary">Start free trial</a>
       </div>
     </div>
   </nav>
@@ -3646,347 +3808,107 @@
         <h1 class="hero-title">
           Stop losing money blindly.<br><span class="highlight">Know your real profit every day.</span>
         </h1>
-        <p class="hero-subtitle">
-          Not notebooks, guesswork or spreadsheets that disappear tomorrow. Emajinet brings sales, stock, finance and operations into one platform, from shop floors to solar sites.
-        </p>
+        <p class="hero-subtitle">Record sales, track stock and see what you earn after costs, all in one place.</p>
 
         <!-- hero-buttons class retained for test compatibility -->
-        <div class="hero-buttons" style="margin-top: 2rem;">
-          <a href="{% url 'accounts:signup_manager' %}" class="btn btn-primary btn-lg">
-            <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><path d="M13 10V3L4 14h7v7l9-11h-7z"/></svg>
-            Get Started Free
-          </a>
-          <a href="#how-it-works" class="btn btn-secondary btn-lg">
-            <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><polygon points="10,8 16,12 10,16"/></svg>
-            See How It Works
-          </a>
+        <div class="hero-buttons">
+          <a href="{% url 'accounts:signup_manager' %}" class="btn btn-primary btn-lg" data-testid="hero-start-trial">Start free trial</a>
+          <a href="#how-it-works" class="btn btn-secondary btn-lg">See how it works</a>
         </div>
+        <p class="hero-terms">{{ trial_days|default:30 }}-day free trial &middot; No credit card required</p>
+      </div>
 
-            {% if show_metrics %}
-        <div class="platform-growth-metrics" style="margin-top: 1.5rem; padding: 1.25rem 1.5rem; background: rgba(5,150,105,0.05); border-radius: 16px; border: 1px solid rgba(5,150,105,0.12);">
-          <div style="display: flex; gap: 2rem; justify-content: flex-start; flex-wrap: wrap;">
-            <div class="growth-metric" style="text-align: center;">
-              {# Render real value immediately — no zero flash #}
-              <div class="growth-metric-value" style="font-size: 2rem; font-weight: 800; color: var(--primary);" id="totalMerchants" data-target="{{ total_merchants }}">{{ total_merchants }}<span class="metric-plus">+</span></div>
-              <div style="font-size: 0.8rem; color: var(--text-secondary); margin-top: 0.2rem;">Active Businesses</div>
-            </div>
-            {% if show_agents_counter %}
-            <div class="growth-metric" style="text-align: center;">
-              <div class="growth-metric-value" style="font-size: 2rem; font-weight: 800; color: var(--secondary);" id="totalAgents" data-target="{{ total_agents }}">{{ total_agents }}<span class="metric-plus">+</span></div>
-              <div style="font-size: 0.8rem; color: var(--text-secondary); margin-top: 0.2rem;">Team Members</div>
-            </div>
-            {% endif %}
-          </div>
-          <div style="margin-top: 0.75rem; font-size: 0.7rem; color: var(--text-secondary); display: flex; align-items: center; gap: 0.4rem;">
-            <span style="display: inline-block; width: 7px; height: 7px; background: var(--green); border-radius: 50%; animation: pulse-dot 2s infinite; flex-shrink: 0;"></span>
-            Live &mdash; shops, gyms, pharmacies, car dealers &amp; more
-          </div>
-        </div>
-        {% else %}
-        <div class="platform-growth-metrics" style="margin-top: 1.5rem; padding: 1.25rem 1.5rem; background: rgba(5,150,105,0.05); border-radius: 16px; border: 1px solid rgba(5,150,105,0.12);">
-          <div style="font-size: 1rem; font-weight: 600; color: var(--text-primary); margin-bottom: 0.25rem;">Join businesses across Malawi</div>
-          <div style="font-size: 0.8rem; color: var(--text-secondary);">30-day free trial &nbsp;&middot;&nbsp; No credit card required</div>
-        </div>
-        {% endif %}
+      <!-- Product demonstration: one example sale. Illustrative, demo data only;
+           nothing here reads or writes real records. -->
+      <div class="hero-image">
+        <figure class="demo" id="heroDemo" data-step="3" data-testid="hero-demo" aria-labelledby="heroDemoCaption">
+          <div class="demo-lid">
+            <div class="demo-screen">
+              <div class="demo-bar">
+                <span class="demo-brand"><img src="{% static 'img/majn.png' %}" alt="" width="18" height="18">Emajinet Ops</span>
+                <span class="demo-label" id="heroDemoLabel">Example sale</span>
+              </div>
 
-        <div class="hero-stat-card">
-          <div class="hero-counters" id="liveMetricsContainer">
-            <div class="hero-counter">
-              <div class="hero-counter-value">
-                <span id="lm-revenue"><span class="lm-skeleton"></span></span>
+              <div class="dash-panels-host" id="dashPanelsHost">
+                <!-- Shop: one jersey sale -->
+                <div class="dash-panel dash-panel--active demo-shop" id="dashPanel0" data-testid="shop-preview-panel">
+                  <div class="demo-card">
+                    <div class="demo-card-head">
+                      <span class="demo-head demo-head--item">Product</span>
+                      <span class="demo-head demo-head--sale"><svg viewBox="0 0 16 16" width="12" height="12" aria-hidden="true"><path d="M3 8.5l3 3 7-7" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>Sale recorded &middot; 1 sold</span>
+                    </div>
+                    <div class="demo-item">
+                      {% asset "jersey" 52 "demo-jersey" "Football jersey" %}
+                      <div class="demo-item-text">
+                        <b>Football jersey</b>
+                        <span>Home &middot; Size L</span>
+                      </div>
+                      <span class="demo-stock">
+                        <span class="demo-qty"><span class="demo-q8" aria-hidden="true">8</span><span class="demo-q7">7</span></span>
+                        <span class="demo-stock-word">in stock</span>
+                      </span>
+                    </div>
+                    <dl class="demo-figs">
+                      <div><dt>In stock</dt><dd><span class="demo-qty"><span class="demo-q8" aria-hidden="true">8</span><span class="demo-q7">7</span></span></dd></div>
+                      <div><dt>Unit cost</dt><dd>MWK 18,000</dd></div>
+                      <div class="demo-price"><dt>Selling price</dt><dd>MWK 30,000</dd></div>
+                    </dl>
+                  </div>
+                  <div class="demo-result">
+                    <div class="demo-msg" data-at="0" aria-hidden="true"><span class="demo-k">Selling price</span><strong class="demo-big">MWK 30,000</strong><span class="demo-sub">8 in stock</span></div>
+                    <div class="demo-msg" data-at="1" aria-hidden="true"><span class="demo-k">Sale recorded</span><strong class="demo-big">MWK 30,000</strong><span class="demo-sub">1 &times; Football jersey</span></div>
+                    <div class="demo-msg" data-at="2" aria-hidden="true"><span class="demo-k">Stock updated</span><strong class="demo-big">7 left in stock</strong><span class="demo-sub">Was 8 before the sale</span></div>
+                    <div class="demo-msg" data-at="3"><span class="demo-k">On this sale</span><strong class="demo-big demo-profit">MWK 12,000 <span>gross profit</span></strong><span class="demo-sub"><span class="demo-margin">40% margin</span><span class="demo-eq"> &middot; MWK&nbsp;30,000 price &minus; MWK&nbsp;18,000&nbsp;cost</span></span></div>
+                  </div>
+                </div>
+
+                <!-- Energy: one readable chart, sample figures -->
+                <div class="dash-panel dash-panel--hidden demo-energy" id="dashPanel1" data-testid="energy-preview-panel" aria-hidden="true">
+                  <div class="demo-nrg-top">
+                    <div><span class="demo-k">Generated today</span><strong class="demo-big">12.4 kWh</strong><span class="demo-sub">Est. savings MWK&nbsp;185,000 / month</span></div>
+                  </div>
+                  <div class="demo-chart" role="img" aria-label="Generation forecast for the next 7 days, sample figures: Monday 11.8, Tuesday 12.4, Wednesday 9.6, Thursday 7.2, Friday 10.9, Saturday 12.8, Sunday 12.1 kilowatt hours">
+                    <span class="demo-chart-title">Generation Forecast &middot; kWh</span>
+                    <div class="demo-bars" aria-hidden="true">
+                      <span class="energy-mini-bar" style="--h:.82"><i>11.8</i><em>Mon</em></span>
+                      <span class="energy-mini-bar" style="--h:.86"><i>12.4</i><em>Tue</em></span>
+                      <span class="energy-mini-bar" style="--h:.66"><i>9.6</i><em>Wed</em></span>
+                      <span class="energy-mini-bar" style="--h:.5"><i>7.2</i><em>Thu</em></span>
+                      <span class="energy-mini-bar" style="--h:.76"><i>10.9</i><em>Fri</em></span>
+                      <span class="energy-mini-bar" style="--h:.89"><i>12.8</i><em>Sat</em></span>
+                      <span class="energy-mini-bar" style="--h:.84"><i>12.1</i><em>Sun</em></span>
+                    </div>
+                  </div>
+                  <dl class="demo-nrg-stats">
+                    <div><dt>Installed Capacity</dt><dd>5.0 kW</dd></div>
+                    <div><dt>Battery health</dt><dd>91%</dd></div>
+                    <div><dt>System status</dt><dd>Normal</dd></div>
+                    <div><dt>Blackout risk</dt><dd>Low</dd></div>
+                  </dl>
+                </div>
               </div>
-              <div class="hero-counter-label">Avg. daily revenue tracked</div>
-            </div>
-            <div class="hero-counter">
-              <div class="hero-counter-value">
-                <span id="lm-sales"><span class="lm-skeleton" style="width:50px;"></span></span>
-              </div>
-              <div class="hero-counter-label">Sales recorded per day</div>
-            </div>
-            <div class="hero-counter">
-              <div class="hero-counter-value">
-                <span id="lm-margin"><span class="lm-skeleton" style="width:60px;"></span></span>
-              </div>
-              <div class="hero-counter-label">Avg. margin visibility</div>
             </div>
           </div>
-          <div class="hero-stat-note" id="liveMetricsNote">
-            <span style="display:inline-block;width:7px;height:7px;background:var(--green);border-radius:50%;animation:pulse-dot 2s infinite;margin-right:0.4rem;vertical-align:middle;" aria-hidden="true"></span>
-            <span id="liveMetricsNoteText">Live metrics from active Emajinet businesses</span>
+          <div class="demo-base" aria-hidden="true"></div>
+          <figcaption class="demo-caption" id="heroDemoCaption">Illustration with example figures: gross profit on one sale, before business expenses.</figcaption>
+        </figure>
+        <script>(function(d){var r=window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches;if(!r&&d)d.setAttribute('data-step','0');}(document.getElementById('heroDemo')));</script>
+
+        <div class="demo-controls" id="heroDemoControls" hidden>
+          <div class="demo-switch" role="group" aria-label="Preview">
+            <button type="button" class="demo-tab" aria-pressed="true" aria-controls="dashPanel0" data-panel="0">Shop</button>
+            <button type="button" class="demo-tab" aria-pressed="false" aria-controls="dashPanel1" data-panel="1">Energy</button>
           </div>
+          <button type="button" class="demo-replay" id="heroDemoReplay">
+            <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="M2.5 8a5.5 5.5 0 1 0 1.7-4M2.5 2.5v3h3" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            Replay sale
+          </button>
         </div>
       </div>
 
-      <div class="hero-image" aria-label="Emajinet dashboard preview" role="img">
-        <div class="laptop-wrapper">
-        <div class="laptop-frame">
-        <div class="laptop-screen">
-        <!-- Rotating panels host — height set by tallest panel -->
-        <div class="dash-panels-host" id="dashPanelsHost" style="height:360px;">
-
-          <!-- Panel 1: Business Command Center (default) -->
-          <div class="dash-panel dash-panel--active" id="dashPanel0" aria-label="Business dashboard preview">
-          <div class="dash-mock" style="height:100%;overflow:hidden;display:flex;flex-direction:column;">
-            <!-- Window chrome bar -->
-            <div class="dash-mock-topbar" style="flex-shrink:0;">
-              <div class="dash-dots">
-                <div class="dash-dot dash-dot--red"></div>
-                <div class="dash-dot dash-dot--yellow"></div>
-                <div class="dash-dot dash-dot--green"></div>
-              </div>
-              <div class="dash-mock-title">Emajinet &mdash; Command Center</div>
-              <div style="font-size:0.55rem;color:#64748b;font-weight:700;">Example</div>
-            </div>
-            <!-- Command-center layout: mini sidenav + main -->
-            <div class="cmd-layout" style="flex:1;min-height:0;">
-              <!-- Mini sidebar -->
-              <div class="cmd-sidenav" aria-hidden="true">
-                <div class="cmd-nav-brand">EMJ</div>
-                <div class="cmd-nav-item active">
-                  <svg viewBox="0 0 16 16" fill="currentColor"><rect x="1" y="1" width="6" height="6" rx="1"/><rect x="9" y="1" width="6" height="6" rx="1"/><rect x="1" y="9" width="6" height="6" rx="1"/><rect x="9" y="9" width="6" height="6" rx="1"/></svg>
-                  Dashboard
-                </div>
-                <div class="cmd-nav-item">
-                  <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><polyline points="1,12 5,7 9,10 15,3"/></svg>
-                  Analytics
-                </div>
-                <div class="cmd-nav-item">
-                  <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="8" cy="5" r="3"/><path d="M2 14c0-3.3 2.7-6 6-6s6 2.7 6 6"/></svg>
-                  Agents
-                </div>
-                <div class="cmd-nav-item">
-                  <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="2" y="3" width="12" height="10" rx="1"/><line x1="5" y1="3" x2="5" y2="13"/></svg>
-                  Inventory
-                </div>
-                <div class="cmd-nav-item">
-                  <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M2 8h12M8 2l4 6-4 6-4-6z"/></svg>
-                  Simulate
-                </div>
-              </div>
-              <!-- Main content -->
-              <div class="cmd-main">
-                <!-- Header -->
-                <div class="cmd-header">
-                  <span class="cmd-title">HQ Overview &middot; April 2026</span>
-                  <div class="cmd-live-pill">
-                    <span class="cmd-live-dot"></span>Sample figures
-                  </div>
-                </div>
-                <!-- 4-col KPI strip -->
-                <div class="cmd-kpi-strip">
-                  <div class="cmd-kpi-item kpi-green">
-                    <div class="cmd-kpi-val">MWK 12.4M</div>
-                    <div class="cmd-kpi-lbl">Revenue (30d)</div>
-                    <div class="cmd-kpi-delta up">↑ +22%</div>
-                  </div>
-                  <div class="cmd-kpi-item kpi-blue">
-                    <div class="cmd-kpi-val">38%</div>
-                    <div class="cmd-kpi-lbl">Gross Margin</div>
-                    <div class="cmd-kpi-delta up">↑ Healthy</div>
-                  </div>
-                  <div class="cmd-kpi-item kpi-indigo">
-                    <div class="cmd-kpi-val">386</div>
-                    <div class="cmd-kpi-lbl">Transactions</div>
-                    <div class="cmd-kpi-delta up">↑ +14 today</div>
-                  </div>
-                  <div class="cmd-kpi-item kpi-amber">
-                    <div class="cmd-kpi-val">24</div>
-                    <div class="cmd-kpi-lbl">Active Agents</div>
-                    <div class="cmd-kpi-delta warn">2 alerts</div>
-                  </div>
-                </div>
-                <!-- Revenue line chart -->
-                <div class="cmd-chart-panel">
-                  <div class="cmd-chart-header">
-                    <span class="cmd-chart-title">Revenue Trend &mdash; 2026</span>
-                    <div class="cmd-chart-legend">
-                      <span class="cmd-legend-dot" style="background:#ff6a1a;"></span>
-                      <span class="cmd-legend-label">Revenue</span>
-                      <span class="cmd-legend-dot" style="background:#3b82f6;margin-left:4px;"></span>
-                      <span class="cmd-legend-label">Margin</span>
-                    </div>
-                    <span class="cmd-chart-up-badge">+22% MoM</span>
-                  </div>
-                  <svg class="cmd-chart-svg" viewBox="0 0 280 65" preserveAspectRatio="none" aria-hidden="true">
-                    <!-- Y grid lines -->
-                    <line x1="0" y1="15" x2="280" y2="15" stroke="#f1f5f9" stroke-width="0.8"/>
-                    <line x1="0" y1="30" x2="280" y2="30" stroke="#f1f5f9" stroke-width="0.8"/>
-                    <line x1="0" y1="45" x2="280" y2="45" stroke="#f1f5f9" stroke-width="0.8"/>
-                    <!-- Revenue area fill -->
-                    <path d="M0,60 L23,55 L46,48 L69,52 L92,44 L115,36 L138,30 L161,38 L184,26 L207,20 L230,15 L253,11 L276,7 L280,6 L280,65 L0,65 Z" fill="rgba(255,106,26,0.10)"/>
-                    <!-- Revenue line -->
-                    <polyline points="0,60 23,55 46,48 69,52 92,44 115,36 138,30 161,38 184,26 207,20 230,15 253,11 276,7" fill="none" stroke="#ff6a1a" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
-                    <!-- Margin line (secondary) -->
-                    <polyline points="0,58 23,54 46,50 69,53 92,47 115,42 138,38 161,44 184,35 207,30 230,26 253,22 276,18" fill="none" stroke="#3b82f6" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="3,2"/>
-                    <!-- Highlight dots on latest -->
-                    <circle cx="253" cy="11" r="2.5" fill="#ff6a1a" stroke="#fff" stroke-width="0.8"/>
-                    <circle cx="276" cy="7" r="2.5" fill="#ff6a1a" stroke="#fff" stroke-width="0.8"/>
-                    <!-- Annotation: peak -->
-                    <line x1="230" y1="15" x2="230" y2="65" stroke="#e2e8f0" stroke-width="0.6" stroke-dasharray="2,2"/>
-                    <text x="228" y="13" font-size="4" fill="#94a3b8" text-anchor="middle">Peak</text>
-                  </svg>
-                  <div class="cmd-xaxis" aria-hidden="true">
-                    <span>Jan</span><span>Feb</span><span>Mar</span><span>Apr</span><span>May</span><span>Jun</span><span>Jul</span><span>Aug</span><span>Sep</span><span>Oct</span><span>Nov</span><span>Dec</span>
-                  </div>
-                </div>
-                <!-- Bottom row: alerts + system health -->
-                <div class="cmd-bottom-row">
-                  <div class="cmd-panel-mini">
-                    <div class="cmd-panel-title">Active Alerts</div>
-                    <div class="cmd-alert-row"><span class="cmd-dot red"></span>2 invoices overdue — MWK 2.1M</div>
-                    <div class="cmd-alert-row"><span class="cmd-dot amber"></span>Samsung A05 — restock needed</div>
-                    <div class="cmd-alert-row"><span class="cmd-dot green"></span>Agent Mwale: 12 sales today</div>
-                  </div>
-                  <div class="cmd-panel-mini">
-                    <div class="cmd-panel-title">System Health</div>
-                    <div class="cmd-health-row"><span>Subscriptions</span><span class="cmd-status-ok">● Healthy</span></div>
-                    <div class="cmd-health-row"><span>Inventory</span><span class="cmd-status-warn">● Watch</span></div>
-                    <div class="cmd-health-row"><span>Collections</span><span class="cmd-status-ok">● 87%</span></div>
-                  </div>
-                </div>
-              </div><!-- /cmd-main -->
-            </div><!-- /cmd-layout -->
-          </div>
-          </div><!-- /Panel 1 -->
-
-          <!-- Panel 2: Renewable Energy Dashboard Preview -->
-          <div class="dash-panel dash-panel--hidden" id="dashPanel1" aria-label="Renewable Energy dashboard preview" data-testid="energy-preview-panel">
-          <div class="dash-mock energy-mock" style="height:100%;overflow:hidden;display:flex;flex-direction:column;">
-            <div class="dash-mock-topbar" style="flex-shrink:0;">
-              <div class="dash-dots">
-                <div class="dash-dot dash-dot--red"></div>
-                <div class="dash-dot dash-dot--yellow"></div>
-                <div class="dash-dot dash-dot--green"></div>
-              </div>
-              <div class="dash-mock-title">Emajinet Energy &mdash; Site Overview</div>
-              <div style="font-size:0.52rem;color:#047857;font-weight:700;background:#d1fae5;padding:0.1rem 0.4rem;border-radius:4px;">3 Sites Active</div>
-            </div>
-            <div class="cmd-layout" style="flex:1;min-height:0;">
-              <!-- Energy mini sidenav -->
-              <div class="cmd-sidenav" style="background:#052e16;" aria-hidden="true">
-                <div class="cmd-nav-brand" style="color:#34d399;">NRG</div>
-                <div class="cmd-nav-item active" style="color:#34d399;background:rgba(52,211,153,0.15);">
-                  <svg viewBox="0 0 16 16" fill="currentColor"><rect x="1" y="1" width="6" height="6" rx="1"/><rect x="9" y="1" width="6" height="6" rx="1"/><rect x="1" y="9" width="6" height="6" rx="1"/><rect x="9" y="9" width="6" height="6" rx="1"/></svg>
-                  Overview
-                </div>
-                <div class="cmd-nav-item">
-                  <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><polyline points="1,12 5,7 9,10 15,3"/></svg>
-                  Output
-                </div>
-                <div class="cmd-nav-item">
-                  <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="8" cy="8" r="5"/><path d="M8 3v5l3 3"/></svg>
-                  Forecast
-                </div>
-                <div class="cmd-nav-item">
-                  <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="2" y="6" width="12" height="7" rx="1"/><path d="M5 6V4a3 3 0 0 1 6 0v2"/></svg>
-                  Battery
-                </div>
-                <div class="cmd-nav-item">
-                  <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="8" cy="8" r="6"/><path d="M8 5l1.5 3H6.5z"/></svg>
-                  Simulate
-                </div>
-              </div>
-              <!-- Energy main content -->
-              <div class="cmd-main" style="background:#f0fdf4;">
-                <!-- Header -->
-                <div class="cmd-header">
-                  <span class="cmd-title" style="color:#052e16;">Energy Output &middot; April 2026</span>
-                  <div class="cmd-live-pill" style="background:#d1fae5;color:#065f46;">
-                    <span class="cmd-live-dot" style="background:#10b981;"></span>Sample figures
-                  </div>
-                </div>
-                <!-- 4-col KPI strip -->
-                <div class="cmd-kpi-strip">
-                  <div class="cmd-kpi-item" style="border-top:2px solid #10b981;border-color:#bbf7d0 #bbf7d0 #bbf7d0;border-top-color:#10b981;">
-                    <div class="cmd-kpi-val" style="color:#047857;">5.0 kW</div>
-                    <div class="cmd-kpi-lbl">Installed capacity</div>
-                    <div class="cmd-kpi-delta up">3 sites</div>
-                  </div>
-                  <div class="cmd-kpi-item" style="border-top:2px solid #059669;border-color:#bbf7d0 #bbf7d0 #bbf7d0;border-top-color:#059669;">
-                    <div class="cmd-kpi-val" style="color:#047857;">12.4 kWh</div>
-                    <div class="cmd-kpi-lbl">Generated</div>
-                    <div class="cmd-kpi-delta up">↑ vs yesterday</div>
-                  </div>
-                  <div class="cmd-kpi-item" style="border-top:2px solid #34d399;border-color:#bbf7d0 #bbf7d0 #bbf7d0;border-top-color:#34d399;">
-                    <div class="cmd-kpi-val" style="color:#047857;">91%</div>
-                    <div class="cmd-kpi-lbl">Battery</div>
-                    <div class="cmd-kpi-delta up">Optimal</div>
-                  </div>
-                  <div class="cmd-kpi-item" style="border-top:2px solid #6ee7b7;border-color:#bbf7d0 #bbf7d0 #bbf7d0;border-top-color:#6ee7b7;">
-                    <div class="cmd-kpi-val" style="color:#047857;">185,000</div>
-                    <div class="cmd-kpi-lbl">MWK saved/mo</div>
-                    <div class="cmd-kpi-delta up">↑ Est.</div>
-                  </div>
-                </div>
-                <!-- Energy output chart -->
-                <div class="nrg-chart-panel">
-                  <div class="cmd-chart-header">
-                    <span class="cmd-chart-title" style="color:#065f46;">Hourly Output (kWh) &mdash; Today</span>
-                    <div class="cmd-chart-legend">
-                      <span class="cmd-legend-dot" style="background:#10b981;"></span>
-                      <span class="cmd-legend-label">Solar</span>
-                      <span class="cmd-legend-dot" style="background:#6ee7b7;margin-left:4px;"></span>
-                      <span class="cmd-legend-label">Battery</span>
-                    </div>
-                    <span class="cmd-chart-up-badge" style="background:#d1fae5;color:#065f46;">Peak 12:00</span>
-                  </div>
-                  <svg class="cmd-chart-svg" viewBox="0 0 280 60" preserveAspectRatio="none" aria-hidden="true">
-                    <line x1="0" y1="15" x2="280" y2="15" stroke="#d1fae5" stroke-width="0.8"/>
-                    <line x1="0" y1="30" x2="280" y2="30" stroke="#d1fae5" stroke-width="0.8"/>
-                    <line x1="0" y1="45" x2="280" y2="45" stroke="#d1fae5" stroke-width="0.8"/>
-                    <!-- Solar output area -->
-                    <path d="M0,58 L20,55 L40,48 L60,38 L80,24 L100,16 L120,10 L140,8 L160,10 L180,16 L200,26 L220,40 L240,52 L260,57 L280,59 L280,62 L0,62 Z" fill="rgba(16,185,129,0.18)"/>
-                    <!-- Solar line -->
-                    <polyline points="0,58 20,55 40,48 60,38 80,24 100,16 120,10 140,8 160,10 180,16 200,26 220,40 240,52 260,57 280,59" fill="none" stroke="#10b981" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
-                    <!-- Battery discharge line -->
-                    <polyline points="0,56 20,54 40,52 60,48 80,42 100,36 120,32 140,30 160,32 180,36 200,42 220,50 240,55 260,58 280,60" fill="none" stroke="#6ee7b7" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="3,2"/>
-                    <!-- Peak annotation -->
-                    <circle cx="140" cy="8" r="2.5" fill="#10b981" stroke="#fff" stroke-width="0.8"/>
-                    <line x1="140" y1="8" x2="140" y2="60" stroke="#bbf7d0" stroke-width="0.6" stroke-dasharray="2,2"/>
-                    <text x="142" y="14" font-size="4" fill="#065f46">3.8 kWh</text>
-                  </svg>
-                  <div class="cmd-xaxis" aria-hidden="true">
-                    <span>6am</span><span>8am</span><span>10am</span><span>12pm</span><span>2pm</span><span>4pm</span><span>6pm</span>
-                  </div>
-                </div>
-                <!-- Bottom row: alerts + simulation panel -->
-                <div class="cmd-bottom-row">
-                  <div class="cmd-panel-mini" style="border-color:#bbf7d0;">
-                    <div class="cmd-panel-title" style="color:#047857;">Site alerts · system status</div>
-                    <div class="cmd-alert-row"><span class="cmd-dot amber"></span>Site B — maintenance due</div>
-                    <div class="cmd-alert-row"><span class="cmd-dot red"></span>Blackout risk: 18:30–21:00</div>
-                    <div class="cmd-alert-row"><span class="cmd-dot green"></span>Site A: Healthy · 4.2 kWh</div>
-                  </div>
-                  <div class="nrg-sim-panel">
-                    <div class="nrg-sim-title">Simulation</div>
-                    <div class="nrg-sim-row"><span>Add 2 kW panel</span><span class="nrg-sim-val">+41% output</span></div>
-                    <div class="nrg-sim-row"><span>Peak shift</span><span class="nrg-sim-val">−MWK 22K/mo</span></div>
-                    <!-- Sparkline trend -->
-                    <div class="nrg-sparkline-wrap" aria-hidden="true">
-                      <div class="nrg-spark-bar" style="height:35%;"></div>
-                      <div class="nrg-spark-bar" style="height:50%;"></div>
-                      <div class="nrg-spark-bar" style="height:70%;"></div>
-                      <div class="nrg-spark-bar peak" style="height:100%;"></div>
-                      <div class="nrg-spark-bar" style="height:90%;"></div>
-                      <div class="nrg-spark-bar" style="height:65%;"></div>
-                      <div class="nrg-spark-bar" style="height:45%;"></div>
-                      <div class="nrg-spark-bar" style="height:30%;"></div>
-                    </div>
-                  </div>
-                </div>
-              </div><!-- /cmd-main -->
-            </div><!-- /cmd-layout -->
-          </div>
-          </div><!-- /Panel 2 -->
-
-        </div><!-- /.dash-panels-host -->
-        </div><!-- /.laptop-screen -->
-        <div class="laptop-base"></div>
-        <div class="laptop-hinge"></div>
-        </div><!-- /.laptop-frame -->
-
-        </div><!-- /.laptop-wrapper -->
-      </div>
+      {% if show_metrics %}
+      <p class="hero-proof" data-testid="hero-proof"><span class="hero-proof-dot" aria-hidden="true"></span><b>{{ total_merchants }}</b>&nbsp;active businesses run on Emajinet</p>
+      {% endif %}
     </div>
   </section>
 
@@ -4283,14 +4205,15 @@
           <a href="{% url 'marketplace:home' %}" class="btn btn-primary">Browse Marketplace</a>
           <a href="{% url 'accounts:signup_manager' %}" class="btn btn-secondary">List Your Business</a>
         </div>
+        <!-- Phone financing through Tenga (staticpages/tenga.py): a plain link, nothing sent -->
+        <div class="mp-finance" id="financing" data-testid="home-phone-financing">
+          <div class="mp-finance-text">
+            <b>Majinet Phone Financing</b>
+            <span>Choose a smartphone and pay over time with mobile money.</span>
+          </div>
+          <a class="mp-finance-link" href="{% tenga_url 'phones' %}" rel="noopener" referrerpolicy="strict-origin" data-tenga="phones">View phone plans on Tenga <span aria-hidden="true">&rarr;</span></a>
+        </div>
       </div>
-    </div>
-  </section>
-
-  <!-- Smartphone and solar financing with Tenga (one compact section; staticpages/tenga.py) -->
-  <section id="financing" class="financing-section" aria-labelledby="financing-title" style="padding: 3.25rem 0; background: var(--bg); border-top: 1px solid var(--border);">
-    <div class="container">
-      {% tenga_financing "general" "section" "home-financing" %}
     </div>
   </section>
 
@@ -4391,6 +4314,7 @@
         </div>
       </div>
 
+      {% tenga_financing "solar" "line" "home-energy-solar" "dark" %}
     </div>
   </section>
 
@@ -5180,7 +5104,7 @@
       <p class="cta-subtitle">Know demand before it costs you. Track margins in real time. Make every decision from data. 30-day free trial — no credit card required.</p>
       <a href="{% url 'accounts:signup_manager' %}" class="btn btn-white btn-lg">Get Started Free</a>
       <p class="cta-note">
-        {% if show_metrics %}Trusted by {{ total_merchants }}+ businesses{% else %}Trusted by businesses{% endif %} across Malawi &nbsp;&middot;&nbsp; Cancel anytime
+        {% if show_metrics %}{{ total_merchants }} active businesses run on Emajinet &nbsp;&middot;&nbsp; {% endif %}Cancel anytime
       </p>
     </div>
   </section>
@@ -5790,98 +5714,6 @@
     })();
 
     // ============================================================
-    // HERO LIVE METRICS — 60-second background refresh
-    // Values are server-rendered on first load (no zero flash).
-    // ============================================================
-    // LIVE METRICS — never blank, never "—", skeleton → real value
-    // Strategy:
-    //   1. Server renders real value if has_data, else skeleton span
-    //   2. JS fetches immediately on load → patches all three metric spans
-    //   3. If API returns has_data=false → show growing fallback text
-    //   4. On fetch failure → keep last-known-good, never revert to blank
-    //   5. Refresh every 60 seconds silently
-    // ============================================================
-    (function () {
-      'use strict';
-
-      var _lastGood = null;  // stores last successful API payload
-
-      function fmtMwk(n) {
-        n = Math.round(n);
-        if (n >= 1000000) return 'MWK\u00a0' + (n / 1000000).toFixed(1) + 'M';
-        if (n >= 1000)    return 'MWK\u00a0' + Math.round(n / 1000) + 'K';
-        return 'MWK\u00a0' + n.toLocaleString('en-US');
-      }
-
-      function setMetricSpan(id, text) {
-        var el = document.getElementById(id);
-        if (!el) return;
-        el.innerHTML = text;
-      }
-
-      function setDashKpi(id, text) {
-        var el = document.getElementById(id);
-        if (el) el.textContent = text;
-      }
-
-      function applyPayload(data) {
-        _lastGood = data;
-        var revenue = data.avg_daily_revenue;
-        var sales   = data.sales_recorded_per_day;
-        var margin  = data.avg_margin_visibility;
-
-        if (revenue !== null && revenue !== undefined) {
-          setMetricSpan('lm-revenue', fmtMwk(revenue));
-          setDashKpi('dash-kpi-revenue', fmtMwk(revenue));
-        }
-        var salesBox = document.getElementById('lm-sales');
-        salesBox = salesBox && salesBox.closest('.hero-counter');
-        if (salesBox) salesBox.style.display = (sales !== null && sales !== undefined && sales >= 5) ? '' : 'none';
-        if (sales !== null && sales !== undefined) {
-          setMetricSpan('lm-sales', Math.round(sales).toLocaleString('en-US'));
-          setDashKpi('dash-kpi-sales', Math.round(sales).toLocaleString('en-US'));
-        }
-        if (margin !== null && margin !== undefined) {
-          setMetricSpan('lm-margin', parseFloat(margin).toFixed(1) + '%');
-          setDashKpi('dash-kpi-margin', parseFloat(margin).toFixed(1) + '%');
-        }
-      }
-
-      function applyFallback() {
-        // No live data: hide the live-metrics card rather than show invented figures.
-        var card = document.querySelector('.hero-stat-card');
-        if (card) card.style.display = 'none';
-      }
-
-      function refreshLiveMetrics() {
-        fetch('{% url "staticpages:landing_metrics_api" %}')
-          .then(function (r) {
-            if (!r.ok) throw new Error('non-2xx');
-            return r.json();
-          })
-          .then(function (data) {
-            if (data.has_data) {
-              applyPayload(data);
-            } else if (!_lastGood) {
-              // No live data yet — show numeric fallbacks (never leave blank/skeleton)
-              applyFallback();
-            }
-            // If _lastGood exists but new fetch has no data, keep _lastGood values
-          })
-          .catch(function () {
-            // Network failure: keep whatever is currently displayed
-            // This is intentional — never revert to blank or skeleton on failure
-          });
-      }
-
-      // Fetch immediately on load (no artificial 5s delay)
-      refreshLiveMetrics();
-
-      // Then refresh every 60 seconds
-      setInterval(refreshLiveMetrics, 60000);
-    }());
-
-    // ============================================================
     // ============================================================
     // STORY CAROUSEL — 10-second auto-rotate
     // ============================================================
@@ -6034,22 +5866,73 @@
       });
     })();
 
-    /* ── Hero laptop preview rotation (5s per panel) ── */
+    /* ── Hero product demonstration: one example sale ──
+       Starts when visible, pauses offscreen, holds the result, replays on
+       request. Reduced motion or no JavaScript: the final result is shown.
+       Demo only: no requests, no records, no analytics events. */
     (function () {
-      var panels = document.querySelectorAll('.dash-panel');
-      if (!panels || panels.length < 2) return;
-      var current = 0;
-      var DELAY = 5000;
-      function showPanel(idx) {
-        panels[current].classList.remove('dash-panel--active');
-        panels[current].classList.add('dash-panel--hidden');
-        current = idx % panels.length;
-        panels[current].classList.remove('dash-panel--hidden');
-        panels[current].classList.add('dash-panel--active');
+      var demo = document.getElementById('heroDemo');
+      var controls = document.getElementById('heroDemoControls');
+      if (!demo || !controls) return;
+      var replay = document.getElementById('heroDemoReplay');
+      var label = document.getElementById('heroDemoLabel');
+      var tabs = controls.querySelectorAll('.demo-tab');
+      var panels = [document.getElementById('dashPanel0'), document.getElementById('dashPanel1')];
+      var reduced = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+      // [delay before this step in ms, step]
+      var SEQ = [[700, 1], [1500, 2], [2000, 3]];
+      var next = 0, timer = null, visible = false, running = false, shop = true;
+
+      controls.hidden = false;
+
+      function setStep(s) { demo.setAttribute('data-step', String(s)); }
+      function stop() { if (timer) { clearTimeout(timer); timer = null; } }
+      function tick() {
+        stop();
+        if (!running || !visible || !shop || document.hidden) return;
+        if (next >= SEQ.length) { running = false; return; }
+        timer = setTimeout(function () {
+          timer = null;
+          setStep(SEQ[next][1]);
+          next += 1;
+          tick();
+        }, SEQ[next][0]);
       }
-      setInterval(function () {
-        showPanel(current + 1);
-      }, DELAY);
+      function play() {
+        if (reduced) { setStep(3); return; }
+        setStep(0); next = 0; running = true; tick();
+      }
+
+      function show(i) {
+        shop = i === 0;
+        panels.forEach(function (p, j) {
+          var on = j === i;
+          p.classList.toggle('dash-panel--active', on);
+          p.classList.toggle('dash-panel--hidden', !on);
+          if (on) { p.removeAttribute('aria-hidden'); } else { p.setAttribute('aria-hidden', 'true'); }
+        });
+        tabs.forEach(function (t, j) { t.setAttribute('aria-pressed', j === i ? 'true' : 'false'); });
+        replay.disabled = !shop;
+        if (label) label.textContent = shop ? 'Example sale' : 'Sample figures';
+        if (shop) { tick(); } else { stop(); }
+      }
+
+      tabs.forEach(function (t) {
+        t.addEventListener('click', function () { show(parseInt(t.getAttribute('data-panel'), 10) || 0); });
+      });
+      replay.addEventListener('click', function () { if (shop) play(); });
+      document.addEventListener('visibilitychange', tick);
+
+      if (reduced) { setStep(3); return; }
+      running = true;
+      if ('IntersectionObserver' in window) {
+        new IntersectionObserver(function (entries) {
+          visible = entries[0].isIntersecting;
+          tick();
+        }, { threshold: 0.45 }).observe(demo);
+      } else {
+        visible = true; tick();
+      }
     }());
   </script>
 

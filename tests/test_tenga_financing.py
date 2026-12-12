@@ -66,19 +66,31 @@ def _no_side_effects():
 
 # ── homepage, navigation, footer ────────────────────────────────────────────
 
-def test_homepage_has_one_financing_section_between_marketplace_and_energy(client):
+def test_homepage_phone_financing_row_sits_inside_marketplace(client):
+    """Landing brief (Dec 2026): one compact Majinet Phone Financing row inside
+    the Marketplace section, beneath the shopping actions; the solar link stays
+    in the renewable energy band."""
     html = client.get(reverse("staticpages:home")).content.decode()
     assert html.count('id="financing"') == 1
-    assert html.index('id="marketplace"') < html.index('id="financing"') < html.index('id="renewable-energy"')
-    section = html[html.index('id="financing"'):html.index('id="renewable-energy"')]
-    assert "Smartphone and solar financing with Tenga" in section
-    assert PHONES_URL in section and SOLAR_URL in section
-    assert "Coming soon" not in section  # solar PayGo is available (owner, 2026-12-12)
-    assert "Solar home systems are available on PayGo too" in section
-    assert section.index(PHONES_URL) < section.index(SOLAR_URL)  # phone plans are the primary action
+    mp = html[html.index('id="marketplace"'):html.index('id="renewable-energy"')]
+    assert 'id="financing"' in mp
+    assert mp.index("Browse Marketplace") < mp.index('id="financing"')
+    row = mp[mp.index('id="financing"'):]
+    row = row[:row.index("</a>") + 4]
+    assert "<b>Majinet Phone Financing</b>" in row
+    assert "<span>Choose a smartphone and pay over time with mobile money.</span>" in row
+    assert f'href="{PHONES_URL}"' in row and "View phone plans on Tenga <span aria-hidden=\"true\">&rarr;</span>" in row
+    assert PHONES_URL == "https://tenga.emajinet.africa/#phones"
+    assert html.count(f'href="{PHONES_URL}"') == 1  # the phone destination appears once
+    assert SOLAR_URL not in mp
+    energy = html[html.index('id="renewable-energy"'):]
+    energy = energy[:energy.index("</section>")]
+    assert 'data-testid="tenga-home-energy-solar"' in energy and SOLAR_URL in energy
+    assert "coming soon" not in energy.lower()  # solar PayGo is available (owner, 2026-12-12)
+    hero = html[html.index('id="hero"'):html.index('id="marketplace"')]
+    assert "tenga.emajinet.africa" not in hero  # no third hero button or banner
     low = html.lower()
     assert not any(b in low for b in BANNED)
-    # main headline and signup journey intact
     assert "Know your real profit every day" in html
     assert reverse("accounts:signup_manager") in html
 
@@ -234,7 +246,7 @@ def test_storefront_cards_stay_plain_links(client):
 def test_one_setting_switches_every_placement_to_coming_soon(client, settings):
     settings.TENGA_SOLAR_STATUS = "coming_soon"
     expected = {
-        reverse("staticpages:home"): "Financing for solar home systems is coming soon",
+        reverse("staticpages:home"): "Tenga solar financing is coming soon",  # energy band line
         reverse("staticpages:energy"): "Tenga solar financing is coming soon",
         "/marketplace/": "Coming soon",
         "/marketplace/?vertical=energy": "Solar home financing is coming soon",

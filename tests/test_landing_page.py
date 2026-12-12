@@ -222,33 +222,27 @@ def test_landing_page_no_leaked_developer_text(client):
 
 def test_landing_page_metrics_container_present(client):
     """
-    Landing page metrics card must be present with correct labels.
-    Initial values render as skeleton loaders; JS patches in real values.
+    Landing brief (Dec 2026): the two aggregate averages ("Avg. daily revenue
+    tracked", "Avg. margin visibility") were removed from the hero because they
+    describe the platform's records, not what one merchant can expect. The only
+    live figure is one verified business count, shown below the hero.
     """
-    url = reverse("staticpages:home")
-    response = client.get(url)
+    from tenants.models import Business
 
-    assert response.status_code == 200
-    content = response.content.decode()
+    content = client.get(reverse("staticpages:home")).content.decode()
+    for label in ("Avg. daily revenue tracked", "Avg. margin visibility", "Sales recorded per day", "class=\"lm-skeleton\""):
+        assert label not in content, label
+    assert 'data-testid="hero-proof"' not in content  # below the credibility threshold: no count at all
 
-    # Metric labels must be present
-    assert "Avg. daily revenue tracked" in content
-    assert "Sales recorded per day" in content
-    assert "Avg. margin visibility" in content
-
-    # Skeleton loader markup should be present (not placeholder text)
-    assert "lm-skeleton" in content, "lm-skeleton class should be used for skeleton loading"
-
-    # Placeholder text values must NOT appear (they were replaced with skeletons)
-    # "Real-time", "Live", "Tracking" as metric values are gone — JS drives real values
-    import re
-    # lm-revenue span should contain skeleton span, not plain text "Real-time"
-    lm_pattern = re.search(r'id="lm-revenue">(.*?)</span>', content, re.DOTALL)
-    if lm_pattern:
-        inner = lm_pattern.group(1)
-        assert "Real-time" not in inner, (
-            "lm-revenue must not show 'Real-time' — use skeleton loader instead"
-        )
+    for i in range(5):
+        Business.objects.create(name=f"Proof Shop {i}", slug=f"proof-shop-{i}", status="ACTIVE")
+    Business.objects.create(name="Closed Shop", slug="closed-shop", status="SUSPENDED")
+    from django.core.cache import cache
+    cache.delete("platform_stats_home")
+    content = client.get(reverse("staticpages:home")).content.decode()
+    proof = content[content.index('data-testid="hero-proof"'):]
+    proof = proof[:proof.index("</p>")]
+    assert "<b>5</b>" in proof and "active businesses run on Emajinet" in proof  # suspended workspaces don't count
 
 
 def test_landing_metrics_api_schema(client):
@@ -756,21 +750,13 @@ def test_problem_section_has_shrinkage_and_demand_blindness(client):
 
 def test_landing_metrics_fallback_js_present(client):
     """
-    The landing page JS must contain a non-empty applyFallback() that sets
-    explicit numeric values, not just keeping skeleton loaders blank.
+    The homepage no longer polls the aggregate metrics API, so live platform
+    data can never leak into (or blank out) the hero during a refresh or a
+    network failure. The API itself stays available (see the schema tests).
     """
-    url = reverse("staticpages:home")
-    response = client.get(url)
-
-    assert response.status_code == 200
-    content = response.content.decode()
-
-    # The applyFallback function must set real values, not be empty
-    assert "applyFallback" in content, "applyFallback function must exist in page JS"
-    # Must contain at least one setMetricSpan call inside the fallback
-    assert "MWK" in content or "lm-revenue" in content, (
-        "Fallback must reference revenue metric span"
-    )
+    content = client.get(reverse("staticpages:home")).content.decode()
+    assert reverse("staticpages:landing_metrics_api") not in content
+    assert "applyFallback" not in content
 
 
 # ===========================================================================
@@ -1000,19 +986,14 @@ def test_gym_dashboard_clean_render(client):
 
 def test_hero_contains_business_dashboard_preview(client):
     """
-    Hero laptop must contain the normal business dashboard preview panel.
+    Hero laptop shows the Shop preview by default: one example jersey sale
+    (see tests/test_landing_hero_demo.py for the storyboard).
     """
-    url = reverse("staticpages:home")
-    response = client.get(url)
-
-    assert response.status_code == 200
-    content = response.content.decode()
-
-    assert "dashPanel0" in content, "Business dashboard panel (dashPanel0) must be in hero"
+    content = client.get(reverse("staticpages:home")).content.decode()
+    assert "dashPanel0" in content, "Shop panel (dashPanel0) must be in hero"
     assert "dash-panel--active" in content, "One panel must start as active"
-    assert "Stock Levels" in content or "Samsung A05" in content, (
-        "Business dashboard preview content must be present"
-    )
+    shop = content[content.index('id="dashPanel0"'):content.index('id="dashPanel1"')]
+    assert "Football jersey" in shop and "MWK 12,000" in shop
 
 
 def test_hero_contains_energy_dashboard_preview(client):
@@ -1087,7 +1068,9 @@ def test_hero_energy_preview_has_forecast_chart(client):
 
 def test_hero_preview_rotation_js_present(client):
     """
-    Hero laptop rotation JS must be present and reference panel IDs.
+    Hero laptop Shop/Energy switch: both panels and their state classes exist.
+    (There is no automatic rotation any more: the brief forbids a perpetual
+    timer switching to Energy while someone reads the sale.)
     """
     url = reverse("staticpages:home")
     response = client.get(url)

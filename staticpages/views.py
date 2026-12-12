@@ -313,8 +313,9 @@ def _landing_context(request):
     story_metrics_data = get_all_story_metrics()
     story_metrics_json = _json.dumps(story_metrics_data)
 
-    # ── Live platform metrics: real aggregated data, never fake ──
-    live_metrics = get_platform_live_metrics()
+    # The homepage no longer shows the aggregate revenue / margin averages
+    # (they don't describe what one merchant can expect). The business count
+    # above is the only live figure; landing_metrics_api still serves the rest.
 
     # Billing plans for pricing snapshot (billing.pricing is SSOT for amounts)
     try:
@@ -322,6 +323,8 @@ def _landing_context(request):
         billing_plans = _get_billing_plans()
     except Exception:
         billing_plans = []
+    # The trial length signup actually grants (tenants/signals.py).
+    trial_days = int(getattr(settings, "BILLING_TRIAL_DAYS", 30))
 
     return {
         'hide_nav': True,
@@ -332,9 +335,9 @@ def _landing_context(request):
         'verticals': verticals,
         'story_metrics': story_metrics_data,
         'story_metrics_json': story_metrics_json,
-        'live_metrics': live_metrics,
         # Pricing — billing.pricing is source of truth
         'PRICING_PLANS': billing_plans,
+        'trial_days': trial_days,
         # Legacy / static sections
         'pricing_tiers': PRICING_TIERS,
         'industry_solutions': INDUSTRY_SOLUTIONS,

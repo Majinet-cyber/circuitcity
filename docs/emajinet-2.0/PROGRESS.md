@@ -34,6 +34,7 @@ or a business id is listed in `EMAJINET_PILOT_BUSINESS_IDS`.
 - Tenga financing links on the landing page, navigation, Marketplace and the energy page (`docs/tenga/`). Not pushed.
 - Marketplace rebuilt: shared header/footer/card, real counts, categories from live listings, native enquiry dialog (`docs/marketplace/`). Not pushed.
 - General Store Add product rebuilt as Pick item → Set prices → Done behind `EMAJINET_CATALOG` / pilot ids (`docs/add-product/`). Migration 1106 adds `RetailProduct.catalog_template` and `variant` (nullable/defaulted). Tests: `catalog/tests/test_add_product_pick.py`. Not pushed.
+- Landing hero refined (`docs/landing/README.md`): copy and "Start free trial", straight-on laptop showing one example jersey sale (sale → 7 left → MWK 12,000 gross profit, 40% margin) with a Shop/Energy switch, one verified business count instead of the aggregate averages, Majinet Phone Financing row inside Marketplace. Tests: `tests/test_landing_hero_demo.py`. Not pushed.
 
 ### December 11 2026
 

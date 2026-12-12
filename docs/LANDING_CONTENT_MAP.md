@@ -4,10 +4,16 @@ The owner rejected the short minimalist homepage (commit 03544ef1). The homepage
 (`/landing/`, `staticpages/templates/staticpages/home.html`) is the original
 Emajinet design again, restored from commit 8d2e8a6d, then refined:
 
-- Hero: "Stop losing money blindly. Know your real profit every day." with the
-  animated product mock-ups and the real business and team counts (shown only
-  above the existing threshold). On phones the headline now comes before the
-  mock-up.
+- Hero (12 Dec 2026 brief, see `docs/landing/README.md`): "Stop losing money
+  blindly. Know your real profit every day.", one supporting sentence,
+  "Start free trial" (manager signup) and "See how it works" (#how-it-works),
+  the trial line, and a straight-on laptop showing one example jersey sale
+  (demo data, no requests) with a Shop / Energy switch and Replay. Below it,
+  one line with the active business count (only above the existing
+  threshold). The aggregate revenue and margin averages are no longer shown.
+- Marketplace section: one compact "Majinet Phone Financing" row linking to
+  Tenga's phone plans (`id="financing"`, the nav target). The solar PayGo link
+  sits in the renewable energy band.
 - Design layer (end of the main `<style>` block, also in `explore.html`): one
   typeface (Schibsted Grotesk), one warm neutral palette plus Emajinet orange,
   flat solid buttons, hairline borders instead of card shadows, open ruled
@@ -20,7 +26,7 @@ Emajinet design again, restored from commit 8d2e8a6d, then refined:
 ## Section order on the homepage
 
 Hero and live counts, product video, the problem, features, how it works,
-recommendations, Business Simulator, marketplace, renewable energy, energy
+recommendations, Business Simulator, marketplace (with phone financing), renewable energy, energy
 simulation, pricing, team, mission, quote, developers, final call to action.
 
 ## Removed from the homepage at the owner's request (5 Dec 2026)
