@@ -1,0 +1,120 @@
+{% comment %}
+Shared Tenga financing block (staticpages/templatetags/tenga.py). Plain same-tab
+links to Tenga's public site: nothing about the visitor, search, listing or
+merchant is added, and only Emajinet's origin is sent as the referrer.
+Availability comes from settings.TENGA_SOLAR_STATUS.
+{% endcomment %}
+{% if variant %}
+<style>
+  .tg{--tg-ink:#17150f;--tg-ink-2:#47423b;--tg-ink-3:#6f685f;--tg-line:#e7e2da;--tg-paper:#f6f4f0;--tg-accent:var(--tg-accent-override,#17150f);
+      font-family:inherit;color:var(--tg-ink);box-sizing:border-box;min-width:0}
+  .tg *{box-sizing:border-box}
+  .tg a{text-decoration:none}
+  .tg a:focus-visible{outline:2px solid var(--tg-accent);outline-offset:3px;border-radius:8px}
+  .tg-mark{font-weight:800;letter-spacing:-.01em}
+  .tg-btn{display:inline-flex;align-items:center;justify-content:center;gap:.4rem;min-height:44px;padding:.65rem 1.15rem;border-radius:10px;
+          background:var(--tg-accent);border:1px solid var(--tg-accent);color:#fff !important;font-weight:700;font-size:.95rem;line-height:1.2;white-space:nowrap}
+  .tg-btn:hover{filter:brightness(.92)}
+  .tg-link{display:inline-flex;align-items:center;gap:.35rem;min-height:44px;padding:.35rem 0;color:var(--tg-ink) !important;font-weight:650;font-size:.95rem;
+           text-decoration:underline !important;text-decoration-color:var(--tg-line) !important;text-underline-offset:4px}
+  .tg-link:hover{text-decoration-color:currentColor !important}
+  .tg-status{display:inline-flex;align-items:center;padding:.15rem .5rem;border-radius:6px;border:1px solid var(--tg-line);background:#fff;
+             color:var(--tg-ink-2);font-size:.72rem;font-weight:700;letter-spacing:.02em;white-space:nowrap}
+  .tg-opt{display:inline-flex;align-items:center;flex-wrap:wrap;gap:.5rem}
+  .tg-actions{display:flex;align-items:center;flex-wrap:wrap;gap:.5rem 1.25rem}
+  .tg-fine{margin:0;color:var(--tg-ink-3);font-size:.8rem;line-height:1.5}
+  /* Homepage section */
+  .tg--section{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:1.25rem 3rem;align-items:center}
+  .tg-eyebrow{margin:0 0 .6rem;font-size:.8rem;font-weight:600;color:var(--tg-ink-3)}
+  .tg-title{margin:0 0 .6rem;font-size:clamp(1.45rem,2.6vw,2rem);font-weight:800;line-height:1.2;letter-spacing:-.02em;color:var(--tg-ink)}
+  .tg-body{margin:0;color:var(--tg-ink-2);font-size:1rem;line-height:1.65;max-width:560px}
+  .tg--section .tg-side{display:flex;flex-direction:column;gap:.85rem}
+  @media (max-width:820px){.tg--section{grid-template-columns:1fr}}
+  /* Marketplace row */
+  .tg--row{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:.5rem 1.5rem;
+           padding:.85rem 1.1rem;margin:0 0 1.25rem;border:1px solid var(--tg-line);border-radius:14px;background:var(--tg-paper)}
+  .tg--row .tg-head{min-width:0;flex:1 1 260px}
+  .tg--row .tg-head b{display:block;font-size:.98rem;font-weight:750}
+  .tg--row .tg-head > span{display:block;color:var(--tg-ink-3);font-size:.84rem;line-height:1.45;margin-top:.1rem}
+  .tg--row .tg-btn{min-height:44px;padding:.55rem 1rem;font-size:.9rem}
+  /* One listing */
+  .tg--item{margin:1rem 0 1.25rem;padding-top:.9rem;border-top:1px solid var(--tg-line)}
+  .tg--item .tg-fine{margin-top:.15rem}
+  /* Quiet line */
+  .tg--line{display:flex;align-items:center;flex-wrap:wrap;gap:.35rem .9rem;margin-top:2rem;padding-top:1.25rem;border-top:1px solid var(--tg-line);font-size:.95rem;color:var(--tg-ink-2)}
+  .tg--dark{--tg-ink:#f6f4f0;--tg-ink-2:#d8d2c9;--tg-ink-3:#aaa298;--tg-line:rgba(255,255,255,.16)}
+  .tg--dark .tg-status{background:transparent;color:#f6f4f0}
+  @media (max-width:520px){
+    .tg-actions{flex-direction:column;align-items:stretch;gap:.35rem}
+    .tg-actions .tg-btn{width:100%}
+    .tg--row{padding:.85rem .9rem}
+  }
+</style>
+
+{% if layout == "section" %}
+<div class="tg tg--section{% if tone == 'dark' %} tg--dark{% endif %}" data-testid="tenga-{{ placement|default:'section' }}">
+  <div>
+    <p class="tg-eyebrow">Financing &middot; <span class="tg-mark">Tenga</span></p>
+    <h2 class="tg-title" id="financing-title">Smartphone and solar financing with Tenga</h2>
+    <p class="tg-body">Choose a smartphone and pay over time with mobile money.
+      {% if solar.coming_soon %}Financing for solar home systems is coming soon.{% else %}Solar home systems are available on PayGo too.{% endif %}</p>
+  </div>
+  <div class="tg-side">
+    <div class="tg-actions">
+      <a class="tg-btn" href="{{ phones.url }}" rel="noopener" referrerpolicy="strict-origin" data-tenga="phones">{{ phones.label }}</a>
+      <span class="tg-opt">
+        <a class="tg-link" href="{{ solar.url }}" rel="noopener" referrerpolicy="strict-origin" data-tenga="solar">{{ solar.label }}</a>
+        {% if solar.coming_soon %}<span class="tg-status" data-testid="tenga-solar-status">Coming soon</span>{% endif %}
+      </span>
+    </div>
+    <p class="tg-fine">{% if solar.coming_soon %}Smartphones are{% else %}Smartphones and solar home systems are{% endif %} subject to Tenga's terms and approval. Tenga sets prices and terms and handles applications and repayments.</p>
+  </div>
+</div>
+
+{% elif layout == "row" %}
+<aside class="tg tg--row" aria-label="Financing with Tenga" data-testid="tenga-{{ placement|default:'row' }}" data-tenga-variant="{{ variant }}">
+  {% if variant == "phones" %}
+  <div class="tg-head"><b>Looking for a smartphone?</b><span>Explore phone plans with Tenga and pay over time with mobile money, subject to approval.</span></div>
+  <div class="tg-actions">
+    <a class="tg-btn" href="{{ phones.url }}" rel="noopener" referrerpolicy="strict-origin" data-tenga="phones">{{ phones.label }}</a>
+  </div>
+  {% elif variant == "solar" %}
+  <div class="tg-head"><b>{% if solar.coming_soon %}Solar home financing is coming soon{% else %}Solar home financing with Tenga{% endif %}</b><span>{% if solar.coming_soon %}Read about Tenga's solar home systems and send them an enquiry.{% else %}Pay for a solar home system over time with mobile money, subject to Tenga's approval.{% endif %}</span></div>
+  <div class="tg-actions">
+    <span class="tg-opt">
+      <a class="tg-link" href="{{ solar.url }}" rel="noopener" referrerpolicy="strict-origin" data-tenga="solar">{{ solar.label }}</a>
+      {% if solar.coming_soon %}<span class="tg-status">Coming soon</span>{% endif %}
+    </span>
+  </div>
+  {% else %}
+  <div class="tg-head"><b>Pay over time with <span class="tg-mark">Tenga</span></b><span>{% if solar.coming_soon %}Smartphone financing{% else %}Smartphone and solar financing{% endif %}, subject to Tenga's terms and approval.</span></div>
+  <div class="tg-actions">
+    <a class="tg-btn" href="{{ phones.url }}" rel="noopener" referrerpolicy="strict-origin" data-tenga="phones">{{ phones.label }}</a>
+    <span class="tg-opt">
+      <a class="tg-link" href="{{ solar.url }}" rel="noopener" referrerpolicy="strict-origin" data-tenga="solar">{{ solar.label }}</a>
+      {% if solar.coming_soon %}<span class="tg-status">Coming soon</span>{% endif %}
+    </span>
+  </div>
+  {% endif %}
+</aside>
+
+{% elif layout == "item" %}
+<div class="tg tg--item" data-testid="tenga-{{ placement|default:'item' }}" data-tenga-variant="{{ variant }}">
+  {% if variant == "phones" %}
+  <a class="tg-link" href="{{ phones.url }}" rel="noopener" referrerpolicy="strict-origin" data-tenga="phones">Explore Tenga phone plans</a>
+  <p class="tg-fine">Pay over time with Tenga, subject to approval. Models and prices on Tenga may differ from this listing.</p>
+  {% elif variant == "solar" %}
+  <span class="tg-opt">
+    <a class="tg-link" href="{{ solar.url }}" rel="noopener" referrerpolicy="strict-origin" data-tenga="solar">Learn about Tenga solar PayGo</a>
+    {% if solar.coming_soon %}<span class="tg-status">Coming soon</span>{% endif %}
+  </span>
+  {% endif %}
+</div>
+
+{% elif layout == "line" %}
+<p class="tg tg--line{% if tone == 'dark' %} tg--dark{% endif %}" data-testid="tenga-{{ placement|default:'line' }}">
+  <span>Looking for solar for your home? {% if solar.coming_soon %}Tenga solar financing is coming soon.{% else %}Pay for it over time with Tenga solar PayGo.{% endif %}</span>
+  <a class="tg-link" href="{{ solar.url }}" rel="noopener" referrerpolicy="strict-origin" data-tenga="solar">{{ solar.label }}</a>
+</p>
+{% endif %}
+{% endif %}

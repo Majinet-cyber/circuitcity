@@ -1,4 +1,4 @@
-{% load static %}
+{% load static tenga %}
 <header class="sn" role="banner">
   <div class="sn-in">
     <a href="{% url 'staticpages:home' %}" class="sn-logo" aria-label="Emajinet home">
@@ -25,6 +25,7 @@
           </div>
         </li>
         <li><a class="sn-link" href="{% url 'marketplace:home' %}">Marketplace</a></li>
+        <li><a class="sn-link" href="{% url 'staticpages:home' %}#financing">Financing</a></li>
         <li>
           <button class="sn-trig" type="button" aria-expanded="false" aria-controls="sn-resources">Resources<svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2 4l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.5"/></svg></button>
           <div class="sn-drop" id="sn-resources">

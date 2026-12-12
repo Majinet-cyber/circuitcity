@@ -7,7 +7,7 @@
 <title>Emajinet Marketplace – Discover Local Businesses Across Africa</title>
 <meta name="description" content="Discover quality products and services from verified local African businesses on Emajinet Marketplace. From phones to farms, find trusted sellers near you.">
 <link rel="icon" href="/static/favicon.ico">
-{% load static marketplace_media %}
+{% load static marketplace_media tenga %}
 <style>
   :root {
     --primary: #059669;
@@ -806,6 +806,9 @@
     {% endfor %}
   </div>
   {% endif %}
+
+  {# Tenga financing: one row, outside the results (not counted, ranked or paginated). #}
+  {% if tenga_variant and page_obj.number == 1 %}{% tenga_financing tenga_variant "row" "marketplace-financing" %}{% endif %}
 
   <!-- Listings heading -->
   <div class="listings-header-bar">

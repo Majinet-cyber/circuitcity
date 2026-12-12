@@ -1,4 +1,4 @@
-{% load static %}
+{% load static tenga %}
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -403,7 +403,9 @@
       max-height: 0;
       transition: max-height 0.3s ease;
     }
-    .mobile-menu.active { max-height: 420px; }
+    .mobile-menu.active { max-height: min(560px, calc(100dvh - 64px)); overflow-y: auto; }
+    #financing { scroll-margin-top: 76px; }
+    #financing .tg { --tg-accent-override: #f2661b; }
     .mobile-menu-items {
       display: flex;
       flex-direction: column;
@@ -3603,6 +3605,7 @@
         <a href="#features">Product</a>
         <a href="#renewable-energy">Energy</a>
         <a href="{% url 'marketplace:home' %}">Marketplace</a>
+        <a href="#financing">Financing</a>
         <a href="{% url 'staticpages:pricing' %}">Pricing</a>
         <a href="{% url 'staticpages:about' %}">About</a>
       </div>
@@ -3623,6 +3626,7 @@
         <a href="#features">Product</a>
         <a href="#renewable-energy">Energy</a>
         <a href="{% url 'marketplace:home' %}">Marketplace</a>
+        <a href="#financing">Financing</a>
         <a href="{% url 'staticpages:pricing' %}">Pricing</a>
         <a href="{% url 'staticpages:about' %}">About</a>
         <a href="{% url 'staticpages:contact' %}">Contact</a>
@@ -4280,6 +4284,13 @@
           <a href="{% url 'accounts:signup_manager' %}" class="btn btn-secondary">List Your Business</a>
         </div>
       </div>
+    </div>
+  </section>
+
+  <!-- Smartphone and solar financing with Tenga (one compact section; staticpages/tenga.py) -->
+  <section id="financing" class="financing-section" aria-labelledby="financing-title" style="padding: 3.25rem 0; background: var(--bg); border-top: 1px solid var(--border);">
+    <div class="container">
+      {% tenga_financing "general" "section" "home-financing" %}
     </div>
   </section>
 
@@ -5198,6 +5209,7 @@
             <a href="#features">Features</a>
             <a href="{% url 'staticpages:pricing' %}">Pricing</a>
             <a href="{% url 'marketplace:home' %}">Marketplace</a>
+            <a href="{% tenga_url 'general' %}" rel="noopener" referrerpolicy="strict-origin" data-tenga="general">Financing with Tenga</a>
             <a href="{% url 'staticpages:simulator' %}">Business Simulator</a>
             <a href="{% url 'staticpages:developers' %}">Developers</a>
           </div>

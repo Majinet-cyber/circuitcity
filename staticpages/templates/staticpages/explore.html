@@ -1,4 +1,4 @@
-{% load static %}
+{% load static tenga %}
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -4398,6 +4398,9 @@
           AI-ready copilot integration
         </div>
       </div>
+
+      {# Consumer solar finance is Tenga's, kept apart from the installer tools above. #}
+      {% tenga_financing "solar" "line" "energy-solar" "dark" %}
 
     </div>
   </section>{% endif %}

@@ -7,7 +7,7 @@
 <title>{{ listing.title }} – {{ business.name }} | Emajinet Marketplace</title>
 <meta name="description" content="{{ listing.description|truncatewords:25 }}">
 <link rel="icon" href="/static/favicon.ico">
-{% load marketplace_media %}
+{% load marketplace_media tenga %}
 <style>
   :root {
     --primary: #059669;
@@ -104,7 +104,8 @@
     text-overflow: ellipsis;
     white-space: nowrap;
     max-width: 140px;
-    flex-shrink: 0;
+    min-width: 0;          /* long business names shrink instead of pushing Sign In off small screens */
+    flex: 0 1 auto;
     transition: color 0.15s;
   }
 
@@ -113,6 +114,8 @@
   .nav-spacer { flex: 1; min-width: 0; }
 
   .btn-nav-ghost {
+    flex-shrink: 0;
+    white-space: nowrap;
     font-size: 0.82rem;
     font-weight: 600;
     color: var(--text-secondary);
@@ -769,6 +772,9 @@
           </div>
         </div>
         {% endif %}
+
+        {# Tenga: a separate, secondary link, only for a listing reliably identified as a handset. #}
+        {% if tenga_item %}{% tenga_financing tenga_item "item" "listing-financing" %}{% endif %}
 
         <!-- Enquiry form -->
         <div class="enquiry-section">

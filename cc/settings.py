@@ -215,6 +215,14 @@ CANONICAL_HOST = os.environ.get("CANONICAL_HOST", "")
 # Used for gym member status links, QR codes, etc.
 SITE_BASE_URL = os.environ.get("SITE_BASE_URL", "https://emajinet.africa")
 
+# --------------------------- Tenga financing ---------------------------
+# Tenga (smartphone and solar financing) owns terms, applications, approval and
+# repayments; Emajinet only links to it. All public placements read these via
+# staticpages/tenga.py. Solar availability: "available" (owner, 2026-12-12) or
+# "coming_soon"; one change updates every placement.
+TENGA_BASE_URL = os.environ.get("TENGA_BASE_URL", "https://tenga.emajinet.africa").strip().rstrip("/")
+TENGA_SOLAR_STATUS = os.environ.get("TENGA_SOLAR_STATUS", "available").strip().lower()
+
 # --------------------------- app version ---------------------------
 APP_VERSION = os.environ.get("APP_VERSION", "1.1.0")
 

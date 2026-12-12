@@ -323,6 +323,26 @@ def public_listings():
     )
 
 
+def _tenga_marketplace_variant(vertical: str, other_filters: bool) -> str | None:
+    try:
+        from staticpages.tenga import marketplace_variant
+
+        return marketplace_variant(vertical=vertical, has_filters=other_filters)
+    except Exception:
+        log.exception("tenga: marketplace variant failed")
+        return None
+
+
+def _tenga_listing_kind(listing) -> str | None:
+    try:
+        from staticpages.tenga import listing_kind
+
+        return listing_kind(listing)
+    except Exception:
+        log.exception("tenga: listing classification failed")
+        return None
+
+
 SORTS = {
     "new": ("-created_at",),
     "price_low": ("price", "-created_at"),
@@ -445,6 +465,9 @@ def marketplace_home(request: HttpRequest) -> HttpResponse:
             "filter_qs": filter_qs,
             "has_filters": bool(search_q or vertical_filter or location_q or min_price is not None
                                 or max_price is not None),
+            # Tenga financing row (outside the listing loop; staticpages/tenga.py)
+            "tenga_variant": _tenga_marketplace_variant(vertical_filter, bool(
+                search_q or location_q or min_price is not None or max_price is not None)),
             "available_verticals": available_verticals,
             "featured_businesses": featured_businesses,
             "hide_nav": True,
@@ -508,7 +531,8 @@ def listing_detail(
     /marketplace/<business_slug>/<listing_slug>/
     """
     business = get_object_or_404(Business, slug=business_slug, status="ACTIVE")
-    listing = get_object_or_404(public_listings(), business=business, listing_slug=listing_slug)
+    listing = get_object_or_404(public_listings().select_related("inventory_item"),
+                                business=business, listing_slug=listing_slug)
 
     images = listing.all_images
     storefront = _storefront_profile_or_none(business)
@@ -535,6 +559,7 @@ def listing_detail(
             "other_listings": other_listings,
             "storefront": storefront,
             "vertical_config": vertical_config,
+            "tenga_item": _tenga_listing_kind(listing),
             "hide_nav": True,
         },
     )
