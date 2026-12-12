@@ -1,0 +1,14 @@
+{% load tenga %}
+<footer class="mp-footer" role="contentinfo">
+  <div class="mp-wrap mp-footer-in">
+    <nav aria-label="Footer">
+      <a href="{% url 'marketplace:home' %}">Marketplace</a>
+      <a href="{% url 'staticpages:home' %}">About Emajinet</a>
+      <a href="{% url 'accounts:signup_manager' %}?source=marketplace">Sell on Emajinet</a>
+      <a href="{% tenga_url 'general' %}" rel="noopener" referrerpolicy="strict-origin" data-tenga="general">Financing with Tenga</a>
+      <a href="{% url 'staticpages:privacy' %}">Privacy</a>
+      <a href="{% url 'staticpages:terms' %}">Terms</a>
+    </nav>
+    <small>&copy; {% now "Y" %} Emajinet. Built in Malawi.</small>
+  </div>
+</footer>

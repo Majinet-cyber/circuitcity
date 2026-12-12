@@ -133,8 +133,8 @@ def test_marketplace_home_shows_one_general_row(client):
     assert PHONES_URL in row and SOLAR_URL in row and "Coming soon" not in row
     assert "Smartphone and solar financing" in row
     # outside the results and before them
-    assert html.index("tenga-marketplace-financing") < html.index('class="listings-grid"')
-    assert re.search(r'listings-count-badge">\s*1\s*<', html)
+    assert html.index("tenga-marketplace-financing") < html.index('class="mp-grid"')
+    assert '<span class="mp-count">1</span>' in html  # the row is not counted as a result
 
 
 @pytest.mark.parametrize("query,variant,present,absent", [
@@ -224,7 +224,9 @@ def test_storefront_cards_stay_plain_links(client):
     b = _biz("tg-store")
     _listing(b, "Tecno", vertical="phones", inventory_item=_item(b, _imei("35670000000006")))
     html = client.get(reverse("marketplace:business", args=[b.slug])).content.decode()
-    assert "tenga.emajinet.africa" not in html
+    # No financing inside or beside listing cards; only the shared footer link remains.
+    assert "tenga-listing-financing" not in html and 'data-tenga="phones"' not in html
+    assert html.count("tenga.emajinet.africa") == 1 and 'data-tenga="general"' in html
 
 
 # ── one availability setting ────────────────────────────────────────────────

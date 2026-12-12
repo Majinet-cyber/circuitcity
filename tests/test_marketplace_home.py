@@ -392,156 +392,100 @@ class LandingPageFarmMarketplaceTests(TestCase):
 @pytest.mark.django_db
 class MarketplaceTrustBandTests(TestCase):
     """
-    The marketplace homepage must include the trust/stats band section.
+    The stats line under the search shows real numbers only (Marketplace rebuild,
+    owner request 2026-12-12): no marketing claims such as "9+ Verticals".
     """
 
-    def _get_marketplace_content(self):
-        url = reverse("marketplace:home")
-        response = self.client.get(url)
+    def _content(self):
+        response = self.client.get(reverse("marketplace:home"))
         self.assertEqual(response.status_code, 200)
         return response.content.decode("utf-8")
 
     def test_trust_band_renders(self):
-        """Trust band section must be present on the marketplace homepage."""
-        content = self._get_marketplace_content()
-        self.assertIn(
-            "trust-band",
-            content,
-            "Marketplace homepage must contain the trust-band section.",
-        )
+        self.assertIn('data-testid="trust-band"', self._content())
 
-    def test_trust_band_has_verified_sellers(self):
-        # There is no seller KYC, so the band must not claim "Verified / KYC-checked";
-        # it states what is true: every listing belongs to a real business on Emajinet.
-        content = self._get_marketplace_content()
-        self.assertIn("Real Local Businesses", content)
-        self.assertNotIn("KYC-checked", content)
+    def test_trust_band_counts_real_listings_and_businesses(self):
+        biz = Business.objects.create(name="Count Shop", slug="count-shop", business_kind="phones", status="ACTIVE")
+        for i in range(3):
+            MarketplaceListing.objects.create(business=biz, title=f"Count item {i}", status=ListingStatus.LIVE)
+        content = self._content()
+        self.assertIn("<b>3</b> listings from <b>1</b> local business", content)
 
-    def test_trust_band_has_africa_first(self):
-        content = self._get_marketplace_content()
-        self.assertIn("Africa", content, "Trust band must mention Africa.")
-
-    def test_trust_band_has_mobile_ready(self):
-        content = self._get_marketplace_content()
-        self.assertIn("Mobile", content, "Trust band must mention Mobile.")
-
-    def test_trust_band_has_verticals_count(self):
-        content = self._get_marketplace_content()
-        self.assertIn("Vertical", content, "Trust band must mention Verticals.")
+    def test_trust_band_makes_no_unverifiable_claims(self):
+        content = self._content()
+        for claim in ("KYC-checked", "9+ Verticals", "Africa-First", "Mobile-Ready"):
+            self.assertNotIn(claim, content)
 
 
 @pytest.mark.django_db
 class MarketplaceCategoriesStripTests(TestCase):
     """
-    The marketplace homepage must include the featured categories/verticals strip.
+    Categories come from listings customers can open, with real counts, so a
+    category never leads to an empty page.
     """
 
-    def _get_marketplace_content(self):
-        url = reverse("marketplace:home")
-        response = self.client.get(url)
+    def _content(self, **params):
+        response = self.client.get(reverse("marketplace:home"), params)
         self.assertEqual(response.status_code, 200)
         return response.content.decode("utf-8")
 
-    def test_categories_section_renders(self):
-        """Categories section must be present on the marketplace homepage."""
-        content = self._get_marketplace_content()
-        self.assertIn(
-            "categories-section",
-            content,
-            "Marketplace must contain the categories section.",
-        )
+    def _biz(self, slug, kind):
+        return Business.objects.create(name=f"Shop {slug}", slug=slug, business_kind=kind, status="ACTIVE")
 
-    def test_categories_include_phones(self):
-        content = self._get_marketplace_content()
-        self.assertIn("Phones", content, "Categories must include Phones.")
+    def test_no_categories_when_nothing_is_listed(self):
+        self.assertNotIn('data-testid="categories-section"', self._content())
 
-    def test_categories_include_farm(self):
-        content = self._get_marketplace_content()
-        self.assertIn("Farm", content, "Categories must include Farm.")
+    def test_categories_show_only_what_is_listed_with_counts(self):
+        phones = self._biz("cat-phones", "phones")
+        farm = self._biz("cat-farm", "farm")
+        for i in range(2):
+            MarketplaceListing.objects.create(business=phones, title=f"P{i}", status=ListingStatus.LIVE, vertical="phones")
+        MarketplaceListing.objects.create(business=farm, title="Maize", status=ListingStatus.LIVE, vertical="farm")
+        MarketplaceListing.objects.create(business=farm, title="Draft eggs", status=ListingStatus.DRAFT, vertical="gym")
+        content = self._content()
+        section = content[content.index('data-testid="categories-section"'):]
+        section = section[:section.index("</nav>")]
+        self.assertIn("vertical=phones", section)
+        self.assertIn("Phones <small>2</small>", section)
+        self.assertIn("Farm produce <small>1</small>", section)
+        self.assertNotIn("vertical=gym", section)  # only drafts: not offered
+        self.assertIn("All <small>3</small>", section)
 
-    def test_categories_include_gym(self):
-        content = self._get_marketplace_content()
-        self.assertIn("Gym", content, "Categories must include Gym.")
-
-    def test_categories_include_cars(self):
-        content = self._get_marketplace_content()
-        self.assertIn("Cars", content, "Categories must include Cars.")
-
-    def test_categories_include_pharmacy(self):
-        content = self._get_marketplace_content()
-        self.assertIn("Pharmacy", content, "Categories must include Pharmacy.")
-
-    def test_categories_link_to_vertical_filters(self):
-        """Each category card must link to a vertical-filtered marketplace URL."""
-        content = self._get_marketplace_content()
-        self.assertIn("vertical=phones", content, "Must link to phones vertical filter.")
-        self.assertIn("vertical=farm", content, "Must link to farm vertical filter.")
-        self.assertIn("vertical=gym", content, "Must link to gym vertical filter.")
-        self.assertIn("vertical=car_dealer", content, "Must link to car_dealer vertical filter.")
-
-    def test_browse_by_business_type_heading(self):
-        content = self._get_marketplace_content()
-        self.assertIn(
-            "Browse by Business Type",
-            content,
-            "Must show 'Browse by Business Type' heading.",
-        )
+    def test_active_category_is_marked(self):
+        biz = self._biz("cat-active", "phones")
+        MarketplaceListing.objects.create(business=biz, title="P", status=ListingStatus.LIVE, vertical="phones")
+        content = self._content(vertical="phones")
+        self.assertRegex(content, r'vertical=phones"\s+aria-current="page"')
 
 
 @pytest.mark.django_db
 class MarketplaceEmptyStateUpgradeTests(TestCase):
-    """
-    The marketplace empty state must be premium — no dashed/dotted borders,
-    must have aspirational CTAs, and must render correctly.
-    """
+    """The empty state is calm and useful: no clip-art, a way forward for sellers."""
 
-    def _get_marketplace_content(self):
-        url = reverse("marketplace:home")
-        response = self.client.get(url)
+    def _content(self, **params):
+        response = self.client.get(reverse("marketplace:home"), params)
         self.assertEqual(response.status_code, 200)
         return response.content.decode("utf-8")
 
     def test_empty_state_renders(self):
-        content = self._get_marketplace_content()
-        self.assertIn("empty-state", content, "Empty state must render.")
+        self.assertIn('data-testid="empty-state"', self._content())
 
     def test_empty_state_no_dashed_border(self):
-        """Empty state must NOT use dashed or dotted border style."""
-        content = self._get_marketplace_content()
-        # The empty state wrapper must not use border-style: dashed/dotted
-        self.assertNotIn(
-            "border: 2px dashed",
-            content,
-            "Empty state must not use dashed border.",
-        )
-        self.assertNotIn(
-            "border:2px dashed",
-            content,
-            "Empty state must not use dashed border.",
-        )
+        content = self._content()
+        self.assertNotIn("dashed", content)
 
     def test_empty_state_has_list_your_business_cta(self):
-        content = self._get_marketplace_content()
-        signup_url = reverse("accounts:signup")
-        self.assertIn(
-            signup_url, content,
-            "Empty state must contain a link to the signup/list-your-business page.",
-        )
+        content = self._content()
+        empty = content[content.index('data-testid="empty-state"'):]
+        self.assertIn(reverse("accounts:signup_manager"), empty[:1500])
 
     def test_empty_state_aspirational_copy(self):
-        """Empty state must have aspirational, premium copy."""
-        content = self._get_marketplace_content()
-        # Should NOT feel like a dead end
-        self.assertNotIn(
-            "No listings yet",
-            content,
-            "Empty state must not say just 'No listings yet' — must be aspirational.",
-        )
+        content = self._content()
+        self.assertIn("Be the first to list here", content)
 
-    def test_empty_state_has_features_row(self):
-        """Empty state should show platform benefits."""
-        content = self._get_marketplace_content()
-        self.assertIn("Africa-wide reach", content, "Empty state must highlight Africa-wide reach.")
+    def test_empty_category_explains_itself(self):
+        content = self._content(vertical="gym")
+        self.assertIn("No listings in Gyms &amp; fitness yet", content)
 
 
 @pytest.mark.django_db
@@ -562,28 +506,20 @@ class MarketplaceListingCardUpgradeTests(TestCase):
         )
         self.client = Client()
 
-    def test_listing_card_renders_vertical_badge(self):
-        """Listing cards must include a vertical category badge."""
-        url = reverse("marketplace:home")
-        response = self.client.get(url)
+    def test_listing_card_renders_category_label(self):
+        """Listing cards name the category in words (no emoji or clip-art)."""
+        response = self.client.get(reverse("marketplace:home"))
         self.assertEqual(response.status_code, 200)
         content = response.content.decode("utf-8")
-        self.assertIn(
-            "listing-vertical-badge",
-            content,
-            "Listing cards must render a vertical badge element.",
-        )
+        card = content[content.index('data-testid="listing-card"'):]
+        self.assertIn('<div class="mp-card-meta">Phones</div>', card[:1500])
 
-    def test_listing_card_renders_view_cue(self):
-        """Listing cards must include a 'View' hover cue."""
-        url = reverse("marketplace:home")
-        response = self.client.get(url)
-        content = response.content.decode("utf-8")
-        self.assertIn(
-            "listing-view-cue",
-            content,
-            "Listing cards must render a view cue element.",
-        )
+    def test_listing_card_without_photo_uses_typographic_tile(self):
+        """No photo: a quiet initials tile, never an emoji placeholder."""
+        content = self.client.get(reverse("marketplace:home")).content.decode("utf-8")
+        self.assertIn('<div class="mp-tile" aria-hidden="true"><b>CT</b></div>', content)
+        for emoji in ("📱", "📦", "🛍️", "🏪"):
+            self.assertNotIn(emoji, content)
 
     def test_listing_card_still_links_to_detail(self):
         """Listing cards must still link to the listing detail page."""
@@ -631,7 +567,7 @@ class MarketplaceListingMediaRenderingTests(TestCase):
 
         self.assertIn("Missing Legacy Image", content)
         self.assertNotIn("missing-image.jpg", content)
-        self.assertIn("listing-img-placeholder", content)
+        self.assertIn('class="mp-tile"', content)
 
         listing = MarketplaceListing.objects.get(title="Missing Legacy Image")
         self.assertEqual(listing_media(listing)["kind"], "placeholder")
@@ -701,7 +637,7 @@ class MarketplaceListingMediaRenderingTests(TestCase):
 
         self.assertIn("Missing Gallery Image", content)
         self.assertNotIn("missing-primary.jpg", content)
-        self.assertIn("listing-img-placeholder", content)
+        self.assertIn('class="mp-tile"', content)
 
     def test_remote_storage_url_renders_without_exists_check(self):
         class RemoteStorage:
@@ -1237,7 +1173,7 @@ class MarketplaceListingMediaRenderingTests(TestCase):
         self.assertIn("Fallback Store", content)
         self.assertNotIn("missing-logo.png", content)
         self.assertNotIn("missing-banner.png", content)
-        self.assertIn(self.biz.name[:2].upper(), content)
+        self.assertIn('<span class="mp-mono" aria-hidden="true">FS</span>', content)  # "Fallback Store" initials
 
     def test_storefront_settings_survives_missing_storefront_profile_table(self):
         user = User.objects.create_user("store_gap_manager", "store-gap@example.com", "testpass123")
@@ -1350,3 +1286,14 @@ class MarketplaceListingMediaRenderingTests(TestCase):
         listing.refresh_from_db()
         self.assertIn("keep-primary", listing.media_file.name)
         self.assertNotIn("should-not-win", listing.media_file.name)
+
+
+@pytest.mark.django_db
+def test_public_marketplace_pages_render_no_template_comments(client):
+    """Multi-line {# #} comments render as text in Django; none may leak to shoppers."""
+    biz = Business.objects.create(name="Comment Shop", slug="comment-shop", business_kind="phones", status="ACTIVE")
+    listing = MarketplaceListing.objects.create(business=biz, title="Comment item", status=ListingStatus.LIVE)
+    for url in (reverse("marketplace:home"), reverse("marketplace:business", args=[biz.slug]),
+                reverse("marketplace:listing", args=[biz.slug, listing.listing_slug])):
+        html = client.get(url).content.decode()
+        assert "{#" not in html and "#}" not in html, url

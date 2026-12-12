@@ -301,3 +301,31 @@ __all__ = [
     "DEFAULT_CONFIG",
     "get_vertical_config",
 ]
+
+
+# Customer-facing category names for Marketplace listings (no emoji or icons).
+CATEGORY_LABELS: dict[str, str] = {
+    "phones": "Phones",
+    "electronics": "Electronics",
+    "clothing": "Fashion",
+    "farm": "Farm produce",
+    "gym": "Gyms & fitness",
+    "car_dealer": "Cars for sale",
+    "car_hire": "Car hire",
+    "pharmacy": "Pharmacy",
+    "liquor": "Drinks",
+    "grocery": "Groceries",
+    "groceries": "Groceries",
+    "hardware": "Hardware",
+    "cement": "Cement",
+    "energy": "Solar & energy",
+    "welding": "Welding",
+    "mixed_retail": "General store",
+}
+
+
+def category_label(vertical: str | None) -> str:
+    v = (vertical or "").strip()
+    if not v:
+        return ""
+    return CATEGORY_LABELS.get(v, v.replace("_", " ").capitalize())

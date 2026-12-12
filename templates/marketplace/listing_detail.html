@@ -623,24 +623,13 @@
     margin-bottom: 1rem;
   }
 </style>
+{% load static %}<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="{% static 'css/marketplace.css' %}">
 </head>
-<body>
+<body class="mp mp-detail">
 
-<!-- Navigation -->
-<nav class="mkt-navbar">
-  <div class="mkt-navbar-inner">
-    <a class="mkt-brand-link" href="/marketplace/">
-      <div class="mkt-brand-icon">
-        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9,22 9,12 15,12 15,22"/></svg>
-      </div>
-      <span class="mkt-brand-text">Marketplace</span>
-    </a>
-    <span class="nav-sep">/</span>
-    <a href="/marketplace/{{ business.slug }}/" class="nav-biz-link">{{ business.name }}</a>
-    <div class="nav-spacer"></div>
-    <a href="{% url 'accounts:login' %}" class="btn-nav-ghost">Sign In</a>
-  </div>
-</nav>
+{% include "marketplace/_header.html" %}
 
 <div class="listing-page-wrap">
 
@@ -679,11 +668,9 @@
           <source src="{{ media.url }}">
         </video>
       {% else %}
-        <div class="gallery-main-placeholder">
-          {{ media.placeholder_icon }}
-        </div>
+        <div class="gallery-main-placeholder" aria-hidden="true">{{ listing.title|mp_initials }}</div>
       {% endif %}
-      <template id="galleryFallback"><div class="gallery-main-placeholder">{{ media.placeholder_icon }}</div></template>
+      <template id="galleryFallback"><div class="gallery-main-placeholder" aria-hidden="true">{{ listing.title|mp_initials }}</div></template>
       {% endwith %}
 
       <!-- Vertical metadata -->
@@ -824,13 +811,13 @@
       <a href="/marketplace/{{ business.slug }}/{{ other.listing_slug }}/" class="more-card">
         {% with media=other|listing_card_media %}
         {% if media.kind == "image" %}
-          <img src="{{ media.url }}" alt="{{ media.alt }}" class="more-img" loading="lazy" decoding="async" onerror="this.replaceWith(document.createTextNode('{{ media.placeholder_icon }}'));">
+          <img src="{{ media.url }}" alt="{{ media.alt }}" class="more-img" loading="lazy" decoding="async" onerror="this.outerHTML='<div class=&quot;more-img-placeholder&quot; aria-hidden=&quot;true&quot;>{{ other.title|mp_initials }}</div>';">
         {% elif media.kind == "video" %}
           <video class="more-video" muted playsinline preload="metadata" aria-label="{{ media.alt }}">
             <source src="{{ media.url }}">
           </video>
         {% else %}
-          <div class="more-img-placeholder">{{ media.placeholder_icon }}</div>
+          <div class="more-img-placeholder" aria-hidden="true">{{ other.title|mp_initials }}</div>
         {% endif %}
         {% endwith %}
         <div class="more-body">
@@ -847,18 +834,7 @@
 
 </div>
 
-<!-- Footer -->
-<footer class="mkt-footer">
-  <div class="mkt-footer-inner">
-    <div class="footer-copy">Powered by <strong style="color:rgba(255,255,255,.8);">Emajinet</strong> &mdash; Business OS for Africa</div>
-    <div class="footer-links">
-      <a href="/marketplace/">Marketplace</a>
-      <a href="/marketplace/{{ business.slug }}/">{{ business.name }}</a>
-      <a href="{% url 'accounts:login' %}">Sign In</a>
-      <a href="/">Home</a>
-    </div>
-  </div>
-</footer>
+{% include "marketplace/_footer.html" %}
 
 <script>
 function setMain(thumb) {

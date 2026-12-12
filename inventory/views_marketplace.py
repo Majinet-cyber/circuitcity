@@ -323,6 +323,12 @@ def public_listings():
     )
 
 
+def _category_label(vertical: str) -> str:
+    from inventory.marketplace_vertical_config import category_label
+
+    return category_label(vertical)
+
+
 def _tenga_marketplace_variant(vertical: str, other_filters: bool) -> str | None:
     try:
         from staticpages.tenga import marketplace_variant
@@ -423,15 +429,22 @@ def marketplace_home(request: HttpRequest) -> HttpResponse:
         paginator = Paginator(listings_qs, 24)
         page_obj = paginator.get_page(request.GET.get("page", 1))
 
-        available_verticals = (
+        from django.db.models import Count
+
+        from inventory.marketplace_vertical_config import category_label
+
+        # Only categories customers can actually open, with real counts (no empty dead ends).
+        category_rows = (
             public_listings()
             .exclude(vertical="")
-            .values_list("vertical", flat=True)
-            .distinct()
-            .order_by("vertical")
+            .values("vertical")
+            .annotate(n=Count("pk"))
+            .order_by("-n", "vertical")
         )
-
-        from django.db.models import Count
+        categories = [{"key": r["vertical"], "label": category_label(r["vertical"]), "count": r["n"]}
+                      for r in category_rows]
+        available_verticals = [c["key"] for c in categories]
+        totals = public_listings().aggregate(listings=Count("pk"), businesses=Count("business", distinct=True))
 
         from django.db.models import Q as _Q
 
@@ -449,6 +462,8 @@ def marketplace_home(request: HttpRequest) -> HttpResponse:
         paginator = Paginator([], 24)
         page_obj = paginator.get_page(1)
         available_verticals = []
+        categories = []
+        totals = {"listings": 0, "businesses": 0}
         featured_businesses = []
 
     return render(
@@ -469,6 +484,10 @@ def marketplace_home(request: HttpRequest) -> HttpResponse:
             "tenga_variant": _tenga_marketplace_variant(vertical_filter, bool(
                 search_q or location_q or min_price is not None or max_price is not None)),
             "available_verticals": available_verticals,
+            "categories": categories,
+            "vertical_label": _category_label(vertical_filter),
+            "total_listings": totals.get("listings") or 0,
+            "total_businesses": totals.get("businesses") or 0,
             "featured_businesses": featured_businesses,
             "hide_nav": True,
         },

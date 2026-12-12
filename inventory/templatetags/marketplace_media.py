@@ -31,6 +31,23 @@ def safe_media_url(field_file):
 
 
 @register.filter
+def mp_category(vertical):
+    """Customer-facing category name for a listing's vertical."""
+    from inventory.marketplace_vertical_config import category_label
+
+    return category_label(vertical)
+
+
+@register.filter
+def mp_initials(text):
+    """Up to two initials for a typographic placeholder tile (no clip-art)."""
+    words = [w for w in str(text or "").replace("-", " ").split() if w[:1].isalnum()]
+    if not words:
+        return "E"
+    return "".join(w[0] for w in words[:2]).upper()
+
+
+@register.filter
 def replace(value, arg):
     """Replace occurrences in a string. Usage: {{ value|replace:"old,new" }}"""
     try:
