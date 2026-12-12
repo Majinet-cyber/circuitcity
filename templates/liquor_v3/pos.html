@@ -283,6 +283,7 @@
   var picker = document.getElementById('picker'), q = document.getElementById('q');
   var lineBox = document.getElementById('line'), qty = document.getElementById('qty'), price = document.getElementById('price');
   var cart = [], current = null;
+  window.EmajinetWork && EmajinetWork.watch('sale-basket', function () { return cart.length > 0; });
   var form = document.getElementById('checkout');
   function mk(v) { return 'MK ' + Math.round(v).toLocaleString(); }
   function money(v) { var n = parseFloat(String(v).replace(/,/g, '')); return isFinite(n) ? n : 0; }

@@ -724,6 +724,12 @@
     .hamburger-bars::after { top: 7px; }
   </style>
   <!-- =================== /MENU RESCUE (CSS) =================== -->
+  <script>
+    /* Work guard registry (static/js/emajinet-updates.js). Pages register open work early,
+       e.g. EmajinetWork.watch('sale-basket', () => cart.length > 0); the update notice waits for it. */
+    window.EmajinetWork = window.EmajinetWork || { _watch: {}, _holds: {}, watch: function (k, f) { this._watch[k] = f; },
+      hold: function (k) { this._holds[k || 'work'] = true; }, release: function (k) { delete this._holds[k || 'work']; } };
+  </script>
 </head>
 <body>
 
@@ -1014,6 +1020,14 @@
                 <a href="{{ url_feedback_form|default:'/landing/contact/' }}" class="dropdown-item">
                   <i class="bi bi-chat-left-text me-2"></i> Feedback
                 </a>
+                {% if EMAJINET_UPDATES_ON %}
+                <a href="{% url 'accounts:about_emajinet' %}" class="dropdown-item fw-semibold" data-em-update-item data-testid="avatar-update-available" hidden style="color:#c4500e">
+                  <i class="bi bi-arrow-repeat me-2"></i> Update available
+                </a>
+                <a href="{% url 'accounts:about_emajinet' %}" class="dropdown-item" data-testid="avatar-about">
+                  <i class="bi bi-info-circle me-2"></i> About Emajinet <span class="text-muted small ms-1">v{{ APP_VERSION }}</span>
+                </a>
+                {% endif %}
                 {% if request.user.is_authenticated %}
                   <form method="post" action="{{ url_logout|default:'/accounts/logout/' }}" class="d-block m-0 p-0" id="logout-form">
                     {% csrf_token %}
@@ -2013,8 +2027,11 @@ document.addEventListener('DOMContentLoaded', function() {
 </script>
 {% endif %}
 
-<!-- App Version Check -->
-{% if APP_VERSION %}
+<!-- App Version Check: the shared release module when EMAJINET_UPDATES is on (partials/em_updates.html);
+     otherwise the original version-only checker below, unchanged. -->
+{% if EMAJINET_UPDATES_ON %}
+{% include "partials/em_updates.html" %}
+{% elif APP_VERSION %}
 <script>
   (function() {
     const CURRENT_VERSION = "{{ APP_VERSION }}";

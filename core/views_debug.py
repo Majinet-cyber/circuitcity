@@ -19,24 +19,25 @@ logger = logging.getLogger(__name__)
 
 
 def app_version_view(request: HttpRequest) -> JsonResponse:
-    """
-    Return the current app version as JSON.
-    Public endpoint - no authentication required.
-    Used by PWA / service worker / Android wrapper for version checks.
+    """What the server runs now: version, build, release date and short notes.
+
+    Public and small: no tenant data, credentials or internal notes. Old
+    clients read "version" (and "build"); "timestamp" is kept for them but is
+    never used to detect a release. Never cached, so every check is fresh.
     """
     import datetime
-    import os
 
-    environment = "production" if not settings.DEBUG else "development"
-    build = getattr(settings, "BUILD_ID", os.environ.get("BUILD_ID", "local-dev"))
-    version = getattr(settings, "APP_VERSION", "1.1.0")
+    from core import release
 
-    return JsonResponse({
-        "version": version,
-        "build": build,
-        "environment": environment,
-        "timestamp": datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
-    })
+    payload = release.public_payload()
+    payload["version"] = getattr(settings, "APP_VERSION", payload["version"])
+    payload["build"] = getattr(settings, "BUILD_ID", payload["build"])
+    payload["environment"] = "production" if not settings.DEBUG else "development"
+    payload["timestamp"] = datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+    response = JsonResponse(payload)
+    response["Cache-Control"] = "no-store, max-age=0"
+    response["Pragma"] = "no-cache"
+    return response
 
 
 @login_required

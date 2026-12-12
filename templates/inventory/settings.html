@@ -343,6 +343,7 @@
       <a href="#sounds"><i class="bi bi-volume-up"></i>Sounds</a>
       <a href="#storefront"><i class="bi bi-shop"></i>Storefront</a>
       <a href="#business-health"><i class="bi bi-activity"></i>Insights</a>
+      {% if EMAJINET_UPDATES_ON %}<a href="{% url 'accounts:about_emajinet' %}" data-testid="settings-about"><i class="bi bi-info-circle"></i>About Emajinet <span style="opacity:.65;font-weight:500">v{{ APP_VERSION }}</span></a>{% endif %}
     </nav>
 
     {% if hub.checklist %}

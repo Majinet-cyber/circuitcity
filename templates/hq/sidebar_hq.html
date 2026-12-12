@@ -113,5 +113,6 @@
       <a href="{% url 'logout' %}"><i class="bi bi-box-arrow-right"></i><span>Logout</span></a>
     </li>
   </ul>
+  {% if EMAJINET_UPDATES_ON %}<div class="em-ver-foot">{% include "partials/em_version.html" %}</div>{% endif %}
 </aside>
 

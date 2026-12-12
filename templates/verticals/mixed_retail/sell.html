@@ -91,6 +91,7 @@
   if (!form) return;
   var products = JSON.parse(document.getElementById('product-data').textContent);
   var cart = [];
+  window.EmajinetWork && EmajinetWork.watch('sale-basket', function () { return cart.length > 0; });
   function money(v) { var n = parseFloat(String(v || '').replace(/,/g, '')); return isFinite(n) ? n : 0; }
   function fmt(n) { return 'MK ' + Math.round(n).toLocaleString(); }
   function el(tag, attrs, text) { var e = document.createElement(tag); for (var k in (attrs || {})) e.setAttribute(k, attrs[k]); if (text != null) e.textContent = text; return e; }

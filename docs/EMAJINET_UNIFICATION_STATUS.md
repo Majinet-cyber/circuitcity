@@ -63,5 +63,7 @@ Behind flags, **off in production**: `EMAJINET_ONBOARDING_V2`, `EMAJINET_MAKE_IT
 
 ## Deployment
 
-Production (`mobile-layout-v1`) runs `78ac75af` (verified live, build stamp). Commits after it
-are local on `emajinet-2.0/foundation` until the owner approves a ship.
+Production (`mobile-layout-v1`) runs `0fc62a6e` (M2, pushed with the owner's approval; `origin/mobile-layout-v1`).
+Local on `emajinet-2.0/foundation`, not pushed, each awaiting the owner's go-ahead: `b0563ebf` Tenga financing,
+`9532bc50` Marketplace rebuild, `d232dd62` Add product (pick → prices), `2e88f291` Landing hero, and the
+versioning/update release (`docs/RELEASES.md`, flag `EMAJINET_UPDATES` off by default).

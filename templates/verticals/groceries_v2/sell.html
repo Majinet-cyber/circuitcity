@@ -219,6 +219,7 @@
 
 <script>
 let cart = [];
+window.EmajinetWork && EmajinetWork.watch('sale-basket', function () { return cart.length > 0; });
 let saleMode = '{{ sale_mode }}';
 let selectedPayment = 'CASH';
 

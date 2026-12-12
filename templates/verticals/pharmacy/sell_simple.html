@@ -348,6 +348,7 @@
 <script>
 // Shopping cart state
 let cart = [];
+window.EmajinetWork && EmajinetWork.watch('sale-basket', function () { return cart.length > 0; });
 let selectedPaymentMethod = null;
 
 // Add product to cart (instant add for top items)

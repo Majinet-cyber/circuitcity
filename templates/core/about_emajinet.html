@@ -1,0 +1,82 @@
+{% extends "base.html" %}
+{% block title %}About Emajinet{% endblock %}
+{% block header_title %}About Emajinet{% endblock %}
+{% block content %}
+<style>
+  .ab { max-width: 720px; margin: 0 auto; padding: 8px 4px 48px; color: #17150f; }
+  .ab-card { background: #fff; border: 1px solid #e7e2da; border-radius: 16px; padding: 20px 22px; margin-bottom: 16px; }
+  .ab h1 { font-size: 1.6rem; font-weight: 800; letter-spacing: -.02em; margin: 0 0 4px; }
+  .ab-muted { color: #6f685f; font-size: .95rem; margin: 0; }
+  .ab-meta { display: flex; flex-wrap: wrap; gap: 10px 28px; margin: 16px 0 0; }
+  .ab-meta dt { font-size: .8rem; color: #7a736a; font-weight: 600; }
+  .ab-meta dd { margin: 2px 0 0; font-weight: 700; display: flex; align-items: center; gap: 8px; }
+  .ab-build { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-weight: 600; background: #f6f4f0; border: 1px solid #e7e2da; border-radius: 6px; padding: 2px 8px; }
+  .ab-btn { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 16px; border-radius: 10px; border: 1px solid #d9d3ca; background: #fff; color: #17150f; font-weight: 600; cursor: pointer; }
+  .ab-btn:hover { border-color: #17150f; }
+  .ab-btn--primary { background: #f2661b; border-color: #f2661b; color: #fff; }
+  .ab-btn--primary:hover { background: #c4500e; border-color: #c4500e; }
+  .ab-copy { min-height: 36px; padding: 0 10px; font-size: .85rem; }
+  .ab-check { display: flex; align-items: center; flex-wrap: wrap; gap: 10px 16px; margin-top: 18px; }
+  .ab-result { font-size: .95rem; color: #47423b; }
+  .ab h2 { font-size: 1.1rem; font-weight: 750; margin: 0 0 12px; }
+  .ab-rel { border-top: 1px solid #efebe4; padding: 14px 0 6px; }
+  .ab-rel:first-of-type { border-top: 0; padding-top: 0; }
+  .ab-rel h3 { font-size: 1rem; font-weight: 700; margin: 0; display: flex; gap: 10px; align-items: baseline; flex-wrap: wrap; }
+  .ab-rel h3 span { font-size: .85rem; color: #7a736a; font-weight: 500; }
+  .ab-rel ul { margin: 8px 0 0; padding-left: 20px; color: #47423b; }
+  .ab-tag { font-size: .72rem; font-weight: 700; color: #15803d; background: #f0fdf4; border: 1px solid #bbe5c8; border-radius: 999px; padding: 1px 8px; }
+</style>
+<div class="ab" data-testid="about-emajinet">
+  <section class="ab-card">
+    <h1>Emajinet v{{ current.version }}</h1>
+    <p class="ab-muted">{% if current.date %}Released {{ current.date }}{% else %}Release date not recorded{% endif %}</p>
+    <dl class="ab-meta">
+      <div><dt>Version</dt><dd>{{ current.version }}</dd></div>
+      <div><dt>Build (for support)</dt><dd><code class="ab-build" id="abBuild">{{ build }}</code>
+        <button type="button" class="ab-btn ab-copy" id="abCopy" aria-describedby="abBuild">Copy</button></dd></div>
+    </dl>
+    <div class="ab-check">
+      <button type="button" class="ab-btn ab-btn--primary" id="abCheck">Check for updates</button>
+      <span class="ab-result" id="abResult" role="status" aria-live="polite"></span>
+    </div>
+  </section>
+
+  <section class="ab-card" id="release-history">
+    <h2>Release history</h2>
+    {% for r in history %}
+    <article class="ab-rel">
+      <h3>v{{ r.version }} <span>{% if r.date %}{{ r.date }}{% else %}Date not recorded{% endif %}</span>{% if forloop.first %}<span class="ab-tag">Running</span>{% endif %}</h3>
+      {% if r.notes %}<ul>{% for n in r.notes %}<li>{{ n }}</li>{% endfor %}</ul>{% endif %}
+    </article>
+    {% endfor %}
+  </section>
+</div>
+<script>
+(function () {
+  var copy = document.getElementById('abCopy'), build = document.getElementById('abBuild');
+  copy.addEventListener('click', function () {
+    var text = build.textContent.trim();
+    var done = function () { copy.textContent = 'Copied'; setTimeout(function () { copy.textContent = 'Copy'; }, 1800); };
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(done, function () {});
+    else { var r = document.createRange(); r.selectNodeContents(build); var s = getSelection(); s.removeAllRanges(); s.addRange(r); try { document.execCommand('copy'); done(); } catch (e) {} }
+  });
+  var btn = document.getElementById('abCheck'), out = document.getElementById('abResult');
+  var TEXT = {
+    current: 'You’re on the latest version.',
+    available: 'An update is ready. Use Refresh to update.',
+    busy: 'An update is ready. Finish or save your work to update.',
+    offline: 'You’re offline. Connect to check for updates.',
+    error: 'Couldn’t check right now. Try again in a moment.'
+  };
+  btn.addEventListener('click', function () {
+    if (!window.EmajinetUpdates) { out.textContent = TEXT.error; return; }
+    btn.disabled = true; out.textContent = 'Checking…';
+    window.EmajinetUpdates.checkNow().then(function (r) {
+      var t = TEXT[r.state] || TEXT.error;
+      if (r.state === 'available' && r.target && window.EmajinetUpdates.isNewer && window.EmajinetUpdates.isNewer(r.target.version)) t = 'Emajinet v' + r.target.version + ' is ready. Use Refresh to update.';
+      out.textContent = t;
+    }, function () { out.textContent = TEXT.error; }).then(function () { btn.disabled = false; });
+  });
+}());
+</script>
+{% endblock %}

@@ -1,0 +1,1 @@
+{% comment %}The running version, linking to About Emajinet. Usage: {% include "partials/em_version.html" with css="..." %}{% endcomment %}{% if EMAJINET_UPDATES_ON %}<a class="em-ver {{ css }}" href="{% url 'accounts:about_emajinet' %}" data-testid="em-version" title="About Emajinet">Emajinet v{{ APP_VERSION }}</a>{% endif %}

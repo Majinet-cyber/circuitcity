@@ -168,10 +168,15 @@ def static_versioning(request) -> Dict[str, Any]:
 
     # In production, use BUILD_ID from environment (set during deployment)
     # In dev, use timestamp to ensure fresh assets on every server restart
-    build_id = os.environ.get("BUILD_ID") or os.environ.get("RENDER_GIT_COMMIT", "")[:8]
+    # The same deterministic build as the page and /api/version/ (core/release.py):
+    # the deployed commit, or a hash of the release record locally. Never a time.
+    from django.conf import settings
+
+    build_id = getattr(settings, "BUILD_ID", "")
     if not build_id:
-        # Fallback to timestamp for dev (changes on server restart)
-        build_id = str(int(time.time()))
+        from core import release
+
+        build_id = release.build_id()
 
     return {
         "BUILD_ID": build_id,

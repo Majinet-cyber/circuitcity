@@ -157,6 +157,7 @@ const CSRF = (() => {
 })();
 let products = [];
 let basket = [];
+window.EmajinetWork && EmajinetWork.watch('sale-basket', function () { return basket.length > 0; });
 
 function money(n){ return 'MWK ' + Number(n || 0).toLocaleString(undefined,{maximumFractionDigits:2}); }
 function message(el, type, text){ el.className = 'inline-message ' + type; el.textContent = text; el.style.display = 'block'; }

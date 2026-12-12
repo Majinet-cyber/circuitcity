@@ -5,6 +5,7 @@ from django.urls import path, reverse_lazy
 from django.views.generic import RedirectView
 
 from . import views
+from core.views_release import about_emajinet
 
 app_name = "accounts"
 
@@ -92,6 +93,7 @@ urlpatterns = [
     # -------------------------------
     path("settings/", views.settings_unified, name="settings_unified"),
     path("settings/home/", views.settings_home, name="settings_home"),
+    path("settings/about/", about_emajinet, name="about_emajinet"),
     path("settings/profile/", views.settings_profile, name="settings_profile"),
     path("settings/currency/", views.settings_currency, name="settings_currency"),
     path("settings/security/", views.settings_security, name="settings_security"),

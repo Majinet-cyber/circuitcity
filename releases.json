@@ -1,0 +1,19 @@
+{
+  "_about": "Emajinet release history. The first entry is the running version. Change it only with: python manage.py release patch|minor|major --note \"...\" (see docs/RELEASES.md).",
+  "releases": [
+    {
+      "version": "2.0.0",
+      "date": "2026-12-12",
+      "notes": [
+        "Add products by picking them: every department starts with familiar items.",
+        "A clearer Marketplace, and phone and solar financing through Tenga.",
+        "See the running version, what's new, and update when your work is safe."
+      ]
+    },
+    {
+      "version": "1.1.0",
+      "date": "",
+      "notes": []
+    }
+  ]
+}

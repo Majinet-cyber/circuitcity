@@ -211,6 +211,7 @@
   var byImei = {}, unitGroup = {};
   groups.forEach(function (g) { g.units.forEach(function (u) { unitGroup[u.id] = g; if (u.imei) byImei[u.imei] = u; if (u.imei2) byImei[u.imei2] = u; }); });
   var cart = [], brand = 'ALL', cat = 'all', openKey = null;
+  window.EmajinetWork && EmajinetWork.watch('sale-basket', function () { return cart.length > 0; });
   var byCode = {};
   groups.forEach(function (g) { g.units.forEach(function (u) { if (u.imei) byCode[u.imei.trim().toUpperCase()] = u; }); });
   var $ = function (id) { return document.getElementById(id); };

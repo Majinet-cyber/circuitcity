@@ -16,6 +16,10 @@
     customLabel: "", jerseyTemplate: null, lastLoad: null, saved: parseInt(D.saved || "0", 10) || 0, product: null,
     matchCtrl: null, saving: false
   };
+  // Release updates wait while prices are being entered or a save is in flight.
+  if (window.EmajinetWork) EmajinetWork.watch("add-product", function () {
+    return S.saving || (!$("paPrice").hidden && !!($("paCost").value || $("paSell").value || $("paOpenQty").value));
+  });
 
   function el(tag, attrs, text) {
     var e = document.createElement(tag);

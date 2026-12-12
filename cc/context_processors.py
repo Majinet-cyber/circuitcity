@@ -51,9 +51,10 @@ def build_meta(_request) -> Dict[str, Any]:
     - STATIC_VERSION defaults to BUILD_SHA (used as a cache-buster in base.html).
     - Also passes APP_NAME/APP_ENV for convenience in layouts.
     """
-    build_sha = _get_git_sha()
-    build_id = os.getenv("RENDER_GIT_COMMIT") or os.getenv("GIT_COMMIT") or os.getenv("APP_VERSION") or build_sha
-    static_version = os.getenv("STATIC_VERSION") or build_sha
+    # One build id for templates, asset URLs and /api/version/ (core/release.py).
+    build_sha = getattr(settings, "BUILD_ID", "") or _get_git_sha()
+    build_id = build_sha
+    static_version = build_sha
 
     return {
         "BUILD_SHA": build_sha,
@@ -199,7 +200,17 @@ def app_version(request) -> Dict[str, Any]:
     """
     from django.conf import settings
 
-    return {"APP_VERSION": getattr(settings, "APP_VERSION", "1.1.0")}
+    from core import release
+
+    flag = bool(getattr(settings, "EMAJINET_UPDATES", False))
+    user = getattr(request, "user", None)
+    return {
+        "APP_VERSION": getattr(settings, "APP_VERSION", release.version()),
+        "APP_RELEASE_DATE": getattr(settings, "APP_RELEASE_DATE", ""),
+        # Staff-facing update notice and version badges: signed-in pages only.
+        "EMAJINET_UPDATES_ON": flag and bool(user and user.is_authenticated),
+        "EMAJINET_UPDATES": flag,
+    }
 
 
 def currency_config(request) -> Dict[str, Any]:

@@ -1,0 +1,42 @@
+/* Emajinet release notice and version badge (static/js/emajinet-updates.js) */
+.em-upd {
+  position: fixed; z-index: 10050; right: 16px; bottom: calc(16px + var(--em-upd-extra, 0px));
+  width: min(380px, calc(100vw - 24px)); box-sizing: border-box;
+  display: flex; flex-direction: column; gap: 10px; padding: 14px 14px 10px 16px;
+  background: #fff; color: #17150f; border: 1px solid #e7e2da; border-radius: 14px;
+  box-shadow: 0 12px 32px rgba(23, 21, 15, .14), 0 2px 6px rgba(23, 21, 15, .06);
+  font: 14px/1.4 "Schibsted Grotesk", -apple-system, "Segoe UI", Roboto, sans-serif;
+}
+.em-upd[hidden] { display: none; }
+.em-upd-text { display: flex; flex-direction: column; gap: 2px; padding-right: 4px; }
+.em-upd-title { font-size: 15px; font-weight: 700; letter-spacing: -.01em; }
+.em-upd-sub { color: #5c564d; font-size: 13.5px; }
+.em-upd-sub:empty { display: none; }
+.em-upd-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 2px 4px; margin-left: -6px; }
+.em-upd button { font: inherit; cursor: pointer; min-height: 44px; border-radius: 10px; }
+.em-upd-primary { background: #f2661b; color: #fff; border: 1px solid #f2661b; font-weight: 700 !important; padding: 0 16px; margin-left: 6px; margin-right: 6px; }
+.em-upd-primary:hover { background: #c4500e; border-color: #c4500e; }
+.em-upd-primary[disabled] { opacity: .7; cursor: progress; }
+.em-upd-quiet { background: none; border: 0; color: #47423b; font-weight: 600; padding: 0 10px; }
+.em-upd-quiet:hover { color: #17150f; text-decoration: underline; text-underline-offset: 3px; }
+.em-upd button:focus-visible { outline: 2px solid #f2661b; outline-offset: 2px; }
+.em-upd button[hidden] { display: none; }
+.em-upd-news { border-top: 1px solid #efebe4; padding-top: 8px; font-size: 13.5px; color: #47423b; }
+.em-upd-news[hidden] { display: none; }
+.em-upd-news ul { margin: 4px 0 2px; padding-left: 18px; }
+.em-upd-news li + li { margin-top: 3px; }
+.em-upd-date { margin: 0; font-size: 12.5px; color: #7a736a; }
+.em-upd--toast { padding: 12px 16px; }
+@media (max-width: 991.98px) {
+  /* Above the mobile tab bar and the home indicator */
+  .em-upd { left: 12px; right: 12px; width: auto;
+    bottom: calc(var(--dock-h, 64px) + var(--safe-bottom, env(safe-area-inset-bottom, 0px)) + 12px + var(--em-upd-extra, 0px)); }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .em-upd:not([hidden]) { animation: em-upd-in .22s ease-out; }
+  @keyframes em-upd-in { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+}
+
+.em-ver { display: inline-block; font-size: 12px; font-weight: 600; color: inherit; opacity: .7; text-decoration: none; letter-spacing: .01em; }
+.em-ver:hover, .em-ver:focus-visible { opacity: 1; text-decoration: underline; text-underline-offset: 3px; }
+.em-ver-foot { padding: 10px 14px 4px; }

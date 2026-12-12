@@ -224,7 +224,18 @@ TENGA_BASE_URL = os.environ.get("TENGA_BASE_URL", "https://tenga.emajinet.africa
 TENGA_SOLAR_STATUS = os.environ.get("TENGA_SOLAR_STATUS", "available").strip().lower()
 
 # --------------------------- app version ---------------------------
-APP_VERSION = os.environ.get("APP_VERSION", "1.1.0")
+# One version + build pair for the page, /api/version/ and asset URLs
+# (core/release.py). The version comes from the tracked releases.json; a
+# stale APP_VERSION env var is ignored (manage.py release check reports it).
+# Prepare releases with: python manage.py release patch|minor|major.
+from core import release as _release  # noqa: E402
+
+APP_VERSION = _release.version()
+BUILD_ID = _release.build_id()
+APP_RELEASE_DATE = _release.current().date
+# Refresh-to-update notice, version badges and About Emajinet (default off:
+# the old version-only checker in base.html stays in place).
+EMAJINET_UPDATES = env_bool("EMAJINET_UPDATES", False)
 
 # --------------------------- session & csrf ---------------------------
 SESSION_COOKIE_NAME = os.environ.get("SESSION_COOKIE_NAME", "cc_sessionid")
