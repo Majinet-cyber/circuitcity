@@ -53,7 +53,7 @@ Behind flags, **off in production**: `EMAJINET_ONBOARDING_V2`, `EMAJINET_MAKE_IT
 | 3 | Settings → Make it yours, non-destructive | Implemented but not integrated (flag off) | `capabilities/views.py` | Enable; expansion scenarios |
 | 4 | One shell, titles, no duplicates | In progress | `em-shell.css`, long names verified 320–1440 | Duplicate trial/logout audit; titles on legacy pages |
 | 5 | One dashboard framework | Not started | — | Extract from mixed_retail + identity card; groceries first |
-| 6 | Catalog + one picker in real flows | Implemented but not integrated (General Store add-product only, flag) | `catalog/` | Stock-in, sell, groceries, clothing |
+| 6 | Catalog + one picker in real flows | General Store Add product rebuilt as Pick item → Set prices → Done; verified locally (tests + rendered 320–1366), not released; behind `EMAJINET_CATALOG` / pilot ids | `catalog/pick.py`, `inventory/verticals/mixed_retail_pick.py`, `docs/add-product/` | Pilot on one real store; reuse the picker inside Stock In "new product", groceries, clothing |
 | 7 | One product-aware stock-in | Not started | — | Unknown vs zero cost |
 | 8 | One product-aware sell | Not started | — | |
 | 9 | One success component | Not started | — | From liquor/phones POS |

@@ -166,5 +166,9 @@ def test_picker_on_general_store_form(settings):
     url = reverse("mixed_retail:product_add")
     assert b"data-catalog-picker" not in c.get(url).content
     settings.EMAJINET_CATALOG = True
+    # Catalog on: Add product is the one Pick item -> Set prices -> Done flow (no second picker).
     r = c.get(url)
-    assert r.status_code == 200 and b"data-catalog-picker" in r.content
+    assert r.status_code == 200 and b'data-testid="add-product"' in r.content
+    assert b"data-catalog-picker" not in r.content and b"Step 3" not in r.content
+    # The classic form stays reachable as a fallback, with the shared picker.
+    assert b"data-catalog-picker" in c.get(url + "?classic=1").content

@@ -184,6 +184,13 @@ class RetailProduct(models.Model):
     # Core identity
     name = models.CharField(max_length=255)
     sku = models.CharField(max_length=100, blank=True, help_text="Stock code / barcode")
+    # Structured identity from Add product (Pick item -> Set prices). Optional: products
+    # created by hand or before this existed keep both empty.
+    catalog_template = models.ForeignKey(
+        "catalog.Template", on_delete=models.SET_NULL, null=True, blank=True, related_name="+",
+    )
+    variant = models.JSONField(default=dict, blank=True,
+                               help_text="Chosen options, e.g. {'team': 'Arsenal', 'kit': 'Home', 'size': 'L'}")
     brand = models.CharField(max_length=100, blank=True)
     model_number = models.CharField(max_length=100, blank=True)
 

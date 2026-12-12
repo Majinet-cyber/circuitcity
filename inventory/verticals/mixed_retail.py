@@ -507,6 +507,12 @@ def product_add(request):
         except Exception as exc:
             messages.error(request, f"Error adding product: {exc}")
 
+    # Shared catalog on (flag or pilot): Pick item -> Set prices -> Done.
+    from inventory.verticals import mixed_retail_pick
+
+    if mixed_retail_pick.enabled(business) and request.GET.get("classic") != "1":
+        return mixed_retail_pick.render_page(request, business)
+
     # Pre-fill department if provided in URL
     preselect_dept_id = request.GET.get("dept")
     preselect_dept = None
@@ -631,6 +637,8 @@ def stock_in(request):
         "business": business,
         "active_tab": "stock_in",
         "products": products,
+        # ?product=<id> preselects a product (e.g. straight after Add product); own products only.
+        "preselect_id": int(request.GET["product"]) if (request.GET.get("product") or "").isdigit() else None,
     }
     return render(request, "verticals/mixed_retail/stock_in.html", ctx)
 

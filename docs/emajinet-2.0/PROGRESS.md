@@ -31,6 +31,9 @@ or a business id is listed in `EMAJINET_PILOT_BUSINESS_IDS`.
 
 - Unification M1 finished for phone defaults: blank or unknown kinds use `analytics_kind` (generic), never Phones.
 - Unification M2: the real signup (step 2) asks what the merchant sells (searchable activities plus their own words), how they earn and whether they keep stock. It saves a profile and switches on only the General Store departments they ticked (none ticked = none). It creates no products, stock or prices. Behind `EMAJINET_ONBOARDING_V2`. Tests: `tests/test_unification_m2_signup.py`.
+- Tenga financing links on the landing page, navigation, Marketplace and the energy page (`docs/tenga/`). Not pushed.
+- Marketplace rebuilt: shared header/footer/card, real counts, categories from live listings, native enquiry dialog (`docs/marketplace/`). Not pushed.
+- General Store Add product rebuilt as Pick item → Set prices → Done behind `EMAJINET_CATALOG` / pilot ids (`docs/add-product/`). Migration 1106 adds `RetailProduct.catalog_template` and `variant` (nullable/defaulted). Tests: `catalog/tests/test_add_product_pick.py`. Not pushed.
 
 ### December 11 2026
 

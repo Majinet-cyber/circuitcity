@@ -23,11 +23,11 @@
     <form method="post">
       {% csrf_token %}
       <div style="margin-bottom:12px;">
-        <label style="font-size:.82rem;font-weight:600;display:block;margin-bottom:4px;">Product</label>
+        <label style="font-size:.82rem;font-weight:600;display:flex;justify-content:space-between;gap:8px;margin-bottom:4px;">Product <a href="{% url 'mixed_retail:product_add' %}?from=stock_in" style="font-weight:700;color:#c2410c;text-decoration:none;">+ New product</a></label>
         <select name="product_id" id="si-product" class="form-control" required style="width:100%;padding:9px 12px;border:1px solid #d1d5db;border-radius:8px;font-size:.9rem;">
           <option value="">— Select product —</option>
           {% for p in products %}
-          <option value="{{ p.id }}" data-serial="{{ p.track_serials|yesno:'1,0' }}">{{ p.name }} {% if p.department %}({{ p.department.name }}{% if p.category %} › {{ p.category.name }}{% endif %}){% endif %} — Stock: {{ p.stock_quantity|floatformat:"-3" }} {{ p.unit }}{% if p.track_serials %} (serial){% endif %}</option>
+          <option value="{{ p.id }}" data-serial="{{ p.track_serials|yesno:'1,0' }}"{% if p.id == preselect_id %} selected{% endif %}>{{ p.name }} {% if p.department %}({{ p.department.name }}{% if p.category %} › {{ p.category.name }}{% endif %}){% endif %} — Stock: {{ p.stock_quantity|floatformat:"-3" }} {{ p.unit }}{% if p.track_serials %} (serial){% endif %}</option>
           {% endfor %}
         </select>
       </div>
