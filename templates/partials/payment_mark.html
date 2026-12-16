@@ -1,0 +1,1 @@
+{% load assets %}<i class="pay-mark" aria-hidden="true">{% if method == "split" %}<i class="bi bi-diagram-2"></i>{% elif method == "other" %}<i class="bi bi-wallet2"></i>{% else %}<img src="{% asset_url method %}" alt="" width="28" height="28" decoding="async">{% endif %}</i>

@@ -1100,6 +1100,7 @@
         {% endwith %}
       {% endif %}
 
+      {% block page_messages %}
       {% if messages %}
         {% for message in messages %}
           <div class="msg
@@ -1113,6 +1114,7 @@
         {% endfor %}
       {% endif %}
 
+      {% endblock page_messages %}
       {% block body %}{% endblock %}
       {% block content %}{% endblock %}
       {% block page_content %}{% endblock %}

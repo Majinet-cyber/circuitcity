@@ -127,7 +127,7 @@ ILLUSTRATIONS = {
               '<g fill="#64748b"><rect x="14" y="10" width="12" height="4" rx="1"/><path d="M18 14h4v34l-2 6-2-6z"/><rect x="38" y="14" width="12" height="4" rx="1"/><path d="M42 18h4v30l-2 6-2-6z"/></g>'),
     "hammer": ("Hammer", "hardware", ["tool"],
                '<rect x="29" y="22" width="6" height="36" rx="2" fill="#a16207"/><path d="M14 10h28l8 6v8H42l-2-4H14z" fill="#475569"/>'),
-    "paint-bucket": ("Paint", "hardware", ["paint tin", "paint bucket", "emulsion"],
+    "paint-bucket": ("Paint", "hardware", ["paint tin", "paint bucket", "emulsion", "primer", "undercoat"],
                      '<path d="M14 18h36l-3 38H17z" fill="#f8fafc" stroke="#94a3b8" stroke-width="2"/><path d="M14 18h36v8c-6 0-6 8-12 8s-6-8-12-8-6 0-12 0z" fill="#2563eb"/>'
                      '<path d="M14 18c0-8 36-8 36 0" fill="none" stroke="#64748b" stroke-width="2"/>'),
     "pipe": ("Pipe", "hardware", ["pvc pipe", "plumbing", "fittings"],
@@ -363,6 +363,23 @@ ILLUSTRATIONS = {
                    '<g fill="none" stroke="currentColor" stroke-width="4"><circle cx="32" cy="32" r="24"/><circle cx="32" cy="32" r="14"/><circle cx="32" cy="32" r="4" fill="currentColor"/></g>'),
     "app-credit-readiness": ("Financial readiness", "app", ["credit readiness", "loan readiness", "financing"],
                              '<g fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"><path d="M32 4 8 14v16c0 14 10 24 24 30 14-6 24-16 24-30V14z"/><path d="M22 32l7 7 13-14"/></g>'),
+    "store-awning": ("Corner shop", "app", [],
+                     '<ellipse cx="32" cy="56" rx="30" ry="4" fill="#131632" opacity=".4"/>'
+                     '<circle cx="35" cy="30" r="26" fill="#ffc876"/>'
+                     '<path fill="#fff4be" d="M7 7l1.4 4.6L13 13l-4.6 1.4L7 19l-1.4-4.6L1 13l4.6-1.4zM57 5l1 3 3 1-3 1-1 3-1-3-3-1 3-1z"/>'
+                     '<rect x="10" y="20" width="44" height="35" rx="2" fill="#ffe1b4"/>'
+                     '<path fill="#ffba74" d="M10 23h44v10H10z"/><rect x="15" y="33" width="20" height="14" rx="1.5" fill="#283052"/>'
+                     '<path d="M17 35h16v10H17z" fill="#78e3da"/><path d="M22 35h4l-6 10h-3zm7 0h2l-6 10h-2z" fill="#d5fff6"/>'
+                     '<rect x="38" y="33" width="12" height="22" rx="1" fill="#20575f"/><path fill="#53c9be" d="M40 35h8v11h-8z"/>'
+                     '<circle cx="41" cy="49" r="1" fill="#ffdb8e"/><rect x="13" y="46" width="24" height="2.5" rx="1" fill="#fa7532"/>'
+                     '<path d="M8 54h48v2H8z" fill="#ee9761"/><path fill="#fff9dc" d="M12 14h40l5 10H7z"/>'
+                     '<path fill="#ff762d" d="M12 14h8l-3 10H7zm16 0h8l1 10H27zm16 0h8l5 10H47z"/>'
+                     '<path fill="#f14516" d="M7 24h10v2a5 5 0 0 1-10 0zm20 0h10v2a5 5 0 0 1-10 0zm20 0h10v2a5 5 0 0 1-10 0z"/>'
+                     '<path fill="#fff5d3" d="M17 24h10v2a5 5 0 0 1-10 0zm20 0h10v2a5 5 0 0 1-10 0z"/>'
+                     '<rect x="11" y="12" width="42" height="3" rx="1.5" fill="#fff5d3"/>'
+                     '<path fill="#169383" d="M7 48Q-1 42 3 39q4 0 5 6 0-13 4-10 3 2-2 10 8-7 6-1l-6 5z"/>'
+                     '<path d="M4 47h10l-1 9H5z" fill="#ff864a"/><path fill="#ffc546" d="M49 44h12v12H49z"/>'
+                     '<path fill="#ffedb4" d="M53 44h4v5h-4z"/><path fill="#f08d17" d="M49 53h12v3H49z"/>'),
     "app-marketplace": ("Marketplace", "app", ["shop", "storefront", "online store"],
                         '<g fill="none" stroke="currentColor" stroke-width="4" stroke-linejoin="round"><path d="M6 24 12 8h40l6 16"/><path d="M6 24c0 5 4 8 9 8s9-3 9-8c0 5 4 8 8 8s8-3 8-8c0 5 4 8 9 8s9-3 9-8"/><path d="M10 32v24h44V32M26 56V42h12v14"/></g>'),
 }

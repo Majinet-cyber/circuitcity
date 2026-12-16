@@ -80,3 +80,19 @@ or a business id is listed in `EMAJINET_PILOT_BUSINESS_IDS`.
 ## Test results
 
 See the ship notes in the commit that merges this branch.
+
+### December 16 2026 · General Store
+
+- One shop header with a storefront SVG, quick actions, colour-coded metrics,
+  illustrated best sellers, payment shares, badges and product-specific restock links.
+- Products, stock in, checkout and sales history share catalogue artwork. Checkout
+  adds department filters, quantity controls and a receipt confirmation. The same
+  Airtel Money, TNM Mpamba and cash assets appear in checkout and payment reports.
+- Read-only payment summaries use live receipt allocations once per basket.
+  Historical rows without an allocation keep their original payment method.
+  Daily counts group sale lines by receipt. No migration or payment API changes.
+- A new shop can save its first product after enabling a department inline. The
+  department test checks both the neutral start and the explicitly selected list.
+- Local Chromium checks covered the first sale, a mixed basket with an IMEI and
+  fractional units, split payments, credit, validation, reversal and responsive
+  layouts. Revert the release commit to restore the previous interface.

@@ -19,6 +19,7 @@ VERTICAL_STYLE = {
 }
 
 
+@register.simple_tag(takes_context=True, name="identity_details")
 @register.inclusion_tag("partials/identity_card.html", takes_context=True)
 def identity_card(context):
     request = context.get("request")

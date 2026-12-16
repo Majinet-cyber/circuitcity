@@ -44,3 +44,8 @@ def product_picture(name, brand="", size=48, css=""):
 def business_tile(kind, size=40, css=""):
     a = registry.business_tile(kind)
     return _img(a.url if a else static(registry.FALLBACK), a.name if a else (kind or ""), size, css)
+
+
+@register.simple_tag
+def product_image_url(name, brand=""):
+    return registry.product_image_url(name, brand)

@@ -67,3 +67,17 @@ Production (`mobile-layout-v1`) runs `0fc62a6e` (M2, pushed with the owner's app
 Local on `emajinet-2.0/foundation`, not pushed, each awaiting the owner's go-ahead: `b0563ebf` Tenga financing,
 `9532bc50` Marketplace rebuild, `d232dd62` Add product (pick → prices), `2e88f291` Landing hero, and the
 versioning/update release (`docs/RELEASES.md`, flag `EMAJINET_UPDATES` off by default).
+
+### 2026-12-16 · Shared store screens for v2.0.1
+
+Verified locally for the shared store, covering parts of milestones 4, 5, 7–10.
+The dashboard uses a single greeting, the shared targets and badges, catalogue
+art and receipt allocations. The till, products, stock in and sales history
+use the same asset registry and mobile styles. A first department selected
+inline now enables Save Product. Other engines keep their existing screens.
+
+Evidence includes the PostgreSQL receipt and tenant checks in
+`tests/critical/test_general_store_integrity.py`, a local Chromium walkthrough
+from an empty General Store to a sale and report, and viewport checks at
+320–1440 px including a Hardware shop with a long name. Payment integrations,
+stock writes and schema are unchanged.

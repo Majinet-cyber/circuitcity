@@ -2,6 +2,14 @@
   "_about": "Emajinet release history. The first entry is the running version. Change it only with: python manage.py release patch|minor|major --note \"...\" (see docs/RELEASES.md).",
   "releases": [
     {
+      "version": "2.0.1",
+      "date": "2026-12-16",
+      "notes": [
+        "Spot best sellers, restock alerts and the payment mix on your General Store dashboard.",
+        "Pick products by picture and recognise cash, Airtel Money and TNM Mpamba at checkout."
+      ]
+    },
+    {
       "version": "2.0.0",
       "date": "2026-12-12",
       "notes": [

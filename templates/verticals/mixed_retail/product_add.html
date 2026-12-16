@@ -566,6 +566,8 @@ function chooseDept(el) {
   }
 
   deptChosen = true;
+  // First-time setup adds the department inline, without a page reload.
+  document.getElementById('submit-btn').disabled = !sel.value;
   advanceStep(1);
   loadDeptData(deptId);
 }

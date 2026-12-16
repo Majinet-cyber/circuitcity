@@ -83,10 +83,13 @@ class MixedRetailSeedTest(TestCase):
 
         seed_mixed_retail_catalog()
         business = _make_business()
-        # Enrollment records must exist for the business to see departments
+        # A General Store starts neutral. Only show departments the merchant chose.
         ensure_mixed_retail_defaults(business)
-        depts = get_departments_for_business(business)
-        self.assertGreater(len(depts), 0)
+        self.assertEqual(get_departments_for_business(business), [])
+        enrolled = business.retail_dept_enrollments.get(department__slug="office-stationery")
+        enrolled.is_enabled = True
+        enrolled.save(update_fields=["is_enabled"])
+        self.assertEqual(get_departments_for_business(business), [enrolled.department])
 
     def test_ensure_mixed_retail_defaults_idempotent(self):
         """ensure_mixed_retail_defaults can be called multiple times without duplicating records."""

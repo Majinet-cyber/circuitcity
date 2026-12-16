@@ -25,6 +25,7 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
 from django.views.decorators.http import require_POST
 
+from assetlib.registry import product_image_url
 from inventory.helpers import get_active_business
 from inventory.mixed_retail_seed import (
     get_all_departments_with_status,
@@ -94,7 +95,12 @@ def dashboard(request):
     today_qs = live_qs.filter(sold_at__date=today)
     today_sales = _coalesce(today_qs, "total_amount")
     today_profit = _coalesce(today_qs, "profit")
-    today_count = today_qs.count()
+    # One mixed basket is one sale. Historic lines without a receipt stand alone.
+    counts = today_qs.aggregate(
+        receipts=Count("receipt_ref", distinct=True, filter=~Q(receipt_ref="")),
+        legacy=Count("pk", filter=Q(receipt_ref="")),
+    )
+    today_count = counts["receipts"] + counts["legacy"]
 
     # Month metrics
     month_qs = live_qs.filter(sold_at__date__gte=month_start)
@@ -213,7 +219,8 @@ def _store_extras(request, business, today, products_qs, live_qs, month_qs, depa
     from inventory.services.dashboard_game import game_summary
     from tenants.utils_roles import is_manager
 
-    pay_labels = dict(RetailPaymentMethod.choices)
+    from inventory.services.store_display import payment_mix
+
     since_30 = today - timedelta(days=29)
 
     # Department mix: stock held and this month's takings per department.
@@ -295,9 +302,7 @@ def _store_extras(request, business, today, products_qs, live_qs, month_qs, depa
         "slow_value": slow_value,
         "top_month": top_month,
         "month_margin": int(round(float(month_profit / month_sales * 100))) if month_sales else None,
-        "payment_mix_labeled": [{"label": pay_labels.get(p["payment_method"], p["payment_method"].replace("_", " ").title()),
-                                 "total": p["total"]} for p in month_qs.values("payment_method").annotate(
-                                     total=Coalesce(Sum("total_amount"), Value(0), output_field=_DEC)).order_by("-total")],
+        "payment_mix_labeled": payment_mix(business, month_qs, month_sales),
         "setup_steps": setup_steps,
         "setup_done": sum(1 for s in setup_steps if s["done"]),
         "game": game,
@@ -365,9 +370,9 @@ def _generate_insights(
 ) -> list[str]:
     insights = []
     if low_stock_count:
-        insights.append(f"{low_stock_count} product(s) are running low — restock soon to avoid lost sales")
+        insights.append("1 product is running low." if low_stock_count == 1 else f"{low_stock_count} products are running low.")
     if out_of_stock_count:
-        insights.append(f"{out_of_stock_count} product(s) are out of stock")
+        insights.append("1 product is out of stock." if out_of_stock_count == 1 else f"{out_of_stock_count} products are out of stock.")
     if today_sales > 0 and today_profit > 0:
         margin = float(today_profit / today_sales * 100)
         if margin < 10:
@@ -709,6 +714,7 @@ def sell(request):
     product_data = [{
         "id": p.pk, "name": p.name, "brand": p.brand, "sku": p.sku, "unit": p.unit,
         "unit_label": p.get_unit_display(), "price": str(p.selling_price), "stock": f"{p.stock_quantity.normalize():f}",
+        "picture": product_image_url(p.name, p.brand),
         "dept": p.department.name if p.department else "", "cat": p.category.name if p.category else "",
         "whole": p.unit in svc.WHOLE_UNITS, "serials": serials.get(p.pk, []) if p.track_serials else None,
     } for p in products]
@@ -787,10 +793,14 @@ def sales_history(request):
     total_revenue = _coalesce(qs, "total_amount")
     total_profit = _coalesce(qs, "profit")
 
+    from inventory.services.store_display import show_receipt_methods
+
+    sales = list(qs.order_by("-sold_at")[:200])
+    show_receipt_methods(business, sales)
     ctx = {
         "business": business,
         "active_tab": "sales",
-        "sales": qs.order_by("-sold_at")[:200],
+        "sales": sales,
         "total_revenue": total_revenue,
         "total_profit": total_profit,
         "count": qs.count(),

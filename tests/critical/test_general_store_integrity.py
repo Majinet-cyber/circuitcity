@@ -190,3 +190,51 @@ def test_till_over_http_mixed_cart_with_deposit(store):
     assert rows.count() == 5
     assert rows.aggregate(t=Sum("balance_due"))["t"] == D("200000.00")
     assert _cash_in(business) == D("36500.00")
+
+
+def test_store_illustrations_and_tender_choices(store):
+    user, business, location, products = store
+    client = setup_authenticated_client(user, business, location)
+    till = client.get("/mixed-retail/sell/")
+    assert till.status_code == 200
+    html = till.content.decode()
+    for image in ("partners/airtel-logo.svg", "partners/tnm-logo.svg", "payments/cash.svg",
+                  "payments/bank.svg", "payments/credit.svg"):
+        assert image in html
+    assert 'value="tnm_mpamba"' in html and 'name="split"' in html
+    assert all(row["picture"] for row in till.context["product_data"])
+    assert b"charger.svg" in client.get("/mixed-retail/products/").content
+    assert b"store-awning.svg" in client.get("/mixed-retail/dashboard/").content
+
+
+def test_store_mix_uses_live_receipts_once_and_keeps_legacy_sales(store):
+    user, business, location, products = store
+    client = setup_authenticated_client(user, business, location)
+    # Two lines, four methods, one receipt. The sale lines say "credit".
+    svc.sell(business=business, user=user, lines=_cart(products)[1:3], receipt_ref="SPLIT",
+             payments={"airtel_money": "7000", "mpamba": "5000", "cash": "2000", "credit": "3000"},
+             customer_name="Test buyer")
+    # A sale from before allocations had only a payment_method.
+    RetailSale.objects.create(business=business, product=products["charger"], quantity=1, unit_price=5000,
+                              total_amount=5000, payment_method="cash", receipt_ref="", created_by=user,
+                              cost_price_snapshot=2500)
+    _, other, _ = bootstrap_business_with_user(BusinessKind.MIXED_RETAIL)
+    SalePayment.objects.create(business=other, reference="retail:receipt:SPLIT", method="bank", amount=900)
+    SalePayment.objects.create(business=business, reference="retail:receipt:UNRELATED", method="bank", amount=900)
+    SalePayment.objects.create(business=business, reference="retail:receipt:SPLIT", method="bank", amount=200,
+                               is_reversed=True)
+    page = client.get("/mixed-retail/dashboard/")
+    assert page.context["today_count"] == 2
+    mix = page.context["payment_mix_labeled"]
+    assert {row["method"]: row["total"] for row in mix} == {
+        "airtel_money": 7000, "tnm_mpamba": 5000, "cash": 7000, "credit": 3000
+    }
+    assert sum(row["total"] for row in mix) == page.context["month_sales"] == 22000
+    history = client.get("/mixed-retail/sales/")
+    assert history.status_code == 200
+    for sale in history.context["sales"]:
+        keys = {method for method, label in sale.receipt_methods}
+        assert keys == ({"airtel_money", "mpamba", "cash", "credit"} if sale.receipt_ref else {"cash"})
+    svc.reverse_sale(business=business, receipt_ref="SPLIT", user=user)
+    after = client.get("/mixed-retail/dashboard/").context["payment_mix_labeled"]
+    assert [(row["method"], row["total"], row["share"]) for row in after] == [("cash", 5000, 100)]

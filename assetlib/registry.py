@@ -268,5 +268,11 @@ def match_product(name: str, brand: str = "", category_hint: str = "") -> Asset 
     return BY_ID["jersey"] if strong else None
 
 
+def product_image_url(name: str, brand: str = "") -> str:
+    """Decorative shelf and cart artwork, with a neutral store fallback for custom products."""
+    picture = match_product(name, brand)
+    return picture.url if picture else url("store-awning")
+
+
 def business_tile(business_kind: str) -> Asset | None:
     return BY_ID.get(f"business-{(business_kind or '').replace('_', '-')}")
