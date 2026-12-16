@@ -16,7 +16,8 @@ from inventory.models import InventoryItem, Product
 from notifications.models import NotificationEvent
 from notifications.services import notify_sale_completion
 from sales.models import Sale
-from tenants.models import Business, Location, Membership
+from tenants.models import Business, Membership
+from inventory.models import Location
 
 User = get_user_model()
 
@@ -85,7 +86,9 @@ class SaleEmailNotificationTests(TestCase):
 
         config = _get_template_config("SALE_INSTANT")
         self.assertIsNotNone(config)
-        subject = config["subject"]
+        subject = config["subject"](mock_emit_event.call_args[1]["payload"])
+        self.assertIn("Test Model", subject)
+        self.assertIn("100,000", subject)
         self.assertNotIn("ALERT", subject.upper())
         self.assertNotIn("WARNING", subject.upper())
         self.assertIn("Sale", subject)

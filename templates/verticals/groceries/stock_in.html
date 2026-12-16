@@ -1,73 +1,79 @@
 {% extends "base.html" %}
-
-{% block title %}Stock In · Groceries · {{ business.name }}{% endblock %}
-
+{% load static humanize assets l10n %}
+{% block title %}Stock in · {{ business.name }}{% endblock %}
+{% block header_title %}Stock in{% endblock %}
+{% block extra_css %}{% include "partials/store_workspace_style.html" %}{% endblock %}
 {% block content %}
-<div class="container-fluid py-4">
-  <div class="row mb-4">
-    <div class="col">
-      <h1 class="h3 mb-0">📦 Add Grocery Stock</h1>
-      <p class="text-muted">{{ business.name }}</p>
-    </div>
-  </div>
-
-  <div class="row">
-    <div class="col-md-8 mx-auto">
-      <div class="card">
-        <div class="card-body">
-          <form method="post">
-            {% csrf_token %}
-            
-            <div class="mb-3">
-              <label for="product_name" class="form-label">Product Name *</label>
-              <input type="text" class="form-control" id="product_name" name="product_name" required>
-            </div>
-
-            <div class="row">
-              <div class="col-md-6 mb-3">
-                <label for="category" class="form-label">Category</label>
-                <select class="form-select" id="category" name="category">
-                  {% for value, label in categories %}
-                  <option value="{{ value }}">{{ label }}</option>
-                  {% endfor %}
-                </select>
-              </div>
-              <div class="col-md-6 mb-3">
-                <label for="unit" class="form-label">Unit</label>
-                <select class="form-select" id="unit" name="unit">
-                  {% for value, label in units %}
-                  <option value="{{ value }}">{{ label }}</option>
-                  {% endfor %}
-                </select>
-              </div>
-            </div>
-
-            <div class="row">
-              <div class="col-md-4 mb-3">
-                <label for="quantity" class="form-label">Quantity *</label>
-                <input type="number" class="form-control" id="quantity" name="quantity" required min="1">
-              </div>
-              <div class="col-md-4 mb-3">
-                <label for="cost_price" class="form-label">Cost Price (MK) *</label>
-                <input type="number" class="form-control" id="cost_price" name="cost_price" required step="0.01" min="0">
-              </div>
-              <div class="col-md-4 mb-3">
-                <label for="selling_price" class="form-label">Selling Price (MK) *</label>
-                <input type="number" class="form-control" id="selling_price" name="selling_price" required step="0.01" min="0">
-              </div>
-            </div>
-
-            <div class="d-flex gap-2">
-              <button type="submit" class="btn btn-primary">
-                <i class="bi bi-check-circle"></i> Add Stock
-              </button>
-              <a href="{% url 'groceries:dashboard' %}" class="btn btn-outline-secondary">Cancel</a>
-            </div>
-          </form>
+<div class="store-ui retail-workspace grocer shop-intake" data-testid="grocery-stock-in">
+  {% include "partials/store_banner.html" with intake=True heading="Stock in" detail="Receive a delivery and check your prices." stock_route="groceries:stock_list" add_route="groceries:product_add" %}
+  <div class="store-row rt-receive">
+    <section class="shop-panel rt-picker">
+      {% if products %}
+        <h2>Find a product</h2>
+        <label class="rt-search"><i class="bi bi-search"></i><input type="search" data-filter placeholder="Search name, barcode or category" aria-label="Search stock"></label>
+        <div class="rt-items">
+          {% for p in products %}
+          <button type="button" class="intake-row" data-product="{{ p.pk }}" data-search="{{ p.name }} {{ p.category_label }} {{ p.barcode|default:'' }} {{ p.spec_label }}">
+            <span class="item-art"><img src="{% product_image_url p.name %}" alt="" loading="lazy"></span>
+            <span><b>{{ p.name }}</b><small>{{ p.category_label }}{% if p.spec_label and p.spec_label not in p.name %} · {{ p.spec_label }}{% endif %}</small></span>
+            <span><span class="stock-pill {% if not p.quantity_in_stock %}out{% elif p.quantity_in_stock < 10 %}low{% endif %}">{{ p.quantity_in_stock }} {{ p.base_unit }}</span></span>
+          </button>
+          {% endfor %}
+        </div>
+        <p class="rt-note" data-no-match hidden>No match. Add a new product below.</p>
+        <button class="shop-btn mint" type="button" data-product=""><i class="bi bi-plus-lg"></i> Add a different product</button>
+      {% else %}
+        <h2>Start from the catalogue</h2>
+        <p class="rt-note">Pick an item to choose its size, or enter your own product.</p>
+        <div class="rt-seeds">
+          {% for item in suggestions %}
+          <a href="{% url 'groceries:product_add' %}?step=3&amp;category={{ item.category }}&amp;item={{ item.name|urlencode }}">
+            <img src="{% product_image_url item.name %}" width="46" height="46" alt="">{{ item.name }}
+          </a>
+          {% endfor %}
+        </div>
+        <a class="shop-link" href="{% url 'groceries:product_add' %}">All categories <i class="bi bi-arrow-right"></i></a>
+      {% endif %}
+    </section>
+    <form method="post" class="shop-panel rt-form" data-delivery>
+      {% csrf_token %}
+      <h2>Delivery details</h2>
+      {% if form.errors %}<div class="rt-error" role="alert">{{ form.non_field_errors }}{% for field in form %}{% if field.errors %}{{ field.label }} {{ field.errors }}{% endif %}{% endfor %}</div>{% endif %}
+      {% if products %}
+      <label>Product
+        <select name="product_id" id="si-product">
+          <option value="">New product</option>
+          {% for p in products %}
+          <option value="{{ p.pk }}" data-stock="{{ p.quantity_in_stock }}" data-unit="{{ p.base_unit }}" data-cost="{{ p.cost_price|default_if_none:''|unlocalize }}" data-price="{{ p.selling_price|default_if_none:''|unlocalize }}"{% if selected_id == p.pk %} selected{% endif %}>{{ p.name }}{% if p.spec_label and p.spec_label not in p.name %} · {{ p.spec_label }}{% endif %}</option>
+          {% endfor %}
+        </select>
+      </label>
+      {% endif %}
+      <div data-custom>
+        <input type="hidden" name="new_product" value="1">
+        <label>Product name
+          <input type="text" id="product_name" name="product_name" maxlength="160" value="{{ form.product_name.value|default:'' }}" placeholder="e.g. Groundnuts 500 g">
+        </label>
+        <div class="rt-pair">
+          <label>Category
+            <select id="category" name="category">{% for value, label in categories %}<option value="{{ value }}"{% if form.category.value == value %} selected{% endif %}>{{ label }}</option>{% endfor %}</select>
+          </label>
+          <label>Stock unit
+            <select id="unit" name="unit">{% for value, label in units %}<option value="{{ value }}"{% if form.unit.value == value %} selected{% endif %}>{{ label }}</option>{% endfor %}</select>
+          </label>
         </div>
       </div>
-    </div>
+      <label>Quantity received
+        <input type="number" id="quantity" name="quantity" inputmode="numeric" required min="1" step="1" value="{{ form.quantity.value|default:'' }}" placeholder="0">
+      </label>
+      <div class="rt-pair">
+        <label>Unit cost (MK)<input type="number" id="cost_price" name="cost_price" required inputmode="decimal" step="0.01" min="0" max="99999999.99" placeholder="0.00" value="{{ form.cost_price.value|default:'' }}"></label>
+        <label>Selling price (MK)<input type="number" id="selling_price" name="selling_price" required inputmode="decimal" step="0.01" min="0" max="99999999.99" placeholder="0.00" value="{{ form.selling_price.value|default:'' }}"></label>
+      </div>
+      {% include "partials/delivery_preview.html" %}
+      <button type="submit" class="shop-btn primary"><i class="bi bi-box-arrow-in-down"></i> Add stock</button>
+    </form>
   </div>
 </div>
+<script src="{% static 'js/retail-workspace.js' %}?v={{ BUILD_ID }}" defer></script>
 {% endblock %}
-

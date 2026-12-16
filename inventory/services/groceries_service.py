@@ -21,6 +21,8 @@ from django.core.exceptions import ValidationError, PermissionDenied
 from django.db import transaction
 from django.utils import timezone
 
+from notifications.sale_receipts import sale_basket
+
 from inventory.business_kinds import BusinessKind
 from inventory.models import MerchProduct
 from inventory.models_verticals import GrocerySale
@@ -183,6 +185,7 @@ def stock_in_groceries(
 
 
 @transaction.atomic
+@sale_basket()
 def sell_groceries(
     *,
     business: Business,

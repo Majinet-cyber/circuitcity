@@ -50,10 +50,10 @@ def get_business_manager_emails(
         return []
     
     # Get active memberships with manager role
-    role_filter = Q(role="MANAGER")
+    role_filter = Q(role__iexact="MANAGER")
     if include_owner:
         # Check if there's an OWNER role (might not exist in all setups)
-        role_filter |= Q(role="OWNER")
+        role_filter |= Q(role__iexact="OWNER")
     
     # Combine all filters into Q object to avoid positional/keyword argument mixing
     filter_q = role_filter & Q(business=business, status="ACTIVE")
@@ -87,8 +87,14 @@ def get_business_manager_emails(
         
         emails.append(email)
     
-    # Deduplicate
-    return list(set(emails))
+    # Legacy shops may have a creator but no corresponding membership. An
+    # explicit suspension, rejection or downgrade must never grant access.
+    if include_owner and event_type in ("SALE_INSTANT", "SALE_BATCH") and business.created_by_id:
+        creator = business.created_by
+        if (creator.is_active and creator.email and "@" in creator.email
+                and not Membership.objects.filter(business=business, user_id=creator.pk).exists()):
+            emails.append(creator.email)
+    return sorted({email.strip().lower() for email in emails})
 
 
 def _should_send_email(user: User, event_type: str) -> bool:

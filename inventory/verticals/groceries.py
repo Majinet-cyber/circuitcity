@@ -7,6 +7,7 @@ from __future__ import annotations
 import logging
 from decimal import Decimal
 
+from django import forms
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.db import IntegrityError, transaction
@@ -17,7 +18,7 @@ from inventory.authz import require_business_kind
 from inventory.business_kinds import BusinessKind
 from inventory.helpers import get_active_business
 from inventory.models import MerchProduct
-from inventory.models_verticals import GrocerySale
+from inventory.models_verticals import GrocerySale, PaymentMethod
 
 logger = logging.getLogger(__name__)
 from inventory.verticals.groceries_seed import (
@@ -42,8 +43,9 @@ def dashboard(request):
 
     # Get/set mode from session (retail, wholesale, both)
     mode = request.GET.get("mode", request.session.get("groceries_mode", "both"))
-    if mode in ["retail", "wholesale", "both"]:
-        request.session["groceries_mode"] = mode
+    if mode not in ("retail", "wholesale", "both"):
+        mode = "both"
+    request.session["groceries_mode"] = mode
 
     # Get all grocery products
     products = MerchProduct.objects.filter(business=business, kind=BusinessKind.GROCERY, is_active=True)
@@ -74,7 +76,8 @@ def dashboard(request):
     has_total_price = _has_column(GrocerySale, "total_price")
 
     # Build base queryset
-    today_sales = GrocerySale.objects.filter(business=business, sold_at__date=today)
+    live_sales = GrocerySale.objects.filter(business=business, is_deleted=False)
+    today_sales = live_sales.filter(sold_at__date=today)
     if mode != "both":
         today_sales = today_sales.filter(sale_mode=mode)
 
@@ -140,12 +143,15 @@ def dashboard(request):
     rev_expr = (Sum("total_price") if has_total_price
                 else Sum(F("quantity") * F("unit_price"), output_field=dec_field))
     week_start = today - timedelta(days=6)
-    week_sales = GrocerySale.objects.filter(business=business, sold_at__date__gte=week_start)
+    week_sales = live_sales.filter(sold_at__date__range=(week_start, today))
     if mode != "both":
         week_sales = week_sales.filter(sale_mode=mode)
 
+    def category_name(value):
+        return (value or "").replace("_", " ").title()
+
     top_products_today = [
-        {"name": r["product__name"], "category": r["product__category"], "units_sold": r["units"],
+        {"name": r["product__name"], "category": category_name(r["product__category"]), "units_sold": r["units"],
          "revenue": r["revenue"]}
         for r in today_sales.values("product__name", "product__category")
         .annotate(units=Sum("quantity"), revenue=rev_expr).order_by("-revenue")[:5]
@@ -187,7 +193,19 @@ def dashboard(request):
         top = fast_movers[0]
         smart_insight = f"{top['name']} sold the most units in the last 7 days ({top['units_sold']})."
 
+    # Keep the sales filter separate from stock, which is shared by both modes.
+    methods = dict(PaymentMethod.choices)
+    payments = [
+        {"label": methods.get(r["payment_method"], "Other"), "method": r["payment_method"], "amount": r["amount"]}
+        for r in today_sales.values("payment_method").annotate(amount=rev_expr).order_by("-amount")
+    ]
+    for product in products:
+        product.category_label = category_name(product.category)
     context = {
+        "today": today,
+        "payments": payments,
+        "restock": sorted((p for p in products if (p.quantity_in_stock or 0) < 10),
+                          key=lambda p: (p.quantity_in_stock or 0, p.name))[:5],
         "business": business,
         "has_records": has_records,
         "total_revenue": total_revenue,
@@ -202,7 +220,7 @@ def dashboard(request):
         "active_mode": mode,
         "active_tab": "dashboard",
         "avg_basket_size": (total_revenue / sold_today_count) if sold_today_count else None,
-        "top_category": top_cat["product__category"] if top_cat else None,
+        "top_category": category_name(top_cat["product__category"]) if top_cat else None,
         "top_products_today": top_products_today,
         "fast_movers": fast_movers,
         "slow_movers": slow_movers,
@@ -217,47 +235,6 @@ def dashboard(request):
     # Apply SSOT defaults to prevent KeyError failures
     from reports.services.context_defaults import apply_default_report_context
     context = apply_default_report_context(context)
-
-    # ===== PREMIUM: Personalized dashboard enhancements (quotes & greetings) =====
-    ctx_enhancements = {}
-    try:
-        import json as json_lib
-
-        from dashboard.helpers_greetings import get_personalized_greeting
-        from dashboard.helpers_quotes import get_todays_quotes
-
-        # Personalized greeting (changes 3x daily: morning, afternoon, evening)
-        greeting_ctx = get_personalized_greeting(request.user, business)
-
-        # Brand header context
-        brand_logo_url = None
-        if business and hasattr(business, "logo") and business.logo:
-            brand_logo_url = business.logo.url
-
-        # Hourly quotes (rotates every hour)
-        daily_quotes = get_todays_quotes(request.user, count=10)
-
-        # Extract quote texts for JavaScript rotation
-        quote_texts = [q.get("text", "") for q in daily_quotes.get("quotes", []) if q.get("text")]
-        quotes_json_data = json_lib.dumps(quote_texts)
-
-        ctx_enhancements.update(
-            {
-                "DASHBOARD_GREETING": greeting_ctx.get("greeting"),
-                "DASHBOARD_USER_NAME": greeting_ctx.get("user_name"),
-                "DASHBOARD_SHOW_WELCOME": greeting_ctx.get("show_welcome"),
-                "DASHBOARD_MILESTONE_MESSAGE": greeting_ctx.get("milestone"),
-                "DASHBOARD_BRAND_LOGO_URL": brand_logo_url,
-                "DASHBOARD_BRAND_TITLE": business.name if business else "Groceries Dashboard",
-                "DASHBOARD_QUOTES": daily_quotes,
-                "quotes_json": quotes_json_data,
-            }
-        )
-    except Exception:
-        # Gracefully degrade if helpers not available
-        pass
-
-    context.update(ctx_enhancements)
 
     return render(request, "verticals/groceries/dashboard.html", context)
 
@@ -276,6 +253,7 @@ def stock_list(request):
     # Compute stock values in Python (avoid template math)
     products_with_values = []
     for product in products:
+        product.category_label = product.category.replace("_", " ").title()
         quantity = product.quantity_in_stock or 0
         cost_price = product.cost_price or Decimal("0")
         stock_value = Decimal(str(quantity)) * Decimal(str(cost_price))
@@ -290,101 +268,101 @@ def stock_list(request):
         "business": business,
         "products": products,
         "products_with_values": products_with_values,
+        "stock_value": sum(item["stock_value"] for item in products_with_values),
+        "low_count": sum(1 for p in products if 0 < p.quantity_in_stock < 10),
+        "out_count": sum(1 for p in products if not p.quantity_in_stock),
+        "stock_filter": request.GET.get("status", "all") if request.GET.get("status") in ("out", "low") else "all",
         "active_tab": "stock",
     }
 
     return render(request, "verticals/groceries/stock_list.html", context)
 
 
+class GroceryDeliveryForm(forms.Form):
+    """Select by primary key, keeping the original name-only POST for older tills."""
+    product_id = forms.ModelChoiceField(queryset=MerchProduct.objects.none(), required=False)
+    product_name = forms.CharField(max_length=MerchProduct._meta.get_field("name").max_length, required=False)
+    category = forms.CharField(max_length=30, required=False)
+    unit = forms.CharField(max_length=10, required=False)
+    quantity = forms.IntegerField(min_value=1, max_value=2147483647)
+    cost_price = forms.DecimalField(max_digits=10, decimal_places=2, min_value=0)
+    selling_price = forms.DecimalField(max_digits=10, decimal_places=2, min_value=0)
+
+    def __init__(self, *args, products, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields["product_id"].queryset = products
+
+    def clean(self):
+        data = super().clean()
+        if not self.errors and not data.get("product_id") and not data.get("product_name"):
+            self.add_error("product_name", "Choose an existing product or enter a new name.")
+        return data
+
+
 @login_required
 @require_business
 @require_business_kind(BusinessKind.GROCERY)
 def stock_in(request):
-    """Add stock for grocery products"""
     business = get_active_business(request)
-
+    products = MerchProduct.objects.filter(
+        business=business, kind=BusinessKind.GROCERY, is_active=True,
+    ).order_by("name", "pk")
+    form = GroceryDeliveryForm(request.POST if request.method == "POST" else None, products=products)
+    selected = request.GET.get("product", "")
     if request.method == "POST":
-        try:
-            product_name = request.POST.get("product_name", "").strip()
-            category = request.POST.get("category", "other").strip()
-            quantity = int(request.POST.get("quantity", 0))
-            cost_price = Decimal(request.POST.get("cost_price", "0"))
-            selling_price = Decimal(request.POST.get("selling_price", "0"))
-            unit = request.POST.get("unit", "pcs").strip()
-
-            if not product_name:
-                messages.error(request, "Product name is required")
-                return redirect("groceries:stock_in")
-
-            if quantity <= 0:
-                messages.error(request, "Quantity must be greater than 0")
-                return redirect("groceries:stock_in")
-
-            with transaction.atomic():
-                # Get or create product
-                product, created = MerchProduct.objects.get_or_create(
-                    business=business,
-                    name=product_name,
-                    kind=BusinessKind.GROCERY,
-                    defaults={
-                        "category": category,
-                        "spec_label": "",  # CRITICAL: Always set spec_label (prevents NULL constraint)
-                        "cost_price": cost_price,
-                        "selling_price": selling_price,
-                        "quantity_in_stock": quantity,
-                        "base_unit": unit,
-                        "is_active": True,
-                        "track_inventory": True,
-                    },
-                )
-
-                if not created:
-                    # Update existing product under a row lock so concurrent
-                    # stock-ins both count.
-                    product = MerchProduct.objects.select_for_update().get(pk=product.pk)
+        selected = request.POST.get("product_id", "")
+        if form.is_valid():
+            data = form.cleaned_data
+            quantity = data["quantity"]
+            try:
+                with transaction.atomic():
+                    product = data.get("product_id")
+                    if not product:
+                        product, created = MerchProduct.objects.get_or_create(
+                            business=business, kind=BusinessKind.GROCERY, name=data["product_name"],
+                            defaults={
+                                "category": data["category"] or "other", "spec_label": "",
+                                "quantity_in_stock": 0, "base_unit": data["unit"] or "pcs",
+                                "is_active": True, "track_inventory": True,
+                            },
+                        )
+                        if not created and request.POST.get("new_product"):
+                            raise forms.ValidationError("That product already exists. Select it from stock.")
+                    # Both the selection and the locked row must belong to the active shop.
+                    product = products.select_for_update().get(pk=product.pk)
+                    if product.quantity_in_stock + quantity > 2147483647:
+                        raise forms.ValidationError("The resulting stock quantity is too large.")
                     product.quantity_in_stock += quantity
-                    product.cost_price = cost_price
-                    product.selling_price = selling_price
+                    product.cost_price = data["cost_price"]
+                    product.selling_price = data["selling_price"]
                     product.save(update_fields=["quantity_in_stock", "cost_price", "selling_price"])
-
-                messages.success(request, f"✅ Added {quantity} {unit} of {product_name} to stock")
+                messages.success(request, f"Added {quantity} {product.base_unit} of {product.name}. "
+                                          f"Now in stock: {product.quantity_in_stock} {product.base_unit}.")
                 return redirect("groceries:stock_in")
+            except forms.ValidationError as exc:
+                form.add_error(None, exc)
+            except (MerchProduct.DoesNotExist, MerchProduct.MultipleObjectsReturned, IntegrityError):
+                form.add_error(None, "Check the product in your stock list and select it again.")
 
-        except (ValueError, TypeError) as e:
-            messages.error(request, f"Invalid input: {e}")
-            return redirect("groceries:stock_in")
-        except Exception as e:
-            messages.error(request, f"Error adding stock: {e}")
-            return redirect("groceries:stock_in")
-
-    # GET: Show form
-    categories = [
-        ("food", "Food Items"),
-        ("beverages", "Beverages"),
-        ("household", "Household Items"),
-        ("snacks", "Snacks"),
-        ("dairy", "Dairy Products"),
-        ("frozen", "Frozen Foods"),
-        ("other", "Other"),
-    ]
-
-    units = [
-        ("pcs", "Pieces"),
-        ("kg", "Kilograms"),
-        ("g", "Grams"),
-        ("l", "Liters"),
-        ("ml", "Milliliters"),
-        ("pack", "Pack"),
-        ("box", "Box"),
-    ]
-
+    for product in products:
+        product.category_label = product.category.replace("_", " ").title()
+    categories = {"food": "Food items", "beverages": "Beverages", "household": "Household",
+                  "dairy": "Dairy", "frozen": "Frozen foods"}
+    categories.update({row["key"]: row["name"] for row in CATEGORIES})
+    units = [("pcs", "Pieces"), ("kg", "Kilograms"), ("g", "Grams"), ("l", "Litres"),
+             ("ml", "Millilitres"), ("pack", "Pack"), ("box", "Box")]
     context = {
         "business": business,
-        "categories": categories,
+        "products": products,
+        "selected_id": int(selected) if selected.isascii() and selected.isdigit() and len(selected) <= 19 else None,
+        "form": form,
+        "categories": list(categories.items()),
         "units": units,
+        "suggestions": [item for item in SEED_ITEMS if item["name"] in {
+            "Cooking Oil", "Bread", "Milk", "Maize Flour", "Eggs", "Soap",
+        }],
         "active_tab": "stock_in",
     }
-
     return render(request, "verticals/groceries/stock_in.html", context)
 
 
@@ -412,9 +390,9 @@ def sell(request):
         if sale_mode not in ["retail", "wholesale"]:
             sale_mode = "retail"
 
-        # Normalise payment_method to lowercase DB choices: cash / bank / mobile_money
+        # Keep the historical generic mobile money option alongside the two named networks.
         raw_pm = request.POST.get("payment_method", "cash").strip().lower()
-        payment_method = raw_pm if raw_pm in {"cash", "bank", "mobile_money"} else "cash"
+        payment_method = raw_pm if raw_pm in {"cash", "bank", "mobile_money", "airtel_money", "tnm_mpamba"} else "cash"
         notes = request.POST.get("notes", "")
 
         try:
@@ -537,6 +515,7 @@ def sell(request):
         "business": business,
         "products": products,
         "active_tab": "sell",
+        "methods": [(key, label) for key, label in PaymentMethod.choices if key != "credit"],
     }
 
     return render(request, "verticals/groceries/sell.html", context)

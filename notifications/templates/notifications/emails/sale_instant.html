@@ -1,137 +1,60 @@
-{% load humanize %}<!DOCTYPE html>
-<html>
+{% load humanize %}<!doctype html>
+<html lang="en">
 <head>
-    <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Sale Completed</title>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Sale recorded · {{ business_name }}</title>
 </head>
-<body style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; line-height: 1.6; color: #333; max-width: 600px; margin: 0 auto; padding: 20px; background-color: #f5f5f5;">
-    <div style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; padding: 30px; text-align: center; border-radius: 8px 8px 0 0;">
-        <h1 style="margin: 0; font-size: 28px; font-weight: 600;">🎉 A sale just went through!</h1>
-        <p style="margin: 10px 0 0 0; font-size: 16px; opacity: 0.95;">{{ business_name|default:"Your business" }}</p>
+<body style="margin:0;background:#f4f5fb;color:#1b203a;font:15px/1.5 Arial,sans-serif">
+  <div style="max-width:540px;margin:0 auto;padding:16px 10px">
+    <div style="background:#21234b;color:#fff;border-radius:18px 18px 0 0;padding:22px;overflow-wrap:anywhere">
+      <div style="font-size:14px;font-weight:bold;color:#ffaf75">Emajinet{% if vertical %} &nbsp;·&nbsp; {{ vertical }}{% endif %}</div>
+      <h1 style="margin:6px 0 4px;font-size:22px;line-height:1.25">{{ business_name|default:"Your business" }}</h1>
+      <div style="font-size:13px;color:#e1e4f9">{{ time_label|default:"" }}{% if location_name %} &nbsp;·&nbsp; {{ location_name }}{% endif %}</div>
     </div>
-
-    <div style="background-color: #ffffff; padding: 30px; border: 1px solid #e0e0e0; border-top: none; border-radius: 0 0 8px 8px; box-shadow: 0 2px 4px rgba(0,0,0,0.1);">
-        <!-- Sale Summary Card -->
-        <div style="background-color: #f8f9fa; padding: 20px; border-radius: 6px; margin-bottom: 25px; border-left: 4px solid #667eea;">
-            <table style="width: 100%; border-collapse: collapse;">
-                <tr>
-                    <td style="padding: 6px 0; color: #666; font-size: 14px;">Sale ID:</td>
-                    <td style="padding: 6px 0; text-align: right; font-weight: 600; font-family: monospace; color: #333;">{{ sale_ref|default:"N/A" }}</td>
-                </tr>
-                <tr>
-                    <td style="padding: 6px 0; color: #666; font-size: 14px;">Date & Time:</td>
-                    <td style="padding: 6px 0; text-align: right; color: #333;">
-                        {% if time %}{{ time|date:"F d, Y" }} at {{ time|date:"g:i A" }}{% else %}—{% endif %}
-                    </td>
-                </tr>
-                {% if location_name %}
-                <tr>
-                    <td style="padding: 6px 0; color: #666; font-size: 14px;">Location:</td>
-                    <td style="padding: 6px 0; text-align: right; color: #333;">{{ location_name }}</td>
-                </tr>
-                {% endif %}
-                <tr>
-                    <td style="padding: 6px 0; color: #666; font-size: 14px;">Sold by:</td>
-                    <td style="padding: 6px 0; text-align: right; color: #333;">{{ agent_name|default:cashier_name|default:"Unknown" }}</td>
-                </tr>
-                {% if payment_method %}
-                <tr>
-                    <td style="padding: 6px 0; color: #666; font-size: 14px;">Payment Method:</td>
-                    <td style="padding: 6px 0; text-align: right; color: #333;">{{ payment_method }}</td>
-                </tr>
-                {% endif %}
-            </table>
-        </div>
-
-        <!-- Line Items Table -->
-        <div style="margin-bottom: 25px;">
-            <h2 style="font-size: 18px; font-weight: 600; margin: 0 0 15px 0; color: #333;">Items Sold</h2>
-            <table style="width: 100%; border-collapse: collapse; background-color: #ffffff; border: 1px solid #e0e0e0; border-radius: 6px; overflow: hidden;">
-                <thead>
-                    <tr style="background-color: #f8f9fa;">
-                        <th style="padding: 12px; text-align: left; font-weight: 600; font-size: 13px; color: #666; border-bottom: 2px solid #e0e0e0;">Product</th>
-                        <th style="padding: 12px; text-align: center; font-weight: 600; font-size: 13px; color: #666; border-bottom: 2px solid #e0e0e0;">Qty</th>
-                        <th style="padding: 12px; text-align: right; font-weight: 600; font-size: 13px; color: #666; border-bottom: 2px solid #e0e0e0;">Unit Price</th>
-                        <th style="padding: 12px; text-align: right; font-weight: 600; font-size: 13px; color: #666; border-bottom: 2px solid #e0e0e0;">Total</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    <tr>
-                        <td style="padding: 12px; border-bottom: 1px solid #f0f0f0;">
-                            <div style="font-weight: 600; color: #333; margin-bottom: 4px;">{{ product_name|default:"Product" }}</div>
-                            {% if sku or imei %}
-                            <div style="font-size: 12px; color: #999; font-family: monospace;">
-                                {% if imei %}IMEI: {{ imei }}{% elif sku %}SKU: {{ sku }}{% endif %}
-                            </div>
-                            {% endif %}
-                        </td>
-                        <td style="padding: 12px; text-align: center; border-bottom: 1px solid #f0f0f0; color: #333;">{{ quantity|default:1 }}</td>
-                        <td style="padding: 12px; text-align: right; border-bottom: 1px solid #f0f0f0; color: #333;">
-                            {% if revenue and quantity %}
-                                {% widthratio revenue quantity 1 as unit_price %}
-                                MK {{ unit_price|floatformat:0|intcomma }}
-                            {% else %}
-                                —
-                            {% endif %}
-                        </td>
-                        <td style="padding: 12px; text-align: right; border-bottom: 1px solid #f0f0f0; font-weight: 600; color: #333;">MK {{ revenue|default:total|floatformat:0|intcomma }}</td>
-                    </tr>
-                </tbody>
-            </table>
-        </div>
-
-        <!-- Financial Summary -->
-        <div style="background-color: #f8f9fa; padding: 20px; border-radius: 6px; margin-bottom: 25px;">
-            <h2 style="font-size: 18px; font-weight: 600; margin: 0 0 15px 0; color: #333;">Financial Summary</h2>
-            <table style="width: 100%; border-collapse: collapse;">
-                <tr>
-                    <td style="padding: 10px 0; border-bottom: 1px solid #e0e0e0; font-size: 15px; color: #666;">Revenue (Total):</td>
-                    <td style="padding: 10px 0; border-bottom: 1px solid #e0e0e0; text-align: right; font-size: 18px; font-weight: 600; color: #333;">MK {{ revenue|default:total|floatformat:0|intcomma }}</td>
-                </tr>
-                <tr>
-                    <td style="padding: 10px 0; border-bottom: 1px solid #e0e0e0; font-size: 15px; color: #666;">Cost (COGS):</td>
-                    <td style="padding: 10px 0; border-bottom: 1px solid #e0e0e0; text-align: right; font-size: 15px; color: #666;">
-                        {% if cost %}MK {{ cost|floatformat:0|intcomma }}{% else %}<span style="color: #999;">Cost unavailable</span>{% endif %}
-                    </td>
-                </tr>
-                <tr>
-                    <td style="padding: 10px 0; font-size: 16px; font-weight: 600; color: #333;">Profit:</td>
-                    <td style="padding: 10px 0; text-align: right; font-size: 20px; font-weight: 700; color: #4CAF50;">
-                        {% if profit %}MK {{ profit|floatformat:0|intcomma }}{% else %}<span style="color: #999;">—</span>{% endif %}
-                    </td>
-                </tr>
-                {% if profit_margin %}
-                <tr>
-                    <td style="padding: 8px 0 0 0; font-size: 13px; color: #999;">Profit Margin:</td>
-                    <td style="padding: 8px 0 0 0; text-align: right; font-size: 13px; color: #999;">{{ profit_margin }}%</td>
-                </tr>
-                {% elif profit and revenue %}
-                {% widthratio profit revenue 100 as profit_margin_calc %}
-                {% if profit_margin_calc %}
-                <tr>
-                    <td style="padding: 8px 0 0 0; font-size: 13px; color: #999;">Profit Margin:</td>
-                    <td style="padding: 8px 0 0 0; text-align: right; font-size: 13px; color: #999;">{{ profit_margin_calc }}%</td>
-                </tr>
-                {% endif %}
-                {% endif %}
-            </table>
-        </div>
-
-        <!-- Call to Action -->
-        {% if sale_url %}
-        <div style="text-align: center; margin: 30px 0;">
-            <a href="{{ sale_url }}" style="display: inline-block; background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; padding: 14px 32px; text-decoration: none; border-radius: 6px; font-weight: 600; font-size: 16px; box-shadow: 0 2px 8px rgba(102, 126, 234, 0.3);">View Sale Details</a>
-        </div>
-        {% endif %}
-
-        <p style="color: #666; font-size: 14px; margin-top: 25px; padding-top: 20px; border-top: 1px solid #e0e0e0;">
-            You're receiving this notification because you're a manager for <strong>{{ business_name|default:"this business" }}</strong>.
-        </p>
+    <div style="border:1px solid #e2e5ef;border-top:0;border-radius:0 0 18px 18px;background:white;padding:20px;overflow-wrap:anywhere">
+      <div style="padding:15px;background:#e2f8ed;color:#075c47;border-radius:12px">
+        <strong style="font-size:14px">✓ Sale recorded</strong>
+        <div style="font-size:24px;font-weight:bold;margin:3px 0">{% if revenue %}{{ currency|default:"MWK" }} {{ revenue|floatformat:"-2"|intcomma }}{% elif total %}{{ currency|default:"MWK" }} {{ total|floatformat:"-2"|intcomma }}{% else %}Amount unavailable{% endif %}</div>
+        <div style="font-size:13px">Receipt {{ sale_ref|default:"—" }}</div>
+      </div>
+      {% if agent_name %}<p style="font-size:14px;color:#49536b">Recorded by <strong>{{ agent_name }}</strong></p>{% endif %}
+      <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="font-size:14px;border-collapse:collapse;table-layout:fixed">
+        {% for line in lines %}
+        <tr>
+          <td width="56%" style="border-top:1px solid #e7e9f3;padding:12px 6px 12px 0;vertical-align:top;word-break:break-word">
+            <b>{{ line.name }}</b>
+            {% if line.quantity %}<div style="color:#5d6781;font-size:13px">Qty {{ line.quantity_label }}{% if line.unit_price %} × {{ currency|default:"MWK" }} {{ line.unit_price|floatformat:"-2"|intcomma }}{% endif %}</div>{% endif %}
+            {% if line.stock_left is not None %}<div style="color:#285396;font-size:13px;margin-top:4px">Stock left · <strong>{{ line.stock_left }}</strong></div>{% endif %}
+            {% if line.identifier %}<div style="font-size:12px;color:#5d6781">{% if line.is_imei %}IMEI {% endif %}{{ line.identifier }}</div>{% endif %}
+          </td>
+          <td align="right" style="border-top:1px solid #e7e9f3;padding:12px 0;vertical-align:top"><b>{% if line.amount is not None %}{{ currency|default:"MWK" }} {{ line.amount|floatformat:"-2"|intcomma }}{% else %}—{% endif %}</b>
+            {% if lines|length > 1 and line.profit is not None %}<div style="color:#49536b;font-size:13px;margin-top:4px">Profit<br>{{ currency|default:"MWK" }} {{ line.profit|floatformat:"-2"|intcomma }}</div>{% endif %}
+          </td>
+        </tr>
+        {% empty %}
+        <tr><td>{{ product_name }} × {{ quantity|default:1 }}{% if imei %} · IMEI {{ imei }}{% endif %}</td></tr>
+        {% endfor %}
+      </table>
+      {% if payments or payment_method %}
+      <div style="border-top:1px solid #e7e9f3;padding-top:14px;font-size:14px">
+        <strong>Payment</strong>
+        {% for payment in payments %}
+        <div style="padding-top:5px;{% if payment.label == 'Credit' %}color:#934810{% endif %}">{% if payment.label == 'Credit' %}On credit{% else %}{{ payment.label }}{% endif %} &nbsp;·&nbsp; <b>{{ currency|default:"MWK" }} {{ payment.amount|floatformat:"-2"|intcomma }}</b></div>
+        {% empty %}<div>{{ payment_method }}</div>{% endfor %}
+      </div>
+      {% endif %}
+      {% if cost and profit %}
+      <div style="background:#f3f1ff;border-radius:12px;padding:13px;margin-top:16px;font-size:14px">
+        Cost of goods &nbsp;·&nbsp; {{ currency|default:"MWK" }} {{ cost|floatformat:"-2"|intcomma }}<br>
+        <strong>Gross profit &nbsp;·&nbsp; {{ currency|default:"MWK" }} {{ profit|floatformat:"-2"|intcomma }}</strong>{% if profit_margin %} ({{ profit_margin|floatformat:"-2" }}%){% endif %}
+      </div>
+      {% elif lines %}
+      <p style="font-size:13px;color:#5d6781">Gross profit unavailable · Cost not recorded for every item.</p>
+      {% endif %}
+      {% if sale_url %}<p><a href="{{ sale_url }}" style="color:#a93907;font-weight:bold">View sales</a></p>{% endif %}
     </div>
-
-    <div style="text-align: center; margin-top: 20px; color: #999; font-size: 12px;">
-        <p>This is an automated email. Please do not reply directly to this message.</p>
-    </div>
+    <p style="text-align:center;color:#5d6781;font-size:12px">Emajinet · Sale notification for {{ business_name }}</p>
+  </div>
 </body>
 </html>

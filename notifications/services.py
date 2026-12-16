@@ -49,9 +49,7 @@ def emit_event(
     Transactional events bypass preference checks and always send.
     Non-transactional events respect preferences and may be marked SKIPPED.
 
-    Implements rate limiting for SALE_* events to prevent spam:
-    - Max 30 emails per recipient per hour for SALE_INSTANT and SALE_BATCH
-    - If limit exceeded, events are still created but marked for batching
+    Per-sale receipts use a unique checkout key. A busy hour must not drop sales.
 
     Args:
         event_type: Event type (must match NotificationEvent.EVENT_TYPE_CHOICES)
@@ -78,9 +76,9 @@ def emit_event(
         payload = {}
 
     try:
-        # Rate limiting for SALE_* events (max 30 per recipient per hour)
+        # Legacy digest traffic only. Individual receipts are deduplicated per checkout.
         SALE_RATE_LIMIT = 30  # emails per hour per recipient
-        rate_limit_applies = event_type in ("SALE_INSTANT", "SALE_BATCH")
+        rate_limit_applies = event_type == "SALE_BATCH"
 
         for recipient_email in recipients:
             if not recipient_email or "@" not in recipient_email:
@@ -304,63 +302,23 @@ def dispatch_event(event_id: int):
 
 
 def _get_sale_instant_subject(context: Dict[str, Any]) -> str:
-    """
-    Generate a friendly, informative subject line for sale instant emails.
-    Format: "Sold: Product Name (Spec) — MK Revenue | Profit MK Profit"
-    Falls back to simple format if any error occurs.
-    Always returns a non-empty string.
-    """
-    try:
-        if not context:
-            return "Sale Completed"
-
-        product_name = context.get("product_name") or context.get("items_summary") or "Product"
-        revenue = context.get("revenue") or context.get("total") or "0"
-        profit = context.get("profit")
-
-        # Format revenue - ensure it's always a string
-        try:
-            if revenue:
-                revenue_decimal = Decimal(str(revenue))
-                revenue_formatted = f"MK {revenue_decimal:,.0f}"
-            else:
-                revenue_formatted = "MK 0"
-        except (ValueError, TypeError, AttributeError, Exception):
-            revenue_formatted = f"MK {revenue}" if revenue else "MK 0"
-
-        # Build subject
-        subject_parts = [f"Sold: {product_name}"]
-
-        # Add profit if available
-        if profit:
-            try:
-                profit_decimal = Decimal(str(profit))
-                if profit_decimal > 0:
-                    profit_formatted = f"MK {profit_decimal:,.0f}"
-                    subject_parts.append(f"— {revenue_formatted} | Profit {profit_formatted}")
-                else:
-                    subject_parts.append(f"— {revenue_formatted}")
-            except (ValueError, TypeError, AttributeError, Exception):
-                subject_parts.append(f"— {revenue_formatted}")
-        else:
-            subject_parts.append(f"— {revenue_formatted}")
-
-        result = " ".join(subject_parts)
-        # Ensure we always return a non-empty string
-        if not result or len(result.strip()) == 0:
-            raise ValueError("Generated empty subject")
-        return result
-    except Exception as e:
-        # Fallback to simple subject on any error - always return something
-        try:
-            business_name = context.get("business_name") if context else None
-            if business_name:
-                return f"Sale Completed - {business_name}"
-            else:
-                return "Sale Completed"
-        except Exception:
-            # Ultimate fallback
-            return "Sale Completed"
+    """Put the product and amount in the inbox. Strip newlines from catalogue text."""
+    name = " ".join(str(context.get("product_name") or context.get("items_summary") or "Sale").split())
+    currency = " ".join(str(context.get("currency") or "MWK").split())
+    units = (context.get("lines") or [{}])[0]
+    quantity = context.get("quantity") or units.get("quantity")
+    label = f"{quantity} × {name}" if quantity else name
+    from django.conf import settings
+    threshold = getattr(settings, "IMPORTANT_SALE_THRESHOLD", 500000)
+    headline = "Big Sale" if Decimal(str(context.get("revenue") or 0)) >= Decimal(str(threshold)) else "Sale"
+    parts = [f"{headline} · {label[:100]}"]
+    for value, prefix in ((context.get("revenue") or context.get("total"), ""),
+                          (context.get("profit"), "Profit ")):
+        if value is not None:
+            money = Decimal(str(value))
+            formatted = f"{money:,.2f}".rstrip("0").rstrip(".")
+            parts.append(f"{prefix}{currency} {formatted}")
+    return " · ".join(parts)
 
 
 def _get_template_config(event_type: str) -> Optional[Dict[str, Any]]:
@@ -392,7 +350,7 @@ def _get_template_config(event_type: str) -> Optional[Dict[str, Any]]:
             "text_template": "notifications/emails/otp_code.txt",
         },
         "SALE_INSTANT": {
-            "subject": "🎉 Sale Completed - {business_name}",
+            "subject": _get_sale_instant_subject,
             "html_template": "notifications/emails/sale_instant.html",
             "text_template": "notifications/emails/sale_instant.txt",
         },
@@ -445,423 +403,44 @@ def _get_template_config(event_type: str) -> Optional[Dict[str, Any]]:
 # ==============================================================================
 
 
-def notify_sale_completion(sale):
-    """
-    Notify managers about a completed sale.
-    Implements batching logic to avoid spam.
+def notify_sale_completion(sale, *, basket=None):
+    """Email a committed checkout to the shop's owners and active managers."""
+    from notifications.sale_receipts import business_for, receipt
+    from sales.models import Sale
 
-    Batching thresholds:
-    - If >10 sales in last 5 minutes: Use 2-minute buckets (SALE_BATCH)
-    - Otherwise: Send instant notification (SALE_INSTANT)
-    - Rate limit: Max 30 SALE_* emails per recipient per hour (enforced in emit_event)
-
-    This function should be called after sale is committed to DB.
-    Uses transaction.on_commit to ensure email is sent only after successful DB commit.
-
-    NEVER blocks sale completion - all errors are logged only.
-    """
-    from decimal import Decimal
-
-    from django.utils import timezone
-
-    from sales.models import Sale  # noqa: F401
-
-    try:
-        if not sale:
-            logger.debug(f"[SALE_EMAIL] notify_sale_completion: sale is None")
-            return
-
-        # Sale model doesn't have business directly - get from location or item
-        business = None
-        if hasattr(sale, "location") and sale.location:
-            business = getattr(sale.location, "business", None)
-
-        if not business and hasattr(sale, "item") and sale.item:
-            business = getattr(sale.item, "business", None)
-
-        # Fallback: try direct business attribute (for other Sale models that might have it)
-        if not business:
-            business = getattr(sale, "business", None)
-
-        if not business:
-            logger.warning(
-                f"[SALE_EMAIL] notify_sale_completion: sale {getattr(sale, 'id', 'unknown')} has no business "
-                f"(checked location.business, item.business, sale.business)"
-            )
-            return
-    except Exception as e:
-        logger.error(
-            f"[SALE_EMAIL] notify_sale_completion: Error getting business for sale {getattr(sale, 'id', 'unknown')}: {e}",
-            exc_info=True,
-        )
+    if sale is None:
         return
-
-    # Wrap the rest of the function in try-except to never block sale completion
+    business = None
     try:
-        # Check if we should batch (more than 10 sales in last 5 minutes)
-        from datetime import timedelta
+        business = business_for(sale)
+        if not business:
+            logger.warning("No unambiguous business for sale %s", sale.id)
+            return
+        recipients = get_business_manager_emails(business, include_owner=True, event_type="SALE_INSTANT")
+        if not recipients:
+            logger.warning("Sale %s has no manager recipients for business %s", sale.id, business.pk)
+        summary = receipt(sale, business, basket) if recipients else None
+        if summary:
+            key, payload = summary
+            emit_event(event_type="SALE_INSTANT", recipients=recipients, dedupe_key=key,
+                       payload=payload, business=business)
+    except Exception:
+        logger.exception("Sale email failed for %s #%s", type(sale).__name__, getattr(sale, "id", None))
 
-        from django.utils import timezone
-
-        five_min_ago = timezone.now() - timedelta(minutes=5)
-        recent_sales_count = Sale.objects.filter(
-            location__business=business,
-            created_at__gte=five_min_ago,
-        ).count()
-
-        if recent_sales_count > 10:
-            # Use batching - check if batch event already exists for this 2-minute bucket
-            now = timezone.now()
-            bucket_minutes = (now.minute // 2) * 2
-            bucket_time = now.replace(minute=bucket_minutes, second=0, microsecond=0)
-            bucket_key = bucket_time.strftime("%Y%m%d%H%M")
-
-            dedupe_key = f"SALE_BATCH:{business.id}:{bucket_key}"
-
-            # Check if batch event already exists
-            existing = NotificationEvent.objects.filter(
-                event_type="SALE_BATCH",
-                dedupe_key=dedupe_key,
-                business=business,
-            ).first()
-
-            if existing:
-                # Update payload with latest counts
-                from django.db.models import Count, Sum
-
-                bucket_start = bucket_time - timedelta(minutes=2)
-                sales_in_bucket = Sale.objects.filter(
-                    location__business=business,
-                    created_at__gte=bucket_start,
-                    created_at__lt=bucket_time + timedelta(minutes=2),
-                )
-                count = sales_in_bucket.count()
-                total_revenue = sales_in_bucket.aggregate(total=Sum("price"))["total"] or Decimal("0")
-
-                existing.payload = {
-                    "count": count,
-                    "total_revenue": str(total_revenue),
-                    "time_period": bucket_time.strftime("%Y-%m-%d %H:%M"),
-                    "business_name": business.name,
-                }
-                existing.save(update_fields=["payload"])
-            else:
-                # Create new batch event
-                bucket_start = bucket_time - timedelta(minutes=2)
-                sales_in_bucket = Sale.objects.filter(
-                    location__business=business,
-                    created_at__gte=bucket_start,
-                    created_at__lt=bucket_time + timedelta(minutes=2),
-                )
-                count = sales_in_bucket.count()
-                total_revenue = sales_in_bucket.aggregate(total=Sum("price"))["total"] or Decimal("0")
-
-                recipients = get_business_manager_emails(
-                    business,
-                    include_owner=True,
-                    event_type="SALE_BATCH",
-                )
-
-                if not recipients:
-                    logger.warning(
-                        "[SALE_EMAIL] notify_sale_completion (batch): no manager recipients "
-                        "for business '%s' (id=%s). Check MANAGER/OWNER memberships have emails.",
-                        getattr(business, "name", "?"),
-                        getattr(business, "id", "?"),
-                    )
-
-                if recipients:
-                    emit_event(
-                        event_type="SALE_BATCH",
-                        recipients=recipients,
-                        dedupe_key=dedupe_key,
-                        payload={
-                            "count": count,
-                            "total_revenue": str(total_revenue),
-                            "time_period": bucket_time.strftime("%Y-%m-%d %H:%M"),
-                            "business_name": business.name,
-                        },
-                        business=business,
-                    )
-        else:
-            # Normal volume: send instant notification
-            recipients = get_business_manager_emails(
-                business,
-                include_owner=True,
-                event_type="SALE_INSTANT",
-            )
-
-            if not recipients:
-                logger.warning(
-                    "[SALE_EMAIL] notify_sale_completion: no manager recipients found "
-                    "for business '%s' (id=%s) and sale id=%s. "
-                    "Check that MANAGER/OWNER memberships have email addresses.",
-                    getattr(business, "name", "?"),
-                    getattr(business, "id", "?"),
-                    getattr(sale, "id", "?"),
-                )
-
-            if recipients:
-                # Get sale details with enhanced information
-                agent_name = ""
-                agent_role = "Agent"
-                if hasattr(sale, "agent") and sale.agent:
-                    agent_name = sale.agent.get_full_name() or sale.agent.username
-                elif hasattr(sale, "seller") and sale.seller:
-                    agent_name = sale.seller.get_full_name() or sale.seller.username
-                elif hasattr(sale, "sold_by") and sale.sold_by:
-                    agent_name = sale.sold_by.get_full_name() or sale.sold_by.username
-
-                product_name = ""
-                product_model_spec = ""
-                sku_imei = ""
-                cost = None
-                profit = None
-                quantity = 1
-                location_name = ""
-                revenue_amount = Decimal("0")
-
-                if hasattr(sale, "item") and sale.item:
-                    item = sale.item
-                    # Product name and model/spec
-                    if hasattr(item, "product") and item.product:
-                        product = item.product
-                        if hasattr(product, "brand") and hasattr(product, "model"):
-                            product_name = product.brand or ""
-                            product_model_spec = product.model or ""
-                            # Combine for display: "Brand Model" or just "Brand" if no model
-                            if product_name and product_model_spec:
-                                full_product_display = f"{product_name} {product_model_spec}".strip()
-                            elif product_name:
-                                full_product_display = product_name
-                            else:
-                                full_product_display = str(product)
-                        else:
-                            full_product_display = str(product)
-                            product_name = str(product)
-                    elif hasattr(item, "name"):
-                        full_product_display = item.name
-                        product_name = item.name
-                    else:
-                        full_product_display = "Product"
-
-                    # SKU/IMEI/Serial
-                    sku_imei = (
-                        getattr(item, "imei", "")
-                        or getattr(item, "serial", "")
-                        or getattr(item, "sku", "")
-                        or getattr(item, "code", "")
-                        or ""
-                    )
-
-                    # Cost and profit
-                    cost_price = (
-                        getattr(item, "order_price", None)
-                        or getattr(item, "cost_price", None)
-                        or getattr(item, "cost", None)
-                    )
-                    if cost_price:
-                        try:
-                            cost = Decimal(str(cost_price))
-                            profit = sale.price - cost
-                        except Exception:
-                            cost = None
-                            profit = None
-
-                    # Quantity
-                    quantity = getattr(item, "quantity", 1) or 1
-                    try:
-                        quantity = int(quantity)
-                    except Exception:
-                        quantity = 1
-
-                # Handle pharmacy sales (PharmacySale uses batch → merch_product)
-                elif hasattr(sale, "batch") and sale.batch:
-                    merch_product = getattr(sale.batch, "merch_product", None)
-                    if merch_product and hasattr(merch_product, "name"):
-                        product_name = merch_product.name
-                        full_product_display = merch_product.name
-                        sku_imei = getattr(merch_product, "barcode", "") or ""
-
-                    # PharmacySale uses unit_cost / unit_price / total_amount
-                    try:
-                        qty = getattr(sale, "quantity", 1) or 1
-                        unit_cost_val = getattr(sale, "unit_cost", None)
-                        if unit_cost_val:
-                            cost = Decimal(str(unit_cost_val)) * Decimal(str(qty))
-                        total_val = getattr(sale, "total_amount", None)
-                        if total_val:
-                            revenue_amount = Decimal(str(total_val))
-                            profit = revenue_amount - cost if cost is not None else None
-                    except Exception:
-                        cost = None
-                        profit = None
-
-                    quantity = getattr(sale, "quantity", 1) or 1
-                    try:
-                        quantity = int(quantity)
-                    except Exception:
-                        quantity = 1
-
-                # Handle groceries/other verticals (MerchProduct sales via sale.product)
-                elif hasattr(sale, "product") and sale.product:
-                    product = sale.product
-                    if hasattr(product, "name"):
-                        product_name = product.name
-                        full_product_display = product.name
-                        # Check for spec_label (groceries)
-                        if hasattr(product, "spec_label") and product.spec_label:
-                            product_model_spec = product.spec_label
-                            full_product_display = f"{product_name} {product.spec_label}".strip()
-
-                    # SKU
-                    sku_imei = getattr(product, "sku", "") or getattr(product, "barcode", "") or ""
-
-                    # Cost and profit
-                    cost_price = getattr(sale, "unit_cost", None) or getattr(product, "cost_price", None)
-                    if cost_price:
-                        try:
-                            cost = Decimal(str(cost_price))
-                            if hasattr(sale, "unit_cost") and hasattr(sale, "quantity"):
-                                qty = getattr(sale, "quantity", 1) or 1
-                                cost = cost * Decimal(str(qty))
-                        except Exception:
-                            cost = None
-
-                    # Quantity
-                    quantity = getattr(sale, "quantity", 1) or 1
-                    try:
-                        quantity = int(quantity)
-                    except Exception:
-                        quantity = 1
-
-                # Location
-                if hasattr(sale, "location") and sale.location:
-                    location_name = getattr(sale.location, "name", "") or str(sale.location)
-
-                # Payment method
-                payment_method_display = ""
-                if hasattr(sale, "payment_method"):
-                    payment_method = sale.payment_method
-                    if payment_method:
-                        # Get display name from choices
-                        try:
-                            choices = getattr(sale._meta.get_field("payment_method"), "choices", [])
-                            choice_dict = dict(choices) if choices else {}
-                            payment_method_display = choice_dict.get(
-                                payment_method, payment_method.replace("_", " ").title()
-                            )
-                        except Exception:
-                            payment_method_display = str(payment_method).replace("_", " ").title()
-
-                # Build product display name with spec if available
-                if product_model_spec and product_name:
-                    final_product_display = f"{product_name} ({product_model_spec})"
-                elif product_name:
-                    final_product_display = product_name
-                else:
-                    final_product_display = "Product"
-
-                # Get revenue amount - handle all sale types robustly
-                # PharmacySale → total_amount; vertical sales → total_price; regular → price
-                if not revenue_amount or revenue_amount == Decimal("0"):
-                    for _rev_attr in ("total_amount", "total_price", "price"):
-                        _rev_val = getattr(sale, _rev_attr, None)
-                        if _rev_val:
-                            try:
-                                revenue_amount = Decimal(str(_rev_val))
-                                break
-                            except Exception:
-                                # Catches ValueError, TypeError, decimal.InvalidOperation
-                                continue
-                    if not revenue_amount:
-                        revenue_amount = Decimal("0")
-
-                # Calculate profit margin (guard divide-by-zero)
-                profit_margin = None
-                if profit is not None and revenue_amount and revenue_amount > 0:
-                    try:
-                        profit_margin = (profit / revenue_amount) * 100
-                        profit_margin = round(float(profit_margin), 2)
-                    except (ZeroDivisionError, TypeError, ValueError):
-                        profit_margin = None
-
-                # Get sale URL (link to sales list page - no individual sale detail page exists)
-                sale_url = None
-                try:
-                    from django.conf import settings
-                    from django.urls import reverse
-
-                    # Try to build absolute URL
-                    try:
-                        relative_url = reverse("sales:list")
-                        # Get site domain from settings or use a default
-                        site_domain = getattr(settings, "SITE_DOMAIN", None)
-                        if site_domain:
-                            sale_url = f"https://{site_domain}{relative_url}"
-                        else:
-                            # Fallback: just use relative URL (email clients may handle it)
-                            sale_url = relative_url
-                    except Exception:
-                        # If reverse fails, skip URL
-                        pass
-                except Exception:
-                    pass
-
-                emit_event(
-                    event_type="SALE_INSTANT",
-                    recipients=recipients,
-                    dedupe_key=f"SALE:{sale.id}",
-                    payload={
-                        "sale_ref": f"#{sale.id}",
-                        "total": str(revenue_amount),
-                        "revenue": str(revenue_amount),  # Alias for clarity
-                        "product_name": final_product_display,
-                        "product_base_name": product_name or "Product",
-                        "product_model_spec": product_model_spec or "",
-                        "items_summary": final_product_display,
-                        "imei": sku_imei,  # Keep for backward compatibility
-                        "sku": sku_imei,
-                        "cost": str(cost) if cost is not None else None,
-                        "profit": str(profit) if profit is not None else None,
-                        "profit_margin": str(profit_margin) if profit_margin is not None else None,
-                        "quantity": quantity,
-                        "payment_method": payment_method_display,
-                        "cashier_name": agent_name or "Unknown",
-                        "agent_name": agent_name or "Unknown",
-                        "location": location_name,
-                        "location_name": location_name,
-                        "time": sale.created_at if hasattr(sale, "created_at") else timezone.now(),
-                        "business_name": business.name,
-                        "sale_url": sale_url,
-                    },
-                    business=business,
-                )
-
-        # Check for high sales alert (never block)
-        try:
-            _check_high_sales_alert(sale, business)
-        except Exception as e:
-            logger.error(
-                f"[SALE_EMAIL] Failed to check high sales alert for sale {getattr(sale, 'id', 'unknown')}: {e}",
-                exc_info=True,
-            )
-
-        # Send agent commission email if agent exists (never block)
-        try:
-            if hasattr(sale, "agent") and sale.agent:
-                _notify_agent_commission(sale, business)
-        except Exception as e:
-            logger.error(
-                f"[SALE_EMAIL] Failed to notify agent commission for sale {getattr(sale, 'id', 'unknown')}: {e}",
-                exc_info=True,
-            )
-    except Exception as e:
-        # Catch-all for any other errors in notify_sale_completion
-        logger.error(
-            f"[SALE_EMAIL] Unexpected error in notify_sale_completion for sale {getattr(sale, 'id', 'unknown')}: {e}",
-            exc_info=True,
-        )
+    # These are per-device events, distinct from the receipt, even for a basket.
+    if business:
+        for item in basket or [sale]:
+            if not isinstance(item, Sale) or item.location.business_id != business.pk:
+                continue
+            try:
+                _check_high_sales_alert(item, business)
+            except Exception:
+                logger.exception("High-sales alert failed for sale %s", item.pk)
+            try:
+                if item.agent_id:
+                    _notify_agent_commission(item, business)
+            except Exception:
+                logger.exception("Commission alert failed for sale %s", item.pk)
 
 
 def _check_high_sales_alert(sale, business):

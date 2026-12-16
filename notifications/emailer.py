@@ -102,7 +102,9 @@ def send_email(
             msg.attach_alternative(html_content, "text/html")
 
         # Send email
-        msg.send()
+        if not msg.send():
+            logger.warning("Email backend did not accept the message")
+            return False
         logger.info(f"Email sent successfully to {recipient_email}: {subject}")
         return True
 

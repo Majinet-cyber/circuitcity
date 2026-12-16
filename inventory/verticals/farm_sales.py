@@ -8,6 +8,7 @@ from __future__ import annotations
 from decimal import Decimal, InvalidOperation
 
 from django.contrib import messages
+from django.db import transaction
 from django.contrib.auth.decorators import login_required
 from django.http import HttpRequest, HttpResponse
 from django.shortcuts import redirect, render
@@ -242,46 +243,47 @@ def sales_record(request: HttpRequest) -> HttpResponse:
                 description = request.POST.get("description", "Sale")
                 enterprise_type = "general"
             
-            # Create ledger entry
-            ledger_entry = FarmLedgerEntry.objects.create(
-                business=business,
-                date=request.POST.get("date") or timezone.localdate(),
-                entry_type=FarmEntryType.SALE,
-                enterprise_type=enterprise_type,
-                category="sale",
-                description=description,
-                amount_mwk=total_amount,
-                quantity=quantity,
-                unit=request.POST.get("unit", "item"),
-                payment_method=request.POST.get("payment_method", "cash"),
-                notes=request.POST.get("notes", ""),
-                livestock_batch=selected_batch,
-                created_by=request.user,
-            )
-            
-            # Create FarmCropSale record if it's a crop sale
-            if sale_type == "crop" and selected_crop:
-                FarmCropSale.objects.create(
+            with transaction.atomic():
+                # Create ledger entry
+                ledger_entry = FarmLedgerEntry.objects.create(
                     business=business,
-                    crop=selected_crop,
-                    ledger_entry=ledger_entry,
-                    date=ledger_entry.date,
+                    date=request.POST.get("date") or timezone.localdate(),
+                    entry_type=FarmEntryType.SALE,
+                    enterprise_type=enterprise_type,
+                    category="sale",
+                    description=description,
+                    amount_mwk=total_amount,
                     quantity=quantity,
-                    unit_price_mwk=unit_price,
-                    buyer_name=request.POST.get("buyer_name", ""),
+                    unit=request.POST.get("unit", "item"),
+                    payment_method=request.POST.get("payment_method", "cash"),
+                    notes=request.POST.get("notes", ""),
+                    livestock_batch=selected_batch,
                     created_by=request.user,
                 )
-                
-                # Update crop stock if tracking
-                if selected_crop.quantity_available > 0:
-                    selected_crop.quantity_available -= quantity
-                    selected_crop.save(update_fields=["quantity_available", "updated_at"])
-            
-            # Update livestock batch count if it's a livestock sale
-            if sale_type == "livestock" and selected_batch:
-                selected_batch.count_current = max(0, selected_batch.count_current - int(quantity))
-                selected_batch.save(update_fields=["count_current"])
-            
+
+                # Create FarmCropSale record if it's a crop sale
+                if sale_type == "crop" and selected_crop:
+                    FarmCropSale.objects.create(
+                        business=business,
+                        crop=selected_crop,
+                        ledger_entry=ledger_entry,
+                        date=ledger_entry.date,
+                        quantity=quantity,
+                        unit_price_mwk=unit_price,
+                        buyer_name=request.POST.get("buyer_name", ""),
+                        created_by=request.user,
+                    )
+
+                    # Update crop stock if tracking
+                    if selected_crop.quantity_available > 0:
+                        selected_crop.quantity_available -= quantity
+                        selected_crop.save(update_fields=["quantity_available", "updated_at"])
+
+                # Update livestock batch count if it's a livestock sale
+                if sale_type == "livestock" and selected_batch:
+                    selected_batch.count_current = max(0, selected_batch.count_current - int(quantity))
+                    selected_batch.save(update_fields=["count_current"])
+
             messages.success(request, f"Sale of MWK {total_amount:,.2f} recorded successfully!")
             return redirect("verticals:farm_sales")
         

@@ -2,6 +2,14 @@
   "_about": "Emajinet release history. The first entry is the running version. Change it only with: python manage.py release patch|minor|major --note \"...\" (see docs/RELEASES.md).",
   "releases": [
     {
+      "version": "2.0.2",
+      "date": "2026-12-16",
+      "notes": [
+        "See today's revenue and profit, find stock and preview deliveries in General Store and Groceries.",
+        "Owner sale emails now show items, quantities, payment methods, gross profit and stock left where recorded."
+      ]
+    },
+    {
       "version": "2.0.1",
       "date": "2026-12-16",
       "notes": [

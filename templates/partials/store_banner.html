@@ -1,0 +1,22 @@
+{% load assets %}
+{% comment %}Shared layout for Grocery and General Store. Pass only routes from the active till.{% endcomment %}
+<header class="retail-banner" {% if dashboard %}data-testid="identity-card"{% endif %}>
+  <div class="rb-copy">
+    <div class="rb-shop"><img src="{% asset_url 'store-awning' %}" alt="" width="25" height="25"> {{ business.name }}</div>
+    <h1 data-testid="dashboard-heading">{{ heading }}</h1>
+    <p>{{ detail }}</p>
+  </div>
+  <nav aria-label="Quick actions">
+    {% if dashboard %}
+    <a class="rb-primary" href="{% url sell_route %}"><i class="bi bi-cart-plus" aria-hidden="true"></i> Sell</a>
+    <a href="{% url intake_route %}"><i class="bi bi-box-arrow-in-down" aria-hidden="true"></i> Stock in</a>
+    <a href="{% url stock_route %}"><i class="bi bi-box-seam" aria-hidden="true"></i> Stock</a>
+    {% elif intake %}
+    <a href="{% url stock_route %}"><i class="bi bi-list-ul" aria-hidden="true"></i> View stock</a>
+    <a class="rb-primary" href="{% url add_route %}?from=stock_in"><i class="bi bi-plus-lg" aria-hidden="true"></i> New product</a>
+    {% else %}
+    <a class="rb-primary" href="{% url intake_route %}"><i class="bi bi-box-arrow-in-down" aria-hidden="true"></i> Stock in</a>
+    <a href="{% url add_route %}{% if dept %}?dept={{ dept|urlencode }}{% endif %}"><i class="bi bi-plus-lg" aria-hidden="true"></i> New product</a>
+    {% endif %}
+  </nav>
+</header>

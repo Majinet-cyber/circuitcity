@@ -2101,61 +2101,13 @@ def batch_edit(request: HttpRequest, batch_id: int) -> HttpResponse:
 
 
 def _email_managers_on_pharmacy_sale(sale_id: int, business_id: int) -> None:
-    """
-    Send a sale-notification email to all manager/owner accounts for the business.
-    Called via transaction.on_commit so it never blocks or rolls back the sale.
-    """
-    from django.core.mail import send_mail
-    from django.conf import settings
-    from tenants.models import Business, Membership
-    from inventory.models_pharmacy import PharmacySale as _PharmacySale
+    """Compatibility entry point for older callers, using the same event key."""
+    from notifications.services import notify_sale_completion
 
-    try:
-        sale = _PharmacySale.objects.select_related(
-            "business", "batch__merch_product", "sold_by"
-        ).get(pk=sale_id)
-        biz = Business.objects.get(pk=business_id)
-
-        managers = Membership.objects.filter(
-            business=biz, role__in=["manager", "owner", "MANAGER", "OWNER"], status__iexact="active"
-        ).select_related("user")
-
-        recipient_emails = [
-            m.user.email for m in managers if m.user.email
-        ]
-        if not recipient_emails:
-            logger.info(f"No manager emails for business {biz.id}; skipping sale email.")
-            return
-
-        product_name = sale.batch.merch_product.name if sale.batch else "Unknown product"
-        cashier = sale.sold_by.get_full_name() or sale.sold_by.username if sale.sold_by else "System"
-        currency = getattr(biz, "currency", "MWK")
-        amount_fmt = f"{currency} {sale.total_amount:,.2f}"
-
-        subject = f"New Sale — {biz.name} — {amount_fmt}"
-        body = (
-            f"A new sale has been recorded at {biz.name}.\n\n"
-            f"Product       : {product_name}\n"
-            f"Quantity      : {sale.quantity} unit(s)\n"
-            f"Total Amount  : {amount_fmt}\n"
-            f"Payment       : {sale.payment_method}\n"
-            f"Cashier       : {cashier}\n"
-            f"Date/Time     : {sale.sold_at.strftime('%Y-%m-%d %H:%M')}\n"
-        )
-        if sale.customer_name:
-            body += f"Customer      : {sale.customer_name}\n"
-
-        from_email = getattr(settings, "DEFAULT_FROM_EMAIL", "noreply@emajinet.com")
-        send_mail(
-            subject=subject,
-            message=body,
-            from_email=from_email,
-            recipient_list=recipient_emails,
-            fail_silently=True,
-        )
-        logger.info(f"Sale email sent for sale #{sale_id} to {len(recipient_emails)} manager(s).")
-    except Exception as exc:
-        logger.error(f"_email_managers_on_pharmacy_sale failed for sale #{sale_id}: {exc}", exc_info=True)
+    sale = PharmacySale.objects.filter(pk=sale_id, business_id=business_id, is_reversed=False,
+                                       is_deleted=False, reversal_of__isnull=True).first()
+    if sale:
+        transaction.on_commit(lambda: notify_sale_completion(sale))
 
 
 def _send_sale_notifications(sale: PharmacySale, business: Business) -> None:
@@ -2276,8 +2228,6 @@ def pharmacy_sell(request: HttpRequest) -> HttpResponse:
         for sale in sales:
             _send_sale_notifications(sale, business)
             _check_and_notify_low_stock(sale.batch, business)
-        _sale_id, _biz_id = sales[0].id, business.id
-        transaction.on_commit(lambda: _email_managers_on_pharmacy_sale(_sale_id, _biz_id))
 
         product_name = sales[0].batch.merch_product.name
         request.session["sell_success"] = True

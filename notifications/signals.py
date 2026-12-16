@@ -9,13 +9,14 @@ IMPORTANT: All notification creation is wrapped in transaction.on_commit() to en
 """
 import logging
 from django.db import transaction
-from django.db.models.signals import post_save
+from django.db.models.signals import post_save, pre_save
 from django.dispatch import receiver, Signal
 from django.contrib.auth import get_user_model
 from django.utils import timezone
 from datetime import timedelta
 
 from .models import Notification, NotificationPreference
+from .sale_receipts import COMPLETION, SALE_MODELS, queue_sale
 
 logger = logging.getLogger(__name__)
 
@@ -33,7 +34,7 @@ def notify_new_sale(sender, instance, created, **kwargs):
     Uses transaction.on_commit() to ensure notifications are only created
     after the sale transaction successfully commits.
     """
-    if not created:
+    if not created or kwargs.get("raw"):
         return
 
     # Capture primitive values immediately (no lazy DB lookups)
@@ -109,24 +110,8 @@ def notify_new_sale(sender, instance, created, **kwargs):
         except Exception:
             logger.exception(f"Failed to create sale notification for sale_id={sale_id}")
 
-    def _send_sale_email():
-        """Send email notification after commit."""
-        try:
-            from sales.models import Sale
-            from notifications.services import notify_sale_completion
-            
-            # Re-fetch the sale since we're in a new context
-            try:
-                sale = Sale.objects.get(pk=sale_id)
-                notify_sale_completion(sale)
-            except Sale.DoesNotExist:
-                logger.warning(f"Sale {sale_id} not found when sending email notification")
-        except Exception:
-            logger.exception(f"Failed to send sale email for sale_id={sale_id}")
-
-    # Schedule both operations to run only after successful commit
     transaction.on_commit(_create_sale_notifications)
-    transaction.on_commit(_send_sale_email)
+    queue_sale(sender, sale_id, kwargs.get("using"))
 
 
 @receiver(post_save, sender="tenants.Membership")
@@ -255,38 +240,39 @@ def notify_low_stock(sender, instance, created, **kwargs):
     transaction.on_commit(_create_low_stock_notification)
 
 
-@receiver(post_save, sender="inventory.PharmacySale")
-def notify_pharmacy_sale(sender, instance, created, **kwargs):
-    """
-    Notify managers about a new PharmacySale via email.
-
-    Uses transaction.on_commit() to avoid sending for rolled-back transactions.
-    """
-    if not created:
+def _remember_completion(sender, instance, raw=False, using=None, update_fields=None, **kwargs):
+    """Avoid announcing old sales when someone edits a previously sold object."""
+    field, states = COMPLETION[sender.__name__]
+    instance._new_sale_transition = False
+    if raw or (update_fields is not None and field not in update_fields):
         return
+    if getattr(instance, field) not in states:
+        return
+    if instance._state.adding:
+        instance._new_sale_transition = True
+        return
+    previous = sender._base_manager.using(using).filter(pk=instance.pk).values_list(field, flat=True).first()
+    instance._new_sale_transition = previous not in states
 
-    sale_id = instance.id
 
-    def _send_pharmacy_sale_email():
-        try:
-            from inventory.models_pharmacy import PharmacySale as _PharmacySale
-            from notifications.services import notify_sale_completion
+def notify_vertical_sale(sender, instance, created, raw=False, using=None, **kwargs):
+    if raw:
+        return
+    if sender.__name__ in COMPLETION:
+        if not getattr(instance, "_new_sale_transition", False):
+            return
+    elif not created:
+        return
+    queue_sale(sender, instance.id, using)
 
-            sale = _PharmacySale.objects.get(pk=sale_id)
-            notify_sale_completion(sale)
-        except Exception:
-            logger.exception(f"Failed to send pharmacy sale email for sale_id={sale_id}")
 
-    def _queue_payment_recorded():
-        try:
-            from notifications.tasks import notify_payment_recorded
-            notify_payment_recorded.delay(sale_id=sale_id, sale_type="pharmacy")
-        except Exception:
-            logger.exception(f"Failed to queue payment recorded email for sale_id={sale_id}")
-
-    transaction.on_commit(_send_pharmacy_sale_email)
-    # Payment recorded event (same sale, signals payment is captured)
-    transaction.on_commit(_queue_payment_recorded)
+# Keep the old import path for integrations that call this receiver directly.
+notify_pharmacy_sale = notify_vertical_sale
+for _model in SALE_MODELS:
+    _label = "inventory." + _model
+    if _model in COMPLETION:
+        pre_save.connect(_remember_completion, sender=_label, dispatch_uid="receipt.before." + _label)
+    post_save.connect(notify_vertical_sale, sender=_label, dispatch_uid="receipt.after." + _label)
 
 
 @receiver(post_save, sender="support.Ticket")

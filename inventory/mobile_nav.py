@@ -45,6 +45,10 @@ def _safe_reverse_any(url_names: List[str], fallback: str = "#") -> str:
 
 
 _OWN_KIND_NAV = {
+    "grocery": [("home", "Home", "bi-house", "groceries:dashboard"),
+                ("sell", "Sell", "bi-cart-check", "groceries:sell"),
+                ("stock", "Stock in", "bi-box-arrow-in-down", "groceries:stock_in"),
+                ("products", "Stock", "bi-box-seam", "groceries:stock_list")],
     "mixed_retail": [("home", "Home", "bi-house", "mixed_retail:dashboard"),
                      ("sell", "Sell", "bi-cart-check", "mixed_retail:sell"),
                      ("stock", "Stock in", "bi-box-arrow-in-down", "mixed_retail:stock_in"),

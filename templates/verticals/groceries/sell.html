@@ -1,9 +1,11 @@
 {% extends "base.html" %}
-{% load humanize %}
+{% load humanize assets l10n %}
+{% block header_title %}Sell{% endblock %}
 
 {% block title %}Sell · Groceries · {{ business.name }}{% endblock %}
 
 {% block extra_css %}
+{% include "partials/store_workspace_style.html" %}
 <style>
 .sell-page { max-width: 900px; margin: 0 auto; padding: 20px 12px; }
 .product-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(160px, 100%), 1fr)); gap: 12px; margin-bottom: 24px; }
@@ -29,40 +31,26 @@
 {% endblock %}
 
 {% block content %}
-<div class="sell-page">
-  <div style="display:flex;align-items:center;gap:12px;margin-bottom:20px;">
-    <a href="{% url 'groceries:dashboard' %}" style="color:#64748b;font-size:0.875rem;">&larr; Dashboard</a>
-    <h1 style="margin:0;font-size:1.5rem;font-weight:800;color:#0f172a;">🛒 Sell Groceries</h1>
-  </div>
-
-  {% if messages %}
-  <div style="margin-bottom:16px;">
-    {% for msg in messages %}
-    <div style="padding:12px 16px;border-radius:10px;margin-bottom:8px;
-      {% if msg.tags == 'success' %}background:#dcfce7;color:#15803d;border:1px solid #86efac;
-      {% else %}background:#fee2e2;color:#991b1b;border:1px solid #fca5a5;{% endif %}">
-      {{ msg }}
-    </div>
-    {% endfor %}
-  </div>
-  {% endif %}
+<div class="store-ui retail-workspace grocer">
+  {% include "partials/store_banner.html" with heading="Sell" detail="Choose a product, quantity and payment method." intake_route="groceries:stock_in" add_route="groceries:product_add" %}
 
   {% if products %}
   <!-- Search -->
-  <input type="text" class="search-bar" id="product-search" placeholder="🔍 Search products..." oninput="filterProducts(this.value)" data-testid="product-search">
+  <input type="text" class="search-bar" id="product-search" aria-label="Search products" placeholder="Search products" oninput="filterProducts(this.value)" data-testid="product-search">
 
   <!-- Product Cards -->
   <div class="product-grid" id="product-grid" data-testid="product-cards">
     {% for product in products %}
-    <div class="product-card {% if product.quantity_in_stock == 0 %}out-of-stock{% endif %}"
-         onclick="selectProduct({{ product.id }}, '{{ product.name|escapejs }}', {{ product.selling_price|default:0 }}, {{ product.cost_price|default:0 }}, {{ product.quantity_in_stock }}, '{{ product.base_unit }}')"
+    <button type="button" class="product-card {% if product.quantity_in_stock == 0 %}out-of-stock{% endif %}"
+         onclick="selectProduct({{ product.id }}, '{{ product.name|escapejs }}', {{ product.selling_price|default:0|unlocalize }}, {{ product.cost_price|default:0|unlocalize }}, {{ product.quantity_in_stock }}, '{{ product.base_unit }}')"
          data-product-name="{{ product.name|lower }}"
          data-testid="product-card-{{ product.id }}"
          id="card-{{ product.id }}">
+      <span class="item-art"><img src="{% product_image_url product.name %}" alt="" loading="lazy"></span>
       <span class="pname">{{ product.name }}</span>
       <span class="pprice">MK {{ product.selling_price|floatformat:0|intcomma }}</span>
       <span class="pstock">{{ product.quantity_in_stock }} {{ product.base_unit }} in stock</span>
-    </div>
+    </button>
     {% endfor %}
   </div>
 
@@ -108,14 +96,14 @@
         </div>
       </div>
 
-      <div style="margin-bottom:16px;">
-        <label style="font-weight:600;font-size:0.875rem;color:#475569;display:block;margin-bottom:6px;">Payment Method</label>
-        <select name="payment_method" class="form-select">
-          <option value="CASH">Cash</option>
-          <option value="MOBILE_MONEY">Mobile Money</option>
-          <option value="BANK">Bank Transfer</option>
-        </select>
-      </div>
+      <fieldset class="rt-pay">
+        <legend>Payment method</legend>
+        {% for key, label in methods %}
+        <label data-pay="{{ key }}"><input type="radio" name="payment_method" value="{{ key }}" {% if key == "cash" %}checked{% endif %}>
+          <span>{% include "partials/payment_mark.html" with method=key only %}{{ label }}</span>
+        </label>
+        {% endfor %}
+      </fieldset>
 
       <div style="margin-bottom:16px;">
         <label style="font-weight:600;font-size:0.875rem;color:#475569;display:block;margin-bottom:6px;">Notes (optional)</label>
@@ -123,10 +111,10 @@
       </div>
 
       <div style="display:flex;gap:10px;">
-        <button type="submit" class="btn btn-success" style="flex:1;font-weight:700;padding:12px;" data-testid="confirm-sale-btn">
-          ✅ Confirm Sale
+        <button type="submit" class="shop-btn primary" style="flex:1;font-weight:700;padding:12px;" data-testid="confirm-sale-btn">
+          Confirm sale
         </button>
-        <button type="button" class="btn btn-outline-secondary" onclick="clearSelection()" style="font-weight:600;">
+        <button type="button" class="shop-btn" onclick="clearSelection()" style="font-weight:600;">
           Cancel
         </button>
       </div>
@@ -135,10 +123,10 @@
 
   {% else %}
   <div style="text-align:center;padding:60px 20px;background:#fff;border-radius:20px;border:2px dashed #e2e8f0;" data-testid="empty-products">
-    <span style="font-size:3rem;display:block;margin-bottom:16px;">📦</span>
+    <span style="font-size:3rem;display:block;margin-bottom:16px;"><img src="{% asset_url 'store-awning' %}" alt="" width="86"></span>
     <h3 style="color:#0f172a;margin:0 0 8px;font-weight:800;">No products in stock</h3>
     <p style="color:#64748b;margin:0 0 24px;">Add stock first to start making sales.</p>
-    <a href="{% url 'groceries:stock_in' %}" class="btn btn-primary" style="font-weight:700;">Add Stock Now</a>
+    <a href="{% url 'groceries:stock_in' %}" class="shop-btn primary" style="font-weight:700;">Add Stock Now</a>
   </div>
   {% endif %}
 </div>

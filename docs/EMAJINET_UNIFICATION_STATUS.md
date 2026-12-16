@@ -81,3 +81,19 @@ Evidence includes the PostgreSQL receipt and tenant checks in
 from an empty General Store to a sale and report, and viewport checks at
 320–1440 px including a Hardware shop with a long name. Payment integrations,
 stock writes and schema are unchanged.
+
+### 2026-12-16 · Store dashboards, deliveries and sale receipts for v2.0.2
+
+Verified locally on the existing Grocery and Mixed Retail routes. Both dashboards
+put the active shop, till links and today's revenue together. Stock in supports
+search, preselection and a delivery preview. Grocery checkout records the two
+named mobile networks as well as the historical generic mobile money method.
+Inventory migration 1107 adds only columns missing after the state-only 1059
+migration. PostgreSQL checks covered a fresh install, retained totals and
+timestamps, and a second run against an existing schema.
+
+Owner and manager receipts use committed sale data, with one event per checkout
+and address. Stock is specific to the sold product, size, batch availability
+or sale location where applicable. The receipt distinguishes credit from cash
+and leaves profit unavailable when a cost is missing. No payment provider API
+changes. Email verification used Django's in-memory outbox.

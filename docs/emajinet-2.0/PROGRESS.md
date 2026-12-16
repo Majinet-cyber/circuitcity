@@ -96,3 +96,18 @@ See the ship notes in the commit that merges this branch.
 - Local Chromium checks covered the first sale, a mixed basket with an IMEI and
   fractional units, split payments, credit, validation, reversal and responsive
   layouts. Revert the release commit to restore the previous interface.
+
+### December 16 2026 · Grocery and General Store, owner emails
+
+- Applied the store layout to the live Grocery dashboard, Stock In, Stock
+  and Sell routes. Kept each store's own inventory and checkout service.
+  Chromium checks covered 320, 390 and 1440 px, empty and stocked shops,
+  adding a product, restocking, serial entry, a sale and its daily totals.
+- Sale receipts now read final stock and allocations after commit. Notification
+  events retain each receipt for dispatch. No historical sales are replayed.
+  Local checks in tests/critical/test_owner_sale_emails.py and
+  tests/critical/test_grocery_workspace.py include split and credit receipts,
+  stock after sale, rollback, repeat submission, isolation and backend failures.
+- Reverting this release restores the previous screens and email handling.
+  Keep the additive columns from inventory 1107 on rollback. Django's previous
+  migration state already expects them.

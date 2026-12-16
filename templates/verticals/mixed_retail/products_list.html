@@ -1,17 +1,12 @@
 {% extends "base.html" %}
 {% load humanize assets %}
 {% block title %}Products · {{ business.name }}{% endblock %}
-{% block extra_css %}{% include "verticals/mixed_retail/_style.html" %}{% endblock %}
+{% block header_title %}Stock{% endblock %}
+{% block extra_css %}{% include "partials/store_workspace_style.html" %}{% endblock %}
 {% block content %}
-<div class="store-ui" data-testid="store-products">
-  <header class="store-heading">
-    <div>
-      <a class="shop-link" href="{% url 'mixed_retail:dashboard' %}"><i class="bi bi-chevron-left"></i> Dashboard</a>
-      <h1>Products <span>{{ total_count }}</span></h1>
-    </div>
-    <a href="{% url 'mixed_retail:product_add' %}{% if dept_id %}?dept={{ dept_id }}{% endif %}" class="shop-btn primary"><i class="bi bi-plus-lg"></i> Add Product</a>
-  </header>
-
+<div class="store-ui retail-workspace" data-testid="store-products">
+  {% include "partials/store_banner.html" with dept=dept_id heading="Stock" detail="Find products, check prices and restock by department." intake_route="mixed_retail:stock_in" add_route="mixed_retail:product_add" %}
+  <div class="rt-heading"><h2>Products <small>{{ total_count }} in view</small></h2><a href="{% url 'mixed_retail:dashboard' %}" class="shop-link">Dashboard</a></div>
   <form method="get" class="shop-search" role="search">
     {% if dept_id %}<input type="hidden" name="dept" value="{{ dept_id }}">{% endif %}
     {% if cat_id %}<input type="hidden" name="cat" value="{{ cat_id }}">{% endif %}
@@ -58,7 +53,7 @@
         {% elif product.id in low_stock_ids %}
         <a class="stock-pill low" href="{% url 'mixed_retail:stock_in' %}?product={{ product.pk }}" aria-label="Low stock. Stock in {{ product.name }}">Low · {{ product.stock_quantity|floatformat:"-3" }} {{ product.unit }} <i class="bi bi-arrow-up-right"></i></a>
         {% else %}
-        <span class="stock-pill"><i class="bi bi-check-circle-fill"></i> {{ product.stock_quantity|floatformat:"-3" }} {{ product.unit }}</span>
+        <a class="stock-pill" aria-label="Stock in {{ product.name }}" href="{% url 'mixed_retail:stock_in' %}?product={{ product.pk }}">{{ product.stock_quantity|floatformat:"-3" }} {{ product.unit }} <i class="bi bi-plus-circle"></i></a>
         {% endif %}
       </div>
     </article>
@@ -70,12 +65,12 @@
     <h2>No products match your filter</h2>
     <p>Try a different name, SKU or department.</p>
     <a href="{% url 'mixed_retail:products' %}" class="shop-btn">Clear Filter</a>
-    <a href="{% url 'mixed_retail:product_add' %}" class="shop-btn primary">Add Product</a>
+    <a href="{% url 'mixed_retail:product_add' %}{% if dept_id %}?dept={{ dept_id }}{% endif %}" class="shop-btn primary">Add Product</a>
     {% else %}
     <img src="{% asset_url 'store-awning' %}" width="96" height="96" alt="">
     <h2>No products yet</h2>
     <p>Pick a product or add your own. Stock in the quantity on your shelves to start selling.</p>
-    <a href="{% url 'mixed_retail:product_add' %}" class="shop-btn primary">Add Product</a>
+    <a href="{% url 'mixed_retail:product_add' %}{% if dept_id %}?dept={{ dept_id }}{% endif %}" class="shop-btn primary">Add Product</a>
     <a href="{% url 'mixed_retail:departments' %}" class="shop-btn">Manage Departments</a>
     {% endif %}
   </section>

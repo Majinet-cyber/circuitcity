@@ -957,15 +957,6 @@ def add_payment(request):
                 messages.error(request, "; ".join(exc.messages))
                 return redirect(request.get_full_path())
             payment = result["payment"]
-            if not result["duplicate"]:
-                try:
-                    from inventory.tasks_gym_emails import notify_gym_payment_to_managers
-
-                    notify_gym_payment_to_managers.delay(payment.id)
-                except Exception:
-                    import logging
-
-                    logging.getLogger(__name__).exception("Failed to queue gym payment notification")
             success_msg = (f"Payment recorded. {result.get('days', '')} days granted. Membership valid until "
                            f"{payment.end_date:%Y-%m-%d}.")
             if result.get("credit"):

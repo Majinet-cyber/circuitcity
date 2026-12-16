@@ -269,6 +269,7 @@ def phone_pos(request):
 
 def _checkout(request, business, location, manager):
     from inventory.services.sales import mark_item_sold
+    from notifications.sale_receipts import sale_basket
     from inventory.utils_pricing import validate_phone_selling_price
     from wallet import payment_allocation as PA
 
@@ -317,7 +318,7 @@ def _checkout(request, business, location, manager):
         # its own exact split and the totals still match.
         remaining = dict(alloc.parts)
         profit = Decimal("0")
-        with transaction.atomic():
+        with transaction.atomic(), sale_basket():
             for item, price in chosen:
                 need, parts = price, {}
                 for m in PAY_METHODS:

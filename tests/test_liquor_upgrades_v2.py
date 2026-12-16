@@ -290,9 +290,9 @@ class TestEmailNotifications(TestCase):
         self.user.email = "manager@emajinet.africa"
         self.user.save()
 
-    @patch("inventory.services.liquor_sale._send_sale_notification")
-    def test_sale_triggers_email_notification(self, mock_send):
-        """Every liquor sale should trigger _send_sale_notification."""
+    def test_sale_triggers_email_notification(self):
+        """Verify a real, delivered receipt instead of mocking a private helper."""
+        from notifications.models import NotificationEvent
         from inventory.services.liquor_sale import create_liquor_sale
 
         # The notification is sent after the sale commits (never for a
@@ -309,10 +309,12 @@ class TestEmailNotifications(TestCase):
             )
 
         self.assertTrue(result["ok"])
-        mock_send.assert_called_once()
-        call_kwargs = mock_send.call_args[1]
-        self.assertEqual(call_kwargs["business"], self.business)
-        self.assertEqual(call_kwargs["quantity"], 1)
+        event = NotificationEvent.objects.get(
+            business=self.business, event_type="SALE_INSTANT", recipient_email=self.user.email,
+        )
+        self.assertEqual(event.status, "SENT")
+        self.assertEqual(event.payload["lines"][0]["quantity"], "1")
+        self.assertEqual(Decimal(event.payload["revenue"]), Decimal("2500"))
 
     @_pytest_skip.mark.skip(reason='Retired 2026-12: legacy liquor wizard / scan-in / category stock-in screens now redirect to the unified liquor workflow (inventory/views_liquor_v3.py). Coverage: tests/critical/test_liquor_volume_model.py')
     @patch("inventory.views_liquor_inventory._send_stock_alert_if_needed")

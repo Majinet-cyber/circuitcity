@@ -9,6 +9,7 @@ from datetime import date, timedelta
 from decimal import Decimal
 
 from django.contrib import messages
+from django.db import transaction
 from django.contrib.auth.decorators import login_required
 from django.db.models import Count, Sum
 from django.db.models.functions import Coalesce
@@ -1096,30 +1097,31 @@ def livestock_add_event(request: HttpRequest) -> HttpResponse:
             event_type = request.POST.get("event_type")
             count = int(request.POST.get("count", 0))
             
-            event = FarmLivestockEvent.objects.create(
-                batch=batch,
-                event_type=event_type,
-                date=request.POST.get("date") or timezone.localdate(),
-                count=count,
-                unit_price_mwk=_farm_parse_decimal(request.POST.get("unit_price")),
-                weight_kg=_farm_parse_decimal(request.POST.get("weight_kg")),
-                quantity=_farm_parse_decimal(request.POST.get("quantity")),
-                quantity_unit=request.POST.get("quantity_unit", ""),
-                cost_impact_mwk=_farm_parse_decimal(request.POST.get("cost_impact_mwk")),
-                revenue_impact_mwk=_farm_parse_decimal(request.POST.get("revenue_impact_mwk")),
-                notes=request.POST.get("notes", ""),
-                created_by=request.user,
-            )
+            with transaction.atomic():
+                event = FarmLivestockEvent.objects.create(
+                    batch=batch,
+                    event_type=event_type,
+                    date=request.POST.get("date") or timezone.localdate(),
+                    count=count,
+                    unit_price_mwk=_farm_parse_decimal(request.POST.get("unit_price")),
+                    weight_kg=_farm_parse_decimal(request.POST.get("weight_kg")),
+                    quantity=_farm_parse_decimal(request.POST.get("quantity")),
+                    quantity_unit=request.POST.get("quantity_unit", ""),
+                    cost_impact_mwk=_farm_parse_decimal(request.POST.get("cost_impact_mwk")),
+                    revenue_impact_mwk=_farm_parse_decimal(request.POST.get("revenue_impact_mwk")),
+                    notes=request.POST.get("notes", ""),
+                    created_by=request.user,
+                )
 
-            # Update batch count only for count-changing events
-            if event_type in LIVESTOCK_COUNT_ADDING_EVENTS:
-                batch.count_current += count
-                batch.save(update_fields=["count_current"])
-            elif event_type in LIVESTOCK_COUNT_REMOVING_EVENTS:
-                batch.count_current = max(0, batch.count_current - count)
-                batch.save(update_fields=["count_current"])
-            # Non-count events (vaccination, feeding, etc.) don't change count
-            
+                # Update batch count only for count-changing events
+                if event_type in LIVESTOCK_COUNT_ADDING_EVENTS:
+                    batch.count_current += count
+                    batch.save(update_fields=["count_current"])
+                elif event_type in LIVESTOCK_COUNT_REMOVING_EVENTS:
+                    batch.count_current = max(0, batch.count_current - count)
+                    batch.save(update_fields=["count_current"])
+                # Non-count events (vaccination, feeding, etc.) don't change count
+
             messages.success(request, f"Event recorded: {event.get_event_type_display()} x {count}")
             return redirect("/verticals/farm/livestock/")
         except Exception as e:

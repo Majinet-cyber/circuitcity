@@ -2246,13 +2246,6 @@ def energy_sell(request: HttpRequest) -> HttpResponse:
                         product.quantity_in_stock -= qty
                         product.save(update_fields=["quantity_in_stock", "updated_at"])
 
-                        # Email managers after commit
-                        _sale_id = sale.id
-                        _biz_id = biz.id
-                        db_tx.on_commit(
-                            lambda: _email_managers_on_energy_sale(_sale_id, _biz_id)
-                        )
-
                 if sale is not None:  # committed above
                     messages.success(
                         request,
@@ -2312,51 +2305,15 @@ def energy_sell(request: HttpRequest) -> HttpResponse:
 
 
 def _email_managers_on_energy_sale(sale_id: int, business_id: int) -> None:
-    """Email all managers after a committed energy sale — never raises."""
-    from django.core.mail import send_mail
-    from django.conf import settings as dj_settings
-    from tenants.models import Business, Membership
-    from inventory.models_energy import EnergyItemSale as _Sale
+    """Compatibility entry point for older callers, using the same event key."""
+    from django.db import transaction
+    from inventory.models_energy import EnergyItemSale
+    from notifications.services import notify_sale_completion
 
-    try:
-        sale = _Sale.objects.select_related("business", "product", "sold_by").get(pk=sale_id)
-        biz = Business.objects.get(pk=business_id)
-        managers = Membership.objects.filter(
-            business=biz, role__in=["manager", "owner", "MANAGER", "OWNER"], status__iexact="active"
-        ).select_related("user")
-        recipients = [m.user.email for m in managers if m.user.email]
-        if not recipients:
-            return
+    sale = EnergyItemSale.objects.filter(pk=sale_id, business_id=business_id, is_reversed=False).first()
+    if sale:
+        transaction.on_commit(lambda: notify_sale_completion(sale))
 
-        currency = getattr(biz, "currency", "MWK")
-        cashier = (
-            sale.sold_by.get_full_name() or sale.sold_by.username
-        ) if sale.sold_by else "System"
-        subject = f"New Energy Sale — {biz.name} — {currency} {sale.total_amount:,.2f}"
-        body = (
-            f"A new energy product sale was recorded at {biz.name}.\n\n"
-            f"Product       : {sale.product.name}\n"
-            f"Category      : {sale.product.get_category_display()}\n"
-            f"Quantity      : {sale.quantity} {sale.product.unit}\n"
-            f"Unit Price    : {currency} {sale.unit_price:,.2f}\n"
-            f"Total         : {currency} {sale.total_amount:,.2f}\n"
-            f"Profit        : {currency} {sale.profit:,.2f}\n"
-            f"Payment       : {sale.payment_method}\n"
-            f"Cashier       : {cashier}\n"
-            f"Date/Time     : {sale.sold_at.strftime('%Y-%m-%d %H:%M')}\n"
-        )
-        if sale.customer_name:
-            body += f"Customer      : {sale.customer_name}\n"
-
-        send_mail(
-            subject=subject,
-            message=body,
-            from_email=getattr(dj_settings, "DEFAULT_FROM_EMAIL", "noreply@emajinet.com"),
-            recipient_list=recipients,
-            fail_silently=True,
-        )
-    except Exception as exc:
-        log.error(f"_email_managers_on_energy_sale failed for sale #{sale_id}: {exc}", exc_info=True)
 
 
 @login_required

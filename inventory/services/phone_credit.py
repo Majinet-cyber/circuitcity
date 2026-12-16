@@ -17,6 +17,8 @@ from django.db import transaction
 from django.db.models import Q
 from django.utils import timezone
 
+from notifications.sale_receipts import sale_basket
+
 from inventory.models import InventoryItem
 from inventory.models_phone_credit import PhoneCredit, PhoneCreditLine, PhoneCreditPayment
 
@@ -67,6 +69,7 @@ def phone_label(item) -> str:
 
 
 @transaction.atomic
+@sale_basket()
 def give_on_credit(*, business, user, dealer_name: str, dealer_phone: str = "", dealer_shop: str = "",
                    lines: Iterable[Dict], due_date: Optional[date] = None, notes: str = "") -> PhoneCredit:
     from inventory.utils_pricing import validate_phone_selling_price
