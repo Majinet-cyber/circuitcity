@@ -14,6 +14,9 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
   <meta name="apple-mobile-web-app-title" content="Emajinet">
 
+  {% if request.user.is_authenticated and active_business_id %}
+    <script src="{% static 'js/workspace_scope.js' %}" data-workspace="{{ active_business_id }}"></script>
+  {% endif %}
   <!-- Open Graph / Social Media -->
   <meta property="og:type" content="website">
   <meta property="og:title" content="{% block og_title %}Emajinet{% endblock %}">
@@ -828,6 +831,7 @@
                     {% elif request.user.is_authenticated and request.user.profile.is_manager %}
                       <span class="tenant-role">· Manager</span>
                     {% endif %}
+                    {% if personal_invites %}<span class="badge rounded-pill text-bg-primary" aria-label="{{ personal_invites|length }} pending invitations">{{ personal_invites|length }}</span>{% endif %}
                     <span class="tenant-caret"><i class="bi bi-chevron-down"></i></span>
                   </div>
                   <div class="tenant-menu" id="tenantMenu" role="menu" aria-label="Workspace menu">
@@ -836,6 +840,11 @@
                       <span>{% if membership %}{{ membership.role|title }}{% elif request.membership %}{{ request.membership.role|title }}{% elif IS_MANAGER %}Manager{% endif %}{% if request.business.get_business_kind_display %} · {{ request.business.get_business_kind_display }}{% endif %}</span>
                     </div>
 
+                    {% if personal_invites %}
+                      <a class="tenant-item" href="{% url 'tenants:choose_business' %}#invitations" data-testid="workspace-invitations">
+                        <i class="bi bi-envelope-open text-primary"></i><strong>Invitations ({{ personal_invites|length }})</strong>
+                      </a>
+                    {% endif %}
                     {# ── Workspace switcher (shown to all users with >1 workspace) ── #}
                     {% if user_workspaces|length > 1 %}
                       <div style="padding:.5rem 1rem .25rem;font-size:11px;font-weight:700;color:#94a3b8;letter-spacing:.06em;text-transform:uppercase">Your Workspaces</div>
@@ -1653,8 +1662,11 @@
       if (open) {  // keep the whole menu on screen, whatever the pill's position
         menu.style.left = ''; menu.style.right = '';
         const r = menu.getBoundingClientRect(), vw = document.documentElement.clientWidth;
-        if (r.left < 8) { menu.style.right = 'auto'; menu.style.left = (8 - menu.parentElement.getBoundingClientRect().left) + 'px'; }
-        else if (r.right > vw - 8) { menu.style.right = (r.right - (vw - 8)) * -1 + 'px'; }
+        const left = Math.max(8, Math.min(vw - 8 - r.width, r.left));
+        if (left !== r.left) {
+          menu.style.right = 'auto';
+          menu.style.left = (left - menu.offsetParent.getBoundingClientRect().left) + 'px';
+        }
       }
     }
     function toggle(e){ e && e.preventDefault(); e && e.stopPropagation(); set(!open); }

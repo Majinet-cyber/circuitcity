@@ -788,6 +788,11 @@ def _do_seed(RetailDepartment, RetailCategory, RetailProductTemplate) -> dict:
             else:
                 templates_skipped += 1
 
+    from inventory.retail_suggestions import extend_templates
+
+    added, skipped = extend_templates(RetailDepartment, RetailProductTemplate)
+    templates_created += added
+    templates_skipped += skipped
     return {
         "depts_created": depts_created,
         "depts_skipped": depts_skipped,

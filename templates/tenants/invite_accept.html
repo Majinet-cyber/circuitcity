@@ -156,7 +156,8 @@
       </header>
 
       <h1 id="signupTitle">Create your account</h1>
-      <p class="tagline">Join {{ invite.business.name }} to start working.</p>
+      <p class="tagline">Join {{ invite.business.name }} with one login for all your stores.
+      <a href="{% url 'accounts:login' %}?next={{ request.path|urlencode }}">Already registered? Sign in</a></p>
 
       <!-- Greeting -->
       <div class="hello" id="greeting">
@@ -246,7 +247,7 @@
 
         <!-- Sign in link -->
         <div class="footer">
-          <a href="{% url 'login' %}">Already have an account? Sign in</a>
+          <a href="{% url 'accounts:login' %}?next={{ request.path|urlencode }}">Already have an account? Sign in</a>
         </div>
       </form>
     </main>

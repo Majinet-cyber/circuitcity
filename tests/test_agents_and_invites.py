@@ -57,8 +57,8 @@ class AgentInviteFlowTestCase(TestCase):
         else:
             self.location = None
 
-    def test_manager_can_invite_agent_and_get_link_and_password(self):
-        """Manager invites an agent and receives both invite link and temp password."""
+    def test_manager_gets_link_without_password_or_token_in_redirect(self):
+        """New agents choose their own password. A one-time link appears after redirect."""
         # Login as manager
         self.client.login(username="manager1", password="testpass123")
         
@@ -88,13 +88,9 @@ class AgentInviteFlowTestCase(TestCase):
         self.assertEqual(invite.invited_name, 'Test Agent')
         self.assertEqual(invite.email, 'agent@test.com')
         
-        # Check that temp password was generated (hash exists)
-        self.assertTrue(invite.temp_password_hash)
-        
-        # Check redirect URL contains latest_link and temp_password params
-        redirect_url = response.url
-        self.assertIn('latest_link=', redirect_url)
-        self.assertIn('temp_password=', redirect_url)
+        self.assertFalse(invite.temp_password_hash)
+        self.assertEqual(response.url, reverse("tenants:manager_review_agents"))
+        self.assertContains(self.client.get(response.url), invite.token)
 
     def test_agent_can_login_with_default_password(self):
         """Agent can log in using the temporary password."""

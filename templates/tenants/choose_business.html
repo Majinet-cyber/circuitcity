@@ -5,6 +5,23 @@
 
 {% block content %}
 <style>
+  #invitations { scroll-margin-top:100px; margin-bottom:28px }
+  .ws-invite { display:grid; grid-template-columns:auto minmax(0,1fr) auto; align-items:center;
+    gap:14px; background:white; border:1px solid #dde6f5; padding:18px; border-radius:17px;
+    box-shadow:0 5px 16px -10px #24345440; margin:12px 0; color:#14223c }
+  .ws-invite>i { display:grid; place-items:center; width:42px; height:42px; border-radius:14px; font-size:20px;
+    color:#5647c4; background:#eceafe }
+  .ws-invite h3 { font-size:1.05rem; font-weight:750; margin:0 0 3px; overflow-wrap:anywhere }
+  .ws-invite small { color:#53627e; line-height:1.45; display:block }
+  .ws-invite form { margin:0 }
+  .ws-invite button { color:#fff; font:inherit; font-weight:700; font-size:.87rem; min-height:44px;
+    padding:10px 18px; background:#243765; border:none; border-radius:12px }
+  .ws-invite button:hover { background:#172442 }
+  @media(max-width:640px) {
+    .ws-invite { grid-template-columns:auto minmax(0,1fr) }
+    .ws-invite form { grid-column:1/-1 }
+    .ws-invite button { width:100% }
+  }
   .ws-hero{
     background:linear-gradient(135deg,#f0fdf4 0%,#f0f9ff 100%);
     color:#0f172a; padding:2.5rem 0 2rem; margin-bottom:2rem;
@@ -112,6 +129,26 @@
     {% for m in messages %}
       <div class="alert alert-{{ m.tags|default:'info' }} mb-3 rounded-3">{{ m }}</div>
     {% endfor %}
+  {% endif %}
+
+  {% if personal_invites %}
+    <section id="invitations">
+      <h2 class="h5 fw-bold mb-3">Invitations ({{ personal_invites|length }})</h2>
+      {% for invite in personal_invites %}
+        <article class="ws-invite">
+          <i class="bi bi-envelope-open" aria-hidden="true"></i>
+          <div>
+            <h3>{{ invite.business.name }}</h3>
+            <small>{{ invite.get_role_display }} · {{ invite.business.get_business_kind_display|default:"Store" }}{% if invite.location %} · {{ invite.location.name }}{% endif %}</small>
+            {% if invite.expires_at %}<small>Expires {{ invite.expires_at|date:"j M Y" }}</small>{% endif %}
+          </div>
+          <form method="post" action="{% url 'tenants:invite_accept' invite.token %}">
+            {% csrf_token %}<button type="submit" >Accept and open store</button>
+          </form>
+        </article>
+      {% endfor %}
+      <p class="small text-muted">Use your current login. Switch stores anytime from the workspace menu.</p>
+    </section>
   {% endif %}
 
   {# ── Superuser: all businesses ── #}
@@ -226,7 +263,7 @@
       </div>
     </div>
 
-  {% elif not request.user.is_staff and not request.user.is_superuser %}
+  {% elif not personal_invites and not request.user.is_staff and not request.user.is_superuser %}
     {# ── Empty state: user has 0 workspaces ── #}
     <div class="text-center py-5">
       <div class="mb-3" style="font-size:3.5rem">

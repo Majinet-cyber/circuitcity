@@ -6,7 +6,7 @@
 {% block content %}
 {% identity_details as identity %}
 <div class="store-ui sd retail-workspace" data-vertical="mixed_retail" data-testid="store-dashboard">
-  {% include "partials/store_banner.html" with dashboard=True heading=identity.label detail="Sell across departments and track stock in one place." sell_route="mixed_retail:sell" intake_route="mixed_retail:stock_in" stock_route="mixed_retail:products" %}
+  {% include "partials/store_banner.html" with dashboard=True heading=identity.label detail="Choose your departments, add products and start selling." sell_route="mixed_retail:sell" intake_route="mixed_retail:stock_in" stock_route="mixed_retail:products" %}
   <section class="shop-panel rt-today" data-testid="store-kpis">
     <div class="rt-heading">
       <h2>Today <small>{{ today|date:"l, j F" }}</small></h2>
@@ -14,22 +14,36 @@
     </div>
     <div class="rt-totals">
       <a href="{% url 'mixed_retail:sales' %}?from={{ today|date:'Y-m-d' }}&amp;to={{ today|date:'Y-m-d' }}">
-        <span>Today’s revenue</span><strong>MK {{ today_sales|floatformat:0|intcomma }}</strong>
+        <span><i class="bi bi-receipt" aria-hidden="true"></i> Today’s revenue</span><strong>MK {{ today_sales|floatformat:0|intcomma }}</strong>
         <small>{{ today_count }} sale{{ today_count|pluralize }}</small>
       </a>
       <a href="{% url 'mixed_retail:sales' %}?from={{ today|date:'Y-m-d' }}&amp;to={{ today|date:'Y-m-d' }}">
-        <span>Gross profit</span><strong class="{% if today_profit < 0 %}loss{% else %}gain{% endif %}">MK {{ today_profit|floatformat:0|intcomma }}</strong>
+        <span><i class="bi bi-graph-up-arrow" aria-hidden="true"></i> Gross profit</span><strong class="{% if today_profit < 0 %}loss{% else %}gain{% endif %}">MK {{ today_profit|floatformat:0|intcomma }}</strong>
         <small>After product costs</small>
       </a>
       <a href="{% url 'mixed_retail:sales' %}?from={{ today|date:'Y-m' }}-01&amp;to={{ today|date:'Y-m-d' }}">
-        <span>{{ today|date:"F" }} revenue</span><strong>MK {{ month_sales|floatformat:0|intcomma }}</strong>
+        <span><i class="bi bi-calendar3" aria-hidden="true"></i> {{ today|date:"F" }} revenue</span><strong>MK {{ month_sales|floatformat:0|intcomma }}</strong>
         <small>{% if month_margin is not None %}{{ month_margin }}% margin · MK {{ month_profit|floatformat:0|intcomma }} profit{% else %}No sales yet{% endif %}</small>
       </a>
+      {% if week_total %}
+      <figure class="gs-week" data-testid="store-week">
+        <figcaption>Last 7 days <b>MK {{ week_total|floatformat:0|intcomma }}</b></figcaption>
+        <div>
+          {% for point in store_week %}
+            <a href="{% url 'mixed_retail:sales' %}?from={{ point.day|date:'Y-m-d' }}&amp;to={{ point.day|date:'Y-m-d' }}"
+               title="{{ point.day|date:'D j M' }} · MK {{ point.total|floatformat:0|intcomma }}"
+               aria-label="{{ point.day|date:'l j M' }} sales, MK {{ point.total|floatformat:0|intcomma }}">
+              <i style="height:{{ point.height }}%"></i><span>{{ point.day|date:"D" }}</span>
+            </a>
+          {% endfor %}
+        </div>
+      </figure>
+      {% endif %}
     </div>
   </section>
   <div class="store-row rt-stock-links">
     <a class="shop-panel sky" href="{% url 'mixed_retail:products' %}">
-      <i class="bi bi-box-seam-fill"></i><span>Stock on hand<b>MK {{ stock_value|floatformat:0|intcomma }}</b><small>{{ total_products }} product{{ total_products|pluralize }} at cost</small></span><i class="bi bi-chevron-right"></i>
+      <i class="bi bi-box-seam-fill"></i><span>Stock on hand<b>MK {{ stock_value|floatformat:0|intcomma }}</b><small>{{ stocked_products }} product{{ stocked_products|pluralize }} at cost</small></span><i class="bi bi-chevron-right"></i>
     </a>
     <a class="shop-panel {% if out_of_stock_count %}rose{% else %}honey{% endif %}" href="#restock" data-no-loader>
       <i class="bi bi-{% if out_of_stock_count or low_stock_count %}exclamation-triangle-fill{% else %}check-circle-fill{% endif %}"></i>
@@ -72,20 +86,24 @@
       </div>Payment totals will appear after your first sale this month.</div>
       {% endif %}
     </section>
-    <section class="shop-panel" data-testid="store-top">
-      <div class="sd-h"><h2><i class="bi bi-trophy-fill"></i> Best sellers this month</h2><a href="{% url 'mixed_retail:sales' %}">All sales</a></div>
-      {% if top_month %}
-      <ol class="sd-list top-list">
-        {% for p in top_month %}
-        <li>
-          <span class="item-art"><img src="{% product_image_url p.product__name %}" alt="" loading="lazy"><b>{{ forloop.counter }}</b></span>
-          <span class="nm">{{ p.product__name }}<small>{{ p.product__department__name|default:"Unclassified" }} · {{ p.qty|floatformat:"-3" }} sold</small></span>
-          <span class="amt">MK {{ p.revenue|floatformat:0|intcomma }}<small class="{% if p.profit < 0 %}loss{% else %}gain{% endif %}">MK {{ p.profit|floatformat:0|intcomma }} profit</small></span>
-        </li>
+    <section class="shop-panel" data-testid="store-mix">
+      <div class="sd-h"><h2><i class="bi bi-grid-1x2-fill"></i> Departments this month</h2><a href="{% url 'mixed_retail:departments' %}">Manage</a></div>
+      {% if shop_mix %}
+      <div class="sd-mix">
+        {% for d in shop_mix %}
+        <a href="{% url 'mixed_retail:products' %}{% if d.id %}?dept={{ d.id }}{% endif %}">
+          <i class="bi {{ d.icon }}"></i>
+          <span class="nm">{{ d.name }}
+            <small>{% if d.serials is not None %}{{ d.serials|floatformat:"0" }} serial-tracked in stock{% elif d.services and d.services == d.products %}{{ d.services }} service{{ d.services|pluralize }}{% elif d.variants %}{{ d.variants }} size or colour variant{{ d.variants|pluralize }}{% else %}{{ d.products }} product{{ d.products|pluralize }}{% endif %}{% if d.stock_value %} · MK {{ d.stock_value|floatformat:0|intcomma }} in stock{% endif %}{% if d.margin is not None %} · {{ d.margin }}% margin{% endif %}</small>
+          </span>
+          <span class="amt">MK {{ d.revenue|floatformat:0|intcomma }}<small>{{ d.share }}% of month</small></span>
+          {% if month_sales %}<span class="sd-bar" aria-hidden="true"><i style="width:{{ d.share }}%"></i></span>{% endif %}
+        </a>
         {% endfor %}
-      </ol>
-      {% else %}<div class="empty-state">Your best sellers will appear here as you sell.</div>{% endif %}
+      </div>
+      {% else %}<div class="empty-state">Add a product to see your department mix.<br><a class="shop-btn" href="{% url 'mixed_retail:product_add' %}">Add product</a></div>{% endif %}
     </section>
+
   </div>
 
   <div class="store-row">
@@ -95,7 +113,7 @@
       <ul class="sd-list">
         {% for p in restock %}
         <li>
-          <span class="item-art"><img src="{% product_image_url p.name p.brand %}" alt="" loading="lazy"></span>
+          {% matched_product_url p.name p.brand as art %}{% if art %}<span class="item-art"><img src="{{ art }}" alt="" loading="lazy"></span>{% endif %}
           <a class="nm" href="{% url 'mixed_retail:stock_in' %}?product={{ p.pk }}">{{ p.name }}<small>{{ p.department.name|default:"Unclassified" }} · reorder at {{ p.reorder_level|floatformat:"-3" }}</small></a>
           <span class="stock-pill {% if p.stock_quantity <= 0 %}out{% else %}low{% endif %}">{% if p.stock_quantity <= 0 %}Out{% else %}{{ p.stock_quantity|floatformat:"-3" }} {{ p.unit }} left{% endif %}</span>
         </li>
@@ -103,17 +121,44 @@
       </ul>
       {% else %}<div class="empty-state">{% if total_products %}Nothing below its reorder level.{% else %}Products you add will be tracked here.{% endif %}</div>{% endif %}
     </section>
+    <section class="shop-panel" data-testid="store-top">
+      <div class="sd-h"><h2><i class="bi bi-trophy-fill"></i> Best sellers this month</h2><a href="{% url 'mixed_retail:sales' %}">All sales</a></div>
+      {% if top_month %}
+      <ol class="sd-list top-list">
+        {% for p in top_month %}
+        <li>
+          {% matched_product_url p.product__name as art %}{% if art %}<span class="item-art"><img src="{{ art }}" alt="" loading="lazy"><b>{{ forloop.counter }}</b></span>{% endif %}
+          <span class="nm">{{ p.product__name }}<small>{{ p.product__department__name|default:"Unclassified" }} · {{ p.qty|floatformat:"-3" }} sold</small></span>
+          <span class="amt">MK {{ p.revenue|floatformat:0|intcomma }}<small class="{% if p.profit < 0 %}loss{% else %}gain{% endif %}">MK {{ p.profit|floatformat:0|intcomma }} profit</small></span>
+        </li>
+        {% endfor %}
+      </ol>
+      {% else %}<div class="empty-state">Your best sellers will appear here as you sell.</div>{% endif %}
+    </section>
+  </div>
+  <div class="store-row">
     <section class="shop-panel" data-testid="store-slow">
       <div class="sd-h"><h2><i class="bi bi-hourglass-split"></i> Slow movers</h2><small>No sale in 30 days</small></div>
       {% if slow_movers %}
       <ul class="sd-list">
         {% for p in slow_movers %}
-        <li><span class="item-art"><img src="{% product_image_url p.name p.brand %}" alt="" loading="lazy"></span>
+        <li>{% matched_product_url p.name p.brand as art %}{% if art %}<span class="item-art"><img src="{{ art }}" alt="" loading="lazy"></span>{% endif %}
           <span class="nm">{{ p.name }}<small>{{ p.stock_quantity|floatformat:"-3" }} {{ p.unit }} on the shelf</small></span>
           <span class="amt">MK {{ p.value|floatformat:0|intcomma }}</span></li>
         {% endfor %}
       </ul>
       {% else %}<div class="empty-state">{% if top_month %}Everything in stock has sold in the last 30 days.{% else %}Shown once the shop has sales history.{% endif %}</div>{% endif %}
+    </section>
+    <section class="shop-panel" data-testid="store-focus">
+      <div class="sd-h"><h2><i class="bi bi-lightbulb-fill"></i> Focus today</h2></div>
+      <ul class="sd-list sd-focus">
+        {% for msg in insights %}<li>{{ msg }}</li>{% endfor %}
+        {% if slow_movers %}<li>MK {{ slow_value|floatformat:0|intcomma }} of stock has not sold in 30 days. Consider a promotion on slow movers.</li>{% endif %}
+        {% if total_products and today_count == 0 %}<li>No sales yet today. <a href="{% url 'mixed_retail:sell' %}">Open the till</a></li>{% endif %}
+        {% if not insights and not slow_movers and today_count %}<li>Stock and sales look healthy.</li>{% endif %}
+        {% if not total_products %}<li>Add your products with cost and selling prices to start.</li>{% endif %}
+      </ul>
+      {% if identity.quote.text %}<blockquote aria-label="Quote of the hour">“{{ identity.quote.text }}”{% if identity.quote.author %}<small>— {{ identity.quote.author }}</small>{% endif %}</blockquote>{% endif %}
     </section>
   </div>
   <details class="shop-panel rt-fold">
@@ -127,41 +172,7 @@
     {% include "partials/dashboard_game.html" %}
   </details>
 
-  <details class="shop-panel rt-fold">
-    <summary>Department performance <small>Sales, margins and insights</small></summary>
-  <div class="store-row">
-    <section class="shop-panel" data-testid="store-mix">
-      <div class="sd-h"><h2><i class="bi bi-grid-1x2-fill"></i> What your shop sells</h2><a href="{% url 'mixed_retail:departments' %}">Departments</a></div>
-      {% if shop_mix %}
-      <div class="sd-mix">
-        {% for d in shop_mix %}
-        <a href="{% url 'mixed_retail:products' %}{% if d.id %}?dept={{ d.id }}{% endif %}">
-          <i class="bi {{ d.icon }}"></i>
-          <span class="nm">{{ d.name }}
-            <small>{{ d.products }} product{{ d.products|pluralize }} · MK {{ d.stock_value|floatformat:0|intcomma }} in stock{% if d.margin is not None %} · {{ d.margin }}% margin{% endif %}</small>
-          </span>
-          <span class="amt">MK {{ d.revenue|floatformat:0|intcomma }}<small>{{ d.share }}% of month</small></span>
-          <span class="sd-bar" aria-hidden="true"><i style="width:{{ d.share }}%"></i></span>
-        </a>
-        {% endfor %}
-      </div>
-      {% else %}<div class="empty-state">Add a product to see your department mix.<br><a class="shop-btn" href="{% url 'mixed_retail:product_add' %}">Add product</a></div>{% endif %}
-    </section>
 
-    <section class="shop-panel" data-testid="store-focus">
-      <div class="sd-h"><h2><i class="bi bi-lightbulb-fill"></i> Focus today</h2></div>
-      <ul class="sd-list sd-focus">
-        {% for msg in insights %}<li>{{ msg }}</li>{% endfor %}
-        {% if slow_movers %}<li>MK {{ slow_value|floatformat:0|intcomma }} of stock has not sold in 30 days. Consider a promotion on the slow movers below.</li>{% endif %}
-        {% if total_products and today_count == 0 %}<li>No sales yet today. <a href="{% url 'mixed_retail:sell' %}">Open the till</a></li>{% endif %}
-        {% if not insights and not slow_movers and today_count %}<li>Stock and sales look healthy.</li>{% endif %}
-        {% if not total_products %}<li>Add your products with cost and selling prices to start.</li>{% endif %}
-      </ul>
-      {% if identity.quote.text %}<blockquote aria-label="Quote of the hour">“{{ identity.quote.text }}”{% if identity.quote.author %}<small>— {{ identity.quote.author }}</small>{% endif %}</blockquote>{% endif %}
-    </section>
-  </div>
-
-  </details>
   <section class="shop-panel" data-testid="store-tools">
     <div class="sd-h"><h2><i class="bi bi-grid-fill"></i> Shop tools</h2></div>
     <nav class="store-metrics" aria-label="Shop tools">

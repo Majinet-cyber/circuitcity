@@ -17,6 +17,8 @@ from dataclasses import dataclass, field
 
 from django.db.models import Q
 
+from inventory.retail_suggestions import devices
+
 # --------------------------------------------------------------------------- sources
 # General Store department slug -> catalog sources, as (catalog department, categories).
 # `None` for categories means the whole catalog department. Explicit, one row per
@@ -108,9 +110,6 @@ UNIT_MAP = {"piece": "pcs", "kg": "kg", "litre": "litre", "metre": "m", "packet"
             "tin": "tin", "carton": "carton", "sheet": "sheet", "container": "container", "drum": "drum",
             "g": "g", "ml": "ml"}
 SERVICE_UNITS = {"job", "hour", "session", "month", "page", "plate", "service", "day", "trip", "visit"}
-BRAND_DISPLAY = {"ITEL": "itel", "SAMSUNG": "Samsung", "REDMI": "Redmi", "XIAOMI": "Xiaomi", "INFINIX": "Infinix",
-                 "NOKIA": "Nokia", "OPPO": "OPPO", "TECNO": "TECNO", "APPLE": "Apple", "HUAWEI": "Huawei",
-                 "VIVO": "vivo", "REALME": "realme", "IPHONE": "Apple"}
 
 
 def retail_unit(code: str, *, service: bool = False) -> str:
@@ -130,10 +129,11 @@ class Item:
     group: str = ""
     aliases: tuple = ()
     recent: bool = False
+    detail: str = ""
 
     def as_dict(self) -> dict:
         return {"key": self.key, "name": self.name, "picture": self.picture, "kind": self.kind,
-                "template_id": self.template_id, "preset": self.preset, "group": self.group, "recent": self.recent}
+                "template_id": self.template_id, "preset": self.preset, "group": self.group, "recent": self.recent, "detail": self.detail}
 
 
 # --------------------------------------------------------------------------- helpers
@@ -153,16 +153,18 @@ def _registry():
 
 def _picture_for_template(t) -> str:
     reg = _registry()
+    if t.department == "furniture":
+        return reg.matched_product_url(t.name)
     asset = reg.resolve(t.asset_id) if t.asset_id else None
     if asset is None:
         asset = reg.match_product(t.name)
-    return asset.url if asset else reg.url("")
+    return asset.url if asset else ""
 
 
 def _picture_for_name(name: str) -> str:
     reg = _registry()
     asset = reg.match_product(name)
-    return asset.url if asset else reg.url("")
+    return asset.url if asset else ""
 
 
 def source_q(retail_slug: str) -> Q | None:
@@ -217,29 +219,38 @@ def jersey_teams(group: str = "", q: str = "") -> list[Item]:
     return out
 
 
-def phone_models(q: str = "") -> list[Item]:
-    from inventory.phone_catalog_seed import FLAGSHIP_PHONES
+def device_models(kind: str, q: str = "", group: str = "") -> list[Item]:
+    """Search every stock configuration, without collapsing storage or RAM variants."""
+    from .models import Template
 
-    t = smartphone_template()
+    t = (smartphone_template() if kind == "phone" else
+         Template.objects.filter(department="electronics", status="active", name="Laptop").first())
+    if not t:
+        return []
     words = _norm(q).split()
-    seen, by_brand = set(), {}
-    for p in FLAGSHIP_PHONES:
-        brand = BRAND_DISPLAY.get(p["brand"].upper(), p["brand"].title())
-        label = f"{brand} {p['model']}"
-        if label in seen or (words and not all(w in _norm(label) for w in words)):
+    by_brand = {}
+    for d in devices().values():
+        if d.kind != kind or (group and d.brand != group):
             continue
-        seen.add(label)
-        by_brand.setdefault(brand, []).append(
-            Item(key=f"phone:{_norm(label).replace(' ', '-')}", name=label, picture=_picture_for_name("smartphone"),
-                 kind="phone", template_id=t.pk if t else None, preset={"brand": brand, "model": p["model"]}))
-    # Interleave brands so the first screen shows TECNO, itel and Samsung side by side.
-    out, lists = [], [by_brand[b] for b in ("TECNO", "itel", "Samsung") if b in by_brand] + \
-        [v for b, v in by_brand.items() if b not in ("TECNO", "itel", "Samsung")]
-    while any(lists):
-        for lst in lists:
-            if lst:
-                out.append(lst.pop(0))
-    return out
+        haystack = _norm(f"{kind} {t.name} {d.name} {d.ram} RAM")
+        if not all(w in haystack for w in words):
+            continue
+        picture = _registry().match_product(d.brand)
+        if not picture or picture.kind == "monogram":
+            picture = _registry().resolve("smartphone" if kind == "phone" else "laptop")
+        by_brand.setdefault(d.brand, []).append(Item(
+            key=f"{kind}:{d.name.casefold()}", name=d.label, picture=picture.url if picture else "",
+            kind=kind, template_id=t.pk, preset=d.preset, group=d.brand,
+            detail=" · ".join(v for v in (d.ram and d.ram + " RAM", d.storage, d.cpu) if v),
+        ))
+    # Interleave brands so the first screen stays useful on small screens.
+    brands = sorted(by_brand, key=lambda b: {"TECNO": 0, "itel": 1, "Samsung": 2}.get(b, 3))
+    return [by_brand[b][i] for i in range(max(map(len, by_brand.values()), default=0))
+            for b in brands if i < len(by_brand[b])]
+
+
+def phone_models(q: str = "") -> list[Item]:
+    return device_models("phone", q)
 
 
 def jersey_first(business, retail_slug: str) -> bool:
@@ -268,22 +279,30 @@ def items_for(business, retail_dept, *, q: str = "", collection: str = "", group
 
     limit = max(1, min(int(limit or 8), 48))
     slug = getattr(retail_dept, "slug", "") or ""
-    if collection == "jerseys":
+    if collection == "jerseys" and slug in JERSEY_DEPARTMENTS:
         rows = jersey_teams(group, q)
         return [r.as_dict() for r in rows[offset:offset + limit]], len(rows) > offset + limit
-    if collection == "phones":
-        rows = phone_models(q)
+    if collection in ("phones", "laptops") and slug in PHONE_DEPARTMENTS:
+        rows = device_models(collection[:-1], q, group)
         return [r.as_dict() for r in rows[offset:offset + limit]], len(rows) > offset + limit
+
+    if collection:
+        return [], False
 
     words = _norm(q).split()
     items: list[Item] = []
     seen_keys: set[str] = set()
+    seen_names: set[str] = set()
+    seen_presets = set()
 
     def add(item: Item):
-        if item.template_id and any(i.template_id == item.template_id and i.preset == item.preset for i in items):
+        ident = (item.template_id, tuple(sorted(item.preset.items())))
+        if item.template_id and ident in seen_presets:
             return  # e.g. the merchant's own "Sugar · 2 kg" replaces the lead tile
         if item.key not in seen_keys:
             seen_keys.add(item.key)
+            seen_names.add(_norm(item.name))
+            seen_presets.add(ident)
             items.append(item)
 
     # 1) This business's own products in this department (most recent first).
@@ -312,17 +331,20 @@ def items_for(business, retail_dept, *, q: str = "", collection: str = "", group
             add(Item(key="collection:jerseys", name="Football jerseys", picture=_registry().url("jersey"),
                      kind="collection", preset={"collection": "jerseys"}))
         if slug in PHONE_DEPARTMENTS:
-            for p in phone_models()[:4]:
+            for p in phone_models()[:3]:
                 add(p)
             add(Item(key="collection:phones", name="All phone models", picture=_picture_for_name("smartphone"),
                      kind="collection", preset={"collection": "phones"}))
+            add(Item(key="collection:laptops", name="All laptop models", picture=_registry().url("laptop"),
+                     kind="collection", preset={"collection": "laptops"}))
     else:
         if slug in JERSEY_DEPARTMENTS:
             for team in jersey_teams("", q)[:6]:
                 add(team)
         if slug in PHONE_DEPARTMENTS:
-            for p in phone_models(q)[:6]:
-                add(p)
+            for kind in ("phone", "laptop"):
+                for device in device_models(kind, q):
+                    add(device)
 
     # 3) Featured lead items (exact template names; misses are skipped).
     if not words:
@@ -342,13 +364,15 @@ def items_for(business, retail_dept, *, q: str = "", collection: str = "", group
     for t in qs.order_by("category__sort_order", "sort_order", "name")[:400]:
         if t.category.slug == "football-jerseys" and t.name == "Football jersey":
             continue  # reached through the team grid
-        if _norm(t.name) not in {_norm(i.name) for i in items}:
+        if _norm(t.name) not in seen_names:
             add(Item(key=f"tpl:{t.pk}", name=t.name, picture=_picture_for_template(t), template_id=t.pk))
 
     # 5) Department suggestions with no catalog equivalent (kitchenware, pharmacy...).
     if retail_dept is not None:
-        known = {_norm(i.name) for i in items} | {_norm(n) for n in base.values_list("name", flat=True)[:600]}
+        known = seen_names | {_norm(n) for n in base.values_list("name", flat=True)[:600]}
         for lt in RetailProductTemplate.objects.filter(department=retail_dept, is_active=True).order_by("sort_order"):
+            if slug in PHONE_DEPARTMENTS and lt.name in devices():
+                continue  # Device tiles above carry serial tracking and exact specifications.
             name = _clean_legacy(lt.name)
             if not name or _norm(name) in known or name.lower() in LEGACY_EXCLUDE:
                 continue

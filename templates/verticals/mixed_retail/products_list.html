@@ -38,7 +38,7 @@
     {% for product in products %}
     <article class="shop-panel prod-card" data-dept="{{ product.department.slug }}">
       <div class="prod-identity">
-        <span class="item-art"><img src="{% product_image_url product.name product.brand %}" alt="" loading="lazy"></span>
+        {% matched_product_url product.name product.brand as art %}{% if art %}<span class="item-art"><img src="{{ art }}" alt="" loading="lazy"></span>{% endif %}
         <div>
           <h2>{{ product.name }}</h2>
           <small>{% if product.brand %}{{ product.brand }}{% if product.department %} · {% endif %}{% endif %}{{ product.department.name }}{% if product.category %} › {{ product.category.name }}{% endif %}</small>
@@ -67,7 +67,6 @@
     <a href="{% url 'mixed_retail:products' %}" class="shop-btn">Clear Filter</a>
     <a href="{% url 'mixed_retail:product_add' %}{% if dept_id %}?dept={{ dept_id }}{% endif %}" class="shop-btn primary">Add Product</a>
     {% else %}
-    <img src="{% asset_url 'store-awning' %}" width="96" height="96" alt="">
     <h2>No products yet</h2>
     <p>Pick a product or add your own. Stock in the quantity on your shelves to start selling.</p>
     <a href="{% url 'mixed_retail:product_add' %}{% if dept_id %}?dept={{ dept_id }}{% endif %}" class="shop-btn primary">Add Product</a>

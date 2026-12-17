@@ -105,7 +105,7 @@
 }
 #tpl-search:focus { outline: none; border-color: #3b82f6; }
 
-.template-chips { display: flex; flex-wrap: wrap; gap: 7px; }
+.template-chips { max-height:300px; overflow:auto; padding:3px; display: flex; flex-wrap: wrap; gap: 7px; }
 .tpl-chip {
   padding: 6px 14px; background: #fff; border: 1.5px solid #bfdbfe;
   border-radius: 99px; font-size: .82rem; font-weight: 600; color: #1e40af;
@@ -294,13 +294,13 @@
             <span class="tpl-count" id="tpl-count">0 templates</span>
           </div>
         </div>
-        <input type="text" id="tpl-search" placeholder="Search templates…" oninput="filterTemplates(this.value)">
+        <input type="text" id="tpl-search" placeholder="Search products, brands or models" oninput="filterTemplates(this.value)">
+        <div id="device-kinds" hidden style="margin-bottom:10px">
+          <button type="button" class="btn btn-sm btn-light" data-kind="">All</button>
+          <button type="button" class="btn btn-sm btn-light" data-kind="phone">Phones</button>
+          <button type="button" class="btn btn-sm btn-light" data-kind="laptop">Laptops</button>
+        </div>
         <div class="template-chips" id="template-chips">
-          {% for tpl in preselect_templates %}
-          <div class="tpl-chip" data-name="{{ tpl.name }}" data-unit="{{ tpl.suggested_unit }}" onclick="selectTemplate(this)">
-            {{ tpl.name }} <span class="tpl-chip-unit">{{ tpl.suggested_unit }}</span>
-          </div>
-          {% endfor %}
           <div class="custom-chip" id="custom-chip" onclick="selectCustom()">
             <i class="bi bi-pencil-square"></i> Custom Product
           </div>
@@ -340,6 +340,7 @@
       <div class="form-row">
         <div class="form-group">
           <label class="form-label">Brand</label>
+          <input type="hidden" name="model_number">
           <input type="text" name="brand" class="form-control" placeholder="{% if business.business_kind == 'hardware' %}e.g. Lafarge, Stanley{% else %}Optional{% endif %}">
         </div>
         <div class="form-group">
@@ -476,17 +477,25 @@
   </form>
 </div>
 
+{{ template_choices|json_script:"template-data" }}
 <script>
 const TEMPLATES_API = "{% url 'mixed_retail:api_product_templates' %}";
 const CATEGORIES_API = "{% url 'mixed_retail:api_categories' %}";
 
-let allTemplates = [];
+let deviceFilter = "";
+document.querySelectorAll('#device-kinds button').forEach(button => {
+  button.addEventListener('click', () => {
+    deviceFilter = button.dataset.kind;
+    filterTemplates(document.getElementById('tpl-search').value);
+  });
+});
+let allTemplates = JSON.parse(document.getElementById("template-data").textContent);
 let deptChosen = {% if preselect_dept %}true{% else %}false{% endif %};
 let templateChosen = false;
 
 // Pre-populate template count if pre-selected dept
 {% if preselect_templates %}
-allTemplates = [{% for t in preselect_templates %}{"name":"{{ t.name|escapejs }}","unit":"{{ t.suggested_unit|escapejs }}"},{% endfor %}];
+renderTemplates(allTemplates);
 updateTplCount(allTemplates.length);
 {% endif %}
 
@@ -609,6 +618,7 @@ function loadDeptData(deptId) {
   fetch(`${TEMPLATES_API}?dept_id=${deptId}`)
     .then(r => r.json())
     .then(data => {
+      if (document.getElementById("department_id").value !== String(deptId)) return;
       allTemplates = data.templates || [];
       renderTemplates(allTemplates);
       updateTplCount(allTemplates.length);
@@ -621,9 +631,16 @@ function loadDeptData(deptId) {
 function renderTemplates(templates) {
   const chips = document.getElementById('template-chips');
   chips.innerHTML = '';
+  deviceFilter = "";
+  document.getElementById('tpl-search').value = "";
+  document.getElementById('device-kinds').hidden = !templates.some(t => t.kind);
   templates.forEach(t => {
-    const chip = document.createElement('div');
+    const chip = document.createElement('button');
+    chip.type = 'button';
     chip.className = 'tpl-chip';
+    chip.dataset.kind = t.kind || '';
+    chip.dataset.brand = t.brand || '';
+    chip.dataset.model = t.model || '';
     chip.dataset.name = t.name;
     chip.dataset.unit = t.unit;
     chip.innerHTML = `${escHtml(t.name)} <span class="tpl-chip-unit">${escHtml(t.unit)}</span>`;
@@ -631,6 +648,7 @@ function renderTemplates(templates) {
     chips.appendChild(chip);
   });
   appendCustomChip();
+  filterTemplates("");
 }
 
 function appendCustomChip() {
@@ -649,18 +667,24 @@ function updateTplCount(n) {
 }
 
 function filterTemplates(q) {
-  const lower = q.toLowerCase();
+  const words = q.trim().toLowerCase().split(/\s+/);
+  document.querySelectorAll('#device-kinds button').forEach(b => {
+    b.classList.toggle("active", b.dataset.kind === deviceFilter);
+    b.setAttribute("aria-pressed", String(b.dataset.kind === deviceFilter));
+  });
   const chips = document.getElementById('template-chips');
   const visible = [];
   chips.querySelectorAll('.tpl-chip').forEach(chip => {
     const name = (chip.dataset.name || '').toLowerCase();
-    if (!lower || name.includes(lower)) {
+    if ((!deviceFilter || chip.dataset.kind === deviceFilter) && words.every(w => (name + " " + chip.dataset.kind).includes(w))) {
       chip.style.display = '';
       visible.push(chip);
     } else {
       chip.style.display = 'none';
     }
   });
+  chips.scrollTop = 0;
+  updateTplCount(visible.length);
   const empty = document.getElementById('tpl-empty');
   if (empty) empty.style.display = visible.length === 0 ? 'block' : 'none';
 }
@@ -680,6 +704,20 @@ function selectTemplate(el) {
     // Pre-fill name
     const nameInput = document.getElementById('product-name');
     nameInput.value = name;
+    for (const field of ["brand", "model_number"]) {
+      const input = document.querySelector('#product-form [name="' + field + '"]');
+      if (input && (!input.value || input.value === input.dataset.filled)) {
+        input.value = el.dataset[field === "brand" ? "brand" : "model"] || "";
+        input.dataset.filled = input.value;
+      }
+    }
+    const serial = document.getElementById("track_serials");
+    if (serial && (el.dataset.kind || serial.dataset.auto === "1")) {
+      serial.checked = !!el.dataset.kind;
+      serial.dataset.auto = serial.checked ? "1" : "0";
+      serial.dispatchEvent(new Event("change"));
+      if (serial.checked && !document.getElementById("opt-fields").classList.contains("show")) toggleOpt();
+    }
     if (nameHint) nameHint.style.display = 'block';
 
     // Pre-fill unit
@@ -716,6 +754,17 @@ function selectCustom() {
   if (banner) banner.style.display = 'none';
   if (nameHint) nameHint.style.display = 'none';
 
+  // Switching back to a custom item should also remove the device defaults.
+  for (const field of ["brand", "model_number"]) {
+    const input = document.querySelector('#product-form [name="' + field + '"]');
+    if (input && input.value === input.dataset.filled) input.value = "";
+  }
+  const track = document.getElementById("track_serials");
+  if (track && track.dataset.auto === "1") {
+    track.checked = false;
+    track.dataset.auto = "0";
+    track.dispatchEvent(new Event("change"));
+  }
   // Clear pre-fill
   const nameInput = document.getElementById('product-name');
   nameInput.value = '';

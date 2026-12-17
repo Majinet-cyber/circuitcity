@@ -90,10 +90,11 @@
   // ------------------------------------------------------------------ pick
   function openPick() {
     step("pick");
-    var jer = S.collection === "jerseys", ph = S.collection === "phones";
-    $("paPickTitle").textContent = jer ? "Pick a jersey" : ph ? "Pick a phone" : S.dept.name;
-    $("paQ").placeholder = jer ? "Search teams, e.g. Bullets" : ph ? "Search models" : "Search " + S.dept.name.toLowerCase();
+    var jer = S.collection === "jerseys", ph = S.collection === "phones", laptop = S.collection === "laptops";
+    $("paPickTitle").textContent = jer ? "Pick a jersey" : ph ? "Pick a phone" : laptop ? "Pick a laptop" : S.dept.name;
+    $("paQ").placeholder = jer ? "Search teams, e.g. Bullets" : (ph || laptop) ? "Search brand, model or memory" : "Search " + S.dept.name.toLowerCase();
     show("paGroups", jer);
+    show("paBrands", false);
     show("paBackAll", !!S.collection);
     root.querySelectorAll("#paGroups .pa-chip").forEach(function (c) { c.setAttribute("aria-pressed", String(c.dataset.group === S.group)); });
     loadItems(true);
@@ -126,6 +127,16 @@
       .then(function (r) { if (!r.ok) throw new Error("items " + r.status); return r.json(); })
       .then(function (data) {
         if (my !== S.req || !S.dept || S.dept.id !== dept) return; // a newer request owns the grid
+        if (reset && data.brands && data.brands.length) {
+          var brands = $("paBrands");
+          brands.replaceChildren();
+          [""].concat(data.brands).forEach(function (brand) {
+            var chip = el("button", {type: "button", class: "pa-chip", "aria-pressed": String(S.group === brand)}, brand || "All brands");
+            chip.addEventListener("click", function () { S.group = brand; loadItems(true); });
+            brands.appendChild(chip);
+          });
+          show("paBrands", true);
+        }
         netError(false); renderItems(data.items || [], !reset, data.has_more);
       })
       .catch(function (e) { if (e && e.name === "AbortError") return; if (my === S.req) netError(true, S.lastLoad); });
@@ -138,8 +149,9 @@
       if (it.kind === "team" && it.template_id) S.jerseyTemplate = it.template_id;
       var b = el("button", { type: "button", class: "pa-item", "data-key": it.key, "data-testid": "item" });
       if (it.recent) b.appendChild(el("small", {}, "Yours"));
-      b.appendChild(el("img", { src: it.picture, alt: "", loading: "lazy", width: "56", height: "56" }));
+      if (it.picture) b.appendChild(el("img", { src: it.picture, alt: "", loading: "lazy", width: "56", height: "56" }));
       b.appendChild(el("span", {}, it.name));
+      if (it.detail) b.appendChild(el("div", {class:"spec"}, it.detail));
       b.addEventListener("click", function () { onItem(it, b); });
       g.appendChild(b);
     });
@@ -175,7 +187,8 @@
     if (S.item.preset && S.item.preset.brand) $("paBrand").value = S.item.preset.brand;
     clearErrors(); show("paSaveErr", false); show("paMatch", false); show("paBelow", false); show("paProfit", false);
     $("paOpening").open = false;
-    $("paItemImg").src = S.item.picture || "/static/img/assets/_blank.svg";
+    if (S.item.picture) $("paItemImg").src = S.item.picture;
+    else $("paItemImg").removeAttribute("src");
     $("paItemImg").hidden = !S.item.picture;
     $("paItemName").textContent = S.item.name;
     $("paItemDept").textContent = S.dept.name;

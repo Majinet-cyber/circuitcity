@@ -698,6 +698,11 @@ class AgentInvite(BaseTenantModel):
         help_text="Role the user will receive upon accepting this invite",
     )
 
+    # Bind invitations addressed to a known login at issue time. A later email
+    # change or another account reusing the address must not inherit access.
+    recipient_user = models.ForeignKey(
+        User, null=True, blank=True, on_delete=models.CASCADE, related_name="store_invitations",
+    )
     joined_user = models.ForeignKey(
         User,
         null=True,
@@ -875,7 +880,7 @@ class AgentInvite(BaseTenantModel):
         html = (
             f"<p>Hi {(name or 'there')},</p>"
             f"<p>You have been invited to join <strong>{tenant_name}</strong> as an <strong>Agent</strong>.</p>"
-            f'<p>Please click <a href="{url}">here</a> to set your password and join.</p>'
+            f'<p>Please click <a href="{url}">here</a> to review your invitation.</p>'
             + (f"<p>This link expires on {self.expires_at:%b %d, %Y %H:%M}.</p>" if self.expires_at else "")
         )
 
@@ -892,62 +897,17 @@ class AgentInvite(BaseTenantModel):
             "email_html": html,
         }
 
-    # ---- Accept helper (used by the view after validating password/email) ----
-
-    @transaction.atomic
-    def attach_user_as_agent(self, user) -> "Membership":
-        """
-        Idempotently attach `user` to this invite's business as an ACTIVE AGENT,
-        scoped to the invite's location (required for agents).
-
-        Always ensures the agent has a valid location by using the business's
-        default location if the invite doesn't specify one.
-        """
-        MembershipModel = apps.get_model("tenants", "Membership")
-
-        # Ensure we have a location for agents - use default if not set
-        location_for_membership = self.location
-        if not location_for_membership:
-            # Import the helper from services to avoid duplication
-            from tenants.services.invites import get_default_location_for_business
-
-            location_for_membership = get_default_location_for_business(self.business)
-            # Update the invite's location for consistency
-            self.location = location_for_membership
-            self.save(update_fields=["location"])
-
-        membership, created = MembershipModel.objects.get_or_create(
-            user=user,
-            business=self.business,
-            location=location_for_membership,
-            defaults={"role": "AGENT", "status": "ACTIVE"},
-        )
-
-        # Ensure the role/status/location are correct in case it existed differently
-        updates = []
-        if membership.role != "AGENT":
-            membership.role = "AGENT"
-            updates.append("role")
-        if membership.status != "ACTIVE":
-            membership.status = "ACTIVE"
-            updates.append("status")
-        if not membership.location:
-            membership.location = location_for_membership
-            updates.append("location")
-        if updates:
-            membership.save(update_fields=updates)
-        return membership
-
-    @transaction.atomic
     def accept_for_user(self, user) -> "Membership":
-        """
-        Full accept: validate, attach membership, mark as joined. Returns membership.
-        """
-        if not self.can_use():
-            raise ValidationError("This invite is no longer available.")
-        membership = self.attach_user_as_agent(user)
-        self.mark_joined(user=user, save=True)
+        from tenants.services.invites import accept_invite_by_token
+
+        try:
+            invite, membership = accept_invite_by_token(token=self.token, user=user)
+        except ValueError as exc:
+            raise ValidationError(str(exc)) from exc
+        self.status, self.joined_user, self.joined_at = invite.status, user, invite.joined_at
         return membership
+
+    attach_user_as_agent = accept_for_user
 
 
 # ===============================

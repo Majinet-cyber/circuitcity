@@ -300,6 +300,7 @@ class TestAgentInvites:
         # Create new user to accept
         new_user = User.objects.create_user(
             username=f"newagent_{uuid.uuid4().hex[:6]}",
+            email="newagent@test.com",
             password="temppass123",
         )
         

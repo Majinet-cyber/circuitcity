@@ -386,6 +386,9 @@ class AgentInviteAcceptForm(forms.Form):
         # Prefill and lock the email the invite was sent to (may be blank if link-only)
         if initial_email:
             self.fields["email"].initial = initial_email
+        else:
+            self.fields["email"].disabled = False
+            self.fields["email"].required = True
         # Keep an internal copy so clean() can persist the email even though the field is disabled
         self._initial_email = initial_email or ""
 
@@ -421,15 +424,5 @@ class AgentInviteAcceptForm(forms.Form):
         if p1 and p2 and p1 != p2:
             self.add_error("password2", "Passwords do not match.")
 
-        # Ensure email survives (disabled fields are not posted)
-        # Safely extract email from initial value or fallback to saved initial_email
-        email_val = None
-        try:
-            email_field = self.fields.get("email")
-            if email_field:
-                email_val = getattr(email_field, "initial", None)
-        except (AttributeError, KeyError):
-            pass
-        
-        cleaned["email"] = email_val or self._initial_email or ""
+        cleaned["email"] = (self._initial_email or cleaned.get("email") or "").strip().lower()
         return cleaned

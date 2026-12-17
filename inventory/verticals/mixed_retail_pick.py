@@ -146,7 +146,11 @@ def api_items(request):
         offset, limit = 0, 8
     rows, more = pick.items_for(business, dept, q=g.get("q", "")[:60], collection=g.get("collection", "")[:20],
                                 group=g.get("group", "")[:20], offset=offset, limit=limit)
-    return JsonResponse({"ok": True, "items": rows, "has_more": more})
+    brands = []
+    collection = g.get("collection", "")
+    if dept.slug in pick.PHONE_DEPARTMENTS and collection in ("phones", "laptops"):
+        brands = sorted({d.brand for d in pick.devices().values() if d.kind == collection[:-1]})
+    return JsonResponse({"ok": True, "items": rows, "has_more": more, "brands": brands})
 
 
 @login_required

@@ -378,3 +378,7 @@
 @media (prefers-reduced-motion:no-preference) {
   .till .sale-done > i { animation:store-pop .32s ease-out }
 }
+
+/* Text takes the full product column when there is no matching artwork. */
+.store-ui .prod-identity:not(:has(.item-art)), .till .pick-row:not(:has(.item-art)) { grid-template-columns:minmax(0,1fr) auto }
+.shop-intake .intake-row:not(:has(.item-art)) { grid-template-columns:minmax(0,1fr) minmax(0,34%) }

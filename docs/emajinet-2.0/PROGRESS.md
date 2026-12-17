@@ -111,3 +111,24 @@ See the ship notes in the commit that merges this branch.
 - Reverting this release restores the previous screens and email handling.
   Keep the additive columns from inventory 1107 on rollback. Django's previous
   migration state already expects them.
+
+## 17 December 2026 — v2.0.3 local verification
+
+- General Store includes 183 phone and 42 laptop configurations. The catalogue
+  check found 575 additional unique suggestions across 22 departments on the
+  local seeded database. Both pickers preserved zero opening stock and the
+  shared picker saved a serial-tracked Dell Latitude 5420 at the chosen price.
+  The existing catalogue flag and department selections are unchanged.
+- The workspace menu links to a personal invitation inbox. Managers enter the
+  agent's normal sign-in address and share the private link for first signup.
+  Link-only invitations work by explicit acceptance. Only email-addressed
+  invitations appear in an account. Closed invitations cannot reactivate a
+  suspended membership. The members API now queues invitations for consent.
+- Chromium covered dashboard, stock, receiving, till and history at 320, 390,
+  768 and 1440 pixels. The agent run used one password across three test shops
+  and confirmed a stale tab returned HTTP 409 after a switch. Automated checks
+  live in tests/critical/test_agent_store_inbox.py, tests/critical/test_general_store_integrity.py
+  and catalog/tests/test_add_product_pick.py.
+- Apply tenants 0038 and inventory 1108 during deployment. The former adds a
+  nullable recipient reference. The latter appends shared choices. Keep both
+  on rollback. Original products, memberships and credentials need no conversion.

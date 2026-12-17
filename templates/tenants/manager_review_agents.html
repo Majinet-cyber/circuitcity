@@ -50,8 +50,16 @@
             <input id="invited_name" type="text" name="invited_name" class="form-control" placeholder="e.g. Alice" required>
             <div class="invalid-feedback">Please enter a name.</div>
           </div>
-          <input type="hidden" name="email" value="">
-          <input type="hidden" name="phone" value="">
+          <label class="form-label fw-semibold d-block">Sign-in email
+            <input class="form-control mt-2" type="email" name="email" maxlength="254" autocomplete="off" placeholder="agent@example.com">
+          </label>
+          <p class="small muted mb-3">Use their Emajinet email to show this invitation in their account. Leave blank for a private link only.</p>
+          {% if locations %}<label class="form-label fw-semibold d-block mb-3">Location
+            <select class="form-select mt-2" name="location_id">
+              <option value="">Default location</option>
+              {% for loc in locations %}<option value="{{ loc.pk }}">{{ loc.name }}</option>{% endfor %}
+            </select>
+          </label>{% endif %}
           <button class="btn" type="submit"><i class="bi bi-person-plus"></i>Create Invite</button>
           <div class="small muted mt-2">Share text: “Hi &lt;name&gt;, please click this link to join {{ tenant.name }}.”</div>
         </form>
@@ -60,20 +68,7 @@
         <div id="share-box" class="glass-ghost p-3 mt-3" style="{% if not latest_link|default:'' %}display:none{% endif %}">
           <div class="section-title mb-2">✅ Invite Created!</div>
           
-          <!-- Temporary Password Display -->
-          {% if temp_password %}
-          <div class="alert alert-success mb-3" role="alert">
-            <strong>🔑 Temporary Password:</strong>
-            <code class="fs-5 text-dark bg-white px-2 py-1 rounded" style="user-select: all;">{{ temp_password }}</code>
-            <button type="button" class="btn btn-sm btn-outline-success ms-2" onclick="navigator.clipboard.writeText('{{ temp_password }}'); this.innerHTML='✓ Copied';" title="Copy password">
-              <i class="bi bi-clipboard"></i> Copy
-            </button>
-            <div class="small mt-2 text-muted">
-              ⚠️ <strong>Important:</strong> Share this password with your agent. They can use it to log in directly, or use the invite link below to set their own password.
-            </div>
-          </div>
-          {% endif %}
-          
+          <p class="small muted">Share this link privately. New agents set a password once. Existing agents can accept in Your Workspaces with their usual login.</p>
           <!-- Invite Link -->
           <div class="mb-2"><strong>Invite Link:</strong></div>
           <div class="input-group">
@@ -112,7 +107,10 @@
               <input id="bar_mgr_invited_name" type="text" name="invited_name" class="form-control" placeholder="e.g. John (Bar Manager)" required>
               <div class="invalid-feedback">Please enter a name.</div>
             </div>
-            <input type="hidden" name="email" value="">
+            <label class="form-label fw-semibold d-block">Sign-in email
+            <input class="form-control mt-2" type="email" name="email" maxlength="254" autocomplete="off" placeholder="agent@example.com">
+          </label>
+          <p class="small muted mb-3">Use their Emajinet email to show this invitation in their account. Leave blank for a private link only.</p>
             <input type="hidden" name="phone" value="">
             <button class="btn btn-primary" type="submit"><i class="bi bi-shield-check"></i> Create Bar Manager Invite</button>
             <div class="small muted mt-2">This person will have supervisor-level access to liquor operations.</div>
@@ -165,16 +163,19 @@
         {% if invites_pending %}
           <ul class="mb-0 list-unstyled">
             {% for inv in invites_pending %}
-              <li class="d-flex justify-content-between align-items-center py-2">
+              <li class="d-flex flex-wrap gap-2 justify-content-between align-items-center py-2">
                 <div class="min-w-0">
                   <strong class="d-block ellipsis">{{ inv.display_name|default:"Unnamed" }}</strong>
-                  <small class="muted">sent {{ inv.created_at|naturaltime }}</small>
+                  <small class="muted">{{ inv.email|default:"Private link" }} · {{ inv.created_at|naturaltime }}</small>
                 </div>
                 <div class="d-flex flex-wrap gap-2">
                   <button type="button" class="btn btn-copy btn-sm" data-copy="{{ inv.share_copy_text }}"
                           onclick="navigator.clipboard.writeText(this.dataset.copy)"><i class="bi bi-clipboard"></i>Copy</button>
                   <a class="btn btn-wa btn-sm" href="{{ inv.share_wa }}" target="_blank" rel="noopener"><i class="bi bi-whatsapp"></i>WhatsApp</a>
                   <a class="btn btn-mail btn-sm" href="{{ inv.share_mailto }}"><i class="bi bi-envelope"></i>Email</a>
+                  <form method="post" action="{% url 'tenants:revoke_agent_invite' inv.pk %}">
+                    {% csrf_token %}<button class="btn btn-sm btn-outline-danger" type="submit">Revoke</button>
+                  </form>
                 </div>
               </li>
             {% endfor %}
@@ -402,7 +403,7 @@
                       
                       <!-- Suspend/Restore -->
                       {% if m.status == "ACTIVE" and m.user.is_active %}
-                        <form method="post" action="{% url 'tenants:suspend_agent' m.id %}" class="d-inline" onsubmit="return confirm('Suspend this agent? They will not be able to log in.');">
+                        <form method="post" action="{% url 'tenants:suspend_agent' m.id %}" class="d-inline" onsubmit="return confirm('Suspend access to this store?');">
                           {% csrf_token %}
                           <button type="submit" class="btn btn-sm btn-outline-warning" title="Suspend agent">
                             <i class="bi bi-pause-circle"></i>

@@ -224,6 +224,7 @@ def tenant_context(request) -> Dict[str, Any]:
     user_has_business = False
     membership = None
     subscription = None
+    personal_invites = []
     user_workspaces = []  # All workspaces the user belongs to (for switcher dropdown)
 
     try:
@@ -247,12 +248,14 @@ def tenant_context(request) -> Dict[str, Any]:
             except Exception:
                 user_workspaces = []
 
+            from .services.invites import pending_invites_for_user
+            personal_invites = pending_invites_for_user(request.user)
             # Current membership for (user, active business)
             if biz:
                 try:
                     membership = _Membership.objects.filter(
                         user=request.user,
-                        business=biz,
+                        business=biz, status="ACTIVE",
                     ).first()
                 except Exception:
                     pass
@@ -398,6 +401,7 @@ def tenant_context(request) -> Dict[str, Any]:
         "user_has_business": user_has_business,
         # Multi-workspace: all workspaces the user is a member of
         "user_workspaces": user_workspaces,
+        "personal_invites": personal_invites,
         # Legacy-friendly mirrors
         "active_business": biz,
         "active_business_id": bid,

@@ -347,3 +347,67 @@ def test_compose_name_rules():
     assert pick.compose_name(j, {"team": "Silver Strikers"}, {"size": "S"}) == "Silver Strikers jersey · S"
     a4 = Template.objects.get(name="A4 printing paper 80gsm")
     assert pick.compose_name(a4, {"gsm": "80"}, {}) == "A4 printing paper 80gsm"
+
+
+@pytest.mark.critical
+def test_every_device_configuration_is_browsable_and_searchable(on):
+    from inventory.phone_catalog_seed import FLAGSHIP_PHONES
+    from inventory.electronics_catalog_seed import LAPTOP_TEMPLATES
+    from inventory.retail_suggestions import devices
+    from inventory.models_mixed_retail import RetailProductTemplate
+
+    c, business = _shop(["electronics", "furniture"])
+    d = _dept("electronics")
+    actual = []
+    for kind in ("phones", "laptops"):
+        offset = 0
+        while True:
+            page = _items(c, d, collection=kind, limit=48, offset=offset)
+            assert page["brands"] and all(i["kind"] == kind[:-1] and i["template_id"] for i in page["items"])
+            actual.extend(page["items"])
+            if not page["has_more"]:
+                break
+            offset += 48
+    assert len(set(i["key"] for i in actual)) == len(actual) == len(devices())
+    for phone in FLAGSHIP_PHONES:
+        assert any(i["kind"] == "phone" and phone["model"].casefold() in i["name"].casefold()
+                   and i["preset"].get("ram") == f'{phone["ram"]}GB'
+                   and i["preset"].get("storage") == f'{phone["rom"]}GB' for i in actual), phone
+    for laptop in LAPTOP_TEMPLATES:
+        assert any(i["kind"] == "laptop" and laptop["model_name"] in i["name"] and
+                   i["preset"]["cpu"] == laptop["cpu"] and i["preset"]["ram"] == laptop["ram_str"]
+                   and i["preset"]["storage"] == laptop["storage_str"] for i in actual), laptop
+    assert not _items(c, _dept("furniture"), collection="phones")["items"]
+    assert _items(c, d, q="Samsung", offset=8)["items"]
+    assert {i["group"] for i in _items(c, d, collection="laptops", group="Dell")["items"]} == {"Dell"}
+    assert set(devices()).issubset(set(RetailProductTemplate.objects.filter(department=d).values_list("name", flat=True)))
+    assert not RetailProduct.objects.filter(business=business).exists()
+    laptop = _items(c, d, q="Latitude 5420 512GB")["items"][0]
+    saved = _save(c, d, laptop, cost="500000", sell="700000").json()
+    p = RetailProduct.objects.get(business=business, pk=saved["product"]["id"])
+    assert p.brand == "Dell" and p.model_number == "Latitude 5420" and p.track_serials
+    assert p.stock_quantity == 0 and p.cost_price == 500000 and p.variant["ram"] == "16GB"
+
+
+@pytest.mark.critical
+def test_legacy_picker_and_department_expansion_are_store_safe():
+    from inventory.retail_suggestions import SUGGESTIONS, templates_for
+    from inventory.models_mixed_retail import RetailProductTemplate
+    c, business = _shop(["electronics", "furniture"])
+    own = RetailDepartment.objects.create(business=business, slug="own", name="Custom")
+    before = RetailProductTemplate.objects.count()
+    seed_mixed_retail_catalog()
+    assert RetailProductTemplate.objects.count() == before
+    assert not RetailProductTemplate.objects.filter(department=own).exists()
+    for slug in SUGGESTIONS:
+        actual = set(n.casefold() for n in RetailProductTemplate.objects.filter(
+            department=_dept(slug)).values_list("name", flat=True))
+        assert all(n.casefold() in actual for n, u in templates_for(slug))
+    api = reverse("mixed_retail:api_product_templates")
+    rows = c.get(api, {"dept_id": _dept("electronics").pk}).json()["templates"]
+    assert any(i.get("model") == "Latitude 5420" and i["kind"] == "laptop" for i in rows)
+    furniture = c.get(api, {"dept_id": _dept("furniture").pk}).json()["templates"]
+    assert any(i["name"] == "Bunk bed" for i in furniture)
+    assert not any(i.get("model") for i in furniture)
+    assert c.get(reverse(ADD), {"dept": _dept("electronics").pk, "classic": "1"}).status_code == 200
+    assert not RetailProduct.objects.filter(business=business).exists()

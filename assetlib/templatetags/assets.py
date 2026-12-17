@@ -49,3 +49,8 @@ def business_tile(kind, size=40, css=""):
 @register.simple_tag
 def product_image_url(name, brand=""):
     return registry.product_image_url(name, brand)
+
+
+@register.simple_tag
+def matched_product_url(name, brand=""):
+    return registry.matched_product_url(name, brand)

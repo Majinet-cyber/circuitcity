@@ -39,7 +39,7 @@ CATEGORY_LABELS = {
     "app": "App icons", "payments": "Payments", "payment_providers": "Payment providers", "banks": "Banks",
     "phone_brands": "Phone & computer brands", "electronics_brands": "Electronics brands",
     "auto_brands": "Vehicle brands", "lubricant_brands": "Oil & lubricant brands", "business": "Business types",
-    "clothing": "Clothing", "jerseys": "Football jerseys", "electronics": "Electronics", "hardware": "Hardware & building",
+    "furniture": "Furniture", "clothing": "Clothing", "jerseys": "Football jerseys", "electronics": "Electronics", "hardware": "Hardware & building",
     "energy": "Energy", "motor": "Motor & transport", "drinks": "Drinks", "drink_photos": "Drink photos",
     "pharmacy": "Pharmacy & cosmetics", "grocery": "Grocery & food", "produce": "Farm & produce",
     "fitness": "Gym & sport", "services": "Services", "stationery": "Stationery", "vehicles": "Vehicle body types",
@@ -224,7 +224,7 @@ def categories() -> list[tuple[str, str, int]]:
 
 # Categories that describe what a product *is*, in the order a product name is tried.
 _MATCH_ORDER = ("jerseys", "drink_photos", "phone_brands", "electronics_brands", "auto_brands", "lubricant_brands",
-                "stationery", "clothing", "electronics", "hardware", "energy", "motor", "drinks", "pharmacy", "grocery", "produce",
+                "stationery", "clothing", "furniture", "electronics", "hardware", "energy", "motor", "drinks", "pharmacy", "grocery", "produce",
                 "fitness")
 
 
@@ -268,10 +268,15 @@ def match_product(name: str, brand: str = "", category_hint: str = "") -> Asset 
     return BY_ID["jersey"] if strong else None
 
 
+def matched_product_url(name: str, brand: str = "") -> str:
+    """An actual match or no illustration. Never display a generic shop on a product."""
+    picture = match_product(name, brand)
+    return picture.url if picture else ""
+
+
 def product_image_url(name: str, brand: str = "") -> str:
     """Decorative shelf and cart artwork, with a neutral store fallback for custom products."""
-    picture = match_product(name, brand)
-    return picture.url if picture else url("store-awning")
+    return matched_product_url(name, brand) or url("store-awning")
 
 
 def business_tile(business_kind: str) -> Asset | None:

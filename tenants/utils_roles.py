@@ -151,7 +151,14 @@ def get_role(user, business) -> str:
             mem_role = _safe_getattr(membership, "role", "").upper()
             if mem_role == "MANAGER":
                 return "MANAGER"
-            # Don't return AGENT yet - need to check global manager flags first
+            if mem_role in {"BAR_MANAGER", "AUDITOR"}:
+                return mem_role
+            if mem_role == "AGENT":
+                from tenants.models import Membership
+                # Old single-store accounts may rely on their global Manager group.
+                # With more than one store only this store's membership grants a role.
+                if Membership.objects.filter(user=user).exclude(business=business).exists():
+                    return "AGENT"
         
         # 3-6. Check various manager indicators (global and business-scoped groups)
         try:

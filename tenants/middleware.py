@@ -683,6 +683,23 @@ class TenantResolutionMiddleware(MiddlewareMixin):
         _attach_location_scope(request)
         _attach_role_to_request(request)  # AUTHORITATIVE role determination (will set NONE if no business)
 
+    def process_view(self, request, view_func, view_args, view_kwargs):
+        """The page's workspace is a precondition, never a way to select a tenant."""
+        if not getattr(getattr(request, "user", None), "is_authenticated", False):
+            return None
+        expected = request.headers.get("X-Emajinet-Workspace")
+        if not expected and request.method == "POST" and request.content_type in (
+            "application/x-www-form-urlencoded", "multipart/form-data",
+        ):
+            expected = request.POST.get("_workspace_id")
+        if expected and str(request.session.get("active_business_id") or "") != str(expected):
+            from django.http import HttpResponse, JsonResponse
+            message = "Your active store changed. Reload the page in the right store before continuing."
+            if request.headers.get("X-Emajinet-Workspace"):
+                return JsonResponse({"ok": False, "error": message}, status=409)
+            return HttpResponse(message, content_type="text/plain", status=409)
+        return None
+
     def process_response(self, request, response):
         # Clear thread-local after the response is built (belt & suspenders)
         try:

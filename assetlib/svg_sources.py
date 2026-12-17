@@ -12,7 +12,7 @@ TSHIRT = "M20 8 8 15l5 11 6-3v33h26V23l6 3 5-11-12-7c-2 4-6 6-12 6s-10-2-12-6z"
 
 ILLUSTRATIONS = {
     # ------------------------------------------------------------- clothing
-    "tshirt": ("T-shirt", "clothing", ["t-shirt", "tee", "top"],
+    "tshirt": ("T-shirt", "clothing", ["t-shirt", "tee", "top", "shirt"],
                f'<path d="{TSHIRT}" fill="#0ea5e9"/><path d="M26 9c2 3 4 4 6 4s4-1 6-4" fill="none" stroke="#0369a1" stroke-width="2"/>'),
     "polo": ("Polo shirt", "clothing", ["polo", "golf shirt"],
              f'<path d="{TSHIRT}" fill="#16a34a"/><path d="M24 8l8 9 8-9-3-1-5 5-5-5z" fill="#f8fafc"/>'
@@ -387,6 +387,44 @@ ILLUSTRATIONS = {
 from .svg_sources_more import MORE as _MORE  # noqa: E402
 
 ILLUSTRATIONS.update(_MORE)
+
+# Household goods used in the General Store catalogue, till and stock lists.
+ILLUSTRATIONS.update({
+    "bed-frame": ("Bed frame", "furniture", ["bed", "bunk bed", "headboard"],
+        '<rect x="9" y="8" width="46" height="32" rx="7" fill="#92462d"/>'
+        '<rect x="13" y="12" width="38" height="20" rx="4" fill="#d28857"/>'
+        '<path d="M10 25h44l7 18H3z" fill="#9ed5fe"/>'
+        '<g fill="#fffbec"><rect x="14" y="19" width="17" height="10" rx="3"/>'
+        '<rect x="33" y="19" width="17" height="10" rx="3"/></g>'
+        '<path d="M9 31h46l6 13H3z" fill="#4274d8"/><path d="M8 33h48" stroke="#719dff" stroke-width="4"/>'
+        '<path d="M4 42h56v15h-5v-6H9v6H4z" fill="#874425"/><rect x="2" y="40" width="60" height="9" rx="3" fill="#ce7648"/>'),
+    "sofa": ("Sofa", "furniture", ["couch", "sofa set", "lounge suite", "settee"],
+        '<path d="M10 46v9m44-9v9" stroke="#793a20" stroke-width="5"/>'
+        '<rect x="8" y="11" width="48" height="32" rx="10" fill="#075862"/>'
+        '<rect x="11" y="14" width="20" height="23" rx="6" fill="#169b95"/>'
+        '<rect x="33" y="14" width="20" height="23" rx="6" fill="#169b95"/>'
+        '<rect x="9" y="34" width="46" height="10" rx="5" fill="#52c9b9"/>'
+        '<path d="M3 33a6 6 0 0112 0v10h34V33a6 6 0 0112 0v12q0 6-6 6H9q-6 0-6-6z" fill="#087773"/>'
+        '<path d="M15 25l11-3 3 12-11 2z" fill="#ffca61"/>'),
+    "wood-chair": ("Chair", "furniture", ["dining chair", "office chair", "stool", "plastic chair"],
+        '<path d="M15 7v49m32-49v49M15 12h32M25 12v25m12-25v25" stroke="#8a4328" stroke-width="5" stroke-linecap="round"/>'
+        '<path d="M13 34h38l4 9H9z" fill="#f5bd79"/><rect x="9" y="40" width="46" height="6" rx="2" fill="#bc672f"/>'
+        '<rect x="12" y="6" width="38" height="17" rx="4" fill="#d88849"/>'),
+    "wood-table": ("Dining table", "furniture", ["table", "dining set", "desk", "reception counter"],
+        '<path d="M10 30v23m44-23v23M18 21v24m28-24v24" stroke="#733b27" stroke-width="6" stroke-linecap="round"/>'
+        '<path d="M4 28h56v8H4z" fill="#a04f2b"/><path d="M4 28l8-15h40l8 15z" fill="#eda66c"/>'
+        '<path d="M12 23h40" stroke="#db8854" stroke-width="2"/>'),
+    "wardrobe": ("Wardrobe", "furniture", ["cupboard", "cabinet", "chest of drawers", "bookshelf", "shoe rack"],
+        '<path fill="#7d3d25" d="M11 6h42v53h-6v-4H17v4h-6z"/>'
+        '<path fill="#ca7843" d="M13 9h18v42H13zM33 9h18v42H33z"/>'
+        '<path fill="#edab6c" d="M16 12h12v36H16zM36 12h12v36H36z"/>'
+        '<path d="M27 26v8m10-8v8M10 6h44" stroke="#793c20" stroke-width="3" stroke-linecap="round"/>'),
+    "mattress": ("Mattress", "furniture", ["foam mattress", "spring mattress"],
+        '<rect x="4" y="28" width="56" height="19" rx="5" fill="#4468c5"/>'
+        '<path d="M5 29l10-15h34l10 15v6H5z" fill="#c6dbff"/>'
+        '<path d="M12 25h40M16 19h32M5 37h54" stroke="#fff" stroke-width="3"/>'),
+})
+
 
 # Business-category tiles: (label, colour, glyph id). Colours follow
 # inventory.templatetags.identity_tags.VERTICAL_STYLE so a vertical looks the same everywhere.

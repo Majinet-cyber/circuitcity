@@ -193,3 +193,64 @@
   .rt-today .rt-heading:has(.shop-link) { gap:6px }
   .rt-today .rt-heading .shop-link { font-size:.81rem }
 }
+
+/* General Store. Branch and department links stay distinct from till actions. */
+.sd.retail-workspace { --hero:linear-gradient(113deg,#bd400d 0%,#d42e40 49%,#9e216c 100%) }
+.sd .retail-banner { isolation:isolate; position:relative; overflow:hidden; gap:24px; padding-block:clamp(24px,3vw,38px) }
+.sd .retail-banner::before {
+  position:absolute; content:""; z-index:-1; width:490px; height:490px; border-radius:50%;
+  right:-70px; top:-165px; border:55px solid #ffffff0a;
+  box-shadow:0 0 0 46px #ffffff0a,0 0 0 100px #ffffff08; pointer-events:none;
+}
+.sd .rb-copy { flex-basis:385px }
+.sd .rb-shop { font-size:.78rem; letter-spacing:.13em; font-weight:740; color:#fff8ef }
+.sd .rb-departments { display:flex; flex-wrap:wrap; align-items:center; gap:3px 15px; margin-top:12px }
+.sd .rb-departments a { color:white; display:inline-flex; align-items:center; gap:6px; font-weight:560; font-size:.85rem; padding:5px 0 }
+.sd .rb-departments a:hover { text-decoration:underline }
+.sd .retail-banner nav a { background:#56102f21 }
+.sd .retail-banner nav .rb-primary,.sd .retail-banner nav a:is(:hover,:focus-visible) { background:white }
+.sd .rt-heading .shop-link { background:#fff1e7; color:#a63c13; border-radius:22px; padding:10px 16px }
+.sd .rt-totals { gap:0; font-variant-numeric:tabular-nums; align-items:stretch }
+.sd .rt-totals > a { display:flex; flex-direction:column; justify-content:center }
+.sd .rt-totals > a > span { font-size:.84rem; display:flex; align-items:center; gap:6px; line-height:1.28 }
+.sd .rt-totals > a .bi { color:#cd4625 }
+.sd .rt-totals > a:nth-child(2) .bi { color:#00876b }
+.sd .rt-totals > a:nth-child(3) .bi { color:#6347cb }
+.sd .rt-totals strong { margin-block:8px 4px }
+.sd .gs-week { margin:0; display:flex; flex-direction:column; gap:7px; justify-content:space-between }
+.sd .gs-week figcaption { display:flex; flex-wrap:wrap; gap:0 10px; justify-content:space-between; color:var(--muted); font-size:.76rem; font-weight:600 }
+.sd .gs-week b { color:var(--ink); font-weight:760 }
+.sd .gs-week > div { display:flex; height:62px; gap:4px; padding-bottom:19px }
+.sd .gs-week a { flex:1; position:relative; display:flex; align-items:end; justify-content:center; min-width:0 }
+.sd .gs-week a i { display:block; width:68%; max-width:25px; min-height:2px; border-radius:5px 5px 2px 2px; background:#cfc5f7 }
+.sd .gs-week a:last-child i,.sd .gs-week a:hover i { background:linear-gradient(#fa813d,#df403f) }
+.sd .gs-week a span { position:absolute; top:calc(100% + 3px); font-size:.65rem; color:#616b80 }
+.sd .rt-stock-links { margin-bottom:var(--gap) }
+.sd .rt-stock-links a { background:linear-gradient(110deg,var(--wash) -120%,white 80%); border:1px solid #e3e7f2 }
+.sd .rt-stock-links .bi:first-child { color:var(--tone) }
+.sd .rt-stock-links .bi:last-child { color:#707792 }
+.sd #restock { scroll-margin-top:100px }
+.sd .sd-mix a { padding:13px 0; gap:9px }
+.sd .sd-mix .sd-bar { height:5px }
+.sd .sd-mix .bi { color:var(--tone) }
+.sd .sd-mix .amt { max-width:min(30vw,175px) }
+.sd .sd-focus li { line-height:1.5 }
+@media (min-width:721px) and (max-width:1150px) {
+  .sd .rt-totals { flex-wrap:wrap; row-gap:18px }
+  .sd .rt-totals .gs-week { flex-basis:100%; border:0; padding:0 }
+}
+@media (max-width:720px) {
+  .sd .retail-banner { gap:15px; padding:20px 17px }
+  .sd .retail-banner::before { right:-325px }
+  .sd .rb-departments { gap:0 12px; margin-top:6px }
+  .sd .rb-departments a { font-size:.76rem }
+  .sd .rt-heading .shop-link { padding:10px 12px; font-size:.8rem }
+  .sd .rt-totals { gap:16px 0; padding-top:15px }
+  .sd .rt-totals > a > span { font-size:.76rem }
+  .sd .rt-totals > a { justify-content:flex-start }
+  .sd .rt-totals .gs-week { margin-top:1px; padding:13px 0 0; border-left:none; border-top:1px solid var(--line) }
+  .sd .rt-totals strong { margin-top:5px }
+  .sd .gs-week > div { height:59px }
+  .sd .gs-week a i { max-width:32px }
+  .sd .rt-stock-links i:first-child { width:34px; height:34px; border-radius:11px }
+}

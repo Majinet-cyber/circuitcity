@@ -9,6 +9,7 @@ import logging
 from django.apps import apps
 from django.contrib.auth import get_user_model
 from django.db import transaction
+from django.db.models import Q
 from django.utils import timezone
 
 from tenants.models import AgentInvite, Business, Membership
@@ -107,11 +108,29 @@ def create_agent_invite(
     phone = (phone or "").strip()
     role = (role or "AGENT").upper()  # Normalize role
 
+    if role != "AGENT" and not (role == "BAR_MANAGER" and tenant.business_kind == "liquor"):
+        raise ValueError("Choose a valid role for this business.")
+    if location and location.business_id != tenant.pk:
+        raise ValueError("Choose a location in this business.")
+    recipient = None
+    if email:
+        matches = list(User.objects.filter(email__iexact=email)[:2])
+        if len(matches) > 1:
+            raise ValueError("This address needs an account review before it can receive an invitation.")
+        if matches:
+            recipient = matches[0]
+            generate_temp_password = False
+        # A reissue replaces only this store's outstanding invitation.
+        AgentInvite.all_objects.filter(
+            business=tenant, email__iexact=email, status__in=["PENDING", "SENT"],
+        ).update(status="EXPIRED", expires_at=timezone.now())
+
     expires_at = timezone.now() + timedelta(days=max(1, int(ttl_days)))
 
     inv = AgentInvite.all_objects.create(
         business=tenant,
         created_by=created_by,
+        recipient_user=recipient,
         invited_name=invited_name,
         email=email,
         phone=phone,
@@ -219,14 +238,20 @@ def resend_invite(
     - Status -> SENT.
     - Returns (invite, new_temp_password or None).
     """
+    invite = AgentInvite.all_objects.select_for_update().get(pk=invite.pk)
+    if invite.joined_user_id or invite.status not in ("PENDING", "SENT"):
+        raise ValueError("This invitation is closed.")
     if extend_days and extend_days > 0:
         invite.expires_at = timezone.now() + timedelta(days=extend_days)
 
     new_password = None
-    if regenerate_password:
+    if regenerate_password and not invite.recipient_user_id and not (
+        invite.email and User.objects.filter(email__iexact=invite.email).exists()
+    ):
         new_password = invite.create_and_set_temp_password()
         invite.save(update_fields=["temp_password_hash", "temp_password_used", "expires_at"])
     
+    invite.save(update_fields=["expires_at"])
     invite.mark_sent(message=message, save=True)
     return invite, new_password
 
@@ -258,123 +283,91 @@ def bulk_mark_expired(*, tenant: Business) -> int:
 # Redemption
 # ---------------------------------------------------------------------------
 
+def matches_recipient(invite, user):
+    if not user.is_active or (invite.recipient_user_id and invite.recipient_user_id != user.pk):
+        return False
+    if not invite.email:
+        # Link-only invitations are never listed in an inbox.
+        return True
+    return (invite.email.strip().casefold() == (user.email or "").strip().casefold()
+            and not User.objects.filter(email__iexact=invite.email).exclude(pk=user.pk).exists())
+
+
+def pending_invites_for_user(user):
+    """Personal inbox, deliberately across businesses. Never discover invites by name."""
+    if not user.is_authenticated or not user.is_active or not (user.email or "").strip():
+        return []
+    address = user.email.strip()
+    joined = Membership.objects.filter(user=user, status__in=["ACTIVE", "SUSPENDED"])
+    invites = list(AgentInvite.all_objects.filter(
+        Q(expires_at__isnull=True) | Q(expires_at__gt=timezone.now()),
+        Q(role="AGENT") | Q(role="BAR_MANAGER", business__business_kind="liquor"),
+        Q(recipient_user=user) | Q(recipient_user__isnull=True),
+        email__iexact=address, status__in=["SENT", "PENDING"], joined_user__isnull=True,
+        business__status="ACTIVE",
+    ).exclude(business_id__in=joined.values("business_id")).select_related(
+        "business", "location"
+    ).order_by("-created_at"))
+    if not invites or User.objects.filter(email__iexact=address).exclude(pk=user.pk).exists():
+        return []
+    # For invitations sent before signup, require either a verified address or
+    # proof from the first targeted invitation. Legacy links remain usable.
+    trusted = (getattr(getattr(user, "profile", None), "email_verified", False)
+               or AgentInvite.all_objects.filter(joined_user=user, email__iexact=address, status="JOINED").exists())
+    return [i for i in invites if (i.recipient_user_id or trusted)
+            and (not i.location_id or i.location.business_id == i.business_id)]
+
+
 @transaction.atomic
-def accept_invite_by_token(
-    *,
-    token: str,
-    user: User,
-    role: str = "AGENT",  # DEPRECATED: role is now read from invite
-    force_password_change: bool = True,
-) -> Tuple[AgentInvite, Membership]:
-    """
-    Validate and redeem an invite token, attaching the user to the business.
-
-    Rules:
-      - Invite must exist and not be expired.
-      - If already JOINED, we still ensure membership is ACTIVE and return it.
-      - Idempotent on repeat calls for the same user/invite.
-      - For AGENT role, ensures location is always set (using default if needed).
-      - For BAR_MANAGER role, location is optional (they manage all locations).
-      - If force_password_change=True, sets user's profile.force_password_change=True.
-
-    Returns (invite, membership).
-    Raises ValueError on invalid/expired tokens.
-    """
+def accept_invite_by_token(*, token: str, user: User, role: str = "AGENT",
+                           force_password_change: bool = False) -> Tuple[AgentInvite, Membership]:
+    """Redeem once. Only the stored invitation determines store, location and role."""
+    user = User.objects.select_for_update().get(pk=user.pk)
     try:
-        inv = AgentInvite.all_objects.get(token=token)
+        inv = AgentInvite.all_objects.select_for_update().get(token=token)
     except AgentInvite.DoesNotExist:
-        raise ValueError("Invalid invite token")
+        raise ValueError("Invalid invitation.") from None
+    if not matches_recipient(inv, user) or inv.business.status != "ACTIVE":
+        raise ValueError("This invitation is unavailable for this account.")
+    memberships = Membership.objects.select_for_update().filter(user=user, business=inv.business)
+    existing = memberships.filter(status="ACTIVE").first()
+    if inv.status == "JOINED" and inv.joined_user_id == user.pk and existing:
+        return inv, existing
+    if not inv.can_use() or inv.joined_user_id:
+        raise ValueError("This invitation was already used or has expired.")
+    if memberships.filter(status="SUSPENDED").exists():
+        raise ValueError("Please ask the store manager to restore your access.")
+    if inv.role != "AGENT" and not (inv.role == "BAR_MANAGER" and inv.business.business_kind == "liquor"):
+        raise ValueError("Invalid role for this business.")
+    if inv.location_id and inv.location.business_id != inv.business_id:
+        raise ValueError("This invitation has an invalid location.")
 
-    # Expiry check (also respects explicit EXPIRED status)
-    if inv.is_expired():
-        inv.status = "EXPIRED"
-        inv.save(update_fields=["status"])
-        raise ValueError("Invite has expired")
-
-    # NEW: Use role from invite (not from parameter)
-    actual_role = getattr(inv, 'role', None) or role or "AGENT"
-    
-    # For AGENT role, ensure we have a location (use default if invite doesn't specify one)
-    # For BAR_MANAGER, location is optional (they supervise all locations)
-    location_for_membership = inv.location
-    if actual_role == "AGENT" and not location_for_membership:
-        location_for_membership = get_default_location_for_business(inv.business)
-        logger.info(f"Using default location '{location_for_membership.name}' for agent membership")
-    elif actual_role == "BAR_MANAGER":
-        # Bar managers don't need a specific location
-        location_for_membership = None
-
-    # One person, one identity, many memberships (2.0):
-    # - Already an ACTIVE member of this business (any location/role)? Keep that
-    #   membership exactly as it is. An invite never demotes or re-roles anyone.
-    # - Otherwise reuse an inactive row for this location, or create a new one.
-    # - Memberships in other businesses are never touched.
-    is_other_store_member = Membership.objects.filter(user=user, status="ACTIVE").exclude(
-        business=inv.business).exists()
-    existing_active = Membership.objects.filter(user=user, business=inv.business, status="ACTIVE").first()
-    if existing_active is not None:
-        mem, _created = existing_active, False
-        actual_role = mem.role
+    if existing:
+        mem = existing  # A duplicate invitation cannot move, promote or demote a member.
     else:
-        mem, _created = Membership.objects.get_or_create(
-            user=user,
-            business=inv.business,
-            location=location_for_membership,
-            defaults={"role": actual_role, "status": "ACTIVE"},
-        )
-        if mem.status != "ACTIVE" or mem.role != actual_role:
-            mem.status = "ACTIVE"
-            mem.role = actual_role
-            mem.save(update_fields=["status", "role"])
-    
-    # NEW: Add user to appropriate Django group for role-based permissions
-    from django.contrib.auth.models import Group
-    try:
-        # Create group pattern: biz:{business_id}:{ROLE}
-        group_name = f"biz:{inv.business.pk}:{actual_role}"
-        group, _ = Group.objects.get_or_create(name=group_name)
+        location = None
+        if inv.role == "AGENT":
+            location = inv.location or get_default_location_for_business(inv.business)
+        mem = memberships.filter(location=location).first() or Membership(
+            business=inv.business, user=user, location=location)
+        mem.status, mem.role = "ACTIVE", inv.role
+        mem.save()
+        from django.contrib.auth.models import Group
+        group, _ = Group.objects.get_or_create(name=f"biz:{inv.business_id}:{mem.role}")
         user.groups.add(group)
-        logger.info(f"Added user {user.id} to group '{group_name}'")
-    except Exception as e:
-        logger.warning(f"Failed to add user to group: {e}")
-    
-    # For AGENT role, ensure location is set (only if location is provided)
-    # Note: actual_role and membership are already correctly set above; no need to re-update
-    if actual_role == "AGENT" and not mem.location and location_for_membership:
-        mem.location = location_for_membership
-        mem.save(update_fields=["location"])
-        logger.info(f"Updated existing membership to have location '{location_for_membership.name}'")
-
-    # Mark invite joined (idempotent)
-    if inv.status != "JOINED" or inv.joined_user_id != getattr(user, "id", None):
-        inv.mark_joined(user=user, save=True)
-    
-    # Mark temp password as used
-    if inv.temp_password_hash and not inv.temp_password_used:
-        inv.temp_password_used = True
-        inv.save(update_fields=["temp_password_used"])
-    
-    # Force password change only for a brand-new identity: someone who already works
-    # elsewhere on Emajinet keeps their own password when joining another store.
-    if force_password_change and not is_other_store_member and existing_active is None:
-        try:
-            profile = user.profile
-            if not profile.force_password_change:
+        if force_password_change and not Membership.objects.filter(
+            user=user, status="ACTIVE"
+        ).exclude(business=inv.business).exists():
+            profile = getattr(user, "profile", None)
+            if profile:
                 profile.force_password_change = True
                 profile.save(update_fields=["force_password_change"])
-        except Exception:
-            pass
-    
-    # Send welcome email after commit (if this is a new membership)
-    from django.db import transaction
-    from notifications.services import emit_event
-    from notifications.selectors import get_business_manager_emails
-    
-    if _created and mem.role == "AGENT":
-        transaction.on_commit(
-            lambda: _send_agent_welcome_emails(inv, mem, user)
-        )
-
+        if mem.role == "AGENT":
+            transaction.on_commit(lambda: _send_agent_welcome_emails(inv, mem, user), robust=True)
+    inv.mark_joined(user=user, save=True)
+    if inv.temp_password_hash:
+        inv.temp_password_used = True
+        inv.save(update_fields=["temp_password_used"])
     return inv, mem
 
 
@@ -387,7 +380,7 @@ def _send_agent_welcome_emails(invite, membership, user):
         emit_event(
             event_type="WELCOME_AGENT",
             recipients=[user.email],
-            dedupe_key=f"WELCOME_AGENT:{user.id}",
+            dedupe_key=f"WELCOME_AGENT:{membership.business_id}:{user.id}",
             payload={
                 "agent_name": user.get_full_name() or user.username,
                 "business_name": membership.business.name if membership.business else "",
@@ -407,7 +400,7 @@ def _send_agent_welcome_emails(invite, membership, user):
         emit_event(
             event_type="IMPORTANT_ALERT",
             recipients=manager_emails,
-            dedupe_key=f"AGENT_JOINED:{user.id}",
+            dedupe_key=f"AGENT_JOINED:{membership.business_id}:{user.id}",
             payload={
                 "subject": f"New agent joined: {user.get_full_name() or user.username}",
                 "message": f"A new agent ({user.get_full_name() or user.username}) has joined {membership.business.name if membership.business else 'your business'}.",
@@ -452,7 +445,9 @@ def accept_invite_with_temp_password(
     if not inv.check_temp_password(temp_password):
         raise ValueError("Invalid temporary password")
     
-    # Check if user already exists
+    email = (inv.email or email or "").strip().lower()
+    if inv.recipient_user_id or (email and User.objects.filter(email__iexact=email).exists()):
+        raise ValueError("Sign in with your existing account to accept this invitation.")
     if User.objects.filter(username__iexact=username).exists():
         raise ValueError("Username is already taken")
     

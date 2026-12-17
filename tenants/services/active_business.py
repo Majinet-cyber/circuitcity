@@ -48,6 +48,16 @@ def get_active_business(request: "HttpRequest") -> Optional["Business"]:
     
     # 3) Resolve by ID
     biz = _resolve_business_by_id(bid)
+    user = getattr(request, "user", None)
+    if biz and getattr(user, "is_authenticated", False) and not user.is_superuser:
+        from tenants.models import Membership
+
+        member = Membership.objects.select_related("location").filter(user=user, business=biz, status="ACTIVE").first()
+        if member is None and biz.created_by_id != user.pk:
+            biz = None
+        request.membership = member
+    if not biz:
+        set_active_business(request, None)
     if biz:
         # Cache on request for this request lifecycle
         try:
@@ -127,6 +137,23 @@ def set_active_business(request: "HttpRequest", business: Optional["Business"]) 
         request: HttpRequest
         business: Business object to set as active (or None to clear)
     """
+    bid = getattr(business, "pk", None)
+    if business is None or _read_session_business_id(request) != bid:
+        # Never carry over a shop's location, till draft or receipt when switching.
+        session = getattr(request, "session", {})
+        keys = {"active_location_id", "default_location_id", "location_id", "active_location",
+                "last_location_id", "location", "active_business_vertical", "business_id",
+                "mr_pick_saved", "phone_pos_last", "latest_agent_invite", "clothing_stock_draft",
+                "groceries_sale_mode", "cart", "last_sale_id", "last_receipt"}
+        for key in list(session.keys()):
+            if key in keys or key.startswith(("sale_wizard_", "cement_stock_in_", "stock_wizard_")):
+                session.pop(key, None)
+        for key in ("location", "location_id", "active_location", "active_location_id",
+                    "default_location_id", "membership", "cc_business", "cc_role"):
+            setattr(request, key, None)
+        request.cc_is_owner = request.cc_is_manager = request.cc_is_agent = False
+        request.scope = {}
+    request.business_id = bid
     if business is None:
         # Clear selection
         try:
@@ -274,6 +301,18 @@ def ensure_default_location(request: "HttpRequest", business: "Business") -> Non
         request: HttpRequest object
         business: Business object to resolve location for
     """
+    member = getattr(request, "membership", None)
+    if not member and getattr(getattr(request, "user", None), "is_authenticated", False):
+        from tenants.models import Membership
+        member = Membership.objects.filter(business=business, user=request.user, status="ACTIVE").first()
+        request.membership = member
+    if member and member.business_id == business.pk and member.role == "AGENT" and member.location_id:
+        if member.location.business_id == business.pk:
+            request.active_location = member.location
+            for key in ("location_id", "active_location_id", "default_location_id"):
+                setattr(request, key, member.location_id)
+                request.session[key] = member.location_id
+        return
     # Skip if already set
     if getattr(request, "location_id", None) or getattr(request, "active_location_id", None):
         return

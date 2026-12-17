@@ -2,6 +2,15 @@
   "_about": "Emajinet release history. The first entry is the running version. Change it only with: python manage.py release patch|minor|major --note \"...\" (see docs/RELEASES.md).",
   "releases": [
     {
+      "version": "2.0.3",
+      "date": "2026-12-17",
+      "notes": [
+        "Agents can accept invitations and switch stores with one account.",
+        "Browse phones, laptops and new department products in General Store.",
+        "See weekly sales and department performance on your dashboard."
+      ]
+    },
+    {
       "version": "2.0.2",
       "date": "2026-12-16",
       "notes": [

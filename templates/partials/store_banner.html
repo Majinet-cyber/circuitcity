@@ -2,9 +2,16 @@
 {% comment %}Shared layout for Grocery and General Store. Pass only routes from the active till.{% endcomment %}
 <header class="retail-banner" {% if dashboard %}data-testid="identity-card"{% endif %}>
   <div class="rb-copy">
-    <div class="rb-shop"><img src="{% asset_url 'store-awning' %}" alt="" width="25" height="25"> {{ business.name }}</div>
+    <div class="rb-shop">{% if business.business_kind == "grocery" %}<img src="{% asset_url 'store-awning' %}" alt="" width="25" height="25">{% endif %}{{ business.name }}</div>
     <h1 data-testid="dashboard-heading">{{ heading }}</h1>
-    <p>{{ detail }}</p>
+    {% if dashboard and featured_departments %}
+      <div class="rb-departments" aria-label="Departments">
+        {% for dept in featured_departments %}
+        <a href="{% url 'mixed_retail:products' %}?dept={{ dept.id }}"><i class="bi {{ dept.icon|default:'bi-bag' }}" aria-hidden="true"></i>{{ dept.name }}</a>
+        {% endfor %}
+        {% if other_department_count %}<a href="{% url 'mixed_retail:departments' %}">+{{ other_department_count }} more</a>{% endif %}
+      </div>
+    {% else %}<p>{{ detail }}</p>{% endif %}
   </div>
   <nav aria-label="Quick actions">
     {% if dashboard %}

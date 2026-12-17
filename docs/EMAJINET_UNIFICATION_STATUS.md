@@ -97,3 +97,22 @@ and address. Stock is specific to the sold product, size, batch availability
 or sale location where applicable. The receipt distinguishes credit from cash
 and leaves profit unavailable when a cost is missing. No payment provider API
 changes. Email verification used Django's in-memory outbox.
+
+## 17 December 2026 — General Store and agent access
+
+Verified locally on PostgreSQL and Chromium for v2.0.3. The shared and classic
+General Store pickers use the Phones reference lists, including separate memory
+configurations and laptop specifications. The seed adds choices to global
+departments only. Running it again inserted zero rows. No merchant catalogue,
+price or balance is used as a source. The dashboard links to stocked departments
+and charts the last seven days of sales after reversals. Matched products show
+their own artwork. The store illustration no longer stands in for a missing image.
+
+The agent inbox accepts an invitation by POST for the intended login. A new
+agent sets one password. Existing agents sign in normally, including when
+opening an invitation from outside the app. Each membership retains its store
+and location. Tests cover expired and revoked invitations, foreign locations,
+cross-store reads and stale submissions, and suspension in one of two stores.
+A three-store browser run covered General Store, Liquor, switching back, and
+signing in again to accept the third invitation. Email delivery used a local
+test outbox. Production checks are separate from these synthetic accounts.

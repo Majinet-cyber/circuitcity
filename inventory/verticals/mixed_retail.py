@@ -17,7 +17,6 @@ from decimal import Decimal
 
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
-from django.db import transaction as db_transaction
 from django.db.models import Count, DecimalField, ExpressionWrapper, F, Q, Sum, Value
 from django.db.models.functions import Coalesce, TruncDate
 from django.http import JsonResponse
@@ -25,10 +24,9 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
 from django.views.decorators.http import require_POST
 
-from assetlib.registry import product_image_url
+from assetlib.registry import matched_product_url
 from inventory.helpers import get_active_business
 from inventory.mixed_retail_seed import (
-    get_all_departments_with_status,
     get_categories_for_department,
     get_departments_for_business,
     get_product_templates_for_department,
@@ -40,7 +38,6 @@ from inventory.models_mixed_retail import (
     RetailExpense,
     RetailPaymentMethod,
     RetailProduct,
-    RetailProductTemplate,
     RetailSale,
 )
 from tenants.utils import require_business
@@ -71,7 +68,7 @@ def _dept_and_cat(business, dept_id, cat_id):
     scope = Q(business__isnull=True) | Q(business=business)
     department = RetailDepartment.objects.filter(scope, pk=dept_id).first() if dept_id else None
     category = RetailCategory.objects.filter(scope, pk=cat_id).first() if cat_id else None
-    if (dept_id and department is None) or (cat_id and category is None):
+    if (dept_id and department is None) or (cat_id and (category is None or category.department != department)):
         raise ValueError("Choose a department and category from your own list.")
     return department, category
 
@@ -110,12 +107,13 @@ def dashboard(request):
     # Stock health
     products_qs = RetailProduct.objects.filter(business=business, is_active=True)
     total_products = products_qs.count()
-    low_stock_items = products_qs.filter(
+    physical = products_qs.exclude(unit="service")
+    low_stock_items = physical.filter(
         stock_quantity__gt=0,
         stock_quantity__lte=F("reorder_level"),
     )
     low_stock_count = low_stock_items.count()
-    out_of_stock_count = products_qs.filter(stock_quantity__lte=0).count()
+    out_of_stock_count = physical.filter(stock_quantity__lte=0).count()
 
     # Stock value
     stock_value = Decimal(str(
@@ -190,6 +188,7 @@ def dashboard(request):
         "month_profit": month_profit,
         # Stock
         "total_products": total_products,
+        "stocked_products": physical.count(),
         "low_stock_count": low_stock_count,
         "out_of_stock_count": out_of_stock_count,
         "stock_value": stock_value,
@@ -227,6 +226,9 @@ def _store_extras(request, business, today, products_qs, live_qs, month_qs, depa
     stock_by_dept = {
         row["department_id"]: row for row in products_qs.values("department_id").annotate(
             n=Count("id"),
+            serials=Sum("stock_quantity", filter=Q(track_serials=True)),
+            variants=Count("id", filter=~Q(size="") | ~Q(color="")),
+            services=Count("id", filter=Q(unit="service")),
             value=Coalesce(Sum(ExpressionWrapper(F("cost_price") * F("stock_quantity"), output_field=_DEC)),
                            Value(0), output_field=_DEC),
         )
@@ -251,17 +253,33 @@ def _store_extras(request, business, today, products_qs, live_qs, month_qs, depa
             "name": dept.name if dept else "Unclassified",
             "icon": (dept.icon if dept and dept.icon else "bi-bag"),
             "products": stock.get("n", 0),
+            "serials": stock.get("serials"),
+            "variants": stock.get("variants", 0),
+            "services": stock.get("services", 0),
             "stock_value": stock.get("value", Decimal("0")),
             "revenue": sold.get("revenue", Decimal("0")),
             "profit": sold.get("profit", Decimal("0")),
         })
-    shop_mix.sort(key=lambda r: (r["revenue"], r["stock_value"]), reverse=True)
+    shop_mix.sort(key=lambda r: (-r["revenue"], -r["stock_value"], r["name"]))
+    # Show the shop's own departments even before the first sale, with no fabricated totals.
+    ordered = {row["id"]: dept_meta[row["id"]] for row in shop_mix if row["id"] in dept_meta}
+    ordered.update({d.pk: d for d in departments})
+    week_start = today - timedelta(days=6)
+    totals = dict(live_qs.filter(sold_at__date__range=(week_start, today)).annotate(
+        day=TruncDate("sold_at")).values("day").annotate(total=Sum("total_amount")).order_by().values_list("day", "total"))
+    peak = max(totals.values(), default=0)
+    week = []
+    for i in range(7):
+        day = week_start + timedelta(days=i)
+        value = totals.get(day, Decimal("0"))
+        week.append({"day": day, "total": value, "height": round(100 * value / peak) if peak else 0})
+
     for row in shop_mix:
         row["share"] = int(round(float(row["revenue"] / month_sales * 100))) if month_sales else 0
         row["margin"] = int(round(float(row["profit"] / row["revenue"] * 100))) if row["revenue"] else None
 
     # Restock list: the actual items, lowest first.
-    restock = list(products_qs.filter(stock_quantity__lte=F("reorder_level"))
+    restock = list(products_qs.exclude(unit="service").filter(stock_quantity__lte=F("reorder_level"))
                    .select_related("department").order_by("stock_quantity", "name")[:8])
 
     # Slow movers: stock on the shelf with no sale in 30 days (money tied up).
@@ -278,7 +296,8 @@ def _store_extras(request, business, today, products_qs, live_qs, month_qs, depa
         profit=Coalesce(Sum("profit"), Value(0), output_field=_DEC),
     ).order_by("-revenue")[:5])
 
-    has_stock_in = products_qs.filter(stock_quantity__gt=0).exists()
+    has_stock_in = (products_qs.filter(stock_quantity__gt=0).exists()
+                    or (products_qs.exists() and not products_qs.exclude(unit="service").exists()))
     setup_steps = [
         {"label": "Choose the departments you sell in", "done": bool(departments),
          "url": "mixed_retail:departments"},
@@ -297,6 +316,10 @@ def _store_extras(request, business, today, products_qs, live_qs, month_qs, depa
 
     return {
         "shop_mix": shop_mix[:8],
+        "featured_departments": list(ordered.values())[:3],
+        "other_department_count": max(len(ordered) - 3, 0),
+        "store_week": week,
+        "week_total": sum(totals.values(), Decimal("0")),
         "restock": restock,
         "slow_movers": slow_movers,
         "slow_value": slow_value,
@@ -421,11 +444,9 @@ def products_list(request):
     selected_dept = None
     categories = []
     if dept_id:
-        try:
-            selected_dept = RetailDepartment.objects.get(pk=dept_id)
+        selected_dept = next((d for d in departments if str(d.pk) == dept_id), None)
+        if selected_dept:
             categories = get_categories_for_department(selected_dept, business)
-        except RetailDepartment.DoesNotExist:
-            pass
 
     ctx = {
         "business": business,
@@ -525,10 +546,10 @@ def product_add(request):
     preselect_templates = []
     if preselect_dept_id:
         try:
-            preselect_dept = RetailDepartment.objects.get(pk=preselect_dept_id)
+            preselect_dept = next(d for d in departments if str(d.pk) == preselect_dept_id)
             preselect_cats = get_categories_for_department(preselect_dept, business)
             preselect_templates = get_product_templates_for_department(preselect_dept)
-        except RetailDepartment.DoesNotExist:
+        except StopIteration:
             pass
 
     # Departments with no enabled depts → offer them inline (no trip to settings)
@@ -544,6 +565,7 @@ def product_add(request):
         "preselect_dept": preselect_dept,
         "preselect_cats": preselect_cats,
         "preselect_templates": preselect_templates,
+        "template_choices": _template_choices(preselect_dept, preselect_templates),
         "unit_choices": RetailProduct.UNIT_CHOICES,
         "condition_choices": RetailProduct.CONDITION_CHOICES,
         "no_departments": no_departments,
@@ -714,7 +736,7 @@ def sell(request):
     product_data = [{
         "id": p.pk, "name": p.name, "brand": p.brand, "sku": p.sku, "unit": p.unit,
         "unit_label": p.get_unit_display(), "price": str(p.selling_price), "stock": f"{p.stock_quantity.normalize():f}",
-        "picture": product_image_url(p.name, p.brand),
+        "picture": matched_product_url(p.name, p.brand),
         "dept": p.department.name if p.department else "", "cat": p.category.name if p.category else "",
         "whole": p.unit in svc.WHOLE_UNITS, "serials": serials.get(p.pk, []) if p.track_serials else None,
     } for p in products]
@@ -909,6 +931,7 @@ def api_categories(request):
 
     from django.db.models import Q as DQ
     cats = RetailCategory.objects.filter(
+        DQ(department__business=None) | DQ(department__business=business),
         department_id=dept_id,
         is_enabled=True,
     ).filter(DQ(business=None) | DQ(business=business)).order_by("sort_order", "name")
@@ -1068,7 +1091,7 @@ def departments(request):
         elif action == "toggle":
             dept_id = request.POST.get("dept_id")
             try:
-                dept = RetailDepartment.objects.get(pk=dept_id)
+                dept = RetailDepartment.objects.filter(Q(business=None) | Q(business=business)).get(pk=dept_id)
                 if dept.business is None and dept.is_seeded:
                     # Per-business toggle via enrollment record
                     enrollment, _ = RetailBusinessDepartment.objects.get_or_create(
@@ -1141,6 +1164,20 @@ def departments(request):
 # API: Product templates for a department
 # ---------------------------------------------------------------------------
 
+def _template_choices(dept, templates):
+    from inventory.retail_suggestions import devices
+
+    models = devices() if dept and dept.slug == "electronics" else {}
+    rows = []
+    for t in templates:
+        row = {"id": t.id, "name": t.name, "unit": t.suggested_unit}
+        device = models.get(t.name)
+        if device:
+            row.update(brand=device.brand, model=device.model, kind=device.kind)
+        rows.append(row)
+    return rows
+
+
 @login_required
 @require_business
 def api_product_templates(request):
@@ -1151,21 +1188,10 @@ def api_product_templates(request):
     if not dept_id:
         return JsonResponse({"templates": []})
 
-    try:
-        dept = RetailDepartment.objects.get(pk=dept_id)
-    except RetailDepartment.DoesNotExist:
+    dept = next((d for d in get_departments_for_business(business) if str(d.pk) == dept_id), None)
+    if not dept:
         return JsonResponse({"templates": []})
-
-    templates = RetailProductTemplate.objects.filter(
-        department=dept, is_active=True
-    ).order_by("sort_order", "name")
-
-    return JsonResponse({
-        "templates": [
-            {"id": t.id, "name": t.name, "unit": t.suggested_unit}
-            for t in templates
-        ]
-    })
+    return JsonResponse({"templates": _template_choices(dept, get_product_templates_for_department(dept))})
 
 
 # ---------------------------------------------------------------------------

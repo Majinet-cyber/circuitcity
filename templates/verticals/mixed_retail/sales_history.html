@@ -25,7 +25,7 @@
     {% for sale in sales %}
     <article class="history-line">
       <div class="history-name">
-        <span class="item-art"><img src="{% product_image_url sale.product.name sale.product.brand %}" alt="" loading="lazy"></span>
+        {% matched_product_url sale.product.name sale.product.brand as art %}{% if art %}<span class="item-art"><img src="{{ art }}" alt="" loading="lazy"></span>{% endif %}
         <div>
           <small>{{ sale.sold_at|date:"d M Y · H:i" }}{% if sale.receipt_ref %} · #{{ sale.receipt_ref }}{% endif %}</small>
           <h2>{{ sale.product.name }}</h2>

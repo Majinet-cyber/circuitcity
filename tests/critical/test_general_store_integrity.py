@@ -204,7 +204,14 @@ def test_store_illustrations_and_tender_choices(store):
     assert 'value="tnm_mpamba"' in html and 'name="split"' in html
     assert all(row["picture"] for row in till.context["product_data"])
     assert b"charger.svg" in client.get("/mixed-retail/products/").content
-    assert b"store-awning.svg" in client.get("/mixed-retail/dashboard/").content
+    RetailProduct.objects.create(business=business, name="Bed (frame) · Double · Leather")
+    RetailProduct.objects.create(business=business, name="Mwayi bespoke order")
+    shelf = client.get("/mixed-retail/products/").content
+    assert b"bed-frame.svg" in shelf and b'src=""' not in shelf
+    for path in ("dashboard", "products", "stock-in", "sell", "sales"):
+        page = client.get(f"/mixed-retail/{path}/")
+        assert page.status_code == 200
+        assert b"store-awning.svg" not in page.content
 
 
 def test_store_mix_uses_live_receipts_once_and_keeps_legacy_sales(store):
@@ -238,3 +245,24 @@ def test_store_mix_uses_live_receipts_once_and_keeps_legacy_sales(store):
     svc.reverse_sale(business=business, receipt_ref="SPLIT", user=user)
     after = client.get("/mixed-retail/dashboard/").context["payment_mix_labeled"]
     assert [(row["method"], row["total"], row["share"]) for row in after] == [("cash", 5000, 100)]
+
+
+def test_department_dashboard_uses_live_sales_and_excludes_services_from_restock(store):
+    from inventory.models_mixed_retail import RetailDepartment
+
+    user, business, location, products = store
+    clothing = RetailDepartment.objects.create(name="Tailoring", slug="tailoring", business=business)
+    products["shirt"].department = clothing
+    products["shirt"].save(update_fields=["department"])
+    RetailProduct.objects.create(name="Alterations", unit="service", business=business, department=clothing)
+    client = setup_authenticated_client(user, business, location)
+    svc.sell(business=business, user=user, lines=[{"product_id": products["shirt"].pk, "quantity": "1"}],
+             receipt_ref="CLOTH")
+    page = client.get("/mixed-retail/dashboard/")
+    assert page.context["store_week"][-1]["total"] == 12000 and len(page.context["store_week"]) == 7
+    assert page.context["featured_departments"][0] == clothing
+    assert page.context["shop_mix"][0]["variants"] == 1
+    assert not any(p.unit == "service" for p in page.context["restock"])
+    assert page.context["out_of_stock_count"] == 0
+    svc.reverse_sale(business=business, receipt_ref="CLOTH", user=user)
+    assert not client.get("/mixed-retail/dashboard/").context["week_total"]

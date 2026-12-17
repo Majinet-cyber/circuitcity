@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% block title %}Store invitation · Emajinet{% endblock %}
+{% block body %}
+<style>
+  .inv-review { max-width:490px; margin:8vh auto; padding:18px; color:#18223d; overflow-wrap:anywhere }
+  .inv-review section { background:white; border:1px solid #e0e5ef; border-radius:20px; padding:26px; box-shadow:0 14px 36px #24345414 }
+  .inv-review h1 { font-size:1.45rem; margin:0 0 .6rem; font-weight:780 }
+  .inv-review p { line-height:1.55; color:#52617e; margin:0 0 1rem }
+  .inv-review form { margin:20px 0 14px }
+  .inv-review button { min-height:48px; width:100% }
+</style>
+<main class="inv-review">
+  <section>
+    <p class="small text-muted">Emajinet · Store invitation</p>
+    {% if problem %}
+      <h1 class="h4">Invitation unavailable</h1><p role="alert">{{ problem }}</p>
+    {% else %}
+      <h1 class="h4">Join {{ invite.business.name }}</h1>
+      <p>{{ invite.get_role_display }}{% if invite.location %} · {{ invite.location.name }}{% endif %}</p>
+      <p>Use your current account, <strong>{{ request.user.email|default:request.user.username }}</strong>. Your other workspaces stay available.</p>
+      <form method="post" class="mb-3">{% csrf_token %}
+        <button type="submit" class="btn btn-primary">Accept and open store</button>
+      </form>
+    {% endif %}
+    {% if request.user.is_authenticated %}<a href="{% url 'tenants:choose_business' %}">Your workspaces</a>
+    {% else %}<a href="{% url 'accounts:login' %}">Sign in</a>{% endif %}
+  </section>
+</main>
+{% endblock %}

@@ -9,6 +9,7 @@
   --pa-accent:#ea580c;--pa-accent-ink:#9a3412;--pa-accent-soft:#fff3eb;--pa-ok:#15803d;--pa-ok-soft:#ecfdf3;--pa-warn:#b45309;--pa-warn-soft:#fffbeb;
   --pa-r:14px;max-width:760px;margin:0 auto;padding:18px 16px 32px;color:var(--pa-ink);font-family:var(--font-sans);}
 .pa *{box-sizing:border-box}
+.pa [hidden]{display:none!important}
 .pa h1{font-size:1.45rem;font-weight:850;letter-spacing:-.02em;margin:0}
 .pa-top{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;margin-bottom:14px}
 .pa-top a{color:var(--pa-ink2);text-decoration:none;font-weight:600;font-size:.88rem;min-height:44px;display:inline-flex;align-items:center;gap:6px;flex-shrink:0}
@@ -57,6 +58,12 @@
 @media(min-width:600px){.pa-grid{grid-template-columns:repeat(4,minmax(0,1fr))}}
 .pa-item{position:relative;display:flex;flex-direction:column;align-items:center;gap:6px;min-height:118px;padding:12px 8px 10px;border:1px solid var(--pa-line);border-radius:12px;background:var(--pa-card);cursor:pointer;text-align:center;font-weight:700;font-size:.86rem;color:var(--pa-ink);transition:border-color .15s,box-shadow .15s,transform .1s}
 .pa-item img{width:56px;height:56px;object-fit:contain}
+.pa-item .spec{font-size:.74rem;line-height:1.4;color:#515d71;font-weight:550;overflow-wrap:anywhere}
+.pa-item:not(:has(img)){justify-content:center}
+.pa-item[data-key^="collection:"]{background:#fff3e9;color:#9a3412;border-color:#fed7aa}
+#paBrands{flex-wrap:nowrap;overflow-x:auto;padding:3px 2px 8px;scrollbar-width:thin;scrollbar-color:#e0dbd3 transparent}
+#paBrands .pa-chip{flex:none;white-space:nowrap}
+#paBrands[hidden]{display:none}
 .pa-item span{overflow-wrap:anywhere;line-height:1.25}
 .pa-item small{position:absolute;top:6px;left:6px;font-size:.66rem;font-weight:700;color:var(--pa-ok);background:var(--pa-ok-soft);border-radius:999px;padding:2px 7px}
 .pa-item:hover{border-color:var(--pa-ink3);box-shadow:0 2px 10px rgba(22,19,15,.06)}
@@ -195,6 +202,7 @@
       <button type="button" class="pa-chip" data-group="" aria-pressed="true">All</button>
       {% for key, label in jersey_groups %}<button type="button" class="pa-chip" data-group="{{ key }}" aria-pressed="false">{{ label }}</button>{% endfor %}
     </div>
+    <div class="pa-filters" id="paBrands" hidden role="group" aria-label="Filter by brand"></div>
     <div class="pa-grid" id="paGrid" data-testid="item-grid" aria-live="polite"></div>
     <div class="pa-more"><button type="button" class="pa-btn" id="paMore" hidden>Show more</button></div>
   </section>
@@ -202,7 +210,7 @@
   {# ── Set prices ─────────────────────────────────────────────────────── #}
   <section class="pa-panel" id="paPrice" data-testid="price-step" hidden aria-labelledby="paItemName">
     <div class="pa-itemcard">
-      <img id="paItemImg" src="" alt="">
+      <img id="paItemImg" hidden alt="">
       <div><b id="paItemName" data-testid="item-name"></b><small id="paItemDept"></small></div>
       <button type="button" class="pa-link" id="paChange">Change</button>
     </div>

@@ -3,20 +3,17 @@ from __future__ import annotations
 
 from typing import Optional, List, Set
 from urllib.parse import quote_plus
-from datetime import timedelta  # <-- FIX: use datetime.timedelta (not timezone.timedelta)
 
 from django.contrib import messages
-from django.contrib.auth import login, get_user_model
+from django.views.decorators.http import require_POST
 from django.contrib.auth.decorators import login_required, user_passes_test
 from django.http import HttpRequest, HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import NoReverseMatch, reverse
-from django.views.decorators.http import require_http_methods
 from django.db import transaction
-from django.utils import timezone
 from django.utils.html import escape
 
-from .forms import CreateBusinessForm, JoinAsAgentForm, InviteAgentForm
+from .forms import CreateBusinessForm, JoinAsAgentForm
 from .models import Business, Membership, AgentInvite
 from .utils import (
     require_business,
@@ -255,6 +252,10 @@ def activate_mine(request: HttpRequest) -> HttpResponse:
         messages.info(request, "Your access is not active yet. Set up a business or ask your manager to approve you.")
         return render(request, "tenants/choose_business.html", {"memberships": [], "all_active_businesses": None})
 
+    from .services.invites import pending_invites_for_user
+    if pending_invites_for_user(user):
+        return redirect("tenants:choose_business")
+
     # True blank-slate agent
     messages.info(request, "Join an existing business to get started.")
     return redirect("tenants:join_as_agent")
@@ -345,13 +346,15 @@ def choose_business(request: HttpRequest) -> HttpResponse:
     # --- Handle GET ---
 
     # No memberships at all → send to onboarding/join flow
-    if not memberships_list and not user.is_superuser:
+    from .services.invites import pending_invites_for_user
+    pending = pending_invites_for_user(user)
+    if not memberships_list and not user.is_superuser and not pending:
         from .utils import user_has_any_business
         if not user_has_any_business(user):
             return redirect("tenants:activate_mine")
 
     # Exactly one workspace and none currently active → auto-activate (convenience)
-    if len(memberships_list) == 1 and not get_active_business(request):
+    if not pending and len(memberships_list) == 1 and not get_active_business(request):
         single_biz = memberships_list[0].business
         _ensure_seed_on_switch(single_biz)
         set_active_business(request, single_biz)
@@ -849,278 +852,29 @@ def manager_locations(request: HttpRequest) -> HttpResponse:
 # Agent Invite flows
 # -------------------------------------------------------------------
 
-def _pick_name_field_for_invite(kwargs: dict, model_fields: Set[str]) -> None:
-    """
-    Normalize a name value from incoming form data to whatever the model supports.
-    Accept 'invited_name'/'full_name'/'name' in POST and map to the first field that exists.
-    """
-    raw = (kwargs.pop("invited_name", "") or kwargs.get("full_name") or kwargs.get("name") or "").strip()
-    kwargs.pop("full_name", None)
-    kwargs.pop("name", None)
-    if not raw:
-        return
-    for field in ("invited_name", "full_name", "name"):
-        if field in model_fields:
-            kwargs[field] = raw
-            return
-    # else: silently drop
+def create_agent_invite(request):
+    """Compatibility entry point for older URL configurations."""
+    from .views_manager import create_agent_invite as create
+    return create(request)
 
 
 @login_required
 @require_business
 @require_role(["Manager", "Admin"])
-@require_http_methods(["POST"])
+@require_POST
 @transaction.atomic
-def create_agent_invite(request: HttpRequest) -> HttpResponse:
-    """
-    Managers create an invitation link for the active business.
-    IMPORTANT: we let the model generate a short uuid token (<=40 chars)
-               to avoid DB truncation.
-    """
-    b: Business = request.business
-    form = InviteAgentForm(request.POST)
-    if not form.is_valid():
-        messages.error(request, "Please fix the invite form.")
-        return redirect("tenants:manager_review_agents")
-
-    data = form.cleaned_data
-
-    # Expiry: 4 hours from now if the field exists  (FIXED: datetime.timedelta)
-    expires_at = timezone.now() + timedelta(hours=4)
-
-    # Build kwargs WITHOUT 'token' so the model can generate it in save()
-    invite_kwargs = dict(
-        business=b,
-        invited_name=(data.get("invited_name") or "").strip(),  # may be remapped below
-        email=(data.get("email") or "").strip(),
-        phone=(data.get("phone") or "").strip(),
-        created_by=request.user,
-        # Pick a broad default that's likely visible in your UI tabs:
-        status="UNATTENDED",  # fallback; if your UI expects "SENT", change to "SENT"
-    )
-    if "message" in form.fields:
-        invite_kwargs["message"] = (data.get("message") or "").strip()
-    if hasattr(AgentInvite, "expires_at"):
-        invite_kwargs["expires_at"] = expires_at  # type: ignore[assignment]
-
-    valid_fields = _model_field_names(AgentInvite)
-    _pick_name_field_for_invite(invite_kwargs, valid_fields)
-    safe_kwargs = {k: v for k, v in invite_kwargs.items() if k in valid_fields}
-
-    inv = AgentInvite.objects.create(**safe_kwargs)
-
-    # Log for certainty
-    log.warning(
-        "INVITE CREATED id=%s email=%s business=%s status=%s",
-        getattr(inv, "id", None),
-        getattr(inv, "email", None),
-        getattr(inv, "business_id", None),
-        getattr(inv, "status", None),
-    )
-
-    messages.success(request, "Invitation created.")
-    return redirect("tenants:manager_review_agents")
-
-
-@login_required
-@require_business
-@require_role(["Manager", "Admin"])
 def revoke_agent_invite(request: HttpRequest, pk: int) -> HttpResponse:
     """Managers can revoke an invite that hasn't been used yet."""
     b: Business = request.business
-    inv = get_object_or_404(AgentInvite, pk=pk, business=b)
-    if getattr(inv, "status", "") in ("SENT", "DRAFT", "UNATTENDED"):
-        inv.status = "REVOKED"
+    inv = get_object_or_404(AgentInvite.all_objects.select_for_update(), pk=pk, business=b)
+    if getattr(inv, "status", "") in ("SENT", "PENDING"):
+        inv.status = "EXPIRED"
         inv.save(update_fields=["status"])
         messages.info(request, "Invite revoked.")
     return redirect("tenants:manager_review_agents")
 
 
-@transaction.atomic
-def accept_invite(request: HttpRequest, token: str) -> HttpResponse:
-    """
-    Landing page from the invite link.
-    - If not authenticated, show a tiny signup; then continue.
-    - Activates membership as AGENT and sets tenant active.
-    """
-    invite = _get_invite_by_token(token)
-    if invite is None:
-        return _invite_invalid_page("invalid")
-
-    # Optional: mark expired if model supports it
-    if hasattr(invite, "mark_expired_if_needed"):
-        try:
-            invite.mark_expired_if_needed()  # type: ignore[attr-defined]
-        except Exception:
-            pass
-
-    if getattr(invite, "status", "") not in ("SENT", "UNATTENDED"):
-        return _invite_invalid_page(getattr(invite, "status", "invalid").lower())
-
-    biz = invite.business
-    User = get_user_model()
-
-    if not request.user.is_authenticated:
-        if request.method == "POST":
-            username = (request.POST.get("username") or "").strip()
-            p1 = request.POST.get("password1") or ""
-            p2 = request.POST.get("password2") or ""
-            error = None
-            if not username:
-                error = "Enter a username."
-            elif p1 != p2:
-                error = "Passwords do not match."
-            elif len(p1) < 6:
-                error = "Password must be at least 6 characters."
-            elif User.objects.filter(username__iexact=username).exists():
-                error = "Username is taken."
-            if error:
-                invite._request = request  # type: ignore[attr-defined]
-                return _invite_signup_page(invite, error=error)
-            user = User.objects.create_user(username=username, password=p1, email=getattr(invite, "email", "") or "")
-            login(request, user)
-        else:
-            invite._request = request  # type: ignore[attr-defined]
-            return _invite_signup_page(invite)
-
-    # Create or update membership → ACTIVE/AGENT
-    mem, _created = Membership.objects.get_or_create(
-        business=biz,
-        user=request.user,
-        defaults={"role": "AGENT", "status": "ACTIVE"},
-    )
-    updates = {}
-    if getattr(mem, "status", None) != "ACTIVE":
-        updates["status"] = "ACTIVE"
-    if getattr(mem, "role", None) != "AGENT":
-        updates["role"] = "AGENT"
-
-    # Try to auto-assign default location if your inventory app supports it
-    try:
-        try:
-            from inventory.utils import ensure_default_location  # type: ignore
-            loc = ensure_default_location(biz)  # type: ignore
-        except Exception:
-            loc = None
-            try:
-                from inventory.models import Location  # type: ignore
-                qs = Location.objects.filter(business=biz)
-                loc = qs.filter(is_default=True).first() or qs.first()
-                if loc and hasattr(Location, "is_default") and not getattr(loc, "is_default", False):
-                    qs.update(is_default=False)
-                    loc.is_default = True
-                    loc.save(update_fields=["is_default"])
-            except Exception:
-                loc = None
-
-        if hasattr(mem, "location_id") and not getattr(mem, "location_id", None) and loc:
-            updates["location"] = loc
-    except Exception:
-        pass
-
-    if updates:
-        for k, v in updates.items():
-            setattr(mem, k, v)
-        mem.save(update_fields=list(updates.keys()))
-
-    # Mark invite as joined/accepted
-    new_status = "ACCEPTED" if "ACCEPTED" in getattr(AgentInvite, "STATUS_CHOICES", []) else "JOINED"
-    try:
-        invite.status = new_status  # type: ignore[assignment]
-        if hasattr(invite, "joined_user_id"):
-            invite.joined_user = request.user  # type: ignore[assignment]
-        if hasattr(invite, "joined_at"):
-            invite.joined_at = timezone.now()  # type: ignore[assignment]
-        invite.save()
-    except Exception:
-        pass
-
-    # Set active business and seed defaults if needed
-    _ensure_seed_on_switch(biz)
-    set_active_business(request, biz)
-    
-    # Redirect to appropriate business home (phones dashboard preferred for agents)
-    home_url = get_business_home_url(user=request.user, business=biz)
-    messages.success(request, f"You're now part of {biz.name}. Welcome!")
-    return redirect(home_url)
-
-
-# ---------- Inline pages for invite signup / invalid ----------
-
-def _invite_signup_page(invite: AgentInvite, error: Optional[str] = None) -> HttpResponse:
-    biz_name = _esc(invite.business.name)
-    hi = _esc(_get_invite_display_name(invite) or "there")
-    err = f'<div style="color:#b91c1c;margin-bottom:.5rem">{_esc(error)}</div>' if error else ""
-    html = f"""
-<!doctype html>
-<html>
-  <head>
-    <meta charset="utf-8" />
-    <title>Join · {biz_name}</title>
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <style>
-      body {{ font-family: system-ui, -apple-system, Segoe UI, Roboto, Arial; margin: 24px; color: #0b1220; }}
-      .card {{ border:1px solid #e2e8f0; border-radius: 12px; padding: 16px; max-width: 520px; }}
-      label {{ font-weight:700; font-size:12px; color:#334155; display:block; margin-bottom:6px; }}
-      input[type=text], input[type=password] {{
-        width:100%; border:1px solid #e2e8f0; border-radius:10px; padding:10px 12px; font-size:14px;
-      }}
-      .btn {{ display:inline-block; border:1px solid #e2e8f0; background:#0ea5e9; color:#fff;
-             padding:10px 14px; border-radius:10px; text-decoration:none; font-weight:700; font-size:14px; }}
-    </style>
-  </head>
-  <body>
-    <div class="card">
-      <h2 style="margin:.2rem 0 1rem">Hi {hi}, welcome to {biz_name}</h2>
-      <p style="color:#475569;margin:-.5rem 0 1rem">Create your account to continue.</p>
-      {err}
-      <form method="post" action="">
-        {_csrf_input_placeholder()}
-        <label>Username</label>
-        <input type="text" name="username" placeholder="yourname" required />
-        <div style="height:.75rem"></div>
-        <label>Password</label>
-        <input type="password" name="password1" placeholder="••••••••" required />
-        <div style="height:.75rem"></div>
-        <label>Confirm Password</label>
-        <input type="password" name="password2" placeholder="••••••••" required />
-        <div style="height:1rem"></div>
-        <button class="btn">Create & Accept</button>
-      </form>
-    </div>
-  </body>
-</html>
-    """.strip()
-    return HttpResponse(html.replace(_csrf_input_placeholder(), _csrf_input(invite._request)))  # type: ignore[attr-defined]
-
-
-def _invite_invalid_page(reason: str) -> HttpResponse:
-    r = _esc(reason or "invalid")
-    html = f"""
-<!doctype html>
-<html>
-  <head>
-    <meta charset="utf-8" />
-    <title>Invite invalid</title>
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <style>
-      body {{ font-family: system-ui, -apple-system, Segoe UI, Roboto, Arial; margin: 24px; color: #0b1220; }}
-      .card {{ border:1px solid #fee2e2; border-radius:12px; padding:16px; max-width:520px; background:#fef2f2; color:#991b1b; }}
-    </style>
-  </head>
-  <body>
-    <div class="card">
-      <h2 style="margin:.2rem 0 1rem">This invite is {r}.</h2>
-      <p>Ask the manager to send a new link.</p>
-    </div>
-  </body>
-</html>
-    """.strip()
-    return HttpResponse(html)
-
-
-def _csrf_input_placeholder() -> str:
-    return "__CSRF__PLACEHOLDER__"
+from tenants.views_invites import accept_invite as accept_invite  # legacy import path
 
 
 # -------------------------------------------------------------------
@@ -1129,7 +883,6 @@ def _csrf_input_placeholder() -> str:
 
 import json as _json
 from django.http import JsonResponse
-from django.views.decorators.csrf import csrf_exempt
 from django.utils.text import slugify as _slugify
 
 
@@ -1184,7 +937,6 @@ def api_workspaces_list(request: HttpRequest) -> JsonResponse:
         if not name:
             return JsonResponse({"error": "name is required"}, status=400)
 
-        from .forms import CreateBusinessForm as _CBF
         # Ensure unique slug
         base_slug = _slugify(name)
         slug = base_slug
@@ -1272,7 +1024,7 @@ def api_workspaces_set_active(request: HttpRequest) -> JsonResponse:
 def api_workspaces_members(request: HttpRequest) -> JsonResponse:
     """
     GET  /api/workspaces/members/    → list members of the active workspace
-    POST /api/workspaces/members/    → add member by email (must already have an account)
+    POST /api/workspaces/members/    → invite an existing agent by email
     """
     user = request.user
     biz = get_active_business(request)
@@ -1326,6 +1078,8 @@ def api_workspaces_members(request: HttpRequest) -> JsonResponse:
         UserModel = _gum()
         try:
             target_user = UserModel.objects.get(email__iexact=email)
+        except UserModel.MultipleObjectsReturned:
+            return JsonResponse({"error": "Account review required."}, status=409)
         except UserModel.DoesNotExist:
             return JsonResponse(
                 {
@@ -1337,29 +1091,19 @@ def api_workspaces_members(request: HttpRequest) -> JsonResponse:
                 status=404,
             )
 
-        mem, created = Membership.objects.get_or_create(
-            user=target_user,
-            business=biz,
-            defaults={"role": role, "status": "ACTIVE"},
-        )
-        if not created:
-            mem.role = role
-            mem.status = "ACTIVE"
-            mem.save(update_fields=["role", "status"])
-
-        resp = JsonResponse(
-            {
-                "member": {
-                    "id": mem.id,
-                    "username": target_user.username,
-                    "email": target_user.email,
-                    "role": mem.role,
-                    "status": mem.status,
-                },
-                "created": created,
-            },
-            status=201 if created else 200,
-        )
+        if role not in ("AGENT", "BAR_MANAGER"):
+            return JsonResponse({"error": "Choose a valid invitation role."}, status=400)
+        existing = Membership.objects.filter(user=target_user, business=biz, status__in=["ACTIVE", "SUSPENDED"]).first()
+        if existing:
+            return JsonResponse({"error": "This person already belongs to the store."}, status=409)
+        from tenants.services.invites import create_agent_invite as create
+        try:
+            invitation, _ = create(tenant=biz, created_by=user, email=email, role=role,
+                                   invited_name=target_user.get_full_name(), generate_temp_password=False)
+        except ValueError:
+            return JsonResponse({"error": "Invalid invitation for this business."}, status=400)
+        resp = JsonResponse({"invitation": {"id": invitation.pk, "email": email, "role": role,
+                                            "status": invitation.status}, "created": True}, status=201)
         resp["X-Active-Workspace"] = f"{biz.id}:{biz.name}"
         return resp
 
