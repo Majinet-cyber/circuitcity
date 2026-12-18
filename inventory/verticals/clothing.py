@@ -1846,6 +1846,7 @@ def sales_trend_json(request):
 
     Uses the same queryset logic as clothing_sales_metrics to ensure consistency.
     """
+    from django.conf import settings
     from django.http import JsonResponse
     from django.db.models.functions import TruncDate
     from django.db.models import Count, Sum
@@ -1875,7 +1876,11 @@ def sales_trend_json(request):
         sales_qs.annotate(sale_date=TruncDate("sold_at"))
         .values("sale_date")
         .annotate(
-            revenue=Coalesce(Sum("total_price"), base.DECIMAL_ZERO, output_field=base.DECIMAL_FIELD), count=Count("id")
+            revenue=Coalesce(Sum("total_price"), base.DECIMAL_ZERO, output_field=base.DECIMAL_FIELD),
+            cost=Coalesce(Sum("total_cost"), base.DECIMAL_ZERO, output_field=base.DECIMAL_FIELD),
+            # Legacy sales store missing cost as zero; do not claim a margin for those days.
+            unknown_cost_count=Count("id", filter=Q(unit_cost__lte=0) | Q(total_cost__lte=0)),
+            count=Count("id"),
         )
         .order_by("sale_date")
     )
@@ -1890,22 +1895,28 @@ def sales_trend_json(request):
                 sale_date = sale_date.date()
             # Convert Decimal to float for JSON serialization
             revenue_value = float(day_data["revenue"] or Decimal("0.00"))
-            sales_by_date[sale_date.isoformat()] = {"revenue": revenue_value, "count": day_data["count"] or 0}
+            sales_by_date[sale_date.isoformat()] = {
+                "revenue": revenue_value,
+                "count": day_data["count"] or 0,
+                "profit": None if day_data["unknown_cost_count"] else float(day_data["revenue"] - day_data["cost"]),
+            }
 
     # Fill missing days in Python
     labels = []
     revenue_values = []
     count_values = []
+    profit_values = []
 
     current_date = start_date
     while current_date < end_date:
         # Use strftime to get consistent date-only key (TruncDate returns date, not datetime)
         date_key = current_date.strftime("%Y-%m-%d")
-        day_data = sales_by_date.get(date_key, {"revenue": 0.0, "count": 0})
+        day_data = sales_by_date.get(date_key, {"revenue": 0.0, "count": 0, "profit": 0.0})
 
         labels.append(current_date.strftime("%b %d"))
         revenue_values.append(day_data["revenue"])
         count_values.append(day_data["count"])
+        profit_values.append(day_data["profit"])
 
         current_date += timedelta(days=1)
 
@@ -1918,6 +1929,7 @@ def sales_trend_json(request):
             "labels": labels,
             "revenue": revenue_values,
             "count": count_values,
+            **({"profit": profit_values} if getattr(settings, "EMAJINET_CLOTHING_PROFIT_TREND", False) else {}),
             "has_data": has_data,
             "period": range_param,
             "start_date": start_date.isoformat(),

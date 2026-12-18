@@ -124,3 +124,7 @@ offline mode (`offline/`, flag `EMAJINET_OFFLINE` off, pilot ids `EMAJINET_OFFLI
 HQ `/hq/offline-sync/`; plain update message for merchants; General Store dashboard Money panel (period filter,
 expenses, net profit, receivables, recent sales) via `inventory/services/store_dashboard.py`; sales without a cost
 price no longer count as profit on the dashboard; Reports no longer subtract stock purchases twice.
+
+### Clothing dashboard profit overlay (M5)
+
+Implemented on the existing clothing dashboard chart behind `EMAJINET_CLOTHING_PROFIT_TREND` (default off). Uses sale-time costs, tenant scope and active sale manager; missing-cost days have no plotted profit. Critical regression tests added; CI and rendered verification pending. Not released.

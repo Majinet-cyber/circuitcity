@@ -342,6 +342,7 @@ AFRICASTALKING_CALLBACK_TOKEN = os.getenv("AFRICASTALKING_CALLBACK_TOKEN", "").s
 EMAJINET_WELDING_QUOTE_STEPS = env_bool("EMAJINET_WELDING_QUOTE_STEPS", False)
 # Clothing stock-in as three picture steps (item -> style + sizes -> price) instead of a long form.
 EMAJINET_CLOTHING_STOCK_STEPS = env_bool("EMAJINET_CLOTHING_STOCK_STEPS", False)
+EMAJINET_CLOTHING_PROFIT_TREND = env_bool("EMAJINET_CLOTHING_PROFIT_TREND", False)
 # Offline-first operations (shared IndexedDB queue + /api/offline/sync/). Off by default.
 EMAJINET_OFFLINE = env_bool("EMAJINET_OFFLINE", False)
 EMAJINET_OFFLINE_BUSINESS_IDS = frozenset(
