@@ -296,7 +296,9 @@ def _stock_steps_catalogue():
                 {"name": t.name, "art": registry.url(f"jersey-{t.slug}"),
                  "group": GROUP_LABELS[t.group], "aliases": list(t.aliases),
                  "colours_verified": t.colours_verified}
-                for t in TEAMS
+                for t in sorted(TEAMS, key=lambda t: (
+                    {"premier_league": 0, "nba": 1, "nfl": 2, "malawi": 3,
+                     "europe_club": 4, "africa_club": 5, "national": 6}.get(t.group, 7), t.name))
             ] + [dict(st, group="Generic jerseys") for st in styles]
         items[value] = {"name": display, "art": art, "styles": styles, "sizes": get_sizes_for_category(value)}
     return list(groups.values()), items

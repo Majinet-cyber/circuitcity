@@ -168,7 +168,12 @@ def test_guided_jersey_picker_lists_team_specific_svgs(steps_on):
     assert all(team.name in styles and styles[team.name]["art"].endswith("/" + team.slug + ".svg")
                for team in TEAMS)
     assert styles["Chelsea"]["art"] != styles["Arsenal"]["art"]
-    assert styles["Chelsea"]["group"] == "European clubs"
+    assert styles["Chelsea"]["group"] == "Premier League"
+    assert len([team for team in TEAMS if team.group == "premier_league"]) == 20
+    assert len([team for team in TEAMS if team.group == "nba"]) == 30
+    assert len([team for team in TEAMS if team.group == "nfl"]) == 32
+    assert styles["Los Angeles Lakers"]["group"] == "NBA"
+    assert styles["Kansas City Chiefs"]["group"] == "NFL"
     assert "Football Jersey" in styles
     result = c.post(reverse(URL), {"category": "jersey", "style": "Chelsea", "color": "Blue",
                                   "qty__M": "2", "selling_price": "25000", "cost_price": "12000"})
