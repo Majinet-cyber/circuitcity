@@ -117,3 +117,21 @@ def test_add_product_in_the_phone_menu_opens_the_steps_when_on(settings):
     assert "/verticals/clothing/add/" not in c.get(reverse("verticals:clothing_dashboard")).content.decode().split("cc-bottom-nav", 1)[-1][:4000]
     settings.EMAJINET_CLOTHING_STOCK_STEPS = True
     assert 'href="/verticals/clothing/add/"' in c.get(reverse("verticals:clothing_dashboard")).content.decode()
+
+
+def test_sidebar_scan_in_uses_guided_stock_in_when_enabled(steps_on):
+    c, _ = _client()
+    response = c.get(reverse("verticals:clothing_scan_in"))
+    assert response.status_code == 302
+    assert response.url == reverse(URL)
+    assert b'data-testid="clothing-stock-steps"' in c.get(response.url).content
+
+
+def test_sidebar_scan_in_keeps_classic_mode_available(settings):
+    c, _ = _client()
+    settings.EMAJINET_CLOTHING_STOCK_STEPS = False
+    assert c.get(reverse("verticals:clothing_scan_in")).status_code == 200
+    settings.EMAJINET_CLOTHING_STOCK_STEPS = True
+    guided = c.get(reverse(URL))
+    assert b"?classic=1" in guided.content
+    assert c.get(reverse("verticals:clothing_scan_in"), {"classic": "1"}).status_code == 200
