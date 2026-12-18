@@ -1,0 +1,55 @@
+{% extends "base.html" %}
+{% load humanize %}
+
+{% block title %}Delivery · {{ r.received_on|date:"j M Y" }}{% endblock %}
+{% block header_title %}Delivery{% endblock %}
+
+{% block content %}
+<style>
+.rv{max-width:900px;margin:0 auto;padding:12px 14px 96px;color:#0f172a}
+.rv a.back{color:#16a34a;font-weight:700;text-decoration:none}
+.rv h1{font-size:clamp(1.3rem,4.5vw,1.7rem);font-weight:800;margin:8px 0 4px;overflow-wrap:anywhere}
+.rv-meta{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:10px;margin:12px 0}
+.rv-meta div{background:#fff;border:1px solid #e2e8f0;border-radius:14px;padding:10px 12px;min-width:0}
+.rv-meta small{display:block;color:#64748b;font-size:.72rem;font-weight:700;text-transform:uppercase;letter-spacing:.03em}
+.rv-meta b{display:block;overflow-wrap:anywhere}
+.rv-lines{background:#fff;border:1px solid #e2e8f0;border-radius:16px;overflow:hidden}
+.rv-line{display:flex;gap:12px;align-items:center;padding:12px 14px;border-top:1px solid #f1f5f9}
+.rv-line:first-child{border-top:0}
+.rv-line .n{flex:1;min-width:0}
+.rv-line .n b{display:block;overflow-wrap:anywhere}
+.rv-line .n small{color:#64748b;overflow-wrap:anywhere}
+.rv-line .q{flex:none;text-align:right}
+.rv-line .q small{display:block;color:#64748b}
+.rv-line .unk{color:#b45309;font-weight:600}
+.rv-total{display:flex;justify-content:space-between;padding:12px 14px;background:#f8fafc;font-weight:800;border-top:1px solid #e2e8f0}
+.rv-notes{margin-top:12px;padding:12px 14px;border-radius:14px;background:#f8fafc;border:1px dashed #cbd5e1;white-space:pre-wrap}
+</style>
+
+<div class="rv" data-testid="receiving-detail">
+  <a class="back" href="{% url 'inventory:receiving_list' %}"><i class="bi bi-arrow-left"></i> Stock received</a>
+  <h1>{{ r.supplier_name|default:"Delivery" }}{% if r.invoice_ref %} · {{ r.invoice_ref }}{% endif %}</h1>
+
+  <div class="rv-meta">
+    <div><small>Received</small><b>{{ r.received_on|date:"j M Y" }}</b></div>
+    <div><small>Received by</small><b>{% if r.received_by %}{{ r.received_by.get_full_name|default:r.received_by.username }}{% else %}—{% endif %}</b></div>
+    <div><small>Store</small><b>{{ r.location.name|default:"—" }}</b></div>
+    <div><small>Paid for stock</small><b>MWK {{ r.goods_cost|floatformat:0|intcomma }}</b></div>
+    <div><small>Transport &amp; extras</small><b>MWK {{ r.extra_costs|floatformat:0|intcomma }}</b></div>
+    {% if r.supplier_phone %}<div><small>Supplier phone</small><b>{{ r.supplier_phone }}</b></div>{% endif %}
+  </div>
+
+  <div class="rv-lines">
+    {% for l in lines %}
+    <div class="rv-line">
+      <div class="n"><b>{{ l.product_label }}</b>{% if l.variant_label or l.barcode %}<small>{{ l.variant_label }}{% if l.variant_label and l.barcode %} · {% endif %}{% if l.barcode %}<i class="bi bi-upc"></i> {{ l.barcode }}{% endif %}</small>{% endif %}</div>
+      <div class="q"><b>{{ l.quantity|floatformat:"-3" }} {{ l.unit }}</b>
+        {% if l.unit_cost is None %}<small class="unk">cost not entered</small>{% else %}<small>MWK {{ l.unit_cost|floatformat:0|intcomma }} each · {{ l.line_cost|floatformat:0|intcomma }}</small>{% endif %}
+      </div>
+    </div>
+    {% endfor %}
+    <div class="rv-total"><span>{{ r.total_units|floatformat:"-3" }} items</span><span>{% if r.uncosted_lines and not r.goods_cost %}Cost not entered{% else %}MWK {{ r.total_cost|floatformat:0|intcomma }}{% if r.uncosted_lines %} + items without cost{% endif %}{% endif %}</span></div>
+  </div>
+  {% if r.notes %}<div class="rv-notes">{{ r.notes }}</div>{% endif %}
+</div>
+{% endblock %}

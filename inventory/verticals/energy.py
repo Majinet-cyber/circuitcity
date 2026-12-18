@@ -2000,86 +2000,26 @@ def energy_stock_in(request: HttpRequest) -> HttpResponse:
         product_id = request.POST.get("product_id", "").strip()
         new_product_name = request.POST.get("new_product_name", "").strip()
         category = request.POST.get("category", "other").strip()
-        quantity_str = request.POST.get("quantity", "").strip()
-        cost_price_str = request.POST.get("cost_price", "0").strip()
-        selling_price_str = request.POST.get("selling_price", "0").strip()
         supplier = request.POST.get("supplier", "").strip()
         notes = request.POST.get("notes", "").strip()
-        received_date_str = request.POST.get("received_date", "").strip()
-
-        # Validate required fields
-        errors = []
-        try:
-            quantity = int(quantity_str)
-            if quantity <= 0:
-                errors.append("Quantity must be at least 1.")
-        except (ValueError, TypeError):
-            errors.append("Enter a valid quantity.")
+        from django.core.exceptions import ValidationError
+        from inventory.services.energy_stock import receive as energy_receive
 
         try:
-            cost_price = Decimal(cost_price_str)
-        except (InvalidOperation, ValueError):
-            cost_price = Decimal("0.00")
-
-        try:
-            selling_price = Decimal(selling_price_str)
-        except (InvalidOperation, ValueError):
-            selling_price = Decimal("0.00")
-
-        from datetime import date as _date
-        try:
-            received_date = _date.fromisoformat(received_date_str) if received_date_str else timezone.localdate()
-        except ValueError:
-            received_date = timezone.localdate()
-
-        if errors:
-            for e in errors:
-                messages.error(request, e)
+            res = energy_receive(
+                biz, request.user, product_id=product_id or None, new_product_name=new_product_name,
+                category=category, unit=request.POST.get("unit", "unit").strip() or "unit",
+                quantity=request.POST.get("quantity", ""), cost_price=request.POST.get("cost_price", ""),
+                selling_price=request.POST.get("selling_price", ""), supplier=supplier, notes=notes,
+                received_date=request.POST.get("received_date", "").strip() or None)
+        except ValidationError as exc:
+            messages.error(request, " ".join(exc.messages))
+        except Exception as exc:
+            log.error(f"Energy stock-in error: {exc}", exc_info=True)
+            messages.error(request, "Stock-in failed. Nothing was saved; please try again.")
         else:
-            try:
-                with db_tx.atomic():
-                    if product_id:
-                        product = EnergyProduct.objects.get(id=product_id, business=biz)
-                    elif new_product_name:
-                        product, _ = EnergyProduct.objects.get_or_create(
-                            business=biz,
-                            name=new_product_name,
-                            category=category,
-                            defaults={
-                                "selling_price": selling_price,
-                                "unit": request.POST.get("unit", "unit").strip() or "unit",
-                            },
-                        )
-                    else:
-                        messages.error(request, "Select an existing product or enter a new product name.")
-                        return redirect(request.path)
-
-                    # Lock the row so two stock-ins at once both count.
-                    product = EnergyProduct.objects.select_for_update().get(pk=product.pk)
-                    product.cost_price = cost_price
-                    if selling_price > 0:
-                        product.selling_price = selling_price
-                    product.quantity_in_stock += quantity
-                    product.save()
-
-                    EnergyStockIn.objects.create(
-                        business=biz,
-                        product=product,
-                        quantity=quantity,
-                        cost_price=cost_price,
-                        supplier=supplier,
-                        notes=notes,
-                        received_date=received_date,
-                        recorded_by=request.user,
-                    )
-
-                messages.success(request, f"✅ Stock-in recorded: {product.name} ×{quantity}")
-                return redirect("verticals:energy_catalog")
-            except EnergyProduct.DoesNotExist:
-                messages.error(request, "Selected product not found.")
-            except Exception as exc:
-                log.error(f"Energy stock-in error: {exc}", exc_info=True)
-                messages.error(request, f"Stock-in failed: {exc}")
+            messages.success(request, f"Stock-in recorded: {res['product'].name} ×{res['quantity']}")
+            return redirect("verticals:energy_catalog")
 
     products = EnergyProduct.objects.filter(business=biz, is_active=True).order_by("category", "name")
     category_choices = EnergyProductCategory.choices

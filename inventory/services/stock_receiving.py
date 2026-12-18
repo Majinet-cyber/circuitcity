@@ -195,3 +195,163 @@ def _general_store(business, user, item, receipt):
     return [{"product_label": product.name, "product_ref": f"retail:{product.pk}", "quantity": res["added"],
              "unit": product.unit, "unit_cost": _money(item.get("unit_cost"), "cost price"),
              "barcode": getattr(product, "barcode", "") or ""}]
+
+
+def _pid(item, label="product"):
+    pid = str(item.get("product_id") or "")
+    if not pid.isdigit():
+        raise ValidationError(f"Choose a {label}.")
+    return int(pid)
+
+
+@adapter("liquor", label="Liquor / Bar", kinds=("liquor",))
+def _liquor(business, user, item, receipt):
+    """item: {product_id, unit (crate / case / bottle / six_pack …, per the product), quantity, unit_cost,
+    selling_price?}. Units and conversions stay with liquor_rules; liquor needs the purchase cost."""
+    from inventory.services import liquor_stock
+
+    qty_text = str(item.get("quantity") or "").strip()
+    if not qty_text.isdigit() or int(qty_text) <= 0:
+        raise ValidationError("Quantity must be a whole number of at least 1.")
+    cost = _money(item.get("unit_cost"), "purchase cost", allow_blank=False)
+    sell = _money(item.get("selling_price"), "selling price")
+    res = liquor_stock.receive_stock(
+        business=business, product_id=_pid(item), unit=str(item.get("unit") or ""), quantity=int(qty_text),
+        cost_per_unit=cost, user=user, location=receipt.location, date_received=receipt.received_on,
+        notes=receipt.notes[:255], selling_price=sell if sell else None, delivery_ref=receipt.invoice_ref)
+    from inventory.models import MerchProduct
+
+    name = MerchProduct.objects.filter(pk=res["product_id"]).values_list("name", flat=True).first() or "Product"
+    return [{"product_label": name, "product_ref": f"merch:{res['product_id']}", "quantity": int(qty_text),
+             "unit": str(item.get("unit") or "unit"), "unit_cost": cost}]
+
+
+@adapter("pharmacy", label="Cosmetics & Pharmacy", kinds=("pharmacy",))
+def _pharmacy(business, user, item, receipt):
+    """item: {product_id | product_name + category, quantity, unit (tablet / strip / box / bottle …),
+    cost_price, selling_price, batch_number?, expiry_date?, barcode?}. Batches and expiry stay with the
+    pharmacy service (expired stock is refused there)."""
+    from datetime import date as _date
+
+    from inventory.services.pharmacy_sale import stock_in_pharmacy
+
+    qty_text = str(item.get("quantity") or "").strip()
+    if not qty_text.isdigit() or int(qty_text) <= 0:
+        raise ValidationError("Quantity must be a whole number of at least 1.")
+    cost = _money(item.get("cost_price"), "cost price", allow_blank=False)
+    sell = _money(item.get("selling_price"), "selling price", allow_blank=False)
+    expiry = item.get("expiry_date") or None
+    if expiry and not isinstance(expiry, _date):
+        try:
+            expiry = _date.fromisoformat(str(expiry)[:10])
+        except ValueError:
+            raise ValidationError("Enter a valid expiry date.")
+    pid = str(item.get("product_id") or "")
+    category = item.get("category") or ""
+    if pid.isdigit() and not category:
+        from inventory.models import MerchProduct
+
+        category = MerchProduct.objects.filter(pk=int(pid), business=business).values_list(
+            "category", flat=True).first() or ""
+    res = stock_in_pharmacy(
+        business=business, product_id=int(pid) if pid.isdigit() else None,
+        product_name=(item.get("product_name") or "").strip() or None, category=category, user=user,
+        quantity=int(qty_text), unit=str(item.get("unit") or ""), cost_price=cost, selling_price=sell,
+        batch_number=(item.get("batch_number") or "").strip() or None, expiry_date=expiry,
+        barcode=_clean(item.get("barcode")) or None, supplier=receipt.supplier_name or None,
+        location=receipt.location, notes=receipt.notes or None)
+    from inventory.models import MerchProduct
+
+    name = MerchProduct.objects.filter(pk=res["product_id"]).values_list("name", flat=True).first() or "Product"
+    return [{"product_label": name, "product_ref": f"merch:{res['product_id']}",
+             "variant_label": " · ".join(x for x in (
+                 f"batch {item.get('batch_number')}" if item.get("batch_number") else "",
+                 f"exp {expiry}" if expiry else "") if x),
+             "quantity": int(qty_text), "unit": str(item.get("unit") or "unit"), "unit_cost": cost,
+             "barcode": _clean(item.get("barcode"))}]
+
+
+def _clean(code) -> str:
+    return "".join(str(code or "").split())[:64]
+
+
+def _default_location(business, receipt):
+    if receipt.location_id:
+        return receipt.location
+    from inventory.models import Location
+
+    loc = Location.objects.filter(business=business).order_by("-is_default", "pk").first()
+    if loc is None:
+        raise ValidationError("Add a store / location first.")
+    return loc
+
+
+@adapter("grocery", label="Grocery", kinds=("grocery",))
+def _grocery(business, user, item, receipt):
+    """item: {product_id, quantity, unit ('base', 'pack' or the product's pack name), unit_cost? (per base
+    unit), selling_price? (per base unit), expiry_date?, batch_number?}."""
+    from inventory.models import MerchProduct
+    from inventory.services.groceries_service import stock_in_groceries
+
+    product = MerchProduct.objects.filter(pk=_pid(item), business=business).first()
+    if product is None:
+        raise ValidationError("That product was not found.")
+    try:
+        qty = Decimal(str(item.get("quantity") or "").replace(",", "").strip())
+    except (InvalidOperation, ValueError):
+        raise ValidationError("Enter a valid quantity.")
+    if not qty.is_finite() or qty <= 0:
+        raise ValidationError("Quantity must be greater than zero.")
+    cost = _money(item.get("unit_cost"), "cost price")
+    sell = _money(item.get("selling_price"), "selling price")
+    res = stock_in_groceries(
+        business=business, location=_default_location(business, receipt), product=product, qty=qty,
+        unit_label=str(item.get("unit") or "base"), cost_price_per_base_unit=cost,
+        selling_price_per_base_unit=sell, user=user, batch_number=item.get("batch_number") or None,
+        notes=receipt.notes)
+    base_qty = res.get("qty_added_base_units") or qty
+    return [{"product_label": product.name, "product_ref": f"merch:{product.pk}", "quantity": base_qty,
+             "unit": getattr(product, "base_unit", "") or "unit", "unit_cost": cost}]
+
+
+@adapter("butchery", label="Butchery", kinds=("butchery",))
+def _butchery(business, user, item, receipt):
+    """Bought-in products: item {product_id, quantity, unit ('kg' / 'g'; whole pieces for pcs products),
+    unit_cost? per kg or piece}. Carcasses still come in through intake + processing."""
+    from inventory.services import butchery
+
+    res = butchery.receive_stock(business=business, product_id=_pid(item), quantity=item.get("quantity"),
+                                 unit=str(item.get("unit") or "kg"), unit_cost=item.get("unit_cost"), user=user)
+    p = res["product"]
+    return [{"product_label": p.name, "product_ref": f"butchery:{p.pk}", "quantity": res["added"],
+             "unit": res["unit"] or "kg", "unit_cost": _money(item.get("unit_cost"), "cost")}]
+
+
+@adapter("energy", label="Renewable Energy", kinds=("energy",))
+def _energy(business, user, item, receipt):
+    """item: {product_id | new_product_name + category + unit, quantity, unit_cost?, selling_price?}.
+    Components and kits are whole units."""
+    from inventory.services import energy_stock
+
+    res = energy_stock.receive(
+        business, user, product_id=item.get("product_id") or None,
+        new_product_name=item.get("new_product_name") or "", category=item.get("category") or "other",
+        unit=item.get("unit") or "unit", quantity=item.get("quantity"), cost_price=item.get("unit_cost"),
+        selling_price=item.get("selling_price"), supplier=receipt.supplier_name, notes=receipt.notes,
+        received_date=receipt.received_on)
+    p = res["product"]
+    return [{"product_label": p.name, "product_ref": f"energy:{p.pk}", "quantity": res["quantity"],
+             "unit": getattr(p, "unit", "unit") or "unit", "unit_cost": res["unit_cost"]}]
+
+
+@adapter("welding", label="Welding Workshop", kinds=("welding",))
+def _welding(business, user, item, receipt):
+    """Workshop materials: item {product_id (material), quantity (in the material's unit), unit_cost?}."""
+    from inventory.services.welding_jobs import receive_material
+
+    res = receive_material(business, user, material_id=_pid(item, "material"), quantity=item.get("quantity"),
+                           unit_cost=item.get("unit_cost"), received_on=receipt.received_on,
+                           notes=(receipt.invoice_ref and f"Invoice {receipt.invoice_ref}") or receipt.notes)
+    m = res["material"]
+    return [{"product_label": m.name, "product_ref": f"welding:{m.pk}", "quantity": res["quantity"],
+             "unit": getattr(m, "unit", "") or "unit", "unit_cost": res["unit_cost"]}]

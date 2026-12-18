@@ -632,32 +632,12 @@ def stock_in(request: HttpRequest) -> HttpResponse:
             material_id = request.POST.get("material_id") or request.POST.get("material_id_fallback")
             material = get_object_or_404(WeldingMaterial, id=material_id, business=business)
             
-            quantity = Decimal(request.POST.get("quantity", "0"))
-            unit_cost = request.POST.get("unit_cost")
-            if quantity <= 0:
-                raise ValueError("Quantity must be more than zero.")
-            if unit_cost and Decimal(unit_cost) < 0:
-                raise ValueError("Unit cost can't be negative.")
+            from inventory.services.welding_jobs import receive_material
 
-            from django.db import transaction
-
-            # The stock move and the stock level change together, on a locked row.
-            with transaction.atomic():
-                material = WeldingMaterial.objects.select_for_update().get(pk=material.pk)
-                move = WeldingMaterialStockMove.objects.create(
-                    material=material,
-                    move_type="in",
-                    quantity=quantity,
-                    unit_cost_mwk=Decimal(unit_cost) if unit_cost else None,
-                    date=request.POST.get("date") or timezone.localdate(),
-                    notes=request.POST.get("notes", ""),
-                    created_by=request.user,
-                )
-                material.quantity_in_stock += quantity
-                if unit_cost:
-                    material.price_mwk = Decimal(unit_cost)
-                    material.price_confirmed = True  # the price the workshop actually paid
-                material.save()
+            res = receive_material(business, request.user, material_id=material.pk,
+                                   quantity=request.POST.get("quantity", ""), unit_cost=request.POST.get("unit_cost"),
+                                   received_on=request.POST.get("date") or None, notes=request.POST.get("notes", ""))
+            quantity, material = res["quantity"], res["material"]
 
             messages.success(request, f"Stocked in {quantity} x {material.name}")
             
@@ -665,7 +645,9 @@ def stock_in(request: HttpRequest) -> HttpResponse:
             if request.POST.get("add_another"):
                 return redirect("/verticals/welding/stock-in/")
             return redirect("/verticals/welding/dashboard/")
-            
+
+        except ValidationError as e:
+            messages.error(request, " ".join(e.messages))
         except Exception as e:
             messages.error(request, f"Error stocking in: {e}")
     

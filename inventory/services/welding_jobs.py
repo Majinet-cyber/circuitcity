@@ -241,3 +241,38 @@ def job_money(job) -> dict:
         "profit_complete": bool(used or costs) and not uncosted,
         "margin_pct": round(float((price - total_costs) / price * 100), 1) if price > 0 else None,
     }
+
+
+@transaction.atomic
+def receive_material(business, user, *, material_id, quantity, unit_cost=None, received_on=None, notes: str = ""):
+    """Stock in a material bought for the workshop: the stock move and the level change together on a
+    locked row. A cost typed here is what the workshop actually paid (confirms the price); blank stays
+    unknown on the move."""
+    from inventory.models_welding import WeldingMaterial, WeldingMaterialStockMove
+
+    material = WeldingMaterial.objects.select_for_update().filter(pk=material_id, business=business).first()
+    if material is None:
+        raise ValidationError("That material was not found.")
+    try:
+        qty = Decimal(str(quantity).replace(",", "").strip())
+    except Exception:
+        raise ValidationError("Enter a valid quantity.")
+    if not qty.is_finite() or qty <= 0:
+        raise ValidationError("Quantity must be more than zero.")
+    cost = None
+    if unit_cost not in (None, ""):
+        try:
+            cost = Decimal(str(unit_cost).replace(",", "").strip())
+        except Exception:
+            raise ValidationError("Enter a valid unit cost.")
+        if not cost.is_finite() or cost < 0:
+            raise ValidationError("Unit cost can't be negative.")
+    move = WeldingMaterialStockMove.objects.create(
+        material=material, move_type="in", quantity=qty, unit_cost_mwk=cost,
+        date=received_on or timezone.localdate(), notes=str(notes or "")[:500], created_by=user)
+    material.quantity_in_stock += qty
+    if cost is not None:
+        material.price_mwk = cost
+        material.price_confirmed = True  # the price the workshop actually paid
+    material.save()
+    return {"material": material, "move": move, "quantity": qty, "unit_cost": cost}

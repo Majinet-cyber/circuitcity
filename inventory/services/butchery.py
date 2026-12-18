@@ -90,6 +90,27 @@ def _receive(product, qty: Decimal, cost_per_unit: Decimal) -> None:
     product.save(update_fields=["stock_quantity", "cost_price", "updated_at"])
 
 
+@transaction.atomic
+def receive_stock(*, business, product_id, quantity, unit: str = "kg", unit_cost=None, user=None) -> Dict:
+    """Bought-in stock (sausages, chicken, mince from a supplier): kg, g or whole pieces, per the product.
+    Cost is per kg / piece and re-averaged; a blank cost leaves the known cost alone (unknown is not zero).
+    Carcasses still come in through intake + processing."""
+    product = _lock(business, product_id)
+    qty = parse_quantity(quantity, unit, product)
+    if unit_cost not in (None, ""):
+        try:
+            cost = _money(str(unit_cost).replace(",", ""))
+        except (InvalidOperation, ValueError):
+            raise ValidationError("Enter a valid cost.")
+        if cost < 0:
+            raise ValidationError("Cost cannot be negative.")
+        _receive(product, qty, cost)
+    else:
+        product.stock_quantity = (product.stock_quantity or Decimal("0")) + qty
+        product.save(update_fields=["stock_quantity", "updated_at"])
+    return {"product": product, "added": qty, "unit": getattr(product, "unit", "kg")}
+
+
 def intake_consumed_kg(intake) -> Decimal:
     from inventory.models_butchery import ButcheryIntakeAllocation, ButcheryProcessingBatch
 

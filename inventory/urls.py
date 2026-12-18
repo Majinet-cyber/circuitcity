@@ -652,6 +652,7 @@ _po_invoice = _get_any(("po_invoice",), views, msg="invoice view missing")
 # selected here did get_or_create(imei=...) across ALL businesses -- a scan
 # could re-home another business's device -- and "sold" without a Sale.)
 from inventory import views_scan as _views_scan  # noqa: E402
+from inventory import views_receiving as _receiving  # noqa: E402
 
 _scan_in_api = login_required(_need_biz(_views_scan.api_scan_in))
 _scan_sold_api = login_required(_need_biz(_views_scan.api_scan_sold))
@@ -1195,6 +1196,10 @@ urlpatterns = [
     re_path(r"^(?:.*/)?login/?$", _forward_to_root_login, name="inventory_login_catchall"),
     re_path(r"^(?:.*/)?accounts/login/?$", _forward_to_root_login, name="inventory_accounts_login_catchall"),
     path("", _home_redirect, name="home"),
+    # Stock received (shared stock-receiving history, managers only)
+    path("receiving/", _receiving.receiving_list, name="receiving_list"),
+    path("receiving/<int:receipt_id>/", _receiving.receiving_detail,
+         name="receiving_detail"),
     # Stock + dashboard (pages)
     path("list/", _need_biz(_shared_store_redirect("mixed_retail:products")(_stock_list_wrapper(_stock_list))), name="stock_list"),
     path("products/", _need_biz(_shared_store_redirect("mixed_retail:products")(_stock_list_wrapper(_stock_list))), name="product_list"),

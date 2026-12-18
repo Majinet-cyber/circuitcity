@@ -92,8 +92,20 @@ or a business id is listed in `EMAJINET_PILOT_BUSINESS_IDS`.
    size counters, per-colour price, barcodes per row, delivery details, live pieces/cost/revenue/gross profit;
    after-save actions; success page showed 0 stock for sized products (fixed). Scanner: shared `static/js/em-scan.js`
    barcode mode (no IMEI rule) + new `EmScan.listenWedge` for USB/Bluetooth scanners; phones' IMEI mode unchanged.
-   Tests: `tests/critical/test_stock_receiving.py`. Still to do: liquor/pharmacy/butchery/farm/energy/phones adapters,
-   multi-product picker UI for General Store, receiving history page, offline queueing.
+   Tests: `tests/critical/test_stock_receiving.py`. **Released** in a9cb5f1 (2026-12-18).
+   Then: adapters for liquor (crates/cases/bottles via liquor_rules, cost required), pharmacy (batch + expiry, expired
+   refused), grocery (packs → base units), butchery (bought-in kg / g / whole pieces; carcasses stay on intake),
+   energy (new `services/energy_stock.py`: re-averaged cost, blank cost no longer wipes the known cost — the old view
+   overwrote it with 0), welding materials (`welding_jobs.receive_material`, view uses it). Phones keep their own IMEI
+   scan-in (no bulk path around the 15-digit rule). Farm has no stock-on-hand model yet (inputs are expenses): needs a
+   farm store first (Farm phases). Receiving history `/inventory/receiving/` (managers only, search, 404 across
+   businesses). Tests: `tests/critical/test_stock_receiving_verticals.py`.
+   Still to do: multi-product picker UI shared by all verticals, hardware (cement screens), offline queueing.
+   Pre-existing, not from this work: 16 non-critical pharmacy tests fail on clean HEAD too
+   (`tests/test_pharmacy_sale_edit.py`, `tests/test_pharmacy_scan_in.py`, pharmacy routing).
+0b4. **Welding parametric fabrication studio** (`docs/welding/PARAMETRIC_STUDIO_BRIEF_2026-12-18.md`): full window /
+   furniture / gates & doors / architectural library, parametric engine, views, multi-product quotes, saved designs,
+   PDFs. Builds on `welding_cad.py`. Not started.
 0b3. **Sports jerseys** (`docs/clothing/SPORTS_JERSEYS_BRIEF_2026-12-18.md`): 82 teams, distinct original jersey art,
    bulk team stocking via the engine above. Not started.
 0c. **Master refinement directive** (owner, 2026-12-18): `docs/emajinet-2.0/MASTER_REFINEMENT_DIRECTIVE_2026-12-18.md` — one identity, green app icons, premium dashboard for every vertical, auth/MFA/Google, tenant + store isolation audit, audit trails, demo reset, HQ security centre. Not started.
