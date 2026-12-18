@@ -103,6 +103,11 @@ or a business id is listed in `EMAJINET_PILOT_BUSINESS_IDS`.
    Still to do: multi-product picker UI shared by all verticals, hardware (cement screens), offline queueing.
    Pre-existing, not from this work: 16 non-critical pharmacy tests fail on clean HEAD too
    (`tests/test_pharmacy_sale_edit.py`, `tests/test_pharmacy_scan_in.py`, pharmacy routing).
+0b5. **Time logs, scheduled payments / PayChangu withdrawals, customer invoices** (owner, 2026-12-18;
+   `docs/emajinet-2.0/TIME_PAYMENTS_INVOICES_BRIEF_2026-12-18.md`). Order: Time Logs first (one check-in, GPS
+   fences with 15 m proposed radius, automatic away/return, manager "Team today", exit alerts, penalties off by
+   default, month-end reconciliation), then Payments (scheduler, durable idempotent payouts, no live disbursement
+   by default), then Invoices (/inventory/docs/ to a real A4 PDF). Own feature branch, flags off. Not started.
 0b4. **Welding parametric fabrication studio** (`docs/welding/PARAMETRIC_STUDIO_BRIEF_2026-12-18.md`): full window /
    furniture / gates & doors / architectural library, parametric engine, views, multi-product quotes, saved designs,
    PDFs. Builds on `welding_cad.py`.
