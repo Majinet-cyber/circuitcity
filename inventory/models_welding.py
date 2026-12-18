@@ -1200,7 +1200,15 @@ class WeldingCost(models.Model):
         on_delete=models.SET_NULL,
         related_name="welding_costs",
     )
-    
+    job = models.ForeignKey(
+        "WeldingJob",
+        null=True,
+        blank=True,
+        on_delete=models.SET_NULL,
+        related_name="job_costs",
+        help_text="Set when the cost belongs to one job (transport to site, hired tools, helper's pay)",
+    )
+
     # Cost details
     amount = models.DecimalField(
         max_digits=12,
@@ -1251,6 +1259,35 @@ class WeldingCost(models.Model):
         ]
         verbose_name = "Welding Cost"
         verbose_name_plural = "Welding Costs"
-    
+
     def __str__(self):
         return f"{self.get_category_display()} - MWK {self.amount:,.0f} ({self.incurred_on})"
+
+
+class WeldingPayment(models.Model):
+    """One payment received against an invoice (deposit, progress or balance).
+
+    The invoice keeps its running amount_paid; this row keeps each payment's own date and
+    method, so a November deposit counts in November and a December balance in December.
+    """
+
+    METHODS = [("cash", "Cash"), ("bank", "Bank"), ("airtel", "Airtel Money"), ("mpamba", "TNM Mpamba"),
+               ("other", "Other")]
+
+    business = models.ForeignKey(Business, on_delete=models.CASCADE, related_name="welding_payments", db_index=True)
+    invoice = models.ForeignKey("WeldingInvoice", on_delete=models.CASCADE, related_name="payments")
+    job = models.ForeignKey("WeldingJob", null=True, blank=True, on_delete=models.SET_NULL, related_name="payments")
+    amount = models.DecimalField(max_digits=12, decimal_places=2, validators=[MinValueValidator(Decimal("0.01"))])
+    paid_on = models.DateField(default=timezone.localdate, db_index=True)
+    method = models.CharField(max_length=20, choices=METHODS, default="cash")
+    note = models.CharField(max_length=255, blank=True, default="")
+    created_by = models.ForeignKey(User, null=True, blank=True, on_delete=models.SET_NULL,
+                                   related_name="welding_payments_recorded")
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["-paid_on", "-created_at"]
+        indexes = [models.Index(fields=["business", "paid_on"])]
+
+    def __str__(self):
+        return f"MWK {self.amount:,.0f} on {self.paid_on}"

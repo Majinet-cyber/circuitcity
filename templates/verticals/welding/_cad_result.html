@@ -1,0 +1,106 @@
+{% load humanize %}
+<style>
+.cr-draw{background:#f8fafc;border-radius:14px;border:1px solid #e2e8f0;padding:6px}
+.cr-draw svg{width:100%;height:auto;max-height:460px;display:block}
+.cr-price{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px;margin:14px 0}
+.cr-k{border-radius:14px;padding:12px 14px}
+.cr-k span{display:block;font-size:.74rem;font-weight:800;letter-spacing:.04em;text-transform:uppercase;opacity:.75}
+.cr-k b{font-size:1.15rem;font-weight:800}
+.cr-k small{display:block;font-size:.74rem;opacity:.8}
+.k1{background:#fffbeb;color:#92400e}.k2{background:#eef2ff;color:#3730a3}.k3{background:#f0fdf4;color:#14532d}.k4{background:#fdf2f8;color:#9d174d}
+.cr-facts{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 6px}
+.cr-facts span{background:#f1f5f9;border-radius:999px;padding:4px 10px;font-size:.8rem;font-weight:700;color:#334155}
+.cr-warn{font-size:.85rem;color:#92400e;background:#fffbeb;border:1px solid #fde68a;border-radius:12px;padding:8px 12px;margin:8px 0}
+.cr-table{width:100%;border-collapse:collapse;font-size:.88rem}
+.cr-table th{text-align:left;font-size:.74rem;text-transform:uppercase;letter-spacing:.04em;color:#64748b;padding:6px 6px;border-bottom:1px solid #e2e8f0}
+.cr-table td{padding:7px 6px;border-bottom:1px solid #f1f5f9;vertical-align:top}
+.cr-table td.n{text-align:right;white-space:nowrap}
+.cr-table small{color:#64748b}
+.cr-tag{font-size:.7rem;font-weight:800;border-radius:6px;padding:1px 6px;background:#fef3c7;color:#92400e;white-space:nowrap}
+.cr-tag.no{background:#fee2e2;color:#991b1b}
+.cr-plan h3{font-size:.86rem;font-weight:800;margin:12px 0 6px}
+.cr-bar{display:flex;height:26px;border-radius:6px;overflow:hidden;background:repeating-linear-gradient(45deg,#f1f5f9,#f1f5f9 6px,#e2e8f0 6px,#e2e8f0 12px);margin-bottom:5px;border:1px solid #cbd5e1}
+.cr-bar i{display:flex;align-items:center;justify-content:center;font-style:normal;font-size:.68rem;font-weight:800;color:#fff;
+  background:#0f766e;border-right:2px solid #fff;overflow:hidden;white-space:nowrap;min-width:0}
+.cr-bar i:nth-child(even){background:#0d9488}
+.cr-scroll{overflow-x:auto}
+.cr-quote{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:8px;align-items:end}
+.cr-quote label{font-size:.78rem;font-weight:700;color:#475569;display:block;margin-bottom:3px}
+.cr-quote input{width:100%;border:1.5px solid #cbd5e1;border-radius:10px;padding:9px 10px}
+.cr-go{border:0;border-radius:12px;padding:11px 16px;font-weight:800;background:#16a34a;color:#fff;width:100%;cursor:pointer}
+details.cr-ass summary{cursor:pointer;font-weight:700;color:#475569;font-size:.86rem}
+details.cr-ass li{font-size:.82rem;color:#64748b}
+</style>
+
+<div data-testid="welding-design-result">
+  <section class="ds-card">
+    <h2><i class="bi bi-bounding-box"></i> {{ r.design_name }}</h2>
+    <div class="cr-draw" data-testid="welding-design-drawing">{{ r.svg|safe }}</div>
+    {% if r.notes %}<div class="cr-warn">{% for n in r.notes %}{{ n }} {% endfor %}</div>{% endif %}
+
+    <div class="cr-price">
+      <div class="cr-k k1"><span>Materials</span><b>MWK {{ r.materials_cost|floatformat:0|intcomma }}</b>
+        <small>{% if r.unknown_lines %}{{ r.unknown_lines|length }} without a price{% elif r.suggested_lines %}{{ r.suggested_lines|length }} at suggested prices{% else %}your costs{% endif %}</small></div>
+      <div class="cr-k k2"><span>Labour · {{ r.counts.labour_hours }} h</span>
+        <b>{% if r.labour_cost is not None %}MWK {{ r.labour_cost|floatformat:0|intcomma }}{% else %}—{% endif %}</b>
+        <small>{% if r.labour_cost is None %}enter your hourly rate{% else %}at {{ r.labour_rate|floatformat:0|intcomma }}/h{% endif %}</small></div>
+      <div class="cr-k k4"><span>Markup {{ r.margin_pct|floatformat:0 }}%</span><b>MWK {{ r.profit|floatformat:0|intcomma }}</b><small>your profit</small></div>
+      <div class="cr-k k3"><span>Price to quote</span><b data-testid="welding-design-price">MWK {{ r.price|floatformat:0|intcomma }}</b>
+        <small>{% if r.complete %}everything priced{% else %}incomplete — see below{% endif %}</small></div>
+    </div>
+    <div class="cr-facts">
+      <span>{{ r.counts.pieces }} pieces</span><span>{{ r.counts.cuts }} cuts</span><span>{{ r.counts.joints }} weld joints</span>
+      <span>≈{{ r.counts.rods }} rods</span><span>{{ r.counts.paint_area }} m² to paint</span>
+    </div>
+    {% if r.unknown_lines %}<div class="cr-warn">No price yet for: {% for l in r.unknown_lines %}{{ l.name }}{% if not forloop.last %}, {% endif %}{% endfor %}. <a href="{% url 'verticals:welding_materials_list' %}">Set prices</a> and they are used here.</div>{% endif %}
+  </section>
+
+  <section class="ds-card mt-3" data-testid="welding-design-quote">
+    <h2><i class="bi bi-file-earmark-text"></i> Turn this into a quote</h2>
+    <form method="post" action="{% url 'verticals:welding_design_to_quote' %}" data-quote-form>
+      {% csrf_token %}
+      <div class="cr-quote">
+        <div><label for="qName">Customer name</label><input id="qName" name="customer_name" required maxlength="150"></div>
+        <div><label for="qPhone">Phone</label><input id="qPhone" name="customer_phone" inputmode="tel" maxlength="30"></div>
+        <div><button class="cr-go" type="submit"><i class="bi bi-magic"></i> Make quote</button></div>
+      </div>
+      <noscript>{% for k, v in r.values.items %}<input type="hidden" name="{{ k }}" value="{{ v }}">{% endfor %}
+        <input type="hidden" name="design" value="{{ r.design }}"><input type="hidden" name="labour_rate" value="{{ r.labour_rate|default:'' }}">
+        <input type="hidden" name="margin_pct" value="{{ r.margin_pct }}"></noscript>
+      <p class="small text-muted mb-0 mt-2">Creates a draft with every material line, labour and markup. You can change anything before you send it.</p>
+    </form>
+  </section>
+
+  <section class="ds-card mt-3">
+    <h2><i class="bi bi-scissors"></i> Cut list</h2>
+    <div class="cr-scroll"><table class="cr-table" data-testid="welding-design-cutlist">
+      <thead><tr><th>Part</th><th>Profile</th><th class="n">Length</th><th class="n">Qty</th></tr></thead>
+      <tbody>{% for c in r.cut_list %}<tr><td>{{ c.name }}</td><td>{{ c.profile }}</td><td class="n">{{ c.length|intcomma }} mm</td><td class="n">{{ c.qty }}</td></tr>{% endfor %}</tbody>
+    </table></div>
+    <div class="cr-plan" data-testid="welding-design-stockplan">
+      {% for code, p in r.plan.items %}
+      <h3>{{ p.label }} · {{ p.count }} × {{ p.stock|intcomma }} mm · {{ p.waste_pct }}% offcut</h3>
+      {% for bar in p.view %}
+      <div class="cr-bar" title="Length {{ forloop.counter }}">
+        {% for pc in bar.pieces %}<i style="width:{{ pc.pct|stringformat:'s' }}%" title="{{ pc.name }} {{ pc.length }} mm">{{ pc.length }}</i>{% endfor %}
+      </div>
+      {% endfor %}
+      {% if p.joined %}<div class="cr-warn">{{ p.joined|length }} piece{{ p.joined|length|pluralize }} longer than one length — joined from two.</div>{% endif %}
+      {% endfor %}
+    </div>
+  </section>
+
+  <section class="ds-card mt-3">
+    <h2><i class="bi bi-basket"></i> What to buy</h2>
+    <div class="cr-scroll"><table class="cr-table" data-testid="welding-design-materials">
+      <thead><tr><th>Item</th><th class="n">Qty</th><th class="n">Each</th><th class="n">Total</th></tr></thead>
+      <tbody>{% for l in r.lines %}<tr>
+        <td>{{ l.name }}<br><small>{{ l.why }}</small></td>
+        <td class="n">{{ l.qty }} {{ l.unit }}{{ l.qty|pluralize }}</td>
+        <td class="n">{% if l.unit_cost is not None %}{{ l.unit_cost|floatformat:0|intcomma }}{% if not l.confirmed %} <span class="cr-tag">suggested</span>{% endif %}{% else %}<span class="cr-tag no">no price</span>{% endif %}</td>
+        <td class="n">{% if l.total is not None %}{{ l.total|floatformat:0|intcomma }}{% else %}—{% endif %}</td>
+      </tr>{% endfor %}</tbody>
+    </table></div>
+    <details class="cr-ass mt-2"><summary>How this is worked out</summary><ul class="mb-0 mt-1">{% for a in r.assumptions %}<li>{{ a }}</li>{% endfor %}</ul></details>
+  </section>
+</div>

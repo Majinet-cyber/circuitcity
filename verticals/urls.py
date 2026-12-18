@@ -102,8 +102,9 @@ urlpatterns = [
     # Clothing V2 (PREMIUM - New gamified experience)
     path("clothing/v2/dashboard/", clothing_v2.dashboard_v2, name="clothing_dashboard_v2"),
     path("clothing/add/", clothing_v2.quick_add_step1, name="clothing_quick_add_step1"),
-    path("clothing/add/<str:category>/", clothing_v2.quick_add_step2, name="clothing_quick_add_step2"),
+    # success must come before <category>, or "success" is taken for a category
     path("clothing/add/success/", clothing_v2.quick_add_success, name="clothing_quick_add_success"),
+    path("clothing/add/<str:category>/", clothing_v2.quick_add_step2, name="clothing_quick_add_step2"),
     path("clothing/stock-in/fast/", clothing_v2.fast_stock_in, name="clothing_fast_stock_in"),
     path("clothing/sell/fast/", clothing_v2.fast_sell, name="clothing_fast_sell_v2"),
     path("clothing/products/", clothing_v2.products_list, name="clothing_products_list"),
@@ -341,11 +342,13 @@ urlpatterns = [
     path("welding/jobs/", welding.jobs_list, name="welding_jobs_list"),
     path("welding/jobs/<int:job_id>/", welding.job_detail, name="welding_job_detail"),
     path("welding/jobs/<int:job_id>/status/", welding.job_update_status, name="welding_job_update_status"),
+    path("welding/jobs/<int:job_id>/money/", welding.job_money_action, name="welding_job_money"),
     path("welding/invoices/", welding.invoices_list, name="welding_invoices_list"),
     path("welding/invoices/<int:invoice_id>/", welding.invoice_detail, name="welding_invoice_detail"),
     path("welding/reports/", welding.reports, name="welding_reports"),
     path("welding/simulator/", welding.job_simulator, name="welding_job_simulator"),
     path("welding/simulations/", welding.welding_simulations, name="welding_simulations"),
+    path("welding/simulations/to-quote/", welding.welding_design_to_quote, name="welding_design_to_quote"),
     path("welding/simulator/to-quote/", welding.simulator_to_quote, name="welding_simulator_to_quote"),
     # Phase 2: Welding intelligence
     path("welding/intelligence/", welding.workshop_intelligence, name="welding_intelligence"),

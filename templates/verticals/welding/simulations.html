@@ -1,155 +1,120 @@
 {% extends "base.html" %}
-{% load static %}
-{% block title %}Simulations — {{ business.name }}{% endblock %}
-{% block header_title %}Simulations{% endblock %}
-{% block body %}
-<div class="container py-4" style="max-width:960px;">
-  <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
-    <div>
-      <h1 class="h3 mb-1">Material Simulations</h1>
-      <p class="text-muted mb-0">Estimate tube usage, rough material cost, and 6&nbsp;m stock planning before you cut.</p>
-    </div>
-    <a href="{% url 'verticals:welding_dashboard' %}" class="btn btn-outline-secondary"><i class="bi bi-arrow-left"></i> Dashboard</a>
+{% block title %}Design studio · Welding{% endblock %}
+{% block header_title %}Design studio{% endblock %}
+
+{% block content %}
+<style>
+.ds{max-width:1180px;margin:0 auto;padding:10px 14px 48px;color:#0f172a}
+.ds-top{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;margin-bottom:12px}
+.ds-top p{margin:0;color:#64748b;font-size:.92rem;max-width:620px}
+.ds-tabs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px}
+.ds-tabs a{display:inline-flex;align-items:center;gap:8px;padding:9px 16px;border-radius:999px;border:1.5px solid #cbd5e1;
+  background:#fff;color:#334155;font-weight:700;text-decoration:none;font-size:.92rem}
+.ds-tabs a .bi{color:#16a34a}
+.ds-tabs a.on{border-color:#16a34a;background:#f0fdf4;color:#14532d}
+.ds-grid{display:grid;grid-template-columns:minmax(280px,360px) 1fr;gap:16px;align-items:start}
+.ds-card{background:#fff;border:1px solid #e2e8f0;border-radius:18px;padding:16px;box-shadow:0 1px 2px rgba(15,23,42,.04)}
+.ds-card h2{font-size:1rem;font-weight:800;margin:0 0 12px;display:flex;gap:8px;align-items:center}
+.ds-card h2 .bi{color:#16a34a}
+.ds-f{margin-bottom:10px}
+.ds-f label{display:flex;justify-content:space-between;gap:8px;font-size:.82rem;font-weight:700;color:#475569;margin-bottom:4px}
+.ds-f label em{font-style:normal;font-weight:600;color:#0f172a}
+.ds-f input[type=range]{width:100%;accent-color:#16a34a}
+.ds-f .row2{display:flex;gap:8px;align-items:center}
+.ds-f input[type=number],.ds-f select,.ds-in{width:100%;border:1.5px solid #cbd5e1;border-radius:10px;padding:8px 10px;font-size:.95rem;background:#fff}
+.ds-f input[type=number]{max-width:110px}
+.ds-f small{display:block;color:#94a3b8;font-size:.75rem;margin-top:2px}
+.ds-sticky{position:sticky;top:84px}
+@media (max-width:900px){.ds-grid{grid-template-columns:1fr}.ds-sticky{position:static}#dsResult{order:-1}}
+.ds-btn{border:0;border-radius:12px;padding:11px 18px;font-weight:800;background:#16a34a;color:#fff;cursor:pointer;width:100%}
+.ds-loading{opacity:.55;transition:opacity .15s}
+</style>
+
+<div class="ds" data-testid="welding-design-studio">
+  <div class="ds-top">
+    <p>Type the real dimensions. The studio draws the piece, plans every cut from your 5.8 m and 6 m lengths, counts welds, rods, discs and paint, and prices it from <b>your</b> material costs. No guesswork.</p>
   </div>
 
-  <div class="row g-4">
-    <div class="col-lg-7">
-      <div class="card border-0 shadow-sm">
-        <div class="card-header bg-white border-0 pt-4 px-4">
-          <h2 class="h5 mb-0"><i class="bi bi-grid-3x3-gap text-primary"></i> Bed frame estimator</h2>
-          <small class="text-muted">Perimeter + supports + legs; adds waste; estimates 6&nbsp;m lengths.</small>
-        </div>
-        <div class="card-body px-4 pb-4">
-          <div class="row g-3">
-            <div class="col-md-6">
-              <label class="form-label">Bed type</label>
-              <select class="form-select" id="bedType">
-                <option value="single" data-l="190" data-w="90">Single (190×90 cm)</option>
-                <option value="double" data-l="190" data-w="135">Double (190×135 cm)</option>
-                <option value="queen" data-l="200" data-w="150">Queen (200×150 cm)</option>
-                <option value="king" data-l="200" data-w="180">King (200×180 cm)</option>
-                <option value="custom">Custom L × W</option>
-              </select>
-            </div>
-            <div class="col-md-3">
-              <label class="form-label">Length (m)</label>
-              <input type="number" step="0.01" class="form-control" id="bedL" value="1.9">
-            </div>
-            <div class="col-md-3">
-              <label class="form-label">Width (m)</label>
-              <input type="number" step="0.01" class="form-control" id="bedW" value="0.9">
-            </div>
-            <div class="col-md-4">
-              <label class="form-label">Height (m)</label>
-              <input type="number" step="0.01" class="form-control" id="bedH" value="0.35">
-            </div>
-            <div class="col-md-4">
-              <label class="form-label">Support bars (count)</label>
-              <input type="number" min="0" class="form-control" id="bedSupports" value="2">
-            </div>
-            <div class="col-md-4">
-              <label class="form-label">Legs (count)</label>
-              <input type="number" min="0" class="form-control" id="bedLegs" value="4">
-            </div>
-            <div class="col-md-6">
-              <label class="form-label">Headboard run (m)</label>
-              <input type="number" step="0.01" class="form-control" id="bedHB" value="0">
-            </div>
-            <div class="col-md-6">
-              <label class="form-label">Footboard run (m)</label>
-              <input type="number" step="0.01" class="form-control" id="bedFB" value="0">
-            </div>
-            <div class="col-md-6">
-              <label class="form-label">Waste allowance (%)</label>
-              <input type="number" step="1" min="0" max="80" class="form-control" id="bedWaste" value="8">
-            </div>
-            <div class="col-md-6">
-              <label class="form-label">Price per metre (MWK)</label>
-              <input type="number" step="100" min="0" class="form-control" id="bedPriceM" value="8500">
-            </div>
+  <nav class="ds-tabs" aria-label="What are you making">
+    {% for key, d in designs.items %}
+    <a href="?design={{ key }}" class="{% if key == design %}on{% endif %}" {% if key == design %}aria-current="page"{% endif %}><i class="bi {{ d.icon }}"></i> {{ d.name }}</a>
+    {% endfor %}
+  </nav>
+
+  <div class="ds-grid">
+    <form class="ds-card" id="dsForm" method="get" action="" data-testid="welding-design-form">
+      <input type="hidden" name="design" value="{{ design }}">
+      <h2><i class="bi bi-rulers"></i> Dimensions</h2>
+      {% for p in params %}
+      <div class="ds-f">
+        {% if p.kind == "profile" %}
+          <label for="f_{{ p.key }}">{{ p.label }}</label>
+          <select id="f_{{ p.key }}" name="{{ p.key }}">
+            {% for code, prof in profiles.items %}<option value="{{ code }}" {% for k, v in r.values.items %}{% if k == p.key and v == code %}selected{% endif %}{% endfor %}>{{ prof.0 }}</option>{% endfor %}
+          </select>
+        {% elif p.kind == "choice" %}
+          <label for="f_{{ p.key }}">{{ p.label }}</label>
+          <select id="f_{{ p.key }}" name="{{ p.key }}">
+            {% for c in p.choices %}<option value="{{ c }}" {% for k, v in r.values.items %}{% if k == p.key and v == c %}selected{% endif %}{% endfor %}>{{ c }}</option>{% endfor %}
+          </select>
+        {% else %}
+          {% for k, v in r.values.items %}{% if k == p.key %}
+          <label for="f_{{ p.key }}">{{ p.label }} <em><output data-for="f_{{ p.key }}">{{ v }}</output>{% if p.kind == "mm" %} mm{% endif %}</em></label>
+          <div class="row2">
+            <input type="range" min="{{ p.lo }}" max="{{ p.hi }}" step="{% if p.kind == 'mm' %}10{% else %}1{% endif %}" value="{{ v }}" data-pair="f_{{ p.key }}" aria-label="{{ p.label }}">
+            <input type="number" id="f_{{ p.key }}" name="{{ p.key }}" min="{{ p.lo }}" max="{{ p.hi }}" value="{{ v }}" inputmode="numeric">
           </div>
-          <button type="button" class="btn btn-primary mt-3" id="bedCalcBtn"><i class="bi bi-calculator"></i> Calculate</button>
-          <div id="bedResults" class="mt-4 p-3 rounded-3 bg-light border d-none"></div>
-        </div>
+          {% endif %}{% endfor %}
+        {% endif %}
+        {% if p.hint %}<small>{{ p.hint }}</small>{% endif %}
       </div>
-    </div>
-    <div class="col-lg-5">
-      <div class="card border-0 shadow-sm mb-3">
-        <div class="card-body">
-          <h3 class="h6">Frame sketch</h3>
-          <svg viewBox="0 0 220 140" width="100%" height="160" aria-hidden="true" style="max-width:320px;">
-            <rect x="30" y="30" width="160" height="80" fill="none" stroke="#2563eb" stroke-width="3" rx="4"/>
-            <line x1="110" y1="30" x2="110" y2="110" stroke="#94a3b8" stroke-width="2" stroke-dasharray="4 4"/>
-            <text x="110" y="22" text-anchor="middle" font-size="11" fill="#475569">Width</text>
-            <text x="14" y="75" transform="rotate(-90 14 75)" font-size="11" fill="#475569">Length</text>
-          </svg>
-          <p class="small text-muted mb-0">Illustrative rectangle frame — totals use the formula in the estimator.</p>
-        </div>
-      </div>
-      <div class="card border-0 shadow-sm">
-        <div class="card-body">
-          <h3 class="h6">Also available</h3>
-          <ul class="small mb-2">
-            <li>Gate / window / stand estimators — use the <a href="{% url 'verticals:welding_job_simulator' %}">job cost simulator</a> templates.</li>
-            <li>Need a full quote? <a href="{% url 'verticals:welding_quote_create' %}">Create quotation</a></li>
-          </ul>
-          <a href="{% url 'verticals:welding_job_simulator' %}" class="btn btn-sm btn-outline-primary">Open workshop simulator</a>
-        </div>
-      </div>
-    </div>
+      {% endfor %}
+      <h2 class="mt-3"><i class="bi bi-cash-coin"></i> Pricing</h2>
+      <div class="ds-f"><label for="f_labour_rate">Labour per hour (MWK)</label>
+        <input class="ds-in" id="f_labour_rate" name="labour_rate" inputmode="decimal" value="{{ q.labour_rate|default:'' }}" placeholder="Your rate, e.g. 3000"></div>
+      <div class="ds-f"><label for="f_margin_pct">Markup <em><output data-for="f_margin_pct">{{ r.margin_pct|floatformat:0 }}</output>%</em></label>
+        <div class="row2"><input type="range" min="0" max="100" step="5" value="{{ r.margin_pct|floatformat:0 }}" data-pair="f_margin_pct" aria-label="Markup">
+          <input type="number" id="f_margin_pct" name="margin_pct" min="0" max="300" value="{{ r.margin_pct|floatformat:0 }}"></div></div>
+      <noscript><button class="ds-btn" type="submit">Calculate</button></noscript>
+    </form>
+
+    <div id="dsResult">{% include "verticals/welding/_cad_result.html" %}</div>
   </div>
 </div>
+
 <script>
-(function(){
-  const bedType = document.getElementById('bedType');
-  const bedL = document.getElementById('bedL');
-  const bedW = document.getElementById('bedW');
-  function syncPreset(){
-    const opt = bedType.options[bedType.selectedIndex];
-    if (bedType.value !== 'custom') {
-      bedL.value = (parseFloat(opt.dataset.l || 190) / 100).toFixed(2);
-      bedW.value = (parseFloat(opt.dataset.w || 90) / 100).toFixed(2);
-    }
+(function () {
+  var form = document.getElementById('dsForm'), box = document.getElementById('dsResult'), timer, ctrl;
+  function sync(src) {
+    var id = src.dataset.pair || src.id, num = document.getElementById(id);
+    var range = form.querySelector('[data-pair="' + id + '"]');
+    if (src !== num && num) num.value = src.value;
+    if (src === num && range) range.value = src.value;
+    var out = form.querySelector('output[data-for="' + id + '"]'); if (out) out.textContent = src.value;
   }
-  bedType.addEventListener('change', syncPreset);
-  document.getElementById('bedCalcBtn').addEventListener('click', function(){
-    const L = parseFloat(bedL.value)||0;
-    const W = parseFloat(bedW.value)||0;
-    const H = parseFloat(document.getElementById('bedH').value)||0;
-    const supports = parseInt(document.getElementById('bedSupports').value,10)||0;
-    const legs = parseInt(document.getElementById('bedLegs').value,10)||0;
-    const hb = parseFloat(document.getElementById('bedHB').value)||0;
-    const fb = parseFloat(document.getElementById('bedFB').value)||0;
-    const wastePct = parseFloat(document.getElementById('bedWaste').value)||0;
-    const priceM = parseFloat(document.getElementById('bedPriceM').value)||0;
-
-    const perimeter = 2*L + 2*W;
-    const legTube = H * legs;
-    const crossSupports = W * supports;
-    const extras = hb + fb;
-    let raw = perimeter + legTube + crossSupports + extras;
-    const factor = 1 + Math.min(80, Math.max(0, wastePct))/100;
-    const totalLen = raw * factor;
-    const BAR = 6;
-    const barsNeeded = Math.ceil(totalLen / BAR);
-    const offcuts = Math.max(0, barsNeeded * BAR - totalLen);
-    const materialCost = totalLen * priceM;
-    const labourGuess = materialCost * 0.35;
-    const sellAt25 = materialCost + labourGuess;
-    const profitEst = sellAt25 - materialCost - labourGuess;
-
-    const el = document.getElementById('bedResults');
-    el.classList.remove('d-none');
-    el.innerHTML = `
-      <div class="row g-2 small">
-        <div class="col-6"><strong>Tube length (raw)</strong><br>${raw.toFixed(2)} m</div>
-        <div class="col-6"><strong>With waste</strong><br>${totalLen.toFixed(2)} m</div>
-        <div class="col-6"><strong>6 m lengths needed</strong><br>${barsNeeded}</div>
-        <div class="col-6"><strong>Approx offcuts</strong><br>${offcuts.toFixed(2)} m</div>
-        <div class="col-12 mt-2"><strong>Material cost</strong><br>MWK ${materialCost.toLocaleString(undefined,{maximumFractionDigits:0})}</div>
-        <div class="col-12"><strong>Labour suggestion (~35% mat.)</strong><br>MWK ${labourGuess.toLocaleString(undefined,{maximumFractionDigits:0})}</div>
-        <div class="col-12"><strong>Suggested selling (cost + labour guess)</strong><br>MWK ${sellAt25.toLocaleString(undefined,{maximumFractionDigits:0})}</div>
-      </div>`;
+  function refresh() {
+    var qs = new URLSearchParams(new FormData(form));
+    try { history.replaceState(null, '', '?' + qs.toString()); } catch (e) {}
+    qs.set('partial', '1');
+    if (ctrl) ctrl.abort();
+    ctrl = window.AbortController ? new AbortController() : null;
+    box.classList.add('ds-loading');
+    fetch('?' + qs.toString(), {credentials: 'same-origin', signal: ctrl && ctrl.signal, headers: {'X-Requested-With': 'fetch'}})
+      .then(function (r) { if (!r.ok) throw new Error(r.status); return r.text(); })
+      .then(function (html) { box.innerHTML = html; box.classList.remove('ds-loading'); })
+      .catch(function (e) { if (e.name !== 'AbortError') box.classList.remove('ds-loading'); });
+  }
+  form.addEventListener('input', function (e) { sync(e.target); clearTimeout(timer); timer = setTimeout(refresh, 180); });
+  form.addEventListener('change', function (e) { sync(e.target); clearTimeout(timer); timer = setTimeout(refresh, 50); });
+  form.addEventListener('submit', function (e) { e.preventDefault(); refresh(); });
+  // the "make quote" form carries the current dimensions
+  box.addEventListener('submit', function (e) {
+    var f = e.target.closest('[data-quote-form]'); if (!f) return;
+    f.querySelectorAll('input[data-copied]').forEach(function (i) { i.remove(); });
+    new FormData(form).forEach(function (v, k) {
+      var i = document.createElement('input'); i.type = 'hidden'; i.name = k; i.value = v; i.dataset.copied = '1'; f.appendChild(i);
+    });
+    if (f.dataset.sent) { e.preventDefault(); return; } f.dataset.sent = '1';
   });
 })();
 </script>

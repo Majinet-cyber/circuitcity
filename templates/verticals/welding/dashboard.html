@@ -740,7 +740,7 @@
           <a class="wm-tile" href="{% url 'verticals:welding_invoices_list' %}">
             <span class="wm-k">Owed to you</span>
             <span class="wm-v sm">MWK {{ money.owed_to_you|floatformat:0|intcomma }}</span>
-            <span class="wm-s">{% if money.overdue_invoices %}<b class="neg">{{ money.overdue_invoices }} overdue · MWK {{ money.overdue_amount|floatformat:0|intcomma }}</b>{% else %}{{ money.unpaid_invoices }} unpaid invoice{{ money.unpaid_invoices|pluralize }}{% endif %}</span>
+            <span class="wm-s">{% if money.overdue_invoices %}<b class="neg">{{ money.overdue_invoices }} overdue · MWK {{ money.overdue_amount|floatformat:0|intcomma }}</b>{% else %}{{ money.unpaid_invoices }} unpaid invoice{{ money.unpaid_invoices|pluralize }}{% endif %}{% if money.jobs_owed_count %} · {{ money.jobs_owed_count }} job{{ money.jobs_owed_count|pluralize }} not invoiced{% endif %}</span>
           </a>
           <a class="wm-tile" href="{% url 'verticals:welding_quotes_list' %}">
             <span class="wm-k">Quoted, not yet work</span>
@@ -752,11 +752,16 @@
             <span class="wm-v sm">MWK {{ money.stock_value|floatformat:0|intcomma }}</span>
             <span class="wm-s">{{ money.stocked_items }} item{{ money.stocked_items|pluralize }}{% if money.stocked_unconfirmed %} · {{ money.stocked_unconfirmed }} at suggested prices{% endif %}{% if low_stock_count %} · <b class="neg">{{ low_stock_count }} low</b>{% endif %}</span>
           </a>
-          <div class="wm-tile">
-            <span class="wm-k">Profit on jobs</span>
-            <span class="wm-v sm muted">Not recorded yet</span>
-            <span class="wm-s">Shown once jobs record the materials they use</span>
-          </div>
+          <a class="wm-tile" href="{% url 'verticals:welding_jobs_list' %}?status=delivered" data-testid="welding-job-profit">
+            <span class="wm-k">Profit on delivered jobs</span>
+            {% if money.job_profit.jobs %}
+            <span class="wm-v sm {% if money.job_profit.profit < 0 %}neg{% else %}pos{% endif %}">MWK {{ money.job_profit.profit|floatformat:0|intcomma }}</span>
+            <span class="wm-s">{{ money.job_profit.jobs }} job{{ money.job_profit.jobs|pluralize }} · price {{ money.job_profit.price|floatformat:0|intcomma }} − costs {{ money.job_profit.costs|floatformat:0|intcomma }}{% if money.job_profit.incomplete %} · <b class="neg">{{ money.job_profit.incomplete }} missing costs</b>{% endif %}</span>
+            {% else %}
+            <span class="wm-v sm muted">No jobs delivered</span>
+            <span class="wm-s">Record materials used on each job to see real profit</span>
+            {% endif %}
+          </a>
         </div>
       </div>
     </div>

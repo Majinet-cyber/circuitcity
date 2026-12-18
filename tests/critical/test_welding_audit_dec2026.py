@@ -19,7 +19,7 @@ PAGES = {
     "welding_revenue_add": "Add revenue", "welding_costs": "Costs", "welding_costs_add": "Add cost",
     "welding_materials_list": "Materials", "welding_stock_in": "Stock in", "welding_quotes_list": "Quotes",
     "welding_quote_create": "New quote", "welding_jobs_list": "Jobs", "welding_invoices_list": "Invoices",
-    "welding_reports": "Reports", "welding_job_simulator": "Job estimator", "welding_simulations": "Simulations",
+    "welding_reports": "Reports", "welding_job_simulator": "Job estimator", "welding_simulations": "Design studio",
     "welding_intelligence": "Workshop insights", "welding_client_management": "Clients",
     "welding_branding_settings": "Branding", "welding_notebook_list": "Site notebook",
     "welding_notebook_create": "Site note", "welding_marketplace_publish": "Marketplace",

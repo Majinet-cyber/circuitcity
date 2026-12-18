@@ -7,16 +7,20 @@ from __future__ import annotations
 
 import json
 from datetime import date, timedelta
+
+from django.core.exceptions import ValidationError
 from decimal import Decimal
 from typing import Dict
 
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.core.paginator import Paginator
+from django.db import transaction
 from django.db.models import Count, F, Q, Sum
 from django.db.models.functions import Coalesce, TruncDate
 from django.http import HttpRequest, HttpResponse, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
+from django.urls import reverse
 from django.utils import timezone
 from django.views.decorators.http import require_GET, require_http_methods, require_POST
 
@@ -36,6 +40,8 @@ from inventory.models_welding import (
     WeldingNotebookJobType,
     WeldingNotebookStatus,
     WeldingQuote,
+    WeldingQuoteCost,
+    WeldingQuoteLineItem,
     WeldingQuoteStatus,
     WeldingTemplate,
 )
@@ -1352,18 +1358,29 @@ def jobs_list(request: HttpRequest) -> HttpResponse:
 @require_business
 @require_business_kind(BusinessKind.WELDING)
 def job_detail(request: HttpRequest, job_id: int) -> HttpResponse:
-    """View job details."""
+    """Job page: stage, money (price, payments, owed), materials used, job costs and profit."""
+    from inventory.models_welding import WeldingCost, WeldingPayment
+    from inventory.services import welding_jobs
+
     ctx = base.base_context(request)
     business = ctx.get("business")
-    
+
     job = get_object_or_404(WeldingJob, id=job_id, business=business)
-    
+    labels = dict(WeldingJobStatus.choices)
     ctx.update({
         "active_tab": "jobs",
         "job": job,
         "status_choices": WeldingJobStatus.choices,
+        "next_steps": [(s, labels[s]) for s in welding_jobs.next_steps(job.status)],
+        "stages": [(s, labels[s]) for s in ("pending", "in_progress", "ready", "delivered")],
+        "money": welding_jobs.job_money(job),
+        "materials": WeldingMaterial.objects.filter(business=business, is_active=True,
+                                                    quantity_in_stock__gt=0).order_by("name"),
+        "payment_methods": WeldingPayment.METHODS,
+        "cost_categories": WeldingCost._meta.get_field("category").choices,
+        "today": timezone.localdate().isoformat(),
     })
-    
+
     return render(request, "verticals/welding/job_detail.html", ctx)
 
 
@@ -1372,40 +1389,64 @@ def job_detail(request: HttpRequest, job_id: int) -> HttpResponse:
 @require_business_kind(BusinessKind.WELDING)
 @require_POST
 def job_update_status(request: HttpRequest, job_id: int) -> HttpResponse:
-    """Update job status."""
+    """Move a job to another stage (only the moves job_detail offers)."""
+    from django.core.exceptions import ValidationError
+    from inventory.services import welding_jobs
+
     business = request.active_business
     job = get_object_or_404(WeldingJob, id=job_id, business=business)
-    
     new_status = request.POST.get("status")
     if new_status in dict(WeldingJobStatus.choices):
-        allowed_transitions = {
-            WeldingJobStatus.PENDING: {WeldingJobStatus.IN_PROGRESS, WeldingJobStatus.CANCELLED},
-            WeldingJobStatus.IN_PROGRESS: {WeldingJobStatus.READY, WeldingJobStatus.CANCELLED},
-            WeldingJobStatus.READY: {WeldingJobStatus.DELIVERED, WeldingJobStatus.IN_PROGRESS, WeldingJobStatus.CANCELLED},
-            WeldingJobStatus.DELIVERED: set(),
-            WeldingJobStatus.CANCELLED: set(),
-        }
-        if new_status != job.status and new_status not in allowed_transitions.get(job.status, set()):
-            messages.error(request, "That job status transition is not allowed.")
-            return redirect(f"/verticals/welding/jobs/{job_id}/")
-
-        job.status = new_status
-        
-        if new_status == WeldingJobStatus.IN_PROGRESS and not job.started_at:
-            job.started_at = timezone.now()
-        elif new_status == WeldingJobStatus.READY and not job.completed_at:
-            job.completed_at = timezone.now()
-        elif new_status == WeldingJobStatus.DELIVERED and not job.delivered_at:
-            job.delivered_at = timezone.now()
-            if not job.completed_at:
-                job.completed_at = job.delivered_at
-            if not job.final_price:
-                job.final_price = job.quoted_price
-        
-        job.save()
-        messages.success(request, f"Job status updated to {job.get_status_display()}")
-    
+        try:
+            job = welding_jobs.set_status(job, new_status)
+        except ValidationError as exc:
+            messages.error(request, " ".join(exc.messages))
+        else:
+            messages.success(request, f"Job is now {job.get_status_display().lower()}.")
     return redirect(f"/verticals/welding/jobs/{job_id}/")
+
+
+@login_required
+@require_business
+@require_business_kind(BusinessKind.WELDING)
+@require_POST
+def job_money_action(request: HttpRequest, job_id: int) -> HttpResponse:
+    """Record a payment, materials used or a job cost from the job page."""
+    from django.core.exceptions import ValidationError
+    from inventory.services import welding_jobs
+
+    business = request.active_business
+    job = get_object_or_404(WeldingJob, id=job_id, business=business)
+    action = request.POST.get("action")
+    try:
+        if action == "payment":
+            paid_raw = request.POST.get("paid_on") or ""
+            try:
+                paid_on = date.fromisoformat(paid_raw) if paid_raw else None
+            except ValueError:
+                raise ValidationError("Enter a valid date.")
+            invoice = welding_jobs.invoice_for_job(job, request.user)
+            payment = welding_jobs.record_payment(invoice, request.POST.get("amount"), paid_on=paid_on,
+                                                  method=request.POST.get("method", "cash"),
+                                                  note=request.POST.get("note", ""), user=request.user, job=job)
+            messages.success(request, f"Payment of MWK {payment.amount:,.0f} recorded on invoice "
+                                      f"{invoice.invoice_number}.")
+        elif action == "material":
+            move = welding_jobs.use_material(job, request.POST.get("material_id"), request.POST.get("quantity"),
+                                             user=request.user)
+            note = "" if move.unit_cost_mwk is not None else " Its cost is unknown, so job profit is incomplete."
+            messages.success(request, f"{move.quantity.normalize():f} × {move.material.name} taken from stock "
+                                      f"for this job.{note}")
+        elif action == "cost":
+            cost = welding_jobs.add_job_cost(job, category=request.POST.get("category", "other"),
+                                             amount=request.POST.get("amount"),
+                                             description=request.POST.get("description", ""), user=request.user)
+            messages.success(request, f"Cost of MWK {cost.amount:,.0f} added to this job.")
+        else:
+            messages.error(request, "Unknown action.")
+    except ValidationError as exc:
+        messages.error(request, " ".join(exc.messages) + " Nothing was saved.")
+    return redirect(f"/verticals/welding/jobs/{job_id}/#money")
 
 
 # ==============================================================================
@@ -1440,6 +1481,10 @@ def invoice_from_quote(request: HttpRequest, quote_id: int) -> HttpResponse:
     """Generate invoice from a quote."""
     business = request.active_business
     quote = get_object_or_404(WeldingQuote, id=quote_id, business=business)
+    existing = WeldingInvoice.objects.filter(business=business, quote=quote).exclude(
+        status=WeldingInvoiceStatus.CANCELLED).order_by("created_at").first()
+    if existing:  # opening the link again must not create a second invoice for the same work
+        return redirect(f"/verticals/welding/invoices/{existing.id}/")
     sync_quote_totals(quote)
     line_items = build_invoice_line_items_from_quote(quote)
     quote_specs = quote.specs or {}
@@ -1447,6 +1492,7 @@ def invoice_from_quote(request: HttpRequest, quote_id: int) -> HttpResponse:
     invoice = WeldingInvoice.objects.create(
         business=business,
         quote=quote,
+        job=WeldingJob.objects.filter(business=business, quote=quote).first(),
         customer_name=quote.customer_name,
         customer_phone=quote.customer_phone,
         customer_email=quote.customer_email,
@@ -1479,11 +1525,15 @@ def invoice_detail(request: HttpRequest, invoice_id: int) -> HttpResponse:
         try:
             paid_on_raw = request.POST.get("paid_on")
             paid_on = date.fromisoformat(paid_on_raw) if paid_on_raw else None
-            record_invoice_payment(invoice, request.POST.get("payment_amount"), paid_on=paid_on)
+            from inventory.services import welding_jobs
+
+            welding_jobs.record_payment(invoice, request.POST.get("payment_amount"), paid_on=paid_on,
+                                        method=request.POST.get("method", "cash"), user=request.user)
             messages.success(request, "Payment recorded.")
             return redirect(f"/verticals/welding/invoices/{invoice.id}/")
-        except Exception as e:
-            messages.error(request, f"Payment could not be recorded: {e}")
+        except (ValueError, ValidationError) as e:
+            msg = " ".join(e.messages) if isinstance(e, ValidationError) else "Enter a valid date."
+            messages.error(request, f"Payment could not be recorded: {msg}")
     
     ctx.update({
         "active_tab": "invoices",
@@ -1610,10 +1660,103 @@ def job_simulator(request: HttpRequest) -> HttpResponse:
 @require_business
 @require_business_kind(BusinessKind.WELDING)
 def welding_simulations(request: HttpRequest) -> HttpResponse:
-    """Structural estimators hub (bed frames, gates, window frames, etc.)."""
+    """Design studio: draw a real bed / window grille / gate from its dimensions, with cut list,
+    stock plan, consumables, labour and a price from this workshop's own material costs."""
+    from inventory.services import welding_cad
+
     ctx = base.base_context(request)
-    ctx.update({"active_tab": "simulations"})
+    business = ctx.get("business")
+    design = request.GET.get("design") if request.GET.get("design") in welding_cad.DESIGNS else "bed"
+    result = welding_cad.estimate(design, request.GET, _cad_prices(business),
+                                  labour_rate=request.GET.get("labour_rate"),
+                                  margin_pct=request.GET.get("margin_pct") or 25)
+    ctx.update({
+        "active_tab": "simulations",
+        "designs": welding_cad.DESIGNS,
+        "design": design,
+        "params": welding_cad.DESIGNS[design]["params"],
+        "profiles": welding_cad.PROFILES,
+        "r": result,
+        "q": request.GET,
+    })
+    if request.GET.get("partial") == "1":
+        return render(request, "verticals/welding/_cad_result.html", ctx)
     return render(request, "verticals/welding/simulations.html", ctx)
+
+
+def _cad_prices(business) -> dict:
+    """{code: (unit cost, confirmed, material id)}: purchase cost first, then a suggested price."""
+    from inventory.services.welding_jobs import material_unit_cost
+
+    if business is None:
+        return {}
+    ensure_materials_seeded(business)
+    out = {}
+    for m in WeldingMaterial.objects.filter(business=business, is_active=True).exclude(code=""):
+        cost = material_unit_cost(m)
+        if cost is not None:
+            out[m.code] = (cost, True, m.id)
+        elif m.price_mwk and m.price_mwk > 0:
+            out[m.code] = (Decimal(m.price_mwk), False, m.id)
+        else:
+            out[m.code] = (None, False, m.id)
+    return out
+
+
+@login_required
+@require_business
+@require_business_kind(BusinessKind.WELDING)
+@require_POST
+def welding_design_to_quote(request: HttpRequest) -> HttpResponse:
+    """Turn a design-studio estimate into a draft quote the welder can edit and send."""
+    from inventory.services import welding_cad
+
+    business = request.active_business
+    design = request.POST.get("design")
+    if design not in welding_cad.DESIGNS:
+        messages.error(request, "Choose what you are making.")
+        return redirect("verticals:welding_simulations")
+    customer = _quote_customer_post_data(request.POST)
+    if not customer["customer_name"]:
+        messages.error(request, "Enter the customer's name to make the quote.")
+        return redirect(f"{reverse('verticals:welding_simulations')}?{request.POST.get('query', '')}")
+    r = welding_cad.estimate(design, request.POST, _cad_prices(business),
+                             labour_rate=request.POST.get("labour_rate"), margin_pct=request.POST.get("margin_pct") or 25)
+    with transaction.atomic():
+        milestones = default_payment_milestones()
+        quote = WeldingQuote.objects.create(
+            business=business,
+            customer_name=customer["customer_name"],
+            customer_contact_person=customer["customer_contact_person"],
+            customer_phone=customer["customer_phone"],
+            customer_email=customer["customer_email"],
+            customer_address=customer["customer_address"],
+            customer_notes=customer["customer_notes"],
+            specs={"design": design, "design_name": r["design_name"], "dimensions": r["values"],
+                   "cut_list": r["cut_list"], "counts": r["counts"], "source": "design_studio",
+                   "customer_address": customer["customer_address"]},
+            cost_breakdown={"payment_milestones": milestones},
+            branding_snapshot=branding_snapshot_for_business(business),
+            status=WeldingQuoteStatus.DRAFT,
+            created_by=request.user,
+        )
+        for i, ln in enumerate(r["lines"]):
+            WeldingQuoteLineItem.objects.create(
+                quote=quote, material_id=ln["material_id"], material_name=ln["name"][:150],
+                material_unit=ln["unit"][:20], quantity=Decimal(ln["qty"]), unit_price=ln["unit_cost"],
+                notes=(ln["why"] + ("" if ln["unit_cost"] is None or ln["confirmed"] else " · suggested price"))[:255],
+                position=i)
+        if r["labour_cost"] is not None:
+            WeldingQuoteCost.objects.create(quote=quote, cost_type="labour", amount=r["labour_cost"],
+                                            description=f"Labour {r['counts']['labour_hours']} h")
+        if r["profit"] > 0:
+            WeldingQuoteCost.objects.create(quote=quote, cost_type="profit", amount=r["profit"],
+                                            description=f"Markup {r['margin_pct']}%")
+        sync_quote_totals(quote)
+    missing = len(r["unknown_lines"]) + (1 if r["labour_cost"] is None else 0)
+    messages.success(request, f"Quote {quote.quote_number} created from your {r['design_name'].lower()} design."
+                     + (f" {missing} item{'s' if missing != 1 else ''} still need a price." if missing else ""))
+    return redirect(f"/verticals/welding/quotes/{quote.id}/")
 
 
 @login_required

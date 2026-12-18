@@ -5,128 +5,198 @@
 {% block header_title %}Job{% endblock %}
 
 {% block content %}
-<div class="container py-4" style="max-width: 800px;">
-    <nav aria-label="breadcrumb" class="mb-3">
-        <ol class="breadcrumb">
-            <li class="breadcrumb-item"><a href="/verticals/welding/dashboard/">Dashboard</a></li>
-            <li class="breadcrumb-item"><a href="/verticals/welding/jobs/">Jobs</a></li>
-            <li class="breadcrumb-item active">{{ job.job_number }}</li>
-        </ol>
-    </nav>
+<style>
+.jd{max-width:920px;margin:0 auto;padding:12px 14px 40px;color:#0f172a}
+.jd-card{background:#fff;border:1px solid #e2e8f0;border-radius:18px;padding:18px;margin-bottom:16px;box-shadow:0 1px 2px rgba(15,23,42,.04)}
+.jd-head{display:flex;flex-wrap:wrap;gap:12px;align-items:flex-start;justify-content:space-between}
+.jd-head h1{font-size:1.35rem;font-weight:800;margin:0}
+.jd-sub{color:#64748b;font-size:.9rem;margin:2px 0 0;overflow-wrap:anywhere}
+.jd-price{text-align:right}
+.jd-price b{font-size:1.5rem;font-weight:800;display:block}
+.jd-price small{color:#64748b}
+.jd-badge{display:inline-block;padding:4px 10px;border-radius:999px;font-weight:700;font-size:.8rem;background:#e2e8f0;color:#334155}
+.jd-badge.in_progress{background:#fef3c7;color:#92400e}.jd-badge.ready{background:#e0f2fe;color:#075985}
+.jd-badge.delivered{background:#dcfce7;color:#166534}.jd-badge.cancelled{background:#fee2e2;color:#991b1b}
+.jd-stages{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:16px 0 4px}
+.jd-stage{text-align:center;font-size:.78rem;font-weight:700;color:#94a3b8}
+.jd-stage i{display:block;height:6px;border-radius:9px;background:#e2e8f0;margin-bottom:6px}
+.jd-stage.done{color:#15803d}.jd-stage.done i{background:#16a34a}
+.jd-stage.now{color:#0f172a}.jd-stage.now i{background:#f97316}
+.jd-stage time{display:block;font-weight:500;color:#64748b;font-size:.72rem}
+.jd-next{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.jd-btn{border:0;border-radius:12px;padding:10px 16px;font-weight:700;background:#16a34a;color:#fff;cursor:pointer}
+.jd-btn.alt{background:#fff;color:#334155;border:1.5px solid #cbd5e1}
+.jd-btn.danger{background:#fff;color:#b91c1c;border:1.5px solid #fecaca}
+.jd h2{font-size:1.05rem;font-weight:800;margin:0 0 12px;display:flex;align-items:center;gap:8px}
+.jd h2 .bi{color:#16a34a}
+.jd-kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+.jd-kpi{border-radius:14px;padding:12px 14px}
+.jd-kpi span{display:block;font-size:.78rem;font-weight:700;text-transform:uppercase;letter-spacing:.04em;opacity:.75}
+.jd-kpi b{font-size:1.2rem;font-weight:800}
+.k-paid{background:#ecfdf5;color:#065f46}.k-owed{background:#fff1f2;color:#9f1239}
+.k-cost{background:#fffbeb;color:#92400e}.k-profit{background:#f0f9ff;color:#075985}
+.jd-bar{height:10px;border-radius:9px;background:#fee2e2;overflow:hidden;margin:14px 0 4px}
+.jd-bar i{display:block;height:100%;background:#16a34a}
+.jd-note{font-size:.84rem;color:#64748b;margin:6px 0 0}
+.jd-warn{font-size:.86rem;color:#92400e;background:#fffbeb;border:1px solid #fde68a;border-radius:12px;padding:8px 12px;margin-top:10px}
+.jd-tabs{display:flex;gap:6px;flex-wrap:wrap;margin:16px 0 10px}
+.jd-tabs button{border:1.5px solid #cbd5e1;background:#fff;border-radius:999px;padding:7px 14px;font-weight:700;font-size:.88rem;color:#334155;cursor:pointer}
+.jd-tabs button.on{border-color:#16a34a;background:#f0fdf4;color:#166534}
+.jd-form{display:none;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;align-items:end;padding:12px;border-radius:14px;background:#f8fafc}
+.jd-form.on{display:grid}
+.jd-form label{font-size:.8rem;font-weight:700;color:#475569;display:block;margin-bottom:4px}
+.jd-form input,.jd-form select{width:100%;border:1.5px solid #cbd5e1;border-radius:10px;padding:9px 10px;font-size:.95rem;background:#fff}
+.jd-list{list-style:none;margin:12px 0 0;padding:0}
+.jd-list li{display:flex;justify-content:space-between;gap:10px;padding:8px 0;border-top:1px solid #f1f5f9;font-size:.9rem}
+.jd-list li span{min-width:0;overflow-wrap:anywhere}
+.jd-list small{color:#64748b}
+.jd-actions{display:flex;flex-wrap:wrap;gap:8px}
+.jd-actions a{text-decoration:none}
+@media (max-width:520px){.jd-price{text-align:left}.jd-stages{gap:3px}.jd-stage{font-size:.7rem}}
+</style>
+<noscript><style>.jd-form{display:grid}.jd-tabs{display:none}</style></noscript>
 
-    <!-- Job Header -->
-    <div class="card border-0 shadow-sm mb-4">
-        <div class="card-body">
-            <div class="row">
-                <div class="col-md-6">
-                    <h4 class="mb-1">Job {{ job.job_number }}</h4>
-                    <p class="mb-0">
-                        <strong>{{ job.customer_name }}</strong>
-                        {% if job.customer_phone %}<br><small class="text-muted">{{ job.customer_phone }}</small>{% endif %}
-                    </p>
-                </div>
-                <div class="col-md-6 text-md-end">
-                    <span class="badge fs-6 bg-{% if job.status == 'delivered' %}success{% elif job.status == 'ready' %}info{% elif job.status == 'in_progress' %}warning{% else %}secondary{% endif %}">
-                        {{ job.get_status_display }}
-                    </span>
-                    <div class="mt-2">
-                        <strong class="h4">MWK {{ job.quoted_price|floatformat:0|intcomma }}</strong>
-                    </div>
-                </div>
-            </div>
-        </div>
+<div class="jd" data-testid="welding-job-detail">
+  <nav aria-label="breadcrumb" class="mb-2">
+    <ol class="breadcrumb mb-0">
+      <li class="breadcrumb-item"><a href="/verticals/welding/dashboard/">Dashboard</a></li>
+      <li class="breadcrumb-item"><a href="/verticals/welding/jobs/">Jobs</a></li>
+      <li class="breadcrumb-item active">{{ job.job_number }}</li>
+    </ol>
+  </nav>
+
+  {# ------------------------------------------------ header + stage #}
+  <section class="jd-card">
+    <div class="jd-head">
+      <div>
+        <h1>{{ job.customer_name }}</h1>
+        <p class="jd-sub">Job {{ job.job_number }}{% if job.customer_phone %} · {{ job.customer_phone }}{% endif %}{% if job.product_description %} · {{ job.product_description }}{% endif %}</p>
+        <p class="mt-2 mb-0"><span class="jd-badge {{ job.status }}" data-testid="welding-job-status">{{ job.get_status_display }}</span>
+          {% if job.quote %}<a class="ms-2 small" href="/verticals/welding/quotes/{{ job.quote.id }}/">Quote {{ job.quote.quote_number }}</a>{% endif %}</p>
+      </div>
+      <div class="jd-price"><b>MWK {{ money.price|floatformat:0|intcomma }}</b><small>{% if job.final_price and job.final_price != job.quoted_price %}final price (quoted {{ job.quoted_price|floatformat:0|intcomma }}){% else %}job price{% endif %}</small></div>
     </div>
 
-    <!-- Status Update -->
-    <div class="card border-0 shadow-sm mb-4">
-        <div class="card-header bg-transparent">
-            <h6 class="mb-0">Update Status</h6>
-        </div>
-        <div class="card-body">
-            <form method="post" action="/verticals/welding/jobs/{{ job.id }}/status/" class="d-flex flex-wrap gap-2">
-                {% csrf_token %}
-                {% for value, label in status_choices %}
-                <button type="submit" name="status" value="{{ value }}" 
-                        class="btn {% if job.status == value %}btn-primary{% else %}btn-outline-secondary{% endif %}">
-                    {{ label }}
-                </button>
-                {% endfor %}
-            </form>
-        </div>
-    </div>
-
-    <!-- Timeline -->
-    <div class="card border-0 shadow-sm mb-4">
-        <div class="card-header bg-transparent">
-            <h6 class="mb-0">Timeline</h6>
-        </div>
-        <div class="card-body">
-            <div class="d-flex justify-content-between text-center">
-                <div>
-                    <div class="text-muted small">Created</div>
-                    <div>{{ job.created_at|date:"M d, Y" }}</div>
-                </div>
-                <div>
-                    <div class="text-muted small">Started</div>
-                    <div>{{ job.started_at|date:"M d, Y"|default:"-" }}</div>
-                </div>
-                <div>
-                    <div class="text-muted small">Completed</div>
-                    <div>{{ job.completed_at|date:"M d, Y"|default:"-" }}</div>
-                </div>
-                <div>
-                    <div class="text-muted small">Delivered</div>
-                    <div>{{ job.delivered_at|date:"M d, Y"|default:"-" }}</div>
-                </div>
-            </div>
-        </div>
-    </div>
-
-    <!-- Estimated BOM -->
-    {% if job.estimated_bom %}
-    <div class="card border-0 shadow-sm mb-4">
-        <div class="card-header bg-transparent">
-            <h6 class="mb-0">Estimated Materials</h6>
-        </div>
-        <div class="card-body p-0">
-            <div class="table-responsive">
-                <table class="table mb-0">
-                    <thead class="table-light">
-                        <tr>
-                            <th>Material</th>
-                            <th class="text-center">Qty</th>
-                            <th class="text-end">Total</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        {% for item in job.estimated_bom %}
-                        <tr>
-                            <td>{{ item.material_name }}</td>
-                            <td class="text-center">{{ item.quantity }}</td>
-                            <td class="text-end">MWK {{ item.line_total_mwk|floatformat:0|intcomma }}</td>
-                        </tr>
-                        {% endfor %}
-                    </tbody>
-                </table>
-            </div>
-        </div>
+    {% if job.status != 'cancelled' %}
+    <div class="jd-stages" aria-label="Job stage">
+      {% for value, label in stages %}
+      <div class="jd-stage {% if value == job.status %}now{% elif forloop.counter0 < 1 or value == 'in_progress' and job.started_at or value == 'ready' and job.completed_at or value == 'delivered' and job.delivered_at %}done{% endif %}">
+        <i></i>{{ label }}
+        <time>{% if value == 'pending' %}{{ job.created_at|date:"j M" }}{% elif value == 'in_progress' %}{{ job.started_at|date:"j M"|default:"" }}{% elif value == 'ready' %}{{ job.completed_at|date:"j M"|default:"" }}{% else %}{{ job.delivered_at|date:"j M"|default:"" }}{% endif %}</time>
+      </div>
+      {% endfor %}
     </div>
     {% endif %}
 
-    <!-- Actions -->
-    <div class="d-flex gap-2">
-        {% if job.quote %}
-        <a href="/verticals/welding/quotes/{{ job.quote.id }}/invoice/" class="btn btn-primary">
-            <i class="bi bi-receipt"></i> Generate Invoice
-        </a>
-        {% endif %}
-        <a href="{% url 'verticals:welding_marketplace_publish' %}?source=job&id={{ job.id }}" class="btn btn-outline-warning">
-            <i class="bi bi-shop"></i> Post to Marketplace
-        </a>
-        <a href="/verticals/welding/jobs/" class="btn btn-outline-secondary">
-            <i class="bi bi-arrow-left"></i> Back to Jobs
-        </a>
-    </div>
-</div>
-{% endblock %}
+    {% if next_steps %}
+    <form method="post" action="/verticals/welding/jobs/{{ job.id }}/status/" class="jd-next" data-testid="welding-job-next">
+      {% csrf_token %}
+      {% for value, label in next_steps %}
+      <button type="submit" name="status" value="{{ value }}"
+              class="jd-btn {% if value == 'cancelled' %}danger{% elif not forloop.first %}alt{% endif %}"
+              {% if value == 'cancelled' %}onclick="return confirm('Cancel this job? Payments already taken stay recorded.')"{% endif %}>
+        {% if value == 'in_progress' %}<i class="bi bi-play-fill"></i> Start work{% elif value == 'ready' %}<i class="bi bi-check2-circle"></i> Mark ready for pickup{% elif value == 'delivered' %}<i class="bi bi-truck"></i> Mark delivered{% else %}Cancel job{% endif %}
+      </button>
+      {% endfor %}
+    </form>
+    {% endif %}
+  </section>
 
+  {# ------------------------------------------------ money #}
+  <section class="jd-card" id="money" data-testid="welding-job-money">
+    <h2><i class="bi bi-cash-coin"></i> Money on this job</h2>
+    <div class="jd-kpis">
+      <div class="jd-kpi k-paid"><span>Paid</span><b>MWK {{ money.paid|floatformat:0|intcomma }}</b></div>
+      <div class="jd-kpi k-owed"><span>Still owed</span><b>MWK {{ money.owed|floatformat:0|intcomma }}</b></div>
+      <div class="jd-kpi k-cost"><span>Costs so far</span><b>MWK {{ money.total_costs|floatformat:0|intcomma }}</b></div>
+      <div class="jd-kpi k-profit"><span>Profit{% if not money.profit_complete %} (so far){% endif %}</span>
+        <b>{% if money.profit is not None %}MWK {{ money.profit|floatformat:0|intcomma }}{% else %}—{% endif %}</b></div>
+    </div>
+    <div class="jd-bar" role="progressbar" aria-valuenow="{{ money.paid_pct }}" aria-valuemin="0" aria-valuemax="100"><i style="width: {{ money.paid_pct }}%"></i></div>
+    <p class="jd-note">{{ money.paid_pct }}% paid.
+      {% if money.invoice %}Invoice <a href="/verticals/welding/invoices/{{ money.invoice.id }}/">{{ money.invoice.invoice_number }}</a>.{% endif %}
+      Money counts on your dashboard on the day it is paid; what is still owed shows under "Owed to you".</p>
+    {% if not money.materials_used and not money.costs %}
+    <div class="jd-warn">No materials or costs recorded for this job yet, so profit is just the price. Record what you use below to see the real profit.</div>
+    {% elif money.uncosted_materials %}
+    <div class="jd-warn">{{ money.uncosted_materials|length }} material use{{ money.uncosted_materials|length|pluralize }} without a known cost. Add the buying price when you stock in, and profit becomes exact.</div>
+    {% endif %}
+
+    {% if job.status != 'cancelled' %}
+    <div class="jd-tabs" role="tablist">
+      <button type="button" data-tab="pay" class="on">Record payment</button>
+      <button type="button" data-tab="mat">Use materials</button>
+      <button type="button" data-tab="cost">Add a cost</button>
+    </div>
+
+    <form method="post" action="/verticals/welding/jobs/{{ job.id }}/money/" class="jd-form on" data-form="pay" data-testid="welding-job-pay">
+      {% csrf_token %}<input type="hidden" name="action" value="payment">
+      <div><label for="payAmt">Amount (MWK)</label><input id="payAmt" name="amount" inputmode="decimal" required placeholder="{{ money.owed|floatformat:0 }}"></div>
+      <div><label for="payOn">Date</label><input id="payOn" type="date" name="paid_on" value="{{ today }}" max="{{ today }}"></div>
+      <div><label for="payBy">How</label><select id="payBy" name="method">{% for v, l in payment_methods %}<option value="{{ v }}">{{ l }}</option>{% endfor %}</select></div>
+      <div><button class="jd-btn" type="submit"><i class="bi bi-plus-lg"></i> Save payment</button></div>
+    </form>
+
+    <form method="post" action="/verticals/welding/jobs/{{ job.id }}/money/" class="jd-form" data-form="mat" data-testid="welding-job-material">
+      {% csrf_token %}<input type="hidden" name="action" value="material">
+      {% if materials %}
+      <div style="grid-column:span 2"><label for="matId">Material (from stock)</label>
+        <select id="matId" name="material_id" required>{% for m in materials %}<option value="{{ m.id }}">{{ m.name }} · {{ m.quantity_in_stock|floatformat:"-2" }} {{ m.get_unit_display|lower }} in stock</option>{% endfor %}</select></div>
+      <div><label for="matQty">Quantity used</label><input id="matQty" name="quantity" inputmode="decimal" required placeholder="e.g. 4"></div>
+      <div><button class="jd-btn" type="submit"><i class="bi bi-box-arrow-up"></i> Take from stock</button></div>
+      {% else %}
+      <p class="jd-note mb-0">Nothing in stock yet. <a href="/verticals/welding/stock-in/">Stock in materials</a> first.</p>
+      {% endif %}
+    </form>
+
+    <form method="post" action="/verticals/welding/jobs/{{ job.id }}/money/" class="jd-form" data-form="cost" data-testid="welding-job-cost">
+      {% csrf_token %}<input type="hidden" name="action" value="cost">
+      <div><label for="costCat">Type</label><select id="costCat" name="category">{% for v, l in cost_categories %}<option value="{{ v }}">{{ l }}</option>{% endfor %}</select></div>
+      <div><label for="costDesc">What for</label><input id="costDesc" name="description" maxlength="255" placeholder="e.g. Transport to site"></div>
+      <div><label for="costAmt">Amount (MWK)</label><input id="costAmt" name="amount" inputmode="decimal" required></div>
+      <div><button class="jd-btn" type="submit"><i class="bi bi-plus-lg"></i> Add cost</button></div>
+    </form>
+    {% endif %}
+
+    {% if money.payments or money.materials_used or money.costs %}
+    <ul class="jd-list" data-testid="welding-job-ledger">
+      {% for p in money.payments %}<li><span><i class="bi bi-arrow-down-left text-success"></i> Payment · {{ p.get_method_display }} <small>{{ p.paid_on|date:"j M Y" }}</small></span><b class="text-success">+{{ p.amount|floatformat:0|intcomma }}</b></li>{% endfor %}
+      {% for m in money.materials_used %}<li><span><i class="bi bi-box"></i> {{ m.quantity|floatformat:"-2" }} × {{ m.material.name }} <small>{{ m.date|date:"j M" }}</small></span>
+        <b>{% if m.line_cost is not None %}−{{ m.line_cost|floatformat:0|intcomma }}{% else %}<small>cost unknown</small>{% endif %}</b></li>{% endfor %}
+      {% for c in money.costs %}<li><span><i class="bi bi-receipt"></i> {{ c.description }} <small>{{ c.incurred_on|date:"j M" }}</small></span><b>−{{ c.amount|floatformat:0|intcomma }}</b></li>{% endfor %}
+    </ul>
+    {% endif %}
+  </section>
+
+  {% if job.estimated_bom %}
+  <section class="jd-card">
+    <h2><i class="bi bi-list-check"></i> Planned materials</h2>
+    <ul class="jd-list">
+      {% for item in job.estimated_bom %}<li><span>{{ item.quantity }} × {{ item.material_name }}</span><b>MWK {{ item.line_total_mwk|floatformat:0|intcomma }}</b></li>{% endfor %}
+    </ul>
+  </section>
+  {% endif %}
+
+  <div class="jd-actions">
+    {% if money.invoice %}
+    <a href="/verticals/welding/invoices/{{ money.invoice.id }}/" class="jd-btn alt"><i class="bi bi-receipt"></i> Invoice</a>
+    {% elif job.quote %}
+    <form method="post" action="/verticals/welding/quotes/{{ job.quote.id }}/invoice/" class="d-inline">{% csrf_token %}
+      <button type="submit" class="jd-btn alt"><i class="bi bi-receipt"></i> Make invoice</button></form>
+    {% endif %}
+    <a href="{% url 'verticals:welding_marketplace_publish' %}?source=job&id={{ job.id }}" class="jd-btn alt"><i class="bi bi-shop"></i> Post to Marketplace</a>
+    <a href="/verticals/welding/jobs/" class="jd-btn alt"><i class="bi bi-arrow-left"></i> All jobs</a>
+  </div>
+</div>
+<script>
+document.querySelectorAll('.jd-tabs [data-tab]').forEach(function (b) {
+  b.addEventListener('click', function () {
+    document.querySelectorAll('.jd-tabs [data-tab]').forEach(function (x) { x.classList.toggle('on', x === b); });
+    document.querySelectorAll('.jd-form').forEach(function (f) { f.classList.toggle('on', f.dataset.form === b.dataset.tab); });
+  });
+});
+document.querySelectorAll('.jd-form').forEach(function (f) {
+  f.addEventListener('submit', function (e) { if (f.dataset.sent) { e.preventDefault(); return; } f.dataset.sent = '1'; });
+});
+</script>
+{% endblock %}
