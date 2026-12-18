@@ -18,7 +18,7 @@ from django.core.paginator import Paginator
 from django.db import transaction
 from django.db.models import Count, F, Q, Sum
 from django.db.models.functions import Coalesce, TruncDate
-from django.http import HttpRequest, HttpResponse, JsonResponse
+from django.http import Http404, HttpRequest, HttpResponse, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.utils import timezone
@@ -901,9 +901,19 @@ def quote_detail(request: HttpRequest, quote_id: int) -> HttpResponse:
         "materials_json": materials_json,
         "categories": WeldingMaterialCategory.choices,
         "branding_profile": branding_profile_for_quote(quote, business),
+        "from_studio": (quote.specs or {}).get("source") == "design_studio",
+        "versions": _quote_versions(quote),
     })
     
     return render(request, "verticals/welding/quote_detail.html", ctx)
+
+
+def _quote_versions(quote) -> list:
+    """All versions of this quote, oldest first (empty when there is only one)."""
+    root = quote.revision_of or quote
+    rows = [root] + list(WeldingQuote.objects.filter(revision_of=root, business_id=quote.business_id)
+                         .order_by("version", "id"))
+    return rows if len(rows) > 1 else []
 
 
 @login_required
@@ -1725,6 +1735,8 @@ def welding_simulations(request: HttpRequest) -> HttpResponse:
         "not_yet": welding_cad.NOT_YET,
         "basket": basket,
         "basket_count": sum(int(i.get("qty") or 1) for i in basket),
+        "revising": _revising(request, business, q) if business else None,
+        "saved": _saved_designs(business) if business else [],
     })
     if q.get("partial") == "1":
         return render(request, "verticals/welding/_cad_result.html", ctx)
@@ -1808,6 +1820,16 @@ def welding_design_to_quote(request: HttpRequest) -> HttpResponse:
         messages.error(request, "Choose what you are making.")
         return redirect("verticals:welding_simulations")
     customer = _quote_customer_post_data(request.POST)
+    revises = None
+    if request.POST.get("revises"):
+        try:
+            revises = get_object_or_404(WeldingQuote, id=int(request.POST["revises"]), business=business)
+        except (TypeError, ValueError):
+            raise Http404
+        for k in ("customer_name", "customer_contact_person", "customer_phone", "customer_email",
+                  "customer_address", "customer_notes"):
+            if not customer.get(k):
+                customer[k] = getattr(revises, k, "") or ""
     if not customer["customer_name"]:
         messages.error(request, "Enter the customer's name to make the quote.")
         return redirect(f"{reverse('verticals:welding_simulations')}?{request.POST.get('query', '')}")
@@ -1835,7 +1857,14 @@ def welding_design_to_quote(request: HttpRequest) -> HttpResponse:
                  "dimensions": r["values"], "qty": qty}
     with transaction.atomic():
         milestones = default_payment_milestones()
+        version_kw = {}
+        if revises is not None:
+            root = revises.revision_of or revises
+            root = WeldingQuote.objects.select_for_update().get(pk=root.pk)  # two revisions at once get different numbers
+            top = max([root.version or 1] + list(root.revisions.values_list("version", flat=True)))
+            version_kw = {"revision_of": root, "version": top + 1}
         quote = WeldingQuote.objects.create(
+            **version_kw,
             business=business,
             customer_name=customer["customer_name"],
             customer_contact_person=customer["customer_contact_person"],
@@ -1866,9 +1895,231 @@ def welding_design_to_quote(request: HttpRequest) -> HttpResponse:
     if from_list:
         _save_basket(request, [])
     missing = len(r["unknown_lines"]) + (1 if r["labour_cost"] is None else 0)
-    messages.success(request, f"Quote {quote.quote_number} created for {r['design_name']}."
+    if revises is not None:
+        request.session.pop(_revise_key(business), None)
+    messages.success(request, f"Quote {quote.quote_number}"
+                     + (f" (version {quote.version} of {quote.revision_of.quote_number})" if quote.revision_of_id else "")
+                     + f" created for {r['design_name']}."
                      + (f" {missing} item{'s' if missing != 1 else ''} still need a price." if missing else ""))
     return redirect(f"/verticals/welding/quotes/{quote.id}/")
+
+
+def _revise_key(business) -> str:
+    return f"weld_revise_{business.id}"
+
+
+def _revising(request, business, q):
+    """The quote being revised in the studio, if any (only this business's)."""
+    if q.get("revise") == "0":  # stop revising
+        request.session.pop(_revise_key(business), None)
+        return None
+    raw = q.get("revise") or request.session.get(_revise_key(business))
+    try:
+        quote = WeldingQuote.objects.filter(business=business, id=int(raw)).first() if raw else None
+    except (TypeError, ValueError):
+        quote = None
+    if quote is not None:
+        request.session[_revise_key(business)] = quote.id
+        root = quote.revision_of or quote
+        quote.root_number = root.quote_number
+        quote.next_version = max([root.version or 1] + list(root.revisions.values_list("version", flat=True))) + 1
+    return quote
+
+
+@login_required
+@require_business
+@require_business_kind(BusinessKind.WELDING)
+@require_GET
+def welding_quote_revise(request: HttpRequest, quote_id: int) -> HttpResponse:
+    """Open a studio quote in the studio again to make the next version. The original stays as it is."""
+    from urllib.parse import urlencode
+
+    from inventory.services import welding_cad
+
+    business = request.active_business
+    quote = get_object_or_404(WeldingQuote, id=quote_id, business=business)
+    specs = quote.specs or {}
+    if specs.get("source") != "design_studio":
+        messages.error(request, "Only quotes made in the Design Studio can be reopened there.")
+        return redirect(f"/verticals/welding/quotes/{quote.id}/")
+    request.session[_revise_key(business)] = quote.id
+    url = reverse("verticals:welding_simulations")
+    if specs.get("design") == "multi":
+        items = []
+        for it in specs.get("items", [])[:_BASKET_MAX]:
+            if it.get("design") not in welding_cad.DESIGNS:
+                continue
+            vals = it.get("dimensions") or {}
+            items.append({"design": it["design"], "params": {k: str(v) for k, v in vals.items() if k != "units"},
+                          "qty": _qty(it.get("qty")), "label": it.get("label") or welding_cad.DESIGNS[it["design"]]["name"],
+                          "dims": " × ".join(str(vals[k]) for k in ("width", "height", "length") if k in vals)})
+        _save_basket(request, items)
+        return redirect(f"{url}?revise={quote.id}#dsBasket")
+    if specs.get("design") not in welding_cad.DESIGNS:
+        messages.error(request, "This design is no longer in the studio.")
+        return redirect(f"/verticals/welding/quotes/{quote.id}/")
+    params = {k: v for k, v in (specs.get("dimensions") or {}).items() if k != "units"}
+    params.update(design=specs["design"], qty=specs.get("qty") or 1, revise=quote.id)
+    return redirect(f"{url}?{urlencode(params)}")
+
+
+@login_required
+@require_business
+@require_business_kind(BusinessKind.WELDING)
+@require_POST
+def welding_design_saved(request: HttpRequest) -> HttpResponse:
+    """My designs: save the design on screen, star it, or delete it."""
+    from inventory.models_welding import WeldingSavedDesign
+    from inventory.services import welding_cad
+
+    business = request.active_business
+    action = request.POST.get("action", "save")
+    back = f"{reverse('verticals:welding_simulations')}?{request.POST.get('query', '')}#dsSaved"
+    if action == "save":
+        design = request.POST.get("design")
+        if design not in welding_cad.DESIGNS:
+            messages.error(request, "Choose what you are making.")
+            return redirect(back)
+        if WeldingSavedDesign.objects.filter(business=business).count() >= 300:
+            messages.error(request, "You have 300 saved designs. Delete some first.")
+            return redirect(back)
+        b = welding_cad.build(design, request.POST)
+        if "error" in b:
+            messages.error(request, b["error"])
+            return redirect(back)
+        pre = welding_cad.PRESETS.get(request.POST.get("preset", ""))
+        name = ((request.POST.get("save_name") or "").strip()[:80]
+                or (pre[1] if pre and pre[2] == design else b["design_name"]))
+        WeldingSavedDesign.objects.create(
+            business=business, created_by=request.user, name=name, design=design,
+            params={k: str(v) for k, v in b["values"].items() if k != "units"}, qty=_qty(request.POST.get("qty")))
+        messages.success(request, f"Saved “{name}” to My designs.")
+        return redirect(back)
+    try:
+        obj = get_object_or_404(WeldingSavedDesign, id=int(request.POST.get("id")), business=business)
+    except (TypeError, ValueError):
+        raise Http404
+    if action == "star":
+        obj.favourite = not obj.favourite
+        obj.save(update_fields=["favourite", "updated_at"])
+    elif action == "delete":
+        obj.delete()
+        messages.success(request, f"Deleted “{obj.name}”.")
+    return redirect(back)
+
+
+def _saved_designs(business):
+    from urllib.parse import urlencode
+
+    from inventory.models_welding import WeldingSavedDesign
+    from inventory.services import welding_cad
+
+    out = []
+    for d in WeldingSavedDesign.objects.filter(business=business)[:60]:
+        if d.design not in welding_cad.DESIGNS:
+            continue
+        vals = d.params or {}
+        out.append({"obj": d, "query": urlencode(dict(vals, design=d.design, qty=d.qty)),
+                    "dims": " × ".join(str(vals[k]) for k in ("width", "height", "length") if k in vals),
+                    "family": welding_cad.DESIGNS[d.design]["name"]})
+    return out
+
+
+@login_required
+@require_business
+@require_business_kind(BusinessKind.WELDING)
+@require_GET
+def welding_design_compare(request: HttpRequest) -> HttpResponse:
+    """Two to four saved designs side by side: picture, size, steel, work and price."""
+    from inventory.models_welding import WeldingSavedDesign
+    from inventory.services import welding_cad
+
+    ctx = base.base_context(request)
+    business = ctx.get("business")
+    ids = []
+    for raw in request.GET.getlist("id")[:4]:
+        try:
+            ids.append(int(raw))
+        except ValueError:
+            continue
+    found = {d.id: d for d in WeldingSavedDesign.objects.filter(business=business, id__in=ids)}
+    prices = _cad_prices(business)
+    rate, margin = request.GET.get("labour_rate"), request.GET.get("margin_pct") or 25
+    cols = []
+    for i in ids:
+        d = found.get(i)
+        if d is None or d.design not in welding_cad.DESIGNS:
+            continue
+        r = welding_cad.estimate(d.design, d.params, prices, labour_rate=rate, margin_pct=margin, qty=d.qty)
+        if "error" in r:
+            continue
+        cols.append({"d": d, "r": r, "steel": sum(p["count"] for p in r["plan"].values()),
+                     "waste": max((p["waste_pct"] for p in r["plan"].values()), default=0)})
+    if cols:
+        best = min((c["r"]["price"] for c in cols if c["r"]["complete"]), default=None)
+        for c in cols:
+            c["cheapest"] = best is not None and c["r"]["complete"] and c["r"]["price"] == best and len(cols) > 1
+    ctx.update({"active_tab": "simulations", "cols": cols, "rate": rate or "", "margin": margin})
+    return render(request, "verticals/welding/design_compare.html", ctx)
+
+
+@login_required
+@require_business
+@require_business_kind(BusinessKind.WELDING)
+@require_GET
+def welding_cut_sheet(request: HttpRequest) -> HttpResponse:
+    """A4 PDF cutting sheet for the design on screen (?design=...) or a studio quote (?quote=id)."""
+    from inventory.services import welding_cad
+    from inventory.services.welding_cut_sheet import cut_sheet_pdf
+
+    business = request.active_business
+    prices = _cad_prices(business)
+    if request.GET.get("quote"):
+        try:
+            quote = get_object_or_404(WeldingQuote, id=int(request.GET["quote"]), business=business)
+        except ValueError:
+            raise Http404
+        specs = quote.specs or {}
+        if specs.get("source") != "design_studio":
+            raise Http404
+        ref = quote.quote_number + (f" v{quote.version}" if (quote.version or 1) > 1 else "")
+        if specs.get("design") == "multi":
+            items = [{"design": it["design"], "params": it.get("dimensions") or {}, "qty": it.get("qty") or 1,
+                      "label": it.get("label")} for it in specs.get("items", []) if it.get("design") in welding_cad.DESIGNS]
+            r = welding_cad.estimate_many(items, prices)
+            if "error" in r:
+                raise Http404
+            pdf = cut_sheet_pdf(r, title=specs.get("design_name") or "Quote", business=business.name, ref=ref,
+                                items=r["items"])
+        else:
+            if specs.get("design") not in welding_cad.DESIGNS:
+                raise Http404
+            dims = specs.get("dimensions") or {}
+            qty = _qty(specs.get("qty"))
+            r = welding_cad.estimate(specs["design"], dims, prices, qty=qty)
+            if "error" in r:
+                raise Http404
+            built = welding_cad.build(specs["design"], dims)
+            pdf = cut_sheet_pdf(r, title=specs.get("design_name") or r["design_name"], business=business.name,
+                                ref=ref, built=built)
+        name = f"cutting_sheet_{quote.quote_number}.pdf"
+    else:
+        q = _design_query(request)
+        design = q.get("design")
+        if design not in welding_cad.DESIGNS:
+            raise Http404
+        qty = _qty(q.get("qty"))
+        r = welding_cad.estimate(design, q, prices, qty=qty)
+        if "error" in r:
+            messages.error(request, r["error"])
+            return redirect(f"{reverse('verticals:welding_simulations')}?{request.GET.urlencode()}")
+        pre = welding_cad.PRESETS.get(q.get("preset", ""))
+        title = (f"{qty} × " if qty > 1 else "") + (pre[1] if pre and pre[2] == design else r["design_name"])
+        pdf = cut_sheet_pdf(r, title=title, business=business.name, built=welding_cad.build(design, q))
+        name = f"cutting_sheet_{design}.pdf"
+    resp = HttpResponse(pdf, content_type="application/pdf")
+    resp["Content-Disposition"] = f'inline; filename="{name}"'
+    return resp
 
 
 @login_required

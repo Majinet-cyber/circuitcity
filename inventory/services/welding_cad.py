@@ -77,7 +77,11 @@ TOPS = {"wood": ("Wood top", "#b07a46"), "glass": ("Glass top", "#bfe3f5"), "ste
         "none": ("No top", "#ffffff")}
 UNITS = {"mm": 1, "cm": 10, "m": 1000}
 FACT_LABELS = {"panes": "Glass panes", "opening": "Opening", "pane_size": "Each glass", "glass_m2": "Glass",
-               "legs": "Legs", "top": "Top", "levels": "Shelves"}
+               "legs": "Legs", "top": "Top", "levels": "Shelves", "decks": "Decks", "rungs": "Ladder rungs",
+               "top_deck": "Top deck", "doors": "Doors", "seat_h": "Seat height", "kind": "Type", "gate_len": "Gate length",
+               "type": "Type", "leaves": "Leaves", "infill": "Infill", "posts": "Posts", "rail_len": "Rail length",
+               "panels": "Panels", "panel_w": "Panel width", "load": "Load", "platform": "Platform",
+               "pressure": "Water pressure", "tilt": "Tilt", "array": "Array", "slope": "Roof fall", "roof_m2": "Roof (m²)"}
 # Designs that carry weight overhead or people: our numbers are a first estimate, never a verified design.
 STRUCTURAL_NOTE = ("Preliminary estimate only. This piece carries people or weight overhead: sizes and "
                    "profiles must be checked by a qualified engineer before it is built.")
@@ -186,6 +190,150 @@ DESIGNS = {
             Param("brace", "Back cross-brace", "yes", "option", choices=("no", "yes")),
             Param("frame", "Upright profile", "TUBE_25x25", "profile"),
             Param("rail", "Shelf rail profile", "ANGLE_25x25", "profile"),
+        ],
+    },
+    "bunk_bed": {
+        "name": "Bunk bed", "icon": "bi-layers", "structural": True,
+        "params": [
+            Param("length", "Mattress length", 1900, "mm", 1500, 2200),
+            Param("width", "Mattress width", 900, "mm", 750, 1370, hint="Single 900 · three-quarter 1070"),
+            Param("bottom_h", "Bottom deck height", 300, "mm", 150, 600),
+            Param("deck_gap", "Deck to deck", 1000, "mm", 800, 1400, hint="Room to sit up on the lower bed: 900 or more"),
+            Param("guard_h", "Top guard rail height", 400, "mm", 250, 600, hint="At least 160 mm above the mattress"),
+            Param("slats", "Slats per deck", 10, "count", 4, 24),
+            Param("rung_gap", "Ladder rung spacing", 280, "mm", 200, 350),
+            Param("frame", "Post & rail profile", "TUBE_40x40", "profile"),
+            Param("slat_profile", "Slat profile", "TUBE_25x25", "profile"),
+            Param("rung_profile", "Ladder rung profile", "TUBE_ROUND_25", "profile"),
+        ],
+    },
+    "wardrobe": {
+        "name": "Wardrobe / cabinet / locker", "icon": "bi-door-closed",
+        "params": [
+            Param("width", "Width", 1200, "mm", 400, 3000),
+            Param("depth", "Depth", 550, "mm", 300, 800),
+            Param("height", "Height", 2000, "mm", 600, 2600),
+            Param("doors", "Doors", 2, "count", 0, 6),
+            Param("shelves", "Shelves", 4, "count", 0, 10),
+            Param("hanging", "Hanging rail", "yes", "option", choices=("no", "yes")),
+            Param("cladding", "Steel sheet sides, back & top", "yes", "option", choices=("no", "yes")),
+            Param("top", "Shelf boards", "wood", "option", choices=("wood", "steel", "glass")),
+            Param("top_mm", "Shelf thickness", 18, "count", 4, 40),
+            Param("frame", "Frame profile", "TUBE_25x25", "profile"),
+            Param("door_profile", "Door frame profile", "TUBE_20x20", "profile"),
+        ],
+    },
+    "chair": {
+        "name": "Chair / stool / bar stool", "icon": "bi-person-workspace",
+        "params": [
+            Param("seat_w", "Seat width", 450, "mm", 300, 700),
+            Param("seat_d", "Seat depth", 450, "mm", 300, 650),
+            Param("seat_h", "Seat height", 450, "mm", 300, 850, hint="Dining 450 · counter 650 · bar 750"),
+            Param("back_h", "Back height (from floor)", 850, "mm", 0, 1300, hint="0 for a stool"),
+            Param("footrest", "Footrest ring", "no", "option", choices=("no", "yes")),
+            Param("top", "Seat", "wood", "option", choices=("wood", "steel")),
+            Param("top_mm", "Seat thickness", 18, "count", 3, 40),
+            Param("frame", "Frame profile", "TUBE_25x25", "profile"),
+        ],
+    },
+    "sliding_gate": {
+        "name": "Sliding gate", "icon": "bi-arrow-left-right",
+        "params": [
+            Param("width", "Opening width", 4000, "mm", 1500, 10000),
+            Param("height", "Gate height", 1800, "mm", 1000, 3000),
+            Param("kind", "Type", "track", "option", choices=("track", "cantilever"),
+                  hint="Track: wheels on a ground rail. Cantilever: no rail across the opening, longer gate"),
+            Param("spacing", "Gap between bars", 120, "mm", 60, 300),
+            Param("sheet_height", "Sheet cladding at the bottom", 900, "mm", 0, 3000, hint="0 for bars only"),
+            Param("motor", "Ready for a motor (gear rack)", "no", "option", choices=("no", "yes")),
+            Param("frame", "Frame profile", "TUBE_50x50", "profile"),
+            Param("bar_profile", "Bar profile", "TUBE_25x25", "profile"),
+        ],
+    },
+    "door": {
+        "name": "Security / French / double door", "icon": "bi-door-open",
+        "params": [
+            Param("width", "Opening width", 900, "mm", 600, 3000),
+            Param("height", "Opening height", 2100, "mm", 1800, 3000),
+            Param("leaves", "Leaves", 1, "choice", choices=(1, 2)),
+            Param("style", "Infill", "bars", "option", choices=("bars", "sheet", "glass", "half"),
+                  hint="half = sheet below the lock rail, bars above"),
+            Param("spacing", "Gap between bars", 110, "mm", 60, 200),
+            Param("glass_mm", "Glass thickness", 6, "count", 4, 12),
+            Param("frame", "Door frame profile", "ANGLE_40x40", "profile"),
+            Param("leaf_profile", "Door leaf profile", "TUBE_40x40", "profile"),
+            Param("bar_profile", "Bar profile", "TUBE_20x20", "profile"),
+        ],
+    },
+    "railing": {
+        "name": "Stair / balcony railing", "icon": "bi-distribute-horizontal", "structural": True,
+        "params": [
+            Param("length", "Run length (along the floor)", 3000, "mm", 500, 20000),
+            Param("height", "Railing height", 1000, "mm", 700, 1300, hint="Balconies 1000–1100 mm"),
+            Param("kind", "Where", "balcony", "option", choices=("balcony", "stair")),
+            Param("pitch", "Stair angle (degrees)", 35, "count", 20, 45),
+            Param("spacing", "Gap between bars", 100, "mm", 60, 200, hint="100 mm or less where children are"),
+            Param("post_every", "Post every", 1200, "mm", 600, 2000),
+            Param("handrail", "Handrail profile", "TUBE_ROUND_32", "profile"),
+            Param("frame", "Post & bottom rail profile", "TUBE_40x40", "profile"),
+            Param("bar_profile", "Bar profile", "TUBE_20x20", "profile"),
+        ],
+    },
+    "fence": {
+        "name": "Fencing panels", "icon": "bi-bricks",
+        "params": [
+            Param("length", "Fence length", 10000, "mm", 1000, 200000),
+            Param("height", "Height above ground", 1800, "mm", 600, 3000),
+            Param("panel_w", "Panel width (post to post)", 2400, "mm", 1200, 3000),
+            Param("infill", "Infill", "bars", "option", choices=("bars", "mesh", "palisade")),
+            Param("spacing", "Gap between bars / pales", 110, "mm", 50, 250),
+            Param("rails", "Rails per panel", 2, "count", 2, 4),
+            Param("bury", "Post depth in the ground", 600, "mm", 300, 1000),
+            Param("frame", "Post profile", "TUBE_60x60", "profile"),
+            Param("rail", "Rail profile", "RECT_40x20", "profile"),
+            Param("bar_profile", "Bar / pale profile", "TUBE_20x20", "profile"),
+        ],
+    },
+    "tank_stand": {
+        "name": "Water-tank stand", "icon": "bi-droplet", "structural": True,
+        "params": [
+            Param("tank", "Tank size (litres)", "2500", "option", choices=("1000", "2000", "2500", "5000", "10000")),
+            Param("height", "Stand height", 3000, "mm", 1000, 9000, hint="Each 1 m of height adds about 0.1 bar of pressure"),
+            Param("brace_every", "Bracing level every", 1000, "mm", 600, 2000),
+            Param("deck", "Platform deck", "steel", "option", choices=("steel", "wood")),
+            Param("frame", "Leg profile", "TUBE_60x60", "profile"),
+            Param("beam", "Platform beam profile", "RECT_60x40", "profile"),
+            Param("brace", "Bracing profile", "ANGLE_40x40", "profile"),
+        ],
+    },
+    "solar_mount": {
+        "name": "Solar panel mounting frame", "icon": "bi-sun", "structural": True,
+        "params": [
+            Param("panels", "Panels", 6, "count", 1, 60),
+            Param("rows", "Rows (panels up the slope)", 1, "count", 1, 3),
+            Param("tilt", "Tilt (degrees)", 15, "count", 5, 45, hint="About the latitude: 12–17° in Malawi, facing north"),
+            Param("panel_l", "Panel length", 1722, "mm", 1000, 2400),
+            Param("panel_w", "Panel width", 1134, "mm", 600, 1400),
+            Param("front_h", "Front edge height", 500, "mm", 150, 2500),
+            Param("rail", "Panel rail profile", "ANGLE_40x40", "profile"),
+            Param("frame", "Leg & rafter profile", "TUBE_40x40", "profile"),
+        ],
+    },
+    "shelter": {
+        "name": "Carport / canopy / pergola", "icon": "bi-house", "structural": True,
+        "params": [
+            Param("kind", "Type", "carport", "option", choices=("carport", "canopy", "pergola"),
+                  hint="Canopy: fixed to a wall at the back, posts at the front only"),
+            Param("width", "Width", 5500, "mm", 1500, 15000, hint="One car about 3000, two cars 5500"),
+            Param("depth", "Depth", 5500, "mm", 1000, 10000),
+            Param("height", "Height (low side)", 2400, "mm", 2000, 4000),
+            Param("fall", "Roof fall (high side higher by)", 600, "mm", 0, 1500, hint="Rain runs off: at least 5°"),
+            Param("post_every", "Post every", 3000, "mm", 1500, 5000),
+            Param("purlin_every", "Purlin / slat every", 900, "mm", 150, 1200, hint="Roof sheets 900–1200 · pergola slats 300"),
+            Param("gutter", "Gutter", "yes", "option", choices=("no", "yes")),
+            Param("frame", "Post profile", "TUBE_60x60", "profile"),
+            Param("beam", "Beam & rafter profile", "RECT_60x40", "profile"),
+            Param("purlin", "Purlin / slat profile", "RECT_50x25", "profile"),
         ],
     },
 }
@@ -522,8 +670,438 @@ def build_shelf(v: dict) -> tuple[list[Member], list[dict], dict]:
         "view": "iso", "dims": dims, "box": (W, D, H), "panels": panels, "extras": extras, "facts": {"levels": n}}
 
 
+def _box_frame(name, code, x0, y0, x1, y1, z, a):
+    """Rectangular frame at height z: two long rails (full length) and two short rails between them."""
+    return [Member(f"{name} (long)", code, round(x1 - x0), [((x0, y0, z), (x1, y0, z)), ((x0, y1, z), (x1, y1, z))]),
+            Member(f"{name} (short)", code, round(y1 - y0 - 2 * a), [((x0, y0, z), (x0, y1, z)), ((x1, y0, z), (x1, y1, z))])]
+
+
+def _merge(members: list[Member]) -> list[Member]:
+    """One cut-list line per (name, profile, length)."""
+    out: dict = {}
+    for mm in members:
+        if mm.qty == 0 or mm.length <= 0:
+            continue
+        k = (mm.name, mm.code, mm.length, id(mm.path) if mm.path else 0)
+        if k in out:
+            out[k].segs += mm.segs
+        else:
+            out[k] = Member(mm.name, mm.code, mm.length, list(mm.segs), mm.path)
+    return list(out.values())
+
+
+def build_bunk_bed(v: dict) -> tuple[list[Member], list[dict], dict]:
+    """Two decks on four posts, guard rails round the top deck, ladder at the foot end."""
+    L, W, h1, gap, g = v["length"], v["width"], v["bottom_h"], v["deck_gap"], v["guard_h"]
+    fr, sl, rg = v["frame"], v["slat_profile"], v["rung_profile"]
+    a = PROFILES[fr][2]
+    h2 = h1 + gap
+    post = h2 + g
+    ladder_w = 400
+    m = [Member("Post", fr, post, [((x, y, 0), (x, y, post)) for x in (0, L) for y in (0, W)])]
+    for z in (h1, h2):
+        m += _box_frame("Deck rail", fr, 0, 0, L, W, z, a)
+        xs = [L * (i + 1) / (v["slats"] + 1) for i in range(v["slats"])]
+        m.append(Member("Slat", sl, round(W - 2 * a), [((x, 0, z), (x, W, z)) for x in xs]))
+    gz = post - a / 2
+    m.append(Member("Guard rail (wall side)", fr, round(L - 2 * a), [((0, W, gz), (L, W, gz))]))
+    m.append(Member("Guard rail (ladder side)", fr, round(L - ladder_w - 2 * a), [((0, 0, gz), (L - ladder_w, 0, gz))]))
+    m.append(Member("Head / foot top rail", fr, round(W - 2 * a), [((0, 0, gz), (0, W, gz)), ((L, 0, gz), (L, W, gz))]))
+    m.append(Member("Ladder stile", fr, post, [((L - ladder_w, 0, 0), (L - ladder_w, 0, post))]))
+    n_r = max(2, int(h2 // v["rung_gap"]))
+    zs = [h2 * (i + 1) / (n_r + 1) for i in range(n_r)] + [h2]
+    m.append(Member("Ladder rung", rg, round(ladder_w - a), [((L - ladder_w, 0, z), (L, 0, z)) for z in zs]))
+    extras = [("LEG_CAP", "Leg cap / foot", 4, "piece", ""),
+              ("WALL_BRACKET", "Wall bracket & bolts", 2, "set", "fix the top bunk to the wall")]
+    dims = [{"label": f"{L} mm", "a": (0, -1, 0), "b": (L, -1, 0)}, {"label": f"{W} mm", "a": (L + 1, 0, 0), "b": (L + 1, W, 0)},
+            {"label": f"{post} mm", "a": (0, -1, 0), "b": (0, -1, post)}]
+    notes = []
+    if g < 160 + 150:
+        notes.append("The guard rail should stand at least 160 mm above the top mattress.")
+    return _merge(m), [], {"view": "iso", "dims": dims, "box": (L, W, post), "extras": extras, "notes": notes,
+                           "facts": {"decks": 2, "rungs": len(zs), "top_deck": f"{h2} mm"}}
+
+
+def build_wardrobe(v: dict) -> tuple[list[Member], list[dict], dict]:
+    W, D, H = v["width"], v["depth"], v["height"]
+    fr, dp = v["frame"], v["door_profile"]
+    a = PROFILES[fr][2]
+    plinth = 100
+    m = [Member("Upright", fr, H, [((x, y, 0), (x, y, H)) for x in (0, W) for y in (0, D)])]
+    for z in (plinth, H - a / 2):
+        m += _box_frame("Frame rail", fr, 0, 0, W, D, z, a)
+    split = W > 900 and v["hanging"] == "yes" and v["shelves"] > 0
+    xs_div = [W / 2] if split else []
+    if xs_div:
+        m.append(Member("Divider upright", fr, round(H - plinth - a), [((W / 2, y, plinth), (W / 2, y, H)) for y in (0, D)]))
+    shelf_x1 = W / 2 if split else W
+    panels, extras, sheets = [], [], []
+    n = v["shelves"]
+    if n:
+        zs = [plinth + (H - plinth) * (i + 1) / (n + 1) for i in range(n)] if not (v["hanging"] == "yes" and not split) \
+            else [plinth + (H * 0.55 - plinth) * (i + 1) / (n + 1) for i in range(n)]
+        m.append(Member("Shelf rail (front/back)", "ANGLE_25x25", round(shelf_x1 - 2 * a),
+                        [((0, y, z), (shelf_x1, y, z)) for z in zs for y in (0, D)]))
+        m.append(Member("Shelf rail (side)", "ANGLE_25x25", round(D - 2 * a),
+                        [((x, 0, z), (x, D, z)) for z in zs for x in (0, shelf_x1)]))
+        for z in zs:
+            panels.append({"poly": _rect(0, 0, shelf_x1, D, z), "kind": "top_" + v["top"]})
+            _top_lines(extras, sheets, v["top"], shelf_x1 - 2 * a, D - 2 * a, v["top_mm"], "shelf")
+    if v["hanging"] == "yes":
+        hx0 = W / 2 if split else 0
+        hz = H - 280
+        m.append(Member("Hanging rail", "TUBE_ROUND_25", round(W - hx0 - 2 * a), [((hx0, D / 2, hz), (W, D / 2, hz))]))
+    nd = v["doors"]
+    if nd:
+        dw = (W - 4 * (nd + 1)) / nd
+        dh = H - plinth - 8
+        dx = [4 + i * (dw + 4) for i in range(nd)]
+        m.append(Member("Door stile", dp, round(dh), [((x, -5, plinth), (x, -5, plinth + dh)) for x0 in dx for x in (x0, x0 + dw)]))
+        m.append(Member("Door rail", dp, round(dw - 2 * PROFILES[dp][2]),
+                        [((x0, -5, z), (x0 + dw, -5, z)) for x0 in dx for z in (plinth, plinth + dh)]))
+        sheets.append({"name": "Door sheet", "w": dw, "h": dh, "qty": nd})
+        panels += [{"poly": [(x0, -6, plinth), (x0 + dw, -6, plinth), (x0 + dw, -6, plinth + dh), (x0, -6, plinth + dh)],
+                    "kind": "door"} for x0 in dx]
+        extras += [("HINGE_CUPBOARD", "Cupboard hinge", nd * (3 if dh > 1500 else 2), "piece", ""),
+                   ("HANDLE_CUPBOARD", "Door handle", nd, "piece", ""),
+                   ("CAM_LOCK", "Cam lock", max(1, nd // 2), "piece", "")]
+    if v["cladding"] == "yes":
+        sheets += [{"name": "Side sheet", "w": D, "h": H - plinth, "qty": 2}, {"name": "Back sheet", "w": W, "h": H - plinth, "qty": 1},
+                   {"name": "Top sheet", "w": W, "h": D, "qty": 1}]
+    merged = {}
+    for code, name, qty, unit, why in extras:
+        k = (code, name, unit)
+        merged[k] = (merged.get(k, (0, why))[0] + qty, why)
+    extras = [(c, nm, round(q, 4) if u == "m²" else (1 if c == "SCREW_BOX" else q), u, why) for (c, nm, u), (q, why) in merged.items()]
+    extras.append(("LEG_CAP", "Foot cap", 4, "piece", ""))
+    dims = [{"label": f"{W} mm", "a": (0, -1, 0), "b": (W, -1, 0)}, {"label": f"{D} mm", "a": (W + 1, 0, 0), "b": (W + 1, D, 0)},
+            {"label": f"{H} mm", "a": (0, -1, 0), "b": (0, -1, H)}]
+    return _merge(m), sheets, {"view": "iso", "dims": dims, "box": (W, D, H), "panels": panels, "extras": extras,
+                               "facts": {"doors": nd, "levels": n}}
+
+
+def build_chair(v: dict) -> tuple[list[Member], list[dict], dict]:
+    Wd, Dd, Hs, Hb = v["seat_w"], v["seat_d"], v["seat_h"], v["back_h"]
+    fr = v["frame"]
+    a = PROFILES[fr][2]
+    t = v["top_mm"]
+    hs = Hs - t
+    back = Hb > Hs + 150
+    m = [Member("Front leg", fr, round(hs), [((x, 0, 0), (x, 0, hs)) for x in (0, Wd)]),
+         Member("Back leg" if back else "Leg", fr, round(Hb if back else hs), [((x, Dd, 0), (x, Dd, Hb if back else hs)) for x in (0, Wd)])]
+    m += _box_frame("Seat rail", fr, 0, 0, Wd, Dd, hs - a / 2, a)
+    if back:
+        m.append(Member("Back rail", fr, round(Wd - 2 * a), [((0, Dd, z), (Wd, Dd, z)) for z in (Hb - a / 2, Hs + (Hb - Hs) * 0.45)]))
+    if v["footrest"] == "yes" or Hs >= 600:
+        z = min(300, hs * 0.4)
+        m += _box_frame("Footrest", fr, 0, 0, Wd, Dd, z, a)
+    panels, extras, sheets = [{"poly": _rect(-5, -5, Wd + 5, Dd + 5, hs), "kind": "top_" + v["top"]}], [], []
+    _top_lines(extras, sheets, v["top"], Wd + 10, Dd + 10, t, "seat")
+    extras.append(("LEG_CAP", "Leg cap / foot", 4, "piece", ""))
+    H = max(Hb if back else Hs, Hs)
+    dims = [{"label": f"{Wd} mm", "a": (0, -1, 0), "b": (Wd, -1, 0)}, {"label": f"{Dd} mm", "a": (Wd + 1, 0, 0), "b": (Wd + 1, Dd, 0)},
+            {"label": f"{H} mm", "a": (0, -1, 0), "b": (0, -1, H)}]
+    return _merge(m), sheets, {"view": "iso", "dims": dims, "box": (Wd, Dd, H), "panels": panels, "extras": extras,
+                               "facts": {"seat_h": f"{Hs} mm", "kind": "Chair" if back else "Stool"}}
+
+
+def build_sliding_gate(v: dict) -> tuple[list[Member], list[dict], dict]:
+    """One leaf that rolls sideways. Track gates are a little wider than the opening and run on
+    V-wheels along a ground rail; cantilever gates carry a 40% tail and need no rail across the opening."""
+    W, H = v["width"], v["height"]
+    fr, bp = v["frame"], v["bar_profile"]
+    a, b = PROFILES[fr][2], PROFILES[bp][2]
+    cant = v["kind"] == "cantilever"
+    lw = round(W * 1.4) if cant else W + 200
+    y0 = 80 if not cant else 120  # leaf sits above the wheels / carriage
+    S = min(v["sheet_height"], H - 2 * a - 100) if v["sheet_height"] else 0
+    top = y0 + H
+    infill_w = (W + 100) if cant else lw
+    m = [Member("Frame top/bottom", fr, lw, [((0, y0, 0), (lw, y0, 0)), ((0, top, 0), (lw, top, 0))]),
+         Member("Frame stile", fr, H - 2 * a, [((x, y0, 0), (x, top, 0)) for x in (0, lw)])]
+    mid_y = y0 + (S if S else H / 2)
+    m.append(Member("Mid rail", fr, round(lw - 2 * a), [((0, mid_y, 0), (lw, mid_y, 0))]))
+    bars = [((a + x, mid_y if S else y0, 0), (a + x, top, 0)) for x in _bars(infill_w - 2 * a, v["spacing"], b)]
+    m.append(Member("Vertical bar", bp, round((H - a - S) if S else H - 2 * a), bars))
+    if cant:  # tail: triangulated, no infill
+        x1 = infill_w
+        m.append(Member("Tail stile", fr, H - 2 * a, [((x1, y0, 0), (x1, top, 0))]))
+        m.append(Member("Tail brace", fr, round(math.hypot(lw - x1, H)), [((x1, y0, 0), (lw, top, 0))]))
+        m.append(Member("Bottom guide beam", "RECT_60x40", lw, [((0, y0 - 60, 0), (lw, y0 - 60, 0))]))
+    else:
+        m.append(Member("Ground track (inverted angle)", "ANGLE_40x40", 2 * lw, [((0, 0, 0), (2 * lw, 0, 0))]))
+    sheets = [{"name": "Sheet cladding", "w": infill_w - 2 * a, "h": S - a, "qty": 1}] if S else []
+    extras = ([("CANTILEVER_ROLLER", "Cantilever roller carriage", 2, "piece", "")] if cant else
+              [("V_WHEEL", "V-groove wheel", 2, "piece", "under the leaf")])
+    extras += [("GUIDE_ROLLER", "Top guide roller set", 1, "set", "keeps the gate upright"),
+               ("GATE_STOPPER", "Gate stopper", 2, "piece", "both ends of travel"),
+               ("GATE_CATCHER", "Gate catcher", 1, "piece", ""),
+               ("LOCK_PADLOCK", "Padlock hasp & staple", 1, "set", "")]
+    if v["motor"] == "yes":
+        extras.append(("GEAR_RACK_M", "Gear rack (for the motor)", round(lw / 1000, 2), "m", "motor itself not included"))
+    dims = [{"label": f"opening {W} mm", "a": (0, -1, 0), "b": (W, -1, 0)},
+            {"label": f"{H} mm", "a": (-1, y0, 0), "b": (-1, top, 0)}]
+    if lw != W:
+        dims.append({"label": f"gate {lw} mm", "a": (0, top + 1, 0), "b": (lw, top + 1, 0)})
+    return _merge(m), sheets, {"view": "front", "dims": dims, "box": (2 * lw if not cant else lw, top, 0),
+                               "sheet_h": S, "sheet_y0": y0, "leaves": [(a, infill_w - 2 * a)] if S else [],
+                               "extras": extras, "facts": {"gate_len": f"{lw} mm", "type": "Cantilever" if cant else "Track"}}
+
+
+def build_door(v: dict) -> tuple[list[Member], list[dict], dict]:
+    W, H, n = v["width"], v["height"], v["leaves"]
+    fr, lp, bp = v["frame"], v["leaf_profile"], v["bar_profile"]
+    a, l, b = PROFILES[fr][2], PROFILES[lp][2], PROFILES[bp][2]
+    gap = 5
+    lw = (W - 2 * a - gap * (n + 1)) / n
+    lh = H - a - 2 * gap  # no threshold: leaf to just above the floor
+    y_lock = 1000
+    m = [Member("Door frame head", fr, W, [((0, H, 0), (W, H, 0))]),
+         Member("Door frame jamb", fr, H, [((x, 0, 0), (x, H, 0)) for x in (0, W)])]
+    stiles, rails, mids, bars, panels, extras, sheets = [], [], [], [], [], [], []
+    style = v["style"]
+    for i in range(n):
+        x0 = a + gap + i * (lw + gap)
+        x1 = x0 + lw
+        stiles += [((x0, gap, 0), (x0, gap + lh, 0)), ((x1, gap, 0), (x1, gap + lh, 0))]
+        rails += [((x0, gap, 0), (x1, gap, 0)), ((x0, gap + lh, 0), (x1, gap + lh, 0))]
+        mids.append(((x0, y_lock, 0), (x1, y_lock, 0)))
+        if style in ("bars", "half"):
+            ylo = y_lock if style == "half" else gap
+            for x in _bars(lw - 2 * l, v["spacing"], b):
+                bars.append(((x0 + l + x, ylo, 0), (x0 + l + x, gap + lh, 0)))
+        if style == "glass":
+            for ya, yb in ((gap + l, y_lock - l / 2), (y_lock + l / 2, gap + lh - l)):
+                panels.append({"poly": _rect(x0 + l, ya, x1 - l, yb), "kind": "glass_clear"})
+    m += [Member("Leaf stile", lp, round(lh), stiles), Member("Leaf rail", lp, round(lw - 2 * l), rails),
+          Member("Lock rail", lp, round(lw - 2 * l), mids)]
+    if bars:
+        bl = (gap + lh - y_lock - l) if style == "half" else (lh - 2 * l)
+        m.append(Member("Vertical bar", bp, round(bl), bars))
+    if style in ("sheet", "half"):
+        sh = (y_lock - gap - l) if style == "half" else (lh - 2 * l)
+        sheets.append({"name": "Door sheet", "w": lw - 2 * l, "h": sh, "qty": n})
+    if style == "glass":
+        gw, gh1, gh2 = round(lw - 2 * l - 4), round(y_lock - gap - 1.5 * l - 4), round(lh - y_lock - 1.5 * l - 4)
+        area = n * gw * (gh1 + gh2) / 1e6
+        extras += [("GLASS_%dMM_M2" % v["glass_mm"], f"Toughened glass {v['glass_mm']} mm", round(area, 2), "m²",
+                    f"{2 * n} pane(s): {gw}×{gh1} and {gw}×{gh2} mm"),
+                   ("SILICONE_TUBE", "Glazing silicone", round(n * 2 * 2 * (gw + (gh1 + gh2) / 2) / 1000 / 8, 3), "tube", "")]
+        m.append(Member("Glazing bead", "FLAT_20x3", gw, [((0, 0, 0), (0, 0, 0))] * (4 * n)))
+    extras += [("HINGE_DOOR", "Heavy door hinge", 3 * n, "piece", "three per leaf"),
+               ("LOCK_MORTICE", "Mortice lock with handles", 1, "set", ""),
+               ("FRAME_ANCHOR", "Frame anchor (lug & bolt)", 6, "piece", "")]
+    if n == 2:
+        extras.append(("TOWER_BOLT", "Tower bolt 6 in", 2, "piece", "top and bottom of the fixed leaf"))
+    dims = [{"label": f"{W} mm", "a": (0, -1, 0), "b": (W, -1, 0)}, {"label": f"{H} mm", "a": (-1, 0, 0), "b": (-1, H, 0)}]
+    return _merge(m), sheets, {"view": "front", "dims": dims, "box": (W, H, 0), "panels": panels, "extras": extras,
+                               "sheet_h": (y_lock - gap if style == "half" else lh) if style in ("sheet", "half") else 0,
+                               "sheet_y0": gap, "leaves": [(a + gap + i * (lw + gap), lw) for i in range(n)],
+                               "facts": {"leaves": n, "infill": {"bars": "Bars", "sheet": "Steel sheet", "glass": "Glass",
+                                                                 "half": "Sheet + bars"}[style]}}
+
+
+def build_railing(v: dict) -> tuple[list[Member], list[dict], dict]:
+    L, H = v["length"], v["height"]
+    stair = v["kind"] == "stair"
+    ang = math.radians(v["pitch"]) if stair else 0
+    rise = L * math.tan(ang)
+    hr, fr, bp = v["handrail"], v["frame"], v["bar_profile"]
+    a, b = PROFILES[fr][2], PROFILES[bp][2]
+    slope_len = round(math.hypot(L, rise))
+    bot = 100  # clear gap under the bottom rail
+
+    def y(x):
+        return rise * x / L if L else 0
+    n_bays = max(1, math.ceil(L / v["post_every"]))
+    px = [L * i / n_bays for i in range(n_bays + 1)]
+    m = [Member("Post", fr, H, [((x, y(x), 0), (x, y(x) + H, 0)) for x in px]),
+         Member("Handrail", hr, slope_len, [((0, H, 0), (L, rise + H, 0))]),
+         Member("Bottom rail", fr, slope_len, [((0, bot, 0), (L, rise + bot, 0))])]
+    bars = []
+    horiz_gap = (v["spacing"] + b) / (math.cos(ang) if stair else 1)  # clear gap measured square to the bars
+    for i in range(n_bays):
+        x0, x1 = px[i] + a / 2, px[i + 1] - a / 2
+        for x in _bars(x1 - x0, round(horiz_gap - b), b):
+            bars.append(((x0 + x, y(x0 + x) + bot, 0), (x0 + x, y(x0 + x) + H, 0)))
+    m.append(Member("Vertical bar", bp, round(H - bot - PROFILES[hr][2] / 2), bars))
+    extras = [("BASE_PLATE_150", "Base plate 150×150×6", len(px), "piece", "one per post"),
+              ("ANCHOR_BOLT_M12", "Anchor bolt M12", 4 * len(px), "piece", "four per post")]
+    notes = []
+    if v["spacing"] > 100:
+        notes.append("Gaps over 100 mm let a child's head through: use 100 mm or less where children are.")
+    dims = [{"label": f"{L} mm", "a": (0, -1, 0), "b": (L, -1, 0)}, {"label": f"{H} mm", "a": (-1, 0, 0), "b": (-1, H, 0)}]
+    return _merge(m), [], {"view": "front", "dims": dims, "box": (L, H + rise, 0), "extras": extras, "notes": notes,
+                           "facts": {"posts": len(px), "rail_len": f"{slope_len} mm"}}
+
+
+def build_fence(v: dict) -> tuple[list[Member], list[dict], dict]:
+    L, H, pw = v["length"], v["height"], v["panel_w"]
+    fr, rl, bp = v["frame"], v["rail"], v["bar_profile"]
+    a, r, b = PROFILES[fr][2], PROFILES[rl][2], PROFILES[bp][2]
+    n = max(1, math.ceil(L / pw))
+    pw = L / n
+    px = [i * pw for i in range(n + 1)]
+    bury = v["bury"]
+    m = [Member("Post", fr, H + bury, [((x, -bury, 0), (x, H, 0)) for x in px])]
+    ys = [150 + (H - 300) * j / (v["rails"] - 1) for j in range(v["rails"])]
+    m.append(Member("Rail", rl, round(pw - a), [((x + a / 2, yy, 0), (x + pw - a / 2, yy, 0)) for x in px[:-1] for yy in ys]))
+    extras = []
+    if v["infill"] in ("bars", "palisade"):
+        code = bp if v["infill"] == "bars" else "FLAT_50x5"
+        sz = PROFILES[code][2]
+        bars = []
+        top = H if v["infill"] == "bars" else H + 80  # pales stand proud of the top rail
+        for x in px[:-1]:
+            for xx in _bars(pw - a, v["spacing"], sz):
+                bars.append(((x + a / 2 + xx, 50, 0), (x + a / 2 + xx, top, 0)))
+        m.append(Member("Pale" if v["infill"] == "palisade" else "Vertical bar", code, round(top - 50), bars))
+    else:
+        area = round(n * (pw - a) * (H - 100) / 1e6, 2)
+        extras.append(("WELDED_MESH_M2", "Welded mesh panel", area, "m²", f"{n} panel(s)"))
+        mesh = [{"poly": _rect(x + a / 2, 50, x + pw - a / 2, H - 50), "kind": "mesh"} for x in px[:-1]]
+    extras += [("CEMENT_BAG", "Cement 50 kg (post footings)", round(0.5 * (n + 1), 2), "bag", "half a bag per post"),
+               ("POST_CAP", "Post cap", n + 1, "piece", "")]
+    dims = [{"label": f"{round(L)} mm", "a": (0, -1, 0), "b": (L, -1, 0)}, {"label": f"{H} mm", "a": (-1, 0, 0), "b": (-1, H, 0)}]
+    return _merge(m), [], {"view": "front", "dims": dims, "box": (L, H, 0), "extras": extras,
+                           "panels": mesh if v["infill"] == "mesh" else [],
+                           "facts": {"panels": n, "posts": n + 1, "panel_w": f"{round(pw)} mm"}}
+
+
+TANK_DIAMETER = {1000: 1100, 2000: 1400, 2500: 1500, 5000: 1900, 10000: 2400}
+
+
+def build_tank_stand(v: dict) -> tuple[list[Member], list[dict], dict]:
+    litres = int(v["tank"])
+    side = TANK_DIAMETER[litres] + 150
+    H = v["height"]
+    fr, bm, br = v["frame"], v["beam"], v["brace"]
+    a = PROFILES[fr][2]
+    m = [Member("Leg", fr, H, [((x, y, 0), (x, y, H)) for x in (0, side) for y in (0, side)])]
+    m += _box_frame("Platform beam", bm, 0, 0, side, side, H, a)
+    nj = max(2, math.ceil(side / 350) - 1)
+    m.append(Member("Platform joist", bm, round(side - 2 * a), [((side * (i + 1) / (nj + 1), 0, H), (side * (i + 1) / (nj + 1), side, H)) for i in range(nj)]))
+    levels = [H * k / math.ceil(H / v["brace_every"]) for k in range(1, math.ceil(H / v["brace_every"]))]
+    for z in levels:
+        m += _box_frame("Bracing ring", br, 0, 0, side, side, z, a)
+    zs = [0] + levels + [H]
+    diag = []
+    for z0, z1 in zip(zs, zs[1:]):
+        for (xa, ya), (xb, yb) in (((0, 0), (side, 0)), ((side, 0), (side, side)), ((side, side), (0, side)), ((0, side), (0, 0))):
+            diag += [((xa, ya, z0), (xb, yb, z1)), ((xb, yb, z0), (xa, ya, z1))]
+    bay = zs[1] - zs[0]
+    m.append(Member("Cross brace", br, round(math.hypot(side, bay)), diag))
+    panels = [{"poly": _rect(-20, -20, side + 20, side + 20, H), "kind": "top_" + v["deck"]}]
+    sheets, extras = [], []
+    _top_lines(extras, sheets, "steel" if v["deck"] == "steel" else "wood", side + 40, side + 40, 25, "platform deck")
+    if v["deck"] == "steel":
+        sheets = [dict(sheets[0], code="SHEET_3", label="Chequer plate 3 mm (2.4×1.2 m)")] if sheets else []
+    extras += [("BASE_PLATE_200", "Base plate 200×200×8", 4, "piece", ""), ("ANCHOR_BOLT_M16", "Anchor bolt M16", 16, "piece", ""),
+               ("CEMENT_BAG", "Cement 50 kg (footings)", 4, "bag", "one per leg footing")]
+    load = litres + {1000: 30, 2000: 50, 2500: 60, 5000: 110, 10000: 220}[litres]
+    dims = [{"label": f"{side} mm", "a": (0, -1, 0), "b": (side, -1, 0)}, {"label": f"{H} mm", "a": (0, -1, 0), "b": (0, -1, H)}]
+    return _merge(m), sheets, {"view": "iso", "dims": dims, "box": (side, side, H), "panels": panels, "extras": extras,
+                               "facts": {"load": f"about {load:,} kg full", "platform": f"{side}×{side} mm",
+                                         "pressure": f"about {H / 10000:.1f} bar"}}
+
+
+def build_solar_mount(v: dict) -> tuple[list[Member], list[dict], dict]:
+    n, rows, tilt = v["panels"], v["rows"], math.radians(v["tilt"])
+    pl, pwid = v["panel_l"], v["panel_w"]
+    per_row = math.ceil(n / rows)
+    Wd = per_row * (pwid + 20) + 20
+    slope = rows * (pl + 20) + 20
+    run, rise = slope * math.cos(tilt), slope * math.sin(tilt)
+    h0 = v["front_h"]
+    fr, rl = v["frame"], v["rail"]
+    a = PROFILES[fr][2]
+    n_raft = max(2, math.ceil(Wd / 1500) + 1)
+    rx = [Wd * i / (n_raft - 1) for i in range(n_raft)]
+
+    def pt(x, s, up=0):  # s = distance up the slope from the front edge
+        return (x, s * math.cos(tilt), h0 + s * math.sin(tilt) + up)
+    m = [Member("Rafter", fr, round(slope), [(pt(x, 0), pt(x, slope)) for x in rx]),
+         Member("Front leg", fr, h0, [((x, 0, 0), pt(x, 0)) for x in rx]),
+         Member("Rear leg", fr, round(h0 + rise), [((x, run, 0), pt(x, slope)) for x in rx]),
+         Member("Leg brace", fr, round(math.hypot(run, h0 + rise / 2)), [((x, 0, 0), pt(x, slope * 0.75)) for x in rx])]
+    rail_s = [r * (pl + 20) + 20 + f * pl for r in range(rows) for f in (0.2, 0.8)]
+    m.append(Member("Panel rail", rl, round(Wd), [(pt(0, s, 20), pt(Wd, s, 20)) for s in rail_s]))
+    panels = []
+    for r in range(rows):
+        for c in range(per_row):
+            if r * per_row + c >= n:
+                continue
+            x0, s0 = 20 + c * (pwid + 20), 20 + r * (pl + 20)
+            panels.append({"poly": [pt(x0, s0, 45), pt(x0 + pwid, s0, 45), pt(x0 + pwid, s0 + pl, 45), pt(x0, s0 + pl, 45)],
+                           "kind": "pv"})
+    legs = 2 * n_raft
+    extras = [("MID_CLAMP", "Mid clamp", 2 * max(0, per_row - 1) * rows, "piece", "between panels"),
+              ("END_CLAMP", "End clamp", 4 * rows, "piece", "ends of each row"),
+              ("BASE_PLATE_150", "Base plate 150×150×6", legs, "piece", ""),
+              ("ANCHOR_BOLT_M12", "Anchor bolt M12", 2 * legs, "piece", "")]
+    dims = [{"label": f"{round(Wd)} mm", "a": (0, -1, 0), "b": (Wd, -1, 0)},
+            {"label": f"{round(h0 + rise)} mm", "a": (Wd + 1, run, 0), "b": (Wd + 1, run, h0 + rise)}]
+    return _merge(m), [], {"view": "iso", "dims": dims, "box": (Wd, run, h0 + rise + 45), "panels": panels, "extras": extras,
+                           "facts": {"panels": n, "tilt": f"{v['tilt']}°", "array": f"{round(Wd)}×{round(slope)} mm"}}
+
+
+def build_shelter(v: dict) -> tuple[list[Member], list[dict], dict]:
+    """Posts, edge beams, rafters front to back with a fall, purlins (or pergola slats) across."""
+    kind = v["kind"]
+    Wd, D, H, fall = v["width"], v["depth"], v["height"], v["fall"]
+    fr, bm, pu = v["frame"], v["beam"], v["purlin"]
+    a = PROFILES[fr][2]
+    if kind == "pergola":
+        fall = 0
+    hi = H + fall  # back (high) side; canopy is fixed to the wall there
+    n_p = max(2, math.ceil(Wd / v["post_every"]) + 1)
+    px = [Wd * i / (n_p - 1) for i in range(n_p)]
+    rows = (0,) if kind == "canopy" else (0, D)
+    m = [Member("Post (front)", fr, H, [((x, 0, 0), (x, 0, H)) for x in px])]
+    if kind != "canopy":
+        m.append(Member("Post (back)", fr, hi, [((x, D, 0), (x, D, hi)) for x in px]))
+    else:
+        m.append(Member("Wall plate", bm, Wd, [((0, D, hi), (Wd, D, hi))]))
+    m.append(Member("Edge beam (front)", bm, Wd, [((0, 0, H), (Wd, 0, H))]))
+    if kind != "canopy":
+        m.append(Member("Edge beam (back)", bm, Wd, [((0, D, hi), (Wd, D, hi))]))
+    raft_len = round(math.hypot(D, fall))
+    n_r = max(n_p, math.ceil(Wd / 1200) + 1)
+    rx = [Wd * i / (n_r - 1) for i in range(n_r)]
+    m.append(Member("Rafter", bm, raft_len, [((x, 0, H), (x, D, hi)) for x in rx]))
+    n_pu = max(2, math.ceil(raft_len / v["purlin_every"]) + 1)
+    m.append(Member("Pergola slat" if kind == "pergola" else "Purlin", pu, round(Wd + (300 if kind == "pergola" else 0)),
+                    [((-150 if kind == "pergola" else 0, D * i / (n_pu - 1), H + fall * i / (n_pu - 1) + 50),
+                      (Wd + (150 if kind == "pergola" else 0), D * i / (n_pu - 1), H + fall * i / (n_pu - 1) + 50))
+                     for i in range(n_pu)]))
+    m.append(Member("Knee brace", fr, 600, [((x, y, H - 400), (x, y + (400 if y == 0 else -400), H)) for x in (px[0], px[-1]) for y in rows]))
+    panels, extras = [], []
+    if kind != "pergola":
+        cover_w, cover_d = Wd + 300, raft_len + 300
+        panels.append({"poly": [(-150, -150, H + 80), (Wd + 150, -150, H + 80), (Wd + 150, D + 150, hi + 80), (-150, D + 150, hi + 80)],
+                       "kind": "roof"})
+        area = round(cover_w * cover_d / 1e6, 2)
+        extras += [("ROOF_SHEET_M2", "IBR roof sheeting 0.47 mm", area, "m²", f"{cover_w}×{cover_d} mm with 150 mm overhang"),
+                   ("ROOFING_SCREW", "Roofing screw with washer", math.ceil(area * 6), "piece", "about 6 per m²")]
+        if v["gutter"] == "yes":
+            extras.append(("GUTTER_M", "Gutter with brackets", round(cover_w / 1000, 2), "m", "on the low side"))
+    posts = n_p * len(rows)
+    extras += [("BASE_PLATE_200", "Base plate 200×200×8", posts, "piece", ""), ("ANCHOR_BOLT_M16", "Anchor bolt M16", 4 * posts, "piece", ""),
+               ("CEMENT_BAG", "Cement 50 kg (footings)", posts, "bag", "one per post footing")]
+    if kind == "canopy":
+        extras.append(("WALL_ANCHOR_M12", "Wall anchor M12", 2 * n_r, "piece", "fix the wall plate"))
+    slope_deg = round(math.degrees(math.atan2(fall, D)), 1)
+    notes = [] if kind == "pergola" or slope_deg >= 5 else [f"The roof falls only {slope_deg}°: 5° or more keeps water off."]
+    dims = [{"label": f"{Wd} mm", "a": (0, -1, 0), "b": (Wd, -1, 0)}, {"label": f"{D} mm", "a": (Wd + 1, 0, 0), "b": (Wd + 1, D, 0)},
+            {"label": f"{H} mm", "a": (0, -1, 0), "b": (0, -1, H)}]
+    return _merge(m), [], {"view": "iso", "dims": dims, "box": (Wd, D, hi + 80), "panels": panels, "extras": extras, "notes": notes,
+                           "facts": {"posts": posts, "slope": f"{slope_deg}°", "roof_m2": extras[0][2] if kind != "pergola" else "open"}}
+
+
 BUILDERS = {"bed": build_bed, "window": build_window, "gate": build_gate, "steel_window": build_steel_window,
-            "table": build_table, "shelf": build_shelf}
+            "table": build_table, "shelf": build_shelf, "bunk_bed": build_bunk_bed, "wardrobe": build_wardrobe,
+            "chair": build_chair, "sliding_gate": build_sliding_gate, "door": build_door, "railing": build_railing,
+            "fence": build_fence, "tank_stand": build_tank_stand, "solar_mount": build_solar_mount, "shelter": build_shelter}
 
 
 # ------------------------------------------------------------------ cutting
@@ -789,7 +1367,8 @@ def estimate_many(items: list[dict], prices: dict | None = None, *, labour_rate=
 # ------------------------------------------------------------------ drawing
 PANEL_FILL = {"glass_clear": ("#bfe3f5", 0.55), "glass_frosted": ("#e2e8f0", 0.9), "glass_none": ("#ffffff", 0),
               "top_wood": ("#b07a46", 0.92), "top_glass": ("#bfe3f5", 0.55), "top_steel": ("#94a3b8", 0.85),
-              "top_none": ("#ffffff", 0)}
+              "top_none": ("#ffffff", 0), "pv": ("#1e3a8a", 0.95), "roof": ("#9ca3af", 0.9),
+              "mesh": ("#cbd5e1", 0.45), "door": ("#94a3b8", 0.3)}
 
 
 def _projector(view_kind: str, proj: str | None):
@@ -883,8 +1462,9 @@ def draw(members: list[Member], sheets: list[dict], view: dict, values: dict, *,
         out.append("</g>")
     # gate cladding
     if view.get("sheet_h") and (proj is None or proj == "front"):
+        y0 = view.get("sheet_y0", 0)
         for x0, lw in view.get("leaves", []):
-            a, b = P((x0, 0, 0)), P((x0 + lw, view["sheet_h"], 0))
+            a, b = P((x0, y0, 0)), P((x0 + lw, y0 + view["sheet_h"], 0))
             fill = steel if mode == "render" else "#94a3b8"
             out.append(f'<rect x="{min(a[0], b[0]):.0f}" y="{min(a[1], b[1]):.0f}" width="{abs(b[0] - a[0]):.0f}" '
                        f'height="{abs(b[1] - a[1]):.0f}" fill="{fill}" fill-opacity="{.9 if mode == "render" else .35}"/>')
@@ -964,7 +1544,8 @@ def draw(members: list[Member], sheets: list[dict], view: dict, values: dict, *,
 # Each preset is a starting point the welder edits: a family plus dimensions. Pictures are drawn
 # from the same geometry the cut list uses, so the catalogue never shows something we can't build.
 CATEGORIES = [("windows", "Windows", "bi-window"), ("furniture", "Furniture", "bi-lamp"),
-              ("gates", "Gates & doors", "bi-door-closed"), ("grilles", "Security grilles", "bi-grid-3x3")]
+              ("gates", "Gates & doors", "bi-door-closed"), ("grilles", "Security grilles", "bi-grid-3x3"),
+              ("railings", "Railings & fencing", "bi-bricks"), ("structures", "Shelters, stands & solar", "bi-house")]
 PRESETS = {
     # windows (glazed): glass panes, mullions, transoms, opening sashes
     "win_single": ("windows", "Single pane", "steel_window", {"width": 600, "height": 900, "cols": 1, "rows": 1, "openers": 1}),
@@ -1009,15 +1590,45 @@ PRESETS = {
     "gate_pedestrian": ("gates", "Pedestrian gate", "gate", {"width": 1000, "height": 2000, "leaves": 1, "sheet_height": 0, "frame": "TUBE_40x40"}),
     "gate_solid": ("gates", "Solid-panel gate", "gate", {"width": 3600, "height": 2100, "leaves": 2, "sheet_height": 2000}),
     "gate_bars": ("gates", "Vertical-bar gate", "gate", {"width": 3000, "height": 1800, "leaves": 2, "sheet_height": 0}),
+    "furn_bunk": ("furniture", "Bunk bed", "bunk_bed", {}),
+    "furn_bunk_wide": ("furniture", "Bunk bed (3/4 width)", "bunk_bed", {"width": 1070}),
+    "furn_wardrobe2": ("furniture", "2-door wardrobe", "wardrobe", {}),
+    "furn_wardrobe3": ("furniture", "3-door wardrobe", "wardrobe", {"width": 1800, "doors": 3}),
+    "furn_locker": ("furniture", "Steel locker", "wardrobe", {"width": 400, "depth": 450, "height": 1800, "doors": 1, "shelves": 2, "hanging": "no", "top": "steel", "top_mm": 4, "finish": "grey"}),
+    "furn_cabinet": ("furniture", "Filing / storage cabinet", "wardrobe", {"width": 900, "depth": 450, "height": 1000, "doors": 2, "shelves": 2, "hanging": "no", "top": "steel", "top_mm": 4, "finish": "charcoal"}),
+    "furn_chair": ("furniture", "Dining chair", "chair", {}),
+    "furn_stool": ("furniture", "Stool", "chair", {"back_h": 0, "seat_w": 350, "seat_d": 350}),
+    "furn_barstool": ("furniture", "Bar stool", "chair", {"back_h": 0, "seat_h": 750, "seat_w": 380, "seat_d": 380, "footrest": "yes"}),
+    "door_security": ("gates", "Security door", "door", {}),
+    "door_security_half": ("gates", "Security door (sheet + bars)", "door", {"style": "half"}),
+    "door_solid": ("gates", "Solid steel door", "door", {"style": "sheet"}),
+    "door_french": ("gates", "French door (glazed, double)", "door", {"width": 1500, "leaves": 2, "style": "glass", "frame": "TUBE_40x40", "leaf_profile": "TUBE_30x30"}),
+    "door_double": ("gates", "Double security door", "door", {"width": 1500, "leaves": 2, "style": "bars"}),
+    "gate_sliding": ("gates", "Sliding gate (track)", "sliding_gate", {}),
+    "gate_sliding_solid": ("gates", "Sliding gate (solid)", "sliding_gate", {"sheet_height": 1700}),
+    "gate_cantilever": ("gates", "Cantilever sliding gate", "sliding_gate", {"kind": "cantilever"}),
+    "rail_balcony": ("railings", "Balcony railing", "railing", {}),
+    "rail_stair": ("railings", "Stair railing", "railing", {"kind": "stair", "length": 3000, "height": 900}),
+    "rail_veranda": ("railings", "Veranda railing", "railing", {"length": 6000, "height": 900, "spacing": 120}),
+    "fence_bars": ("railings", "Bar fence", "fence", {}),
+    "fence_mesh": ("railings", "Mesh fence", "fence", {"infill": "mesh", "frame": "TUBE_50x50"}),
+    "fence_palisade": ("railings", "Palisade fence", "fence", {"infill": "palisade", "height": 2100, "spacing": 80}),
+    "st_carport1": ("structures", "Single carport", "shelter", {"width": 3000, "depth": 5500}),
+    "st_carport2": ("structures", "Double carport", "shelter", {}),
+    "st_canopy": ("structures", "Wall canopy / veranda roof", "shelter", {"kind": "canopy", "width": 4000, "depth": 2500, "height": 2400, "fall": 300}),
+    "st_pergola": ("structures", "Pergola", "shelter", {"kind": "pergola", "width": 4000, "depth": 3000, "purlin_every": 300, "purlin": "RECT_40x20", "gutter": "no"}),
+    "st_tank1000": ("structures", "Tank stand 1,000 L", "tank_stand", {"tank": "1000", "height": 2000}),
+    "st_tank2500": ("structures", "Tank stand 2,500 L", "tank_stand", {}),
+    "st_tank5000": ("structures", "Tank stand 5,000 L", "tank_stand", {"tank": "5000", "height": 3000}),
+    "st_solar4": ("structures", "Solar frame, 4 panels", "solar_mount", {"panels": 4}),
+    "st_solar8": ("structures", "Solar frame, 8 panels (2 rows)", "solar_mount", {"panels": 8, "rows": 2}),
     # grilles (burglar bars: bars, not glass)
     "gr_window": ("grilles", "Window burglar bars", "window", {}),
     "gr_large": ("grilles", "Large window grille", "window", {"width": 2400, "height": 1500, "rails": 3, "lugs": 10}),
     "gr_shop": ("grilles", "Shop front grille", "window", {"width": 3000, "height": 2400, "spacing": 100, "rails": 4, "lugs": 14, "frame": "TUBE_40x40"}),
 }
 # Asked for, not modelled yet: the studio says so rather than drawing something it can't cost.
-NOT_YET = ["Bunk beds", "Sliding gates", "Security doors", "French / double doors", "Stair & balcony railings",
-           "Fencing panels", "Carports & canopies", "Pergolas", "Water-tank stands", "Solar mounting frames",
-           "Wardrobes", "Chairs & stools"]
+NOT_YET: list[str] = []
 
 
 def preset_params(key: str) -> tuple[str, dict] | None:

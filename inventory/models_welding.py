@@ -524,6 +524,12 @@ class WeldingQuote(models.Model):
         blank=True,
         related_name="welding_quotes_created",
     )
+    # Versions (2026-12-18): a revised quote points at the first one; the original is kept as it was.
+    revision_of = models.ForeignKey(
+        "self", on_delete=models.SET_NULL, null=True, blank=True, related_name="revisions",
+        help_text="The first quote this one revises.",
+    )
+    version = models.PositiveSmallIntegerField(default=1)
     
     class Meta:
         ordering = ["-created_at"]
@@ -1291,3 +1297,26 @@ class WeldingPayment(models.Model):
 
     def __str__(self):
         return f"MWK {self.amount:,.0f} on {self.paid_on}"
+
+
+
+class WeldingSavedDesign(models.Model):
+    """A design from the studio kept to reuse, star or compare (dimensions only; prices are worked out
+    again each time from the workshop's current material costs)."""
+
+    business = models.ForeignKey(Business, on_delete=models.CASCADE, related_name="welding_saved_designs")
+    created_by = models.ForeignKey(User, on_delete=models.SET_NULL, null=True, blank=True, related_name="+")
+    name = models.CharField(max_length=80)
+    design = models.CharField(max_length=30)
+    params = models.JSONField(default=dict, blank=True)
+    qty = models.PositiveSmallIntegerField(default=1)
+    favourite = models.BooleanField(default=False)
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ["-favourite", "-updated_at"]
+        indexes = [models.Index(fields=["business", "-updated_at"], name="weld_saved_biz_upd_idx")]
+
+    def __str__(self):
+        return f"{self.name} ({self.design})"

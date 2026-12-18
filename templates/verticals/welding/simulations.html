@@ -55,6 +55,19 @@
 @media (max-width:900px){.ds-grid{grid-template-columns:1fr}.ds-sticky{position:static}#dsResult{order:-1}}
 .ds-btn{border:0;border-radius:12px;padding:11px 18px;font-weight:800;background:#16a34a;color:#fff;cursor:pointer;width:100%}
 .ds-loading{opacity:.55;transition:opacity .15s}
+.ds-saved{background:#fff;border:1px solid #e8edf3;border-radius:16px;padding:12px;margin-bottom:14px}
+.ds-savedhead{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}
+.ds-cmp{border:0;border-radius:10px;background:#0f172a;color:#fff;font-weight:700;padding:7px 12px;min-height:40px}
+.ds-cmp:disabled{opacity:.35}
+.ds-savedlist{display:flex;flex-direction:column;gap:6px;max-height:320px;overflow:auto}
+.ds-sv{display:grid;grid-template-columns:36px minmax(0,1fr) auto;align-items:center;gap:6px;border:1px solid #eef2f7;border-radius:12px;padding:4px 6px}
+.ds-sv.fav{border-color:#fde68a;background:#fffbeb}
+.ds-svpick{display:flex;align-items:center;justify-content:center;min-height:40px}
+.ds-svpick input{width:20px;height:20px}
+.ds-svname{text-decoration:none;color:#0f172a;min-width:0}.ds-svname b{display:block;font-size:.9rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ds-svname small{color:#64748b;font-size:.76rem}
+.ds-svbtn{border:0;background:none;min-width:40px;min-height:40px;color:#64748b;font-size:1.05rem}
+.ds-sv.fav .bi-star-fill{color:#d97706}
 </style>
 
 <div class="ds" data-testid="welding-design-studio">
@@ -79,8 +92,29 @@
       {% endfor %}
     </div>
     {% endfor %}
-    <p class="ds-soon">Coming next (not modelled yet, so no price is guessed): {{ not_yet|join:", " }}.</p>
+    {% if not_yet %}<p class="ds-soon">Coming next (not modelled yet, so no price is guessed): {{ not_yet|join:", " }}.</p>{% endif %}
   </section>
+
+  {% if saved %}
+  <section class="ds-saved" id="dsSaved" data-testid="welding-saved-designs">
+    <form method="get" action="{% url 'verticals:welding_design_compare' %}" id="dsCompare">
+      <div class="ds-savedhead"><b><i class="bi bi-bookmark-star"></i> My designs</b>
+        <button type="submit" class="ds-cmp" disabled data-cmp-btn>Compare <span data-cmp-n>0</span></button></div>
+    </form>
+    <div class="ds-savedlist">
+      {% for x in saved %}
+      <div class="ds-sv{% if x.obj.favourite %} fav{% endif %}">
+        <label class="ds-svpick" title="Pick to compare"><input type="checkbox" form="dsCompare" name="id" value="{{ x.obj.id }}" data-cmp aria-label="Compare {{ x.obj.name }}"></label>
+        <a class="ds-svname" href="?{{ x.query }}"><b>{{ x.obj.name }}</b><small>{{ x.family }}{% if x.dims %} · {{ x.dims }} mm{% endif %}{% if x.obj.qty > 1 %} · ×{{ x.obj.qty }}{% endif %}</small></a>
+        <form method="post" action="{% url 'verticals:welding_design_saved' %}">{% csrf_token %}<input type="hidden" name="id" value="{{ x.obj.id }}"><input type="hidden" name="query" value="{{ request.GET.urlencode }}">
+          <button name="action" value="star" class="ds-svbtn" aria-label="{% if x.obj.favourite %}Remove from favourites{% else %}Add to favourites{% endif %}"><i class="bi {% if x.obj.favourite %}bi-star-fill{% else %}bi-star{% endif %}"></i></button>
+          <button name="action" value="delete" class="ds-svbtn" aria-label="Delete {{ x.obj.name }}" onclick="return confirm('Delete this saved design?')"><i class="bi bi-trash"></i></button>
+        </form>
+      </div>
+      {% endfor %}
+    </div>
+  </section>
+  {% endif %}
 
   <div class="ds-grid">
     <form class="ds-card ds-sticky" id="dsForm" method="get" action="" data-testid="welding-design-form" data-units="{{ units }}">
@@ -218,6 +252,14 @@
     f.dataset.sent = '1';
   });
   restoreView();
+  var cmp = document.querySelectorAll('[data-cmp]');
+  function cmpCount() {
+    var n = Array.prototype.filter.call(cmp, function (c) { return c.checked; }).length;
+    var b = document.querySelector('[data-cmp-btn]'); if (!b) return;
+    b.disabled = n < 2 || n > 4; b.querySelector('[data-cmp-n]').textContent = n;
+    cmp.forEach(function (c) { if (!c.checked) c.disabled = n >= 4; });
+  }
+  cmp.forEach(function (c) { c.addEventListener('change', cmpCount); });
 })();
 </script>
 {% endblock %}

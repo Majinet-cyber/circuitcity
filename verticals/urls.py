@@ -351,6 +351,10 @@ urlpatterns = [
     path("welding/simulations/", welding.welding_simulations, name="welding_simulations"),
     path("welding/simulations/to-quote/", welding.welding_design_to_quote, name="welding_design_to_quote"),
     path("welding/simulations/list/", welding.welding_design_basket, name="welding_design_basket"),
+    path("welding/simulations/saved/", welding.welding_design_saved, name="welding_design_saved"),
+    path("welding/simulations/compare/", welding.welding_design_compare, name="welding_design_compare"),
+    path("welding/simulations/cut-sheet.pdf", welding.welding_cut_sheet, name="welding_cut_sheet"),
+    path("welding/quotes/<int:quote_id>/revise/", welding.welding_quote_revise, name="welding_quote_revise"),
     path("welding/simulator/to-quote/", welding.simulator_to_quote, name="welding_simulator_to_quote"),
     # Phase 2: Welding intelligence
     path("welding/intelligence/", welding.workshop_intelligence, name="welding_intelligence"),

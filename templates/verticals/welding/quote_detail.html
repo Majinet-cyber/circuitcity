@@ -358,6 +358,26 @@
                                 <i class="bi bi-file-pdf"></i> Download PDF
                             </a>
 
+                            {% if from_studio %}
+                            <a href="{% url 'verticals:welding_cut_sheet' %}?quote={{ quote.id }}" class="btn btn-outline-dark" target="_blank" data-testid="quote-cut-sheet">
+                                <i class="bi bi-scissors"></i> Cutting sheet (PDF)
+                            </a>
+                            <a href="{% url 'verticals:welding_quote_revise' quote.id %}" class="btn btn-outline-success" data-testid="quote-new-version">
+                                <i class="bi bi-files"></i> New version in the studio
+                            </a>
+                            {% endif %}
+                            {% if versions %}
+                            <div class="border rounded-3 p-2 small" data-testid="quote-versions">
+                                <div class="fw-bold mb-1">Versions</div>
+                                {% for v in versions %}
+                                <div class="d-flex justify-content-between">
+                                    {% if v.id == quote.id %}<b>v{{ v.version }} · {{ v.quote_number }} (this one)</b>{% else %}<a href="/verticals/welding/quotes/{{ v.id }}/">v{{ v.version }} · {{ v.quote_number }}</a>{% endif %}
+                                    <span>MWK {{ v.total|floatformat:0 }} · {{ v.get_status_display }}</span>
+                                </div>
+                                {% endfor %}
+                            </div>
+                            {% endif %}
+
                             <a href="{% url 'verticals:welding_quote_print' quote.id %}" class="btn btn-outline-primary" target="_blank">
                                 <i class="bi bi-printer"></i> Print View
                             </a>

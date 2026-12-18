@@ -122,10 +122,21 @@ or a business id is listed in `EMAJINET_PILOT_BUSINESS_IDS`.
    labels always inside the frame. **Quote list**: several designs × quantities → one quote with one shared cutting
    plan (e.g. 6 nine-pane + 10 four-pane windows: 15 lengths of 25×25 instead of one plan each); whole items
    (tubes, hinges) rounded once on the total. Tests: `tests/critical/test_welding_parametric_studio.py` (68).
-   Not built yet (the studio lists them as "coming next" instead of guessing): bunk beds, sliding gates, security /
-   French doors, railings, fencing, carports / canopies / pergolas (these get the structural "preliminary
-   estimate" notice, already in the engine), tank stands, solar mounts, wardrobes, chairs; saved designs /
-   favourites / compare; quote versions; PDF cutting sheet.
+   **Stage 2 built (branch `welding/studio-2`, local only):** ten more families: `bunk_bed` (two decks, ladder,
+   guard rails), `wardrobe` (wardrobes, lockers, cabinets: doors, shelves, hanging rail, sheet cladding), `chair`
+   (chairs, stools, bar stools with footrest), `sliding_gate` (track: ground rail + V-wheels; cantilever: 40% tail,
+   rollers; optional gear rack), `door` (security / solid / half / glazed French, 1–2 leaves, hinges, lock, tower
+   bolts), `railing` (balcony and sloped stair rails; warns over 100 mm gaps), `fence` (bars / mesh / palisade,
+   posts with footings), `tank_stand` (1,000–10,000 L, bracing rings and X-braces, full-load weight), `solar_mount`
+   (tilted rafters, rails, mid/end clamps), `shelter` (carport / wall canopy / pergola, roof fall, sheeting,
+   gutter). Structural notice on bunk beds, railings, tank stands, solar frames and shelters. Distinct codes for
+   bolt and plate sizes so prices never mix. Catalogue: 75 designs in 6 categories; "coming next" is empty.
+   **My designs**: save, star, delete, compare 2–4 side by side (price, materials, hours, steel, offcut; lowest
+   complete price marked; missing prices shown as "+"). **Quote versions**: "New version in the studio" reopens a
+   studio quote (single or list); the new quote is v2, v3… of the first, the original is untouched; versions
+   listed on the quote. **Cutting sheet PDF** (A4, reportlab) for the design on screen or a studio quote: drawing,
+   dimensions, cut list, a bar per stock length, sheets, hardware. Migration `1112_welding_saved_designs_versions`
+   (additive). Tests: `tests/critical/test_welding_studio_families.py` (32).
 0b3. **Sports jerseys** (`docs/clothing/SPORTS_JERSEYS_BRIEF_2026-12-18.md`): 82 teams, distinct original jersey art,
    bulk team stocking via the engine above. Not started.
 0c. **Master refinement directive** (owner, 2026-12-18): `docs/emajinet-2.0/MASTER_REFINEMENT_DIRECTIVE_2026-12-18.md` — one identity, green app icons, premium dashboard for every vertical, auth/MFA/Google, tenant + store isolation audit, audit trails, demo reset, HQ security centre. Not started.
