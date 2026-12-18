@@ -228,12 +228,25 @@
     cat.value = value;
     $$('.cs-grid .cs-tile').forEach(function (t) { t.classList.toggle('sel', t.dataset.item === value); });
     var box = $('#csStyles'); box.innerHTML = '';
-    it.styles.concat([{name: '__other', art: it.art}]).forEach(function (s) {
+    var isJersey = value === 'jersey' && !S.existing;
+    $('#csStyleLabel').textContent = isJersey ? 'Choose a team or jersey type' : 'Type';
+    $('#csTeamTools').hidden = !isJersey; $('#csTeamHint').hidden = !isJersey;
+    $('#csTeamEmpty').hidden = true; box.classList.toggle('cs-team-grid', isJersey);
+    box.setAttribute('aria-label', isJersey ? 'Teams and jersey types' : 'Type');
+    $('#csTeamSearch').value = ''; var groupSelect = $('#csTeamGroup');
+    groupSelect.innerHTML = '<option value="">All teams</option>';
+    if (isJersey) {
+      var groups = [];
+      it.styles.forEach(function (s) { if (s.group && groups.indexOf(s.group) < 0) groups.push(s.group); });
+      groups.forEach(function (g) { var o = document.createElement('option'); o.value = g; o.textContent = g; groupSelect.appendChild(o); });
+    }
+    it.styles.concat([{name: '__other', art: it.art, group:'Generic jerseys'}]).forEach(function (s) {
       var b = document.createElement('button');
-      b.type = 'button'; b.className = 'cs-tile'; b.dataset.style = s.name; b.setAttribute('role', 'option');
+      b.type = 'button'; b.className = 'cs-tile'; b.dataset.style = s.name; b.dataset.group = s.group || ''; b.dataset.find = [s.name, s.group || ''].concat(s.aliases || []).join(' ').toLowerCase(); b.setAttribute('role', 'option');
       b.innerHTML = '<img src="' + esc(s.art) + '" alt="" width="56" height="56"><span>' +
         esc(s.name === '__other' ? (it.styles.length ? 'Other type' : 'Give it a name') : s.name) + '</span>';
       if (style.value === s.name) b.classList.add('sel');
+      b.setAttribute('aria-selected', String(style.value === s.name));
       box.appendChild(b);
     });
     $('#csStyleBox').hidden = !!S.existing || !it.styles.length;
@@ -334,7 +347,7 @@
     var s = t.closest('#csStyles [data-style]');
     if (s) {
       style.value = s.dataset.style;
-      $$('#csStyles .cs-tile').forEach(function (x) { x.classList.toggle('sel', x === s); });
+      $('#csStyles .cs-tile').forEach(function (x) { x.classList.toggle('sel', x === s); x.setAttribute('aria-selected', String(x === s)); });
       custom.hidden = style.value !== '__other';
       if (!custom.hidden) custom.focus();
       update(); return;
@@ -406,6 +419,22 @@
     var v = this.value.trim(), first = $('#csFound [data-found]');
     if (/^\S{3,}$/.test(v) && (/\d/.test(v) || !first)) handleCode(v); // a typed or scanned barcode / SKU
     else if (first) first.click();
+  });
+  function filterTeams() {
+    if (cat.value !== 'jersey' || S.existing) return;
+    var q = $('#csTeamSearch').value.trim().toLowerCase(), group = $('#csTeamGroup').value, count = 0;
+    $('#csStyles .cs-tile').forEach(function (t) {
+      var match = t.dataset.style === '__other' || ((!group || t.dataset.group === group) &&
+        q.split(/\s+/).every(function (word) { return t.dataset.find.indexOf(word) >= 0; }));
+      t.hidden = !match;
+      if (match && t.dataset.style !== '__other') count++;
+    });
+    $('#csTeamEmpty').hidden = count > 0;
+  }
+  $('#csTeamSearch').addEventListener('input', filterTeams);
+  $('#csTeamGroup').addEventListener('change', filterTeams);
+  $('#csTeamSearch').addEventListener('keydown', function(e) {
+    if (e.key === 'Enter') { e.preventDefault(); e.stopPropagation(); var first = $('#csStyles .cs-tile').find(function(t){return !t.hidden && t.dataset.style !== '__other';}); if(first) first.click(); }
   });
   $('#csFind').addEventListener('input', function () {
     var q = this.value.trim().toLowerCase(), any = false;

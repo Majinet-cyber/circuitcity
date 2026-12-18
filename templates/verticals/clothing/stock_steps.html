@@ -35,6 +35,15 @@
 .cs-label em{font-style:normal;font-weight:500;color:#64748b}
 .cs-styles{display:flex;gap:10px;overflow-x:auto;padding:2px 2px 8px;scroll-snap-type:x proximity}
 .cs-styles .cs-tile{flex:0 0 104px;scroll-snap-align:start}
+.cs-team-tools{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,.65fr);gap:8px;margin-bottom:8px}
+.cs-team-tools .cs-search{margin:0;min-width:0}
+.cs-team-tools select{min-width:0}
+.cs-styles.cs-team-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:8px;max-height:340px;overflow:auto;scroll-snap-type:none}
+.cs-team-grid .cs-tile{min-width:0;min-height:105px}
+.cs-team-grid .cs-tile img{object-fit:contain}
+.cs-team-grid .cs-tile.sel{border-color:#15803d;background:#f0fdf4;box-shadow:0 0 0 2px #bbf7d0}
+.cs-team-grid .cs-tile[hidden],.cs-team-tools[hidden]{display:none!important}
+@media(max-width:480px){.cs-team-tools{grid-template-columns:minmax(0,1fr)}.cs-styles.cs-team-grid{grid-template-columns:repeat(auto-fill,minmax(92px,1fr))}}
 .cs-chips{display:flex;flex-wrap:wrap;gap:8px}
 .cs-chip{display:inline-flex;align-items:center;gap:6px;border:1.5px solid #cbd5e1;border-radius:999px;padding:8px 12px;min-height:40px;background:#fff;
   font-size:.86rem;font-weight:600;color:#334155;cursor:pointer}
@@ -178,8 +187,14 @@ body:has(.cs-bar) button.emo-pill{bottom:calc(150px + env(safe-area-inset-bottom
       <div class="cs-note" id="csNote2" role="status"></div>
 
       <div id="csStyleBox">
-        <span class="cs-label">Type</span>
+        <span class="cs-label" id="csStyleLabel">Type</span>
+        <div class="cs-team-tools" id="csTeamTools" hidden>
+          <input type="search" class="cs-search" id="csTeamSearch" aria-label="Search teams" placeholder="Search teams, e.g. Arsenal">
+          <select class="cs-input" id="csTeamGroup" aria-label="Team group"><option value="">All teams</option></select>
+        </div>
+        <p class="cs-hint" id="csTeamHint" hidden>Team-colour SVG illustrations; not official kit designs. Confirm the actual colours when counting.</p>
         <div class="cs-styles" id="csStyles" role="listbox" aria-label="Type"></div>
+        <p class="cs-hint" id="csTeamEmpty" hidden>No matching team. Try another name or choose Other type.</p>
         <input type="text" class="cs-input" name="style_custom" id="csCustom" maxlength="80" placeholder="Type the name, e.g. Mom jeans"
                value="{{ form.style_custom|default:'' }}" hidden>
       </div>
