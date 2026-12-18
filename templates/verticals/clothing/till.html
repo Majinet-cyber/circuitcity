@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% load static %}
+{% load static assets %}
 {% block title %}Sell · {{ business.name }}{% endblock %}
 {% block header_title %}Clothing · Sell{% endblock %}
 {% block extra_head %}<link rel="stylesheet" href="{% static 'css/em-ui.css' %}">
@@ -47,7 +47,8 @@
   .ctill .payments label { position:relative; cursor:pointer; min-width:0; }
   .ctill .payments input { position:absolute; opacity:0; width:1px; height:1px; }
   .ctill .payments span { display:flex; align-items:center; flex-direction:column; justify-content:center; gap:5px; border:1px solid #dce5df; border-radius:12px; padding:8px 3px; min-height:72px; text-align:center; font-size:12px; font-weight:600; background:white; }
-  .ctill .payments span .bi { font-size:20px; }
+  .ctill .payments span .bi { font-size:25px; color:var(--ct-green); }
+  .ctill .payments .pm-logo { display:block; width:36px; height:36px; object-fit:contain; flex:none; }
   .ctill .payments input:checked + span { background:var(--ct-soft); border-color:var(--ct-green); box-shadow:inset 0 0 0 1px var(--ct-green); }
   .ctill .payments input:focus-visible + span { outline:2px solid var(--ct-green); outline-offset:2px; }
   .ctill #submit { min-height:52px; border-radius:12px; font-size:16px; }
@@ -104,11 +105,11 @@
       <div class="em-field" style="margin-top:12px">
         <span class="em-label" id="pay-label">Payment</span>
         <div class="payments" role="radiogroup" aria-labelledby="pay-label">
-          <label><input type="radio" name="payment_method" value="cash" checked><span><i class="bi bi-cash-stack" aria-hidden="true"></i>Cash</span></label>
-          <label><input type="radio" name="payment_method" value="airtel_money"><span><i class="bi bi-phone" aria-hidden="true"></i>Airtel Money</span></label>
-          <label><input type="radio" name="payment_method" value="mpamba"><span><i class="bi bi-phone-vibrate" aria-hidden="true"></i>Mpamba</span></label>
-          <label><input type="radio" name="payment_method" value="bank"><span><i class="bi bi-bank" aria-hidden="true"></i>Bank</span></label>
-          <label><input type="radio" name="payment_method" value="credit"><span><i class="bi bi-wallet2" aria-hidden="true"></i>Credit</span></label>
+          <label><input type="radio" name="payment_method" value="cash" checked><span><img class="pm-logo" src="{% asset_url 'cash' %}" alt="" width="36" height="36">Cash</span></label>
+          <label><input type="radio" name="payment_method" value="airtel_money"><span><img class="pm-logo" src="{% asset_url 'airtel-money' %}" alt="" width="36" height="36">Airtel Money</span></label>
+          <label><input type="radio" name="payment_method" value="mpamba"><span><img class="pm-logo" src="{% asset_url 'tnm-mpamba' %}" alt="" width="36" height="36">Mpamba</span></label>
+          <label><input type="radio" name="payment_method" value="bank"><span><img class="pm-logo" src="{% asset_url 'bank' %}" alt="" width="36" height="36">Bank</span></label>
+          <label><input type="radio" name="payment_method" value="credit"><span><img class="pm-logo" src="{% asset_url 'credit' %}" alt="" width="36" height="36">Credit</span></label>
           <label><input type="radio" name="split" value="1" id="split"><span><i class="bi bi-pie-chart" aria-hidden="true"></i>Split</span></label>
         </div>
       </div>
