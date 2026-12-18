@@ -5,7 +5,7 @@ Regression tests for the multi-bug fix pass:
   - Issue 2: Mobile nav not vertical-aware after workspace switch
   - Issue 4: HQ mobile sidebar links exist and are clickable (HTML-level)
   - Issue 5: HQ business detail uses premium template
-  - Issue 6: Welding dashboard has job pipeline + gamification
+  - Issue 6: Welding dashboard has job pipeline + real money panel (gamification removed Dec 2026)
   - Issue 7: Car hire dashboard has fleet overview + recommendations
 """
 from __future__ import annotations
@@ -304,8 +304,10 @@ class WeldingDashboardTest(TestCase):
         # If template not found, skip gracefully
         pass
 
-    def test_welding_template_has_gamification(self):
-        """Welding dashboard template must contain gamification section."""
+    def test_welding_template_has_real_money_panel_not_invented_targets(self):
+        """Owner rules 29/35 (Dec 2026): the "Workshop Level" badge and the hard-coded
+        MWK 500,000 "revenue target" were invented numbers. The dashboard shows a money
+        panel built from real records instead."""
         import os
         from django.conf import settings
         for t_dir in settings.TEMPLATES[0].get("DIRS", []):
@@ -313,21 +315,10 @@ class WeldingDashboardTest(TestCase):
             if os.path.exists(candidate):
                 with open(candidate, "r", encoding="utf-8") as f:
                     content = f.read()
-                self.assertIn(
-                    "welding-gamification",
-                    content,
-                    "Welding dashboard must have gamification panel",
-                )
-                self.assertIn(
-                    "Workshop Level",
-                    content,
-                    "Welding dashboard must show Workshop Level gamification",
-                )
-                self.assertIn(
-                    "Revenue Target Progress",
-                    content,
-                    "Welding dashboard must show Revenue Target Progress",
-                )
+                self.assertIn('data-testid="welding-money"', content)
+                self.assertNotIn("Workshop Level", content)
+                self.assertNotIn("500,000", content)
+                self.assertNotIn("Revenue Target", content)
                 return
 
     def test_welding_template_is_light_mode(self):

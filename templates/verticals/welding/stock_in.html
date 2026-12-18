@@ -285,6 +285,9 @@
 }
 
 .modal-content {
+  /* The picker sits outside .welding-page, so it must set its own text colour
+     (names rendered dark-on-dark before, Dec 2026). */
+  color: var(--weld-text);
   background: var(--weld-card);
   border: 1px solid var(--weld-border);
   border-radius: 24px;
@@ -386,6 +389,7 @@
 }
 
 .picker-item-name {
+  color: var(--weld-text);
   font-weight: 600;
   font-size: 0.95rem;
   margin-bottom: 0.25rem;
@@ -429,7 +433,7 @@
         <span>›</span>
         <span>Stock In</span>
       </div>
-      <h1 class="page-title">📦 Stock In Materials</h1>
+      <h1 class="page-title"><i class="bi bi-box-seam" aria-hidden="true"></i> Stock In Materials</h1>
     </div>
     
     <!-- Form Card -->
@@ -449,7 +453,7 @@
           <div class="form-group">
             <label class="form-label">Material *</label>
             <button type="button" class="material-picker-btn" id="materialPickerBtn" onclick="openMaterialPicker()">
-              <div class="picker-icon">🔩</div>
+              <div class="picker-icon"><i class="bi bi-boxes" aria-hidden="true"></i></div>
               <div class="picker-text">
                 <div class="picker-label">Select a material</div>
                 <div class="picker-value" id="selectedMaterialName">Tap to choose...</div>
@@ -523,7 +527,7 @@
 <div class="modal-overlay" id="materialPickerModal">
   <div class="modal-content">
     <div class="modal-header">
-      <div class="modal-title">🔩 Select Material</div>
+      <div class="modal-title"><i class="bi bi-boxes" aria-hidden="true"></i> Select Material</div>
       <button type="button" class="modal-close" onclick="closeMaterialPicker()">
         <i class="bi bi-x"></i>
       </button>

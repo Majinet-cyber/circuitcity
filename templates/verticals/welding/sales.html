@@ -272,7 +272,7 @@
 {% block content %}
 <div class="sales-page" data-testid="welding-sales-page">
   <div class="page-header">
-    <h1>💰 Sales</h1>
+    <h1><i class="bi bi-cash-coin" aria-hidden="true"></i> Sales</h1>
     <p>Track revenue from invoices and payments</p>
   </div>
   
@@ -290,23 +290,23 @@
   <!-- KPI Grid -->
   <div class="kpi-grid">
     <div class="kpi-card primary">
-      <div class="kpi-label">💵 Total Paid</div>
+      <div class="kpi-label"><i class="bi bi-cash" aria-hidden="true"></i> Total Paid</div>
       <div class="kpi-value">MWK {{ total_paid|floatformat:0|intcomma }}</div>
     </div>
     <div class="kpi-card">
-      <div class="kpi-label">📄 Total Invoiced</div>
+      <div class="kpi-label"><i class="bi bi-file-earmark" aria-hidden="true"></i> Total Invoiced</div>
       <div class="kpi-value">MWK {{ total_invoiced|floatformat:0|intcomma }}</div>
     </div>
     <div class="kpi-card">
-      <div class="kpi-label">⏳ Outstanding</div>
+      <div class="kpi-label"><i class="bi bi-hourglass-split" aria-hidden="true"></i> Outstanding</div>
       <div class="kpi-value" style="color: #eab308;">MWK {{ total_outstanding|floatformat:0|intcomma }}</div>
     </div>
     <div class="kpi-card">
-      <div class="kpi-label">🧾 Invoices</div>
+      <div class="kpi-label"><i class="bi bi-receipt" aria-hidden="true"></i> Invoices</div>
       <div class="kpi-value">{{ num_invoices }}</div>
     </div>
     <div class="kpi-card">
-      <div class="kpi-label">📊 Avg. Sale</div>
+      <div class="kpi-label"><i class="bi bi-bar-chart" aria-hidden="true"></i> Avg. Sale</div>
       <div class="kpi-value success">MWK {{ average_sale|floatformat:0|intcomma }}</div>
     </div>
   </div>
@@ -324,7 +324,7 @@
   <!-- Invoices Table -->
   <div class="table-card">
     <div class="table-header">
-      <h3>🧾 Recent Invoices</h3>
+      <h3><i class="bi bi-receipt" aria-hidden="true"></i> Recent Invoices</h3>
       <a href="{% url 'verticals:welding_invoices_list' %}" style="font-size: 0.875rem; color: #2563eb; text-decoration: none; font-weight: 600;">View All →</a>
     </div>
     {% if invoices %}
@@ -354,7 +354,7 @@
     </table>
     {% else %}
     <div class="empty-state">
-      <div class="icon">📄</div>
+      <div class="icon"><i class="bi bi-file-earmark" aria-hidden="true"></i></div>
       <p>No invoices yet for this period.</p>
       <p style="margin-top: 0.5rem; font-size: 0.875rem;">
         <a href="{% url 'verticals:welding_quote_create' %}" style="color: #2563eb;">Create a quote</a> and convert it to an invoice.
@@ -425,7 +425,7 @@ document.addEventListener('DOMContentLoaded', function() {
       }
     });
   } else if (ctx) {
-    ctx.parentElement.innerHTML = '<div style="display:flex;align-items:center;justify-content:center;height:100%;color:#64748b;text-align:center;"><div><div style="font-size:2rem;margin-bottom:0.5rem;">📊</div><p>No sales data yet</p></div></div>';
+    ctx.parentElement.innerHTML = '<div style="display:flex;align-items:center;justify-content:center;height:100%;color:#64748b;text-align:center;"><div><p>No sales data yet</p></div></div>';
   }
 });
 </script>

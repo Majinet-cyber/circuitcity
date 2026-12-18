@@ -13,7 +13,7 @@ from typing import Dict
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.core.paginator import Paginator
-from django.db.models import Count, F, Sum
+from django.db.models import Count, F, Q, Sum
 from django.db.models.functions import Coalesce, TruncDate
 from django.http import HttpRequest, HttpResponse, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
@@ -323,22 +323,36 @@ def dashboard(request: HttpRequest) -> HttpResponse:
     else:
         chart_start_date = start_date
     
-    # Revenue trend (from delivered jobs)
-    revenue_by_day = (
-        WeldingJob.objects.filter(
+    # Money-in trend: the same three sources as the money-in total (payments, delivered
+    # jobs with no invoice payment, other revenue), so the chart and the totals agree.
+    revenue_lookup: dict = {}
+
+    def _add(rows, key):
+        for r in rows:
+            revenue_lookup[r["d"]] = revenue_lookup.get(r["d"], 0) + int(r[key] or 0)
+
+    _add(
+        WeldingInvoice.objects.filter(
             business=business,
-            status=WeldingJobStatus.DELIVERED,
-            delivered_at__date__gte=chart_start_date,
-            delivered_at__date__lt=end_date,
-        )
-        .annotate(date=TruncDate("delivered_at"))
-        .values("date")
-        .annotate(revenue=Sum("final_price"))
-        .order_by("date")
+            status__in=[WeldingInvoiceStatus.PAID, WeldingInvoiceStatus.PARTIAL],
+            paid_date__gte=chart_start_date, paid_date__lt=end_date,
+        ).values(d=F("paid_date")).annotate(v=Sum("amount_paid")),
+        "v",
     )
-    
-    # Create date lookup for revenue (keep as integers for proper MWK display)
-    revenue_lookup = {r["date"]: int(r["revenue"] or 0) for r in revenue_by_day}
+    _add(
+        WeldingJob.objects.filter(
+            business=business, status=WeldingJobStatus.DELIVERED,
+            delivered_at__date__gte=chart_start_date, delivered_at__date__lt=end_date,
+        ).exclude(invoices__amount_paid__gt=0)
+        .annotate(d=TruncDate("delivered_at")).values("d").annotate(v=Sum("final_price")),
+        "v",
+    )
+    _add(
+        WeldingRevenue.objects.filter(
+            business=business, received_on__gte=chart_start_date, received_on__lt=end_date,
+        ).values(d=F("received_on")).annotate(v=Sum("amount")),
+        "v",
+    )
     
     # Quotes & Jobs trend by creation date
     quotes_by_day = (
@@ -420,7 +434,10 @@ def dashboard(request: HttpRequest) -> HttpResponse:
         created_at__lt=cutoff,
     ).count()
 
+    from inventory.services.welding_money import summary as money_summary
+
     ctx.update({
+        "money": money_summary(business, start_date, end_date),
         "jobs_waiting_count": jobs_waiting.count(),
         "jobs_in_progress_count": jobs_in_progress.count(),
         "active_tab": "dashboard",
@@ -501,6 +518,12 @@ def materials_list(request: HttpRequest) -> HttpResponse:
     if category_filter:
         materials = materials.filter(category=category_filter)
     
+    low_stock_only = request.GET.get("low_stock") == "1"
+    if low_stock_only:
+        materials = materials.filter(
+            low_stock_threshold__isnull=False, quantity_in_stock__lte=F("low_stock_threshold")
+        )
+
     if search_query:
         # Search in name, code, and category
         materials = materials.filter(
@@ -526,6 +549,7 @@ def materials_list(request: HttpRequest) -> HttpResponse:
         "filter_category": category_filter,
         "search_query": search_query,
         "low_stock_count": low_stock_count,
+        "low_stock_only": low_stock_only,
     })
     
     return render(request, "verticals/welding/materials_list.html", ctx)
@@ -598,7 +622,8 @@ def stock_in(request: HttpRequest) -> HttpResponse:
     
     if request.method == "POST":
         try:
-            material_id = request.POST.get("material_id")
+            # The no-JS fallback select posts material_id_fallback.
+            material_id = request.POST.get("material_id") or request.POST.get("material_id_fallback")
             material = get_object_or_404(WeldingMaterial, id=material_id, business=business)
             
             quantity = Decimal(request.POST.get("quantity", "0"))
@@ -676,6 +701,10 @@ def quotes_list(request: HttpRequest) -> HttpResponse:
     return render(request, "verticals/welding/quotes_list.html", ctx)
 
 
+class _QuoteFormError(Exception):
+    """A quote form problem already explained to the user with messages.error."""
+
+
 @login_required
 @require_business
 @require_business_kind(BusinessKind.WELDING)
@@ -713,7 +742,21 @@ def quote_create(request: HttpRequest) -> HttpResponse:
             
             if not customer_name:
                 messages.error(request, "Customer name is required.")
-                raise ValueError("Missing customer name")
+                raise _QuoteFormError("Missing customer name")
+
+            # The payment split must add up to 100%; never swap in defaults silently.
+            from decimal import InvalidOperation
+
+            raw_split = [(request.POST.get(f"milestone_{i}_percent") or "").strip() for i in (1, 2, 3)]
+            try:
+                split = [Decimal(v or "0") for v in raw_split]
+            except InvalidOperation:
+                split = None
+            # Nothing typed -> the standard split applies (unchanged behaviour).
+            typed = any(raw_split)
+            if typed and (split is None or any(p < 0 for p in split) or sum(split) != Decimal("100")):
+                messages.error(request, "Deposit, progress and completion must add up to 100%.")
+                raise _QuoteFormError("Payment split does not add up to 100")
             
             # Template is optional (only for labeling/guidance)
             template_id = request.POST.get("template_id")
@@ -749,11 +792,14 @@ def quote_create(request: HttpRequest) -> HttpResponse:
             # Redirect to quote builder (detail page with edit mode)
             return redirect(f"/verticals/welding/quotes/{quote.id}/")
             
+        except _QuoteFormError:
+            pass  # message already shown; the form is re-shown with what was typed
         except Exception as e:
             messages.error(request, f"Error creating quote: {e}")
     
     ctx.update({
         "active_tab": "quotes",
+        "form": request.POST if request.method == "POST" else {},
         "templates": templates,
         "materials": materials,
         "categories": WeldingMaterialCategory.choices,
@@ -761,7 +807,14 @@ def quote_create(request: HttpRequest) -> HttpResponse:
         "branding_profile": branding_profile_for_business(business),
     })
     
-    return render(request, "verticals/welding/quote_create.html", ctx)
+    from django.conf import settings as dj_settings
+
+    template_name = (
+        "verticals/welding/quote_create.html"
+        if getattr(dj_settings, "EMAJINET_WELDING_QUOTE_STEPS", False)
+        else "verticals/welding/quote_create_legacy.html"
+    )
+    return render(request, template_name, ctx)
 
 
 @login_required
@@ -1194,17 +1247,33 @@ def quote_pdf(request: HttpRequest, quote_id: int) -> HttpResponse:
 @require_business_kind(BusinessKind.WELDING)
 @require_POST
 def quote_accept(request: HttpRequest, quote_id: int) -> HttpResponse:
-    """Accept a quote and create a job."""
+    """Accept a quote and create its job, exactly once (double taps and retries are safe)."""
+    from django.db import transaction
+
     business = request.active_business
-    quote = get_object_or_404(WeldingQuote, id=quote_id, business=business)
-    
-    if quote.status != WeldingQuoteStatus.ACCEPTED:
+    get_object_or_404(WeldingQuote, id=quote_id, business=business)
+
+    with transaction.atomic():
+        quote = WeldingQuote.objects.select_for_update().get(id=quote_id, business=business)
+        existing = quote.jobs.order_by("id").first()
+        if quote.status == WeldingQuoteStatus.ACCEPTED or existing:
+            if existing:
+                messages.info(request, f"Already accepted. Job {existing.job_number} is in your jobs list.")
+            return redirect(f"/verticals/welding/quotes/{quote_id}/")
+        if quote.status in (WeldingQuoteStatus.REJECTED, WeldingQuoteStatus.EXPIRED):
+            messages.error(request, "This quote was rejected or has expired. Create a new quote to quote again.")
+            return redirect(f"/verticals/welding/quotes/{quote_id}/")
+
         sync_quote_totals(quote)
+        if quote.total <= 0:
+            messages.error(request, "Add materials, labour or a price before accepting this quote.")
+            return redirect(f"/verticals/welding/quotes/{quote_id}/")
+
         quote.bom = quote_bom_snapshot(quote)
         quote.status = WeldingQuoteStatus.ACCEPTED
         quote.save(update_fields=["bom", "status", "updated_at"])
-        
-        # Create job from quote
+
+        # The job is created from the quote: nothing is typed twice.
         job = WeldingJob.objects.create(
             business=business,
             quote=quote,
@@ -1217,9 +1286,8 @@ def quote_accept(request: HttpRequest, quote_id: int) -> HttpResponse:
             status=WeldingJobStatus.PENDING,
             created_by=request.user,
         )
-        
-        messages.success(request, f"Quote accepted. Job {job.job_number} created.")
-    
+
+    messages.success(request, f"Quote accepted. Job {job.job_number} created.")
     return redirect(f"/verticals/welding/quotes/{quote_id}/")
 
 
@@ -1251,9 +1319,26 @@ def jobs_list(request: HttpRequest) -> HttpResponse:
         status_filter = ""
     
     total = jobs.count()
+    # Payment status is separate from the work stage (owner brief): it comes from the
+    # job's invoices only, never from the stage.
+    live = ~Q(invoices__status=WeldingInvoiceStatus.CANCELLED)
+    jobs = jobs.annotate(
+        invoiced=Coalesce(Sum("invoices__total", filter=live), Decimal("0")),
+        paid=Coalesce(Sum("invoices__amount_paid", filter=live), Decimal("0")),
+    )
+    page = list(jobs[:200])
+    for j in page:
+        if not j.invoiced:
+            j.payment_state, j.payment_label = "none", "Not invoiced"
+        elif j.paid >= j.invoiced:
+            j.payment_state, j.payment_label = "paid", "Paid"
+        elif j.paid > 0:
+            j.payment_state, j.payment_label = "part", f"Part paid · {j.invoiced - j.paid:,.0f} due"
+        else:
+            j.payment_state, j.payment_label = "due", f"Unpaid · {j.invoiced:,.0f}"
     ctx.update({
         "active_tab": "jobs",
-        "jobs": jobs[:200],
+        "jobs": page,
         "jobs_total": total,
         "group_labels": {"active": "Open (waiting + in progress)", "overdue": "Open for more than 14 days"},
         "status_choices": WeldingJobStatus.choices,

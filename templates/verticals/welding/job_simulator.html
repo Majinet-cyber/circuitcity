@@ -488,7 +488,7 @@
   <div class="welding-container">
     <!-- Header -->
     <div class="page-header">
-      <h1 class="page-title">🧠 Job Cost Simulator</h1>
+      <h1 class="page-title"><i class="bi bi-calculator" aria-hidden="true"></i> Job Cost Simulator</h1>
       <p class="page-subtitle">Estimate materials and costs for any job. The "brain" that helps you price accurately.</p>
     </div>
     
@@ -504,7 +504,7 @@
       
       <div class="section-card" id="templateEstimator">
         <div class="section-header">
-          <div class="section-icon">📋</div>
+          <div class="section-icon"><i class="bi bi-clipboard" aria-hidden="true"></i></div>
           <div class="section-title">Template Estimator</div>
         </div>
         <div class="section-body">
@@ -513,14 +513,14 @@
             <div class="template-card {% if selected_template and selected_template.code == template.code %}selected{% endif %}" 
                  onclick="selectTemplate(this, '{{ template.code }}')">
               <div class="template-icon">
-                {% if 'BED' in template.code %}🛏️
-                {% elif 'TV' in template.code %}📺
-                {% elif 'WINDOW' in template.code %}🪟
-                {% elif 'DOOR' in template.code %}🚪
-                {% elif 'GATE' in template.code %}🚧
-                {% elif 'BURGLAR' in template.code %}🔒
-                {% elif 'SHELF' in template.code or 'RACK' in template.code %}📦
-                {% else %}🔧{% endif %}
+                {% if 'BED' in template.code %}<i class="bi bi-hdd-stack" aria-hidden="true"></i>
+                {% elif 'TV' in template.code %}<i class="bi bi-tv" aria-hidden="true"></i>
+                {% elif 'WINDOW' in template.code %}<i class="bi bi-window" aria-hidden="true"></i>
+                {% elif 'DOOR' in template.code %}<i class="bi bi-door-closed" aria-hidden="true"></i>
+                {% elif 'GATE' in template.code %}<i class="bi bi-signpost-split" aria-hidden="true"></i>
+                {% elif 'BURGLAR' in template.code %}<i class="bi bi-shield-lock" aria-hidden="true"></i>
+                {% elif 'SHELF' in template.code or 'RACK' in template.code %}<i class="bi bi-box-seam" aria-hidden="true"></i>
+                {% else %}<i class="bi bi-wrench" aria-hidden="true"></i>{% endif %}
               </div>
               <div class="template-name">{{ template.name }}</div>
               <div class="template-meta">~{{ template.default_labour_hours }}hrs</div>
@@ -535,7 +535,7 @@
       <!-- Configuration -->
       <div class="section-card">
         <div class="section-header">
-          <div class="section-icon">⚙️</div>
+          <div class="section-icon"><i class="bi bi-gear" aria-hidden="true"></i></div>
           <div class="section-title">Template Configuration</div>
         </div>
         <div class="section-body">
@@ -563,7 +563,7 @@
 
       <div class="section-card">
         <div class="section-header">
-          <div class="section-icon">🧰</div>
+          <div class="section-icon"><i class="bi bi-tools" aria-hidden="true"></i></div>
           <div class="section-title">General Workshop / Material Simulator</div>
         </div>
         <div class="section-body">
@@ -649,7 +649,7 @@
     {% if simulation_result %}
     <div class="section-card">
       <div class="section-header">
-        <div class="section-icon">📊</div>
+        <div class="section-icon"><i class="bi bi-bar-chart" aria-hidden="true"></i></div>
         <div class="section-title">Simulation Results: {{ simulation_result.template.name }}</div>
       </div>
       <div class="section-body">
@@ -761,7 +761,7 @@
     {% if workshop_result %}
     <div class="section-card">
       <div class="section-header">
-        <div class="section-icon">📊</div>
+        <div class="section-icon"><i class="bi bi-bar-chart" aria-hidden="true"></i></div>
         <div class="section-title">Workshop Estimate Results</div>
       </div>
       <div class="section-body">

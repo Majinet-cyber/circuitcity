@@ -528,7 +528,7 @@
     <header class="vertical-hero" data-testid="welding-hero-card">
       <div>
         <p class="eyebrow">{% if business %}{{ business.name }}{% else %}Welding Workshop{% endif %}</p>
-        <h1>🔧 Welding Workshop</h1>
+        <h1><i class="bi bi-tools" aria-hidden="true"></i> Welding Workshop</h1>
         <p>Create quotes, track jobs, generate invoices</p>
       </div>
       <div class="hero-actions">
@@ -551,7 +551,7 @@
     <!-- Low Stock Alert -->
     {% if low_stock_count > 0 %}
     <div class="alert-box">
-      <div class="alert-icon">⚠️</div>
+      <div class="alert-icon"><i class="bi bi-exclamation-triangle" aria-hidden="true"></i></div>
       <div class="alert-text">{{ low_stock_count }} materials running low!</div>
       <a href="{% url 'verticals:welding_materials_list' %}?low_stock=1" class="alert-link">View →</a>
     </div>
@@ -575,13 +575,13 @@
           <!-- Quick Filters -->
           <div class="d-grid gap-2 mb-3">
             <a href="?range=mtd" class="btn btn-sm {% if active_range == 'mtd' or not active_range %}btn-primary{% else %}btn-outline-secondary{% endif %}">
-              📅 Month to Date
+              <i class="bi bi-calendar3" aria-hidden="true"></i> Month to date
             </a>
             <a href="?range=7d" class="btn btn-sm {% if active_range == '7d' %}btn-primary{% else %}btn-outline-secondary{% endif %}">
-              📊 Last 7 Days
+              <i class="bi bi-calendar-week" aria-hidden="true"></i> Last 7 days
             </a>
             <a href="?range=30d" class="btn btn-sm {% if active_range == '30d' %}btn-primary{% else %}btn-outline-secondary{% endif %}">
-              📈 Last 30 Days
+              <i class="bi bi-calendar-range" aria-hidden="true"></i> Last 30 days
             </a>
           </div>
           
@@ -613,32 +613,32 @@
     
     <div class="kpi-grid" data-testid="welding-dashboard-kpis">
       <div class="kpi-card">
-        <div class="kpi-label">💰 Revenue ({{ range_label|default:"MTD" }})</div>
+        <div class="kpi-label"><i class="bi bi-arrow-down-circle"></i> Money in ({{ range_label|default:"MTD" }})</div>
         <div class="kpi-value success">MWK {{ revenue_this_month|floatformat:0|intcomma }}</div>
       </div>
       <div class="kpi-card">
-        <div class="kpi-label">💸 Costs ({{ range_label|default:"MTD" }})</div>
-        <div class="kpi-value danger">MWK {{ costs_this_month|floatformat:0|intcomma }}</div>
+        <div class="kpi-label"><i class="bi bi-arrow-up-circle"></i> Spending ({{ range_label|default:"MTD" }})</div>
+        <div class="kpi-value danger">MWK {{ money.spending|floatformat:0|intcomma }}</div>
       </div>
       <div class="kpi-card">
-        <div class="kpi-label">📊 Profit ({{ range_label|default:"MTD" }})</div>
-        <div class="kpi-value {% if profit_this_month >= 0 %}success{% else %}danger{% endif %}">MWK {{ profit_this_month|floatformat:0|intcomma }}</div>
+        <div class="kpi-label"><i class="bi bi-wallet2"></i> Cash left ({{ range_label|default:"MTD" }})</div>
+        <div class="kpi-value {% if money.cash_left >= 0 %}success{% else %}danger{% endif %}">MWK {{ money.cash_left|floatformat:0|intcomma }}</div>
       </div>
       <div class="kpi-card">
-        <div class="kpi-label">📋 Quotes ({{ range_label|default:"MTD" }})</div>
+        <div class="kpi-label"><i class="bi bi-file-earmark-text"></i> Quotes ({{ range_label|default:"MTD" }})</div>
         <div class="kpi-value primary">{{ quotes_this_month }}</div>
       </div>
       <div class="kpi-card">
-        <div class="kpi-label">🔨 Active Jobs</div>
+        <div class="kpi-label"><i class="bi bi-tools"></i> Open jobs</div>
         <div class="kpi-value info">{{ jobs_active }}</div>
       </div>
       <div class="kpi-card">
-        <div class="kpi-label">📄 Outstanding</div>
+        <div class="kpi-label"><i class="bi bi-receipt"></i> Owed to you</div>
         <div class="kpi-value warning">MWK {{ total_outstanding|floatformat:0|intcomma }}</div>
       </div>
       {% if delayed_jobs > 0 %}
       <div class="kpi-card" style="border-left:4px solid #dc2626">
-        <div class="kpi-label" style="color:#dc2626">⏰ Delayed Jobs (>14 days)</div>
+        <div class="kpi-label" style="color:#dc2626"><i class="bi bi-alarm"></i> Open over 14 days</div>
         <div class="kpi-value" style="color:#dc2626">{{ delayed_jobs }}</div>
       </div>
       {% endif %}
@@ -699,7 +699,7 @@
         </div>
         {% if delayed_jobs > 0 %}
         <div style="margin-top:12px;background:#fef2f2;border:1px solid #fecaca;border-radius:10px;padding:10px 14px;display:flex;align-items:center;gap:10px;font-size:.85rem;">
-          <span style="font-size:1.25rem;">⏰</span>
+          <span style="font-size:1.1rem;color:#dc2626"><i class="bi bi-alarm" aria-hidden="true"></i></span>
           <span style="color:#dc2626;font-weight:600;">{{ delayed_jobs }} job{{ delayed_jobs|pluralize }} overdue (>14 days)</span>
           <a href="{% url 'verticals:welding_jobs_list' %}?status=overdue" style="margin-left:auto;color:#dc2626;font-weight:700;text-decoration:none;">Review →</a>
         </div>
@@ -707,81 +707,82 @@
       </div>
     </div>
 
-    <!-- ===== GAMIFICATION PANEL ===== -->
-    <div data-testid="welding-gamification" style="background:#fff;border:1px solid #e2e8f0;box-shadow:0 14px 36px rgba(15,23,42,.08);border-radius:20px;padding:1.5rem;margin-bottom:1.5rem;color:#0f172a;position:relative;overflow:hidden;">
-      <div style="position:absolute;top:-40%;right:-10%;width:300px;height:300px;background:radial-gradient(circle,rgba(249,115,22,.12) 0%,transparent 70%);pointer-events:none;"></div>
-      <div style="position:relative;z-index:1;">
-        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:1.25rem;flex-wrap:wrap;gap:10px;">
-          <div>
-            <div style="font-size:.72rem;font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:#64748b;margin-bottom:4px;">Workshop Productivity</div>
-            <h3 style="margin:0;font-size:1.25rem;font-weight:800;color:#0f172a;" data-testid="workshop-productivity-title">🏆 Workshop Score</h3>
+    <!-- ===== MONEY (real records only) ===== -->
+    <div class="section-card wm" style="margin-bottom:1.5rem;" data-testid="welding-money">
+      <div class="section-header">
+        <div class="section-title"><i class="bi bi-cash-stack" aria-hidden="true"></i> Money · {{ range_label|default:"this month" }}</div>
+        <a href="{% url 'verticals:welding_reports' %}" class="section-link">Reports</a>
+      </div>
+      <div class="section-body" style="padding:1.25rem;">
+        <div class="wm-flow">
+          <div class="wm-cell">
+            <div class="wm-k">Money in</div>
+            <div class="wm-v pos">MWK {{ money.money_in|floatformat:0|intcomma }}</div>
+            <div class="wm-s">Payments {{ money.money_in_parts.invoice_payments|floatformat:0|intcomma }}{% if money.money_in_parts.delivered_unbilled %} · delivered, not invoiced {{ money.money_in_parts.delivered_unbilled|floatformat:0|intcomma }}{% endif %}{% if money.money_in_parts.other %} · other {{ money.money_in_parts.other|floatformat:0|intcomma }}{% endif %}</div>
           </div>
-          <div style="background:#eff6ff;border:1px solid #bfdbfe;border-radius:12px;padding:8px 16px;text-align:center;">
-            <div style="font-size:1.75rem;font-weight:900;color:#2563eb;">
-              {% with total=jobs_completed_in_range|add:quotes_this_month %}
-                {% if total > 30 %}🥇 Level 5{% elif total > 20 %}🥈 Level 4{% elif total > 10 %}🥉 Level 3{% elif total > 5 %}⭐ Level 2{% else %}🔰 Level 1{% endif %}
-              {% endwith %}
-            </div>
-            <div style="font-size:.7rem;color:#64748b;margin-top:2px;">Workshop Level</div>
+          <div class="wm-cell">
+            <div class="wm-k">Materials bought</div>
+            <div class="wm-v">MWK {{ money.materials_bought|floatformat:0|intcomma }}</div>
+            <div class="wm-s">{% if money.uncosted_stock_ins %}{{ money.uncosted_stock_ins }} stock-in{{ money.uncosted_stock_ins|pluralize }} without a cost{% else %}From stock-ins with a cost{% endif %}</div>
           </div>
-        </div>
-
-        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(150px, 100%),1fr));gap:12px;margin-bottom:1.25rem;" data-testid="gamification-widgets">
-          <!-- Jobs Completed -->
-          <div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:12px;padding:12px;">
-            <div style="font-size:.7rem;color:#64748b;text-transform:uppercase;letter-spacing:.06em;margin-bottom:6px;">Jobs Completed</div>
-            <div style="font-size:1.5rem;font-weight:800;color:#34d399;">{{ jobs_completed_in_range }}</div>
-            <div style="font-size:.72rem;color:#64748b;">{{ range_label|default:"This period" }}</div>
+          <div class="wm-cell">
+            <div class="wm-k">Running costs</div>
+            <div class="wm-v">MWK {{ money.operating_costs|floatformat:0|intcomma }}</div>
+            <div class="wm-s">{% for c in money.costs_by_category|slice:":3" %}{{ c.label }} {{ c.amount|floatformat:0|intcomma }}{% if not forloop.last %} · {% endif %}{% empty %}None recorded{% endfor %}</div>
           </div>
-          <!-- Profit -->
-          <div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:12px;padding:12px;">
-            <div style="font-size:.7rem;color:#64748b;text-transform:uppercase;letter-spacing:.06em;margin-bottom:6px;">Profit Earned</div>
-            <div style="font-size:1.2rem;font-weight:800;color:{% if profit_this_month >= 0 %}#34d399{% else %}#f87171{% endif %};">MWK {{ profit_this_month|floatformat:0|intcomma }}</div>
-            <div style="font-size:.72rem;color:#64748b;">{{ range_label|default:"This period" }}</div>
-          </div>
-          <!-- Material Efficiency -->
-          <div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:12px;padding:12px;">
-            <div style="font-size:.7rem;color:#64748b;text-transform:uppercase;letter-spacing:.06em;margin-bottom:6px;">Material Alerts</div>
-            <div style="font-size:1.5rem;font-weight:800;color:{% if low_stock_count > 0 %}#fbbf24{% else %}#34d399{% endif %};">{{ low_stock_count }}</div>
-            <div style="font-size:.72rem;color:#64748b;">Low stock items</div>
-          </div>
-          <!-- On-Time Badge -->
-          <div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:12px;padding:12px;">
-            <div style="font-size:.7rem;color:#64748b;text-transform:uppercase;letter-spacing:.06em;margin-bottom:6px;">On-Time Delivery</div>
-            <div style="font-size:1.5rem;font-weight:800;color:{% if delayed_jobs == 0 %}#34d399{% else %}#f87171{% endif %};">
-              {% if delayed_jobs == 0 %}🎯 Perfect{% else %}{{ delayed_jobs }} Late{% endif %}
-            </div>
-            <div style="font-size:.72rem;color:#64748b;">Active job delays</div>
+          <div class="wm-cell wm-total">
+            <div class="wm-k">Cash left after spending</div>
+            <div class="wm-v {% if money.cash_left < 0 %}neg{% else %}pos{% endif %}">MWK {{ money.cash_left|floatformat:0|intcomma }}</div>
+            <div class="wm-s">Money in minus materials and running costs</div>
           </div>
         </div>
-
-        <!-- Revenue Target Progress -->
-        <div data-testid="revenue-target-progress">
-          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;font-size:.8rem;">
-            <span style="color:#475569;font-weight:600;">Revenue Target Progress</span>
-            <span style="color:#2563eb;font-weight:700;">
-              MWK {{ revenue_this_month|floatformat:0|intcomma }} / MWK 500,000
-            </span>
-          </div>
-          <div style="height:8px;background:#dbeafe;border-radius:999px;overflow:hidden;">
-            <div style="height:100%;border-radius:999px;background:linear-gradient(90deg,#2563eb,#0ea5e9);
-                        width:{% widthratio revenue_this_month 500000 100 %}%;max-width:100%;transition:width .5s ease;">
-            </div>
-          </div>
-          <div style="display:flex;justify-content:space-between;font-size:.68rem;color:#64748b;margin-top:4px;">
-            <span>0</span>
-            <span>Target: MWK 500,000</span>
+        <div class="wm-grid">
+          <a class="wm-tile" href="{% url 'verticals:welding_invoices_list' %}">
+            <span class="wm-k">Owed to you</span>
+            <span class="wm-v sm">MWK {{ money.owed_to_you|floatformat:0|intcomma }}</span>
+            <span class="wm-s">{% if money.overdue_invoices %}<b class="neg">{{ money.overdue_invoices }} overdue · MWK {{ money.overdue_amount|floatformat:0|intcomma }}</b>{% else %}{{ money.unpaid_invoices }} unpaid invoice{{ money.unpaid_invoices|pluralize }}{% endif %}</span>
+          </a>
+          <a class="wm-tile" href="{% url 'verticals:welding_quotes_list' %}">
+            <span class="wm-k">Quoted, not yet work</span>
+            <span class="wm-v sm">MWK {{ money.open_quotes_value|floatformat:0|intcomma }}</span>
+            <span class="wm-s">{{ money.open_quotes }} open quote{{ money.open_quotes|pluralize }}{% if money.accepted_waiting %} · {{ money.accepted_waiting }} accepted, no job yet{% endif %}</span>
+          </a>
+          <a class="wm-tile" href="{% url 'verticals:welding_materials_list' %}">
+            <span class="wm-k">Materials in stock</span>
+            <span class="wm-v sm">MWK {{ money.stock_value|floatformat:0|intcomma }}</span>
+            <span class="wm-s">{{ money.stocked_items }} item{{ money.stocked_items|pluralize }}{% if money.stocked_unconfirmed %} · {{ money.stocked_unconfirmed }} at suggested prices{% endif %}{% if low_stock_count %} · <b class="neg">{{ low_stock_count }} low</b>{% endif %}</span>
+          </a>
+          <div class="wm-tile">
+            <span class="wm-k">Profit on jobs</span>
+            <span class="wm-v sm muted">Not recorded yet</span>
+            <span class="wm-s">Shown once jobs record the materials they use</span>
           </div>
         </div>
       </div>
     </div>
+    <style>
+      .wm-flow{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(140px,100%),1fr));gap:10px;margin-bottom:12px}
+      .wm-cell,.wm-tile{background:#f8fafc;border:1px solid #e2e8f0;border-radius:12px;padding:12px 14px;min-width:0;display:flex;flex-direction:column;gap:2px;text-decoration:none;color:inherit}
+      a.wm-tile:hover{border-color:#93c5fd;background:#f1f5f9}
+      .wm-total{background:#0f172a;border-color:#0f172a;color:#e2e8f0}
+      .wm-total .wm-k,.wm-total .wm-s{color:#94a3b8}
+      .wm-k{font-size:.7rem;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:#64748b}
+      .wm-v{font-size:1.25rem;font-weight:800;color:#0f172a;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+      .wm-total .wm-v{color:#fff}
+      .wm-v.sm{font-size:1.05rem}
+      .wm-v.pos{color:#059669}.wm-total .wm-v.pos{color:#34d399}
+      .wm-v.neg,.wm-s .neg,.neg{color:#dc2626}.wm-total .wm-v.neg{color:#f87171}
+      .wm-v.muted{color:#94a3b8;font-weight:700}
+      .wm-s{font-size:.74rem;color:#64748b;line-height:1.35}
+      .wm-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(200px,100%),1fr));gap:10px}
+    </style>
 
     <!-- Charts Row -->
     <div class="charts-row" data-testid="welding-charts">
       <!-- Revenue Trend Chart -->
       <div class="chart-card">
         <div class="chart-card-header">
-          <h3><i class="bi bi-graph-up me-2"></i>Revenue Trend (Last 30 Days)</h3>
+          <h3><i class="bi bi-graph-up me-2"></i>Money in by day</h3>
         </div>
         <div class="chart-card-body">
           <canvas id="revenueTrendChart" data-testid="welding-revenue-chart"></canvas>
@@ -804,7 +805,7 @@
       <!-- Recent Quotes -->
       <div class="section-card">
         <div class="section-header">
-          <div class="section-title">📝 Recent Quotes</div>
+          <div class="section-title"><i class="bi bi-file-earmark-text" aria-hidden="true"></i> Recent quotes</div>
           <a href="{% url 'verticals:welding_quotes_list' %}" class="section-link">View All</a>
         </div>
         <div class="section-body">
@@ -831,7 +832,7 @@
           </table>
           {% else %}
           <div class="empty-state">
-            <div class="empty-icon">📝</div>
+            <div class="empty-icon"><i class="bi bi-file-earmark-text" aria-hidden="true"></i></div>
             <p>No quotes yet.</p>
             <a href="{{ url_create_quote }}" class="section-link">Create First Quote</a>
           </div>
@@ -842,7 +843,7 @@
       <!-- Recent Jobs -->
       <div class="section-card">
         <div class="section-header">
-          <div class="section-title">🔨 Recent Jobs</div>
+          <div class="section-title"><i class="bi bi-hammer" aria-hidden="true"></i> Recent jobs</div>
           <a href="{% url 'verticals:welding_jobs_list' %}" class="section-link">View All</a>
         </div>
         <div class="section-body">
@@ -869,7 +870,7 @@
           </table>
           {% else %}
           <div class="empty-state">
-            <div class="empty-icon">🔨</div>
+            <div class="empty-icon"><i class="bi bi-hammer" aria-hidden="true"></i></div>
             <p>No jobs yet.</p>
           </div>
           {% endif %}
@@ -880,7 +881,7 @@
     <!-- Insights Section -->
     <div class="insights-section" data-testid="welding-insights">
       <div class="insights-header">
-        <h3>💡 Insights</h3>
+        <h3><i class="bi bi-lightbulb" aria-hidden="true"></i> Insights</h3>
       </div>
       <div class="insights-grid">
         <div class="insight-card">
@@ -922,7 +923,7 @@
     {% if top_clients %}
     <div class="section-card" style="margin-bottom:1.5rem">
       <div class="section-header">
-        <div class="section-title">👥 Top Clients</div>
+        <div class="section-title"><i class="bi bi-people" aria-hidden="true"></i> Top clients</div>
         <a href="{% url 'verticals:welding_client_management' %}" class="section-link">View All</a>
       </div>
       <div class="section-body" style="padding:1rem 1.5rem">
@@ -947,7 +948,7 @@
     <!-- Ready for Pickup Banner -->
     {% if jobs_ready > 0 %}
     <div class="ready-banner">
-      <div class="ready-icon">✅</div>
+      <div class="ready-icon"><i class="bi bi-check2-circle" aria-hidden="true"></i></div>
       <div class="ready-text">
         <div class="ready-title">{{ jobs_ready }} job{{ jobs_ready|pluralize }} ready for pickup</div>
         <a href="{% url 'verticals:welding_jobs_list' %}?status=ready" class="ready-link">View ready jobs →</a>
@@ -1034,7 +1035,7 @@ document.addEventListener('DOMContentLoaded', function() {
     });
   } else if (revenueCtx) {
     // Empty state
-    revenueCtx.parentElement.innerHTML = '<div style="display:flex;align-items:center;justify-content:center;height:100%;color:#64748b;text-align:center;"><div><div style="font-size:2rem;margin-bottom:0.5rem;">📊</div><p>No revenue data yet</p></div></div>';
+    revenueCtx.parentElement.innerHTML = '<div style="display:flex;align-items:center;justify-content:center;height:100%;color:#64748b;text-align:center;"><div><p>No money in yet for this period</p></div></div>';
   }
   
   // Quotes & Jobs Trend Chart
@@ -1098,7 +1099,7 @@ document.addEventListener('DOMContentLoaded', function() {
     });
   } else if (quotesCtx) {
     // Empty state
-    quotesCtx.parentElement.innerHTML = '<div style="display:flex;align-items:center;justify-content:center;height:100%;color:#64748b;text-align:center;"><div><div style="font-size:2rem;margin-bottom:0.5rem;">📈</div><p>No quotes/jobs data yet</p></div></div>';
+    quotesCtx.parentElement.innerHTML = '<div style="display:flex;align-items:center;justify-content:center;height:100%;color:#64748b;text-align:center;"><div><p>No quotes or jobs yet for this period</p></div></div>';
   }
 });
 </script>

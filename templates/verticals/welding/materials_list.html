@@ -491,11 +491,11 @@
           <span>categories</span>
         </div>
         {% if low_stock_count %}
-        <div class="stat-item" style="color: var(--weld-warning);">
+        <a class="stat-item" style="color: var(--weld-warning);text-decoration:none" href="{% if low_stock_only %}{% url 'verticals:welding_materials_list' %}{% else %}?low_stock=1{% endif %}" data-testid="welding-low-stock-filter">
           <i class="bi bi-exclamation-triangle"></i>
           <span class="stat-value">{{ low_stock_count }}</span>
-          <span>low stock</span>
-        </div>
+          <span>{% if low_stock_only %}low stock · show all{% else %}low stock{% endif %}</span>
+        </a>
         {% endif %}
       </div>
     </div>
@@ -563,7 +563,7 @@
       </div>
       {% empty %}
       <div class="empty-state" style="grid-column: 1 / -1;">
-        <div class="empty-icon">📦</div>
+        <div class="empty-icon"><i class="bi bi-box-seam" aria-hidden="true"></i></div>
         <div class="empty-title">No materials found</div>
         <div class="empty-text">
           {% if search_query %}
