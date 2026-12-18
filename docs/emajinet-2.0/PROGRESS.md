@@ -167,3 +167,8 @@ See the ship notes in the commit that merges this branch.
 - Apply tenants 0038 and inventory 1108 during deployment. The former adds a
   nullable recipient reference. The latter appends shared choices. Keep both
   on rollback. Original products, memberships and credentials need no conversion.
+
+
+### Clothing stock-in entrypoint — 2026-12-18
+
+Production Render flag `EMAJINET_CLOTHING_STOCK_STEPS=1` was enabled and redeploy of `a9cb5f18` became live. The legacy sidebar `/verticals/clothing/scan-in/` bypasses that flag. Proposed fix on `fix/clothing-stock-in-entrypoint`: redirect ordinary GETs to the guided flow when enabled, retain legacy POSTs and an explicit individual-barcode link (`?classic=1`), and add regression coverage. Not released: awaiting CI and owner approval. Existing full-suite CI on the base revision has failures; critical reliability and OTP gates passed.
