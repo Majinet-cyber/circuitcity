@@ -1638,32 +1638,140 @@ def job_simulator(request: HttpRequest) -> HttpResponse:
     return render(request, "verticals/welding/job_simulator.html", ctx)
 
 
+_BASKET_KEY = "welding_design_basket"
+_BASKET_MAX = 30
+
+
+def _basket(request) -> list[dict]:
+    """The design studio's quote list, per business, kept in the session until it becomes a quote."""
+    biz = getattr(request, "active_business", None)
+    data = request.session.get(_BASKET_KEY) or {}
+    return list(data.get(str(getattr(biz, "id", ""))) or [])
+
+
+def _save_basket(request, items: list[dict]) -> None:
+    biz = getattr(request, "active_business", None)
+    data = dict(request.session.get(_BASKET_KEY) or {})
+    data[str(getattr(biz, "id", ""))] = items[:_BASKET_MAX]
+    request.session[_BASKET_KEY] = data
+    request.session.modified = True
+
+
+def _design_query(request):
+    """GET with a preset expanded: ?preset=win_9 starts from that design's dimensions."""
+    from inventory.services import welding_cad
+
+    q = request.GET.copy()
+    pre = welding_cad.preset_params(q.get("preset", ""))
+    if pre and not q.get("design"):
+        design, params = pre
+        q["design"] = design
+        for k, v in params.items():
+            q.setdefault(k, v)
+    return q
+
+
+def _qty(raw) -> int:
+    try:
+        return min(max(int(str(raw or "1").strip()), 1), 500)
+    except ValueError:
+        return 1
+
+
 @login_required
 @require_business
 @require_business_kind(BusinessKind.WELDING)
 def welding_simulations(request: HttpRequest) -> HttpResponse:
-    """Design studio: draw a real bed / window grille / gate from its dimensions, with cut list,
-    stock plan, consumables, labour and a price from this workshop's own material costs."""
+    """Design studio: a catalogue of windows, furniture, gates and grilles; each one is built from
+    its dimensions, with drawings, cut list, stock plan, consumables, labour and a price from this
+    workshop's own material costs. Several designs can go into one quote."""
     from inventory.services import welding_cad
 
     ctx = base.base_context(request)
     business = ctx.get("business")
-    design = request.GET.get("design") if request.GET.get("design") in welding_cad.DESIGNS else "bed"
-    result = welding_cad.estimate(design, request.GET, _cad_prices(business),
-                                  labour_rate=request.GET.get("labour_rate"),
-                                  margin_pct=request.GET.get("margin_pct") or 25)
+    q = _design_query(request)
+    design = q.get("design") if q.get("design") in welding_cad.DESIGNS else "bed"
+    qty = _qty(q.get("qty"))
+    result = welding_cad.estimate(design, q, _cad_prices(business),
+                                  labour_rate=q.get("labour_rate"), margin_pct=q.get("margin_pct") or 25, qty=qty)
+    units = result["values"].get("units", "mm")
+    scale = welding_cad.UNITS[units]
+    fields = []
+    for p in welding_cad.DESIGNS[design]["params"]:
+        v = result["values"].get(p.key, p.default)
+        f = {"p": p, "value": v, "lo": p.lo, "hi": p.hi, "step": 1, "unit": ""}
+        if p.kind == "mm":
+            f.update(value=f"{v / scale:g}", lo=f"{p.lo / scale:g}", hi=f"{p.hi / scale:g}",
+                     step={"mm": "10", "cm": "1", "m": "0.01"}[units], unit=units)
+        elif p.key == "finish":
+            f["swatches"] = [(k, lab, col) for k, (lab, col) in welding_cad.FINISHES.items()]
+        fields.append(f)
+    preset = q.get("preset", "") if q.get("preset") in welding_cad.PRESETS else ""
+    basket = _basket(request)
     ctx.update({
         "active_tab": "simulations",
         "designs": welding_cad.DESIGNS,
         "design": design,
-        "params": welding_cad.DESIGNS[design]["params"],
+        "fields": fields,
         "profiles": welding_cad.PROFILES,
         "r": result,
-        "q": request.GET,
+        "q": q,
+        "qty": qty,
+        "units": units,
+        "unit_choices": list(welding_cad.UNITS),
+        "preset": preset,
+        "preset_label": welding_cad.PRESETS[preset][1] if preset else result.get("design_name"),
+        "catalogue": welding_cad.catalogue(),
+        "not_yet": welding_cad.NOT_YET,
+        "basket": basket,
+        "basket_count": sum(int(i.get("qty") or 1) for i in basket),
     })
-    if request.GET.get("partial") == "1":
+    if q.get("partial") == "1":
         return render(request, "verticals/welding/_cad_result.html", ctx)
     return render(request, "verticals/welding/simulations.html", ctx)
+
+
+@login_required
+@require_business
+@require_business_kind(BusinessKind.WELDING)
+@require_POST
+def welding_design_basket(request: HttpRequest) -> HttpResponse:
+    """Add the design on screen to the quote list, or remove / clear items."""
+    from inventory.services import welding_cad
+
+    items = _basket(request)
+    action = request.POST.get("action", "add")
+    back = request.POST.get("query", "")
+    if action == "add":
+        design = request.POST.get("design")
+        if design not in welding_cad.DESIGNS:
+            messages.error(request, "Choose what you are making.")
+        elif len(items) >= _BASKET_MAX:
+            messages.error(request, f"A quote list holds {_BASKET_MAX} designs. Make the quote first.")
+        else:
+            b = welding_cad.build(design, request.POST)
+            if "error" in b:
+                messages.error(request, b["error"])
+            else:
+                vals = b["values"]
+                params = {k: str(v) for k, v in vals.items() if k != "units"}  # stored in mm
+                pre = welding_cad.PRESETS.get(request.POST.get("preset", ""))
+                label = ((request.POST.get("label") or "").strip()[:80]
+                         or (pre[1] if pre and pre[2] == design else b["design_name"]))
+                dims = " × ".join(str(vals[k]) for k in ("width", "height", "length") if k in vals)
+                qty = _qty(request.POST.get("qty"))
+                items.append({"design": design, "params": params, "qty": qty, "label": label, "dims": dims})
+                _save_basket(request, items)
+                messages.success(request, f"Added {qty} × {label} to the quote list.")
+    elif action == "remove":
+        try:
+            del items[int(request.POST.get("index", "-1"))]
+        except (ValueError, IndexError):
+            pass
+        _save_basket(request, items)
+    elif action == "clear":
+        _save_basket(request, [])
+    return redirect(f"{reverse('verticals:welding_simulations')}?{back}#dsBasket")
 
 
 def _cad_prices(business) -> dict:
@@ -1694,16 +1802,37 @@ def welding_design_to_quote(request: HttpRequest) -> HttpResponse:
     from inventory.services import welding_cad
 
     business = request.active_business
+    from_list = request.POST.get("from_list") == "1"
     design = request.POST.get("design")
-    if design not in welding_cad.DESIGNS:
+    if not from_list and design not in welding_cad.DESIGNS:
         messages.error(request, "Choose what you are making.")
         return redirect("verticals:welding_simulations")
     customer = _quote_customer_post_data(request.POST)
     if not customer["customer_name"]:
         messages.error(request, "Enter the customer's name to make the quote.")
         return redirect(f"{reverse('verticals:welding_simulations')}?{request.POST.get('query', '')}")
-    r = welding_cad.estimate(design, request.POST, _cad_prices(business),
-                             labour_rate=request.POST.get("labour_rate"), margin_pct=request.POST.get("margin_pct") or 25)
+    rate, margin = request.POST.get("labour_rate"), request.POST.get("margin_pct") or 25
+    if from_list:
+        basket = _basket(request)
+        if not basket:
+            messages.error(request, "The quote list is empty.")
+            return redirect("verticals:welding_simulations")
+        r = welding_cad.estimate_many(basket, _cad_prices(business), labour_rate=rate, margin_pct=margin)
+        if "error" in r:
+            messages.error(request, r["error"])
+            return redirect("verticals:welding_simulations")
+        r["design_name"] = ", ".join(f"{i['qty']} × {i['label']}" for i in r["items"])
+        specs = {"design": "multi", "design_name": r["design_name"],
+                 "items": [{"design": i["design"], "label": i["label"], "qty": i["qty"], "dimensions": i["values"]}
+                           for i in r["items"]]}
+    else:
+        qty = _qty(request.POST.get("qty"))
+        r = welding_cad.estimate(design, request.POST, _cad_prices(business), labour_rate=rate, margin_pct=margin, qty=qty)
+        if "error" in r:
+            messages.error(request, r["error"])
+            return redirect(f"{reverse('verticals:welding_simulations')}?{request.POST.get('query', '')}")
+        specs = {"design": design, "design_name": (f"{qty} × " if qty > 1 else "") + r["design_name"],
+                 "dimensions": r["values"], "qty": qty}
     with transaction.atomic():
         milestones = default_payment_milestones()
         quote = WeldingQuote.objects.create(
@@ -1714,9 +1843,8 @@ def welding_design_to_quote(request: HttpRequest) -> HttpResponse:
             customer_email=customer["customer_email"],
             customer_address=customer["customer_address"],
             customer_notes=customer["customer_notes"],
-            specs={"design": design, "design_name": r["design_name"], "dimensions": r["values"],
-                   "cut_list": r["cut_list"], "counts": r["counts"], "source": "design_studio",
-                   "customer_address": customer["customer_address"]},
+            specs=dict(specs, cut_list=r["cut_list"], counts=r["counts"], source="design_studio",
+                       customer_address=customer["customer_address"]),
             cost_breakdown={"payment_milestones": milestones},
             branding_snapshot=branding_snapshot_for_business(business),
             status=WeldingQuoteStatus.DRAFT,
@@ -1725,7 +1853,7 @@ def welding_design_to_quote(request: HttpRequest) -> HttpResponse:
         for i, ln in enumerate(r["lines"]):
             WeldingQuoteLineItem.objects.create(
                 quote=quote, material_id=ln["material_id"], material_name=ln["name"][:150],
-                material_unit=ln["unit"][:20], quantity=Decimal(ln["qty"]), unit_price=ln["unit_cost"],
+                material_unit=ln["unit"][:20], quantity=Decimal(str(ln["qty"])), unit_price=ln["unit_cost"],
                 notes=(ln["why"] + ("" if ln["unit_cost"] is None or ln["confirmed"] else " · suggested price"))[:255],
                 position=i)
         if r["labour_cost"] is not None:
@@ -1735,8 +1863,10 @@ def welding_design_to_quote(request: HttpRequest) -> HttpResponse:
             WeldingQuoteCost.objects.create(quote=quote, cost_type="profit", amount=r["profit"],
                                             description=f"Markup {r['margin_pct']}%")
         sync_quote_totals(quote)
+    if from_list:
+        _save_basket(request, [])
     missing = len(r["unknown_lines"]) + (1 if r["labour_cost"] is None else 0)
-    messages.success(request, f"Quote {quote.quote_number} created from your {r['design_name'].lower()} design."
+    messages.success(request, f"Quote {quote.quote_number} created for {r['design_name']}."
                      + (f" {missing} item{'s' if missing != 1 else ''} still need a price." if missing else ""))
     return redirect(f"/verticals/welding/quotes/{quote.id}/")
 

@@ -105,7 +105,22 @@ or a business id is listed in `EMAJINET_PILOT_BUSINESS_IDS`.
    (`tests/test_pharmacy_sale_edit.py`, `tests/test_pharmacy_scan_in.py`, pharmacy routing).
 0b4. **Welding parametric fabrication studio** (`docs/welding/PARAMETRIC_STUDIO_BRIEF_2026-12-18.md`): full window /
    furniture / gates & doors / architectural library, parametric engine, views, multi-product quotes, saved designs,
-   PDFs. Builds on `welding_cad.py`. Not started.
+   PDFs. Builds on `welding_cad.py`.
+   **Stage 1 built (local, 2026-12-18):** new families `steel_window` (rows × columns of glass panes, mullions /
+   transoms, casement / awning / sliding sashes with fittings, arched fanlight, clear / frosted glass, glass m² and
+   silicone from the real pane sizes; panes too small are refused, never drawn), `table` (coffee / dining / console /
+   side / desk / bench / workshop / dressing: legs, apron, lower shelf, wood / glass / steel top) and `shelf`
+   (bookshelf, TV stand, shoe rack, kitchen, display, storage racks; boards or open support bars, cross-brace).
+   43-design picture catalogue in 4 categories with search; pictures are drawn from the same geometry as the cut
+   list. Units mm / cm / m. Finishes (matte black … galvanised) change the drawing and the paint lines
+   (galvanising / lacquer). Views: finished look, technical, front / side / top; zoom and full screen; dimension
+   labels always inside the frame. **Quote list**: several designs × quantities → one quote with one shared cutting
+   plan (e.g. 6 nine-pane + 10 four-pane windows: 15 lengths of 25×25 instead of one plan each); whole items
+   (tubes, hinges) rounded once on the total. Tests: `tests/critical/test_welding_parametric_studio.py` (68).
+   Not built yet (the studio lists them as "coming next" instead of guessing): bunk beds, sliding gates, security /
+   French doors, railings, fencing, carports / canopies / pergolas (these get the structural "preliminary
+   estimate" notice, already in the engine), tank stands, solar mounts, wardrobes, chairs; saved designs /
+   favourites / compare; quote versions; PDF cutting sheet.
 0b3. **Sports jerseys** (`docs/clothing/SPORTS_JERSEYS_BRIEF_2026-12-18.md`): 82 teams, distinct original jersey art,
    bulk team stocking via the engine above. Not started.
 0c. **Master refinement directive** (owner, 2026-12-18): `docs/emajinet-2.0/MASTER_REFINEMENT_DIRECTIVE_2026-12-18.md` — one identity, green app icons, premium dashboard for every vertical, auth/MFA/Google, tenant + store isolation audit, audit trails, demo reset, HQ security centre. Not started.

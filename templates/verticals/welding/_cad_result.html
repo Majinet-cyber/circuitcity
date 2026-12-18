@@ -1,7 +1,14 @@
 {% load humanize %}
 <style>
-.cr-draw{background:#f8fafc;border-radius:14px;border:1px solid #e2e8f0;padding:6px}
-.cr-draw svg{width:100%;height:auto;max-height:460px;display:block}
+.cr-draw{background:#f8fafc;border-radius:14px;border:1px solid #e2e8f0;padding:6px;position:relative;overflow:auto}
+.cr-draw:fullscreen{background:#fff;padding:24px}
+.cr-draw svg{width:100%;height:auto;max-height:480px;display:block;margin:0 auto}
+.cr-draw:fullscreen svg{max-height:none;height:calc(100vh - 120px)}
+.cr-viewbar{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-bottom:8px}
+.cr-viewbar button{border:1.5px solid #cbd5e1;background:#fff;border-radius:9px;padding:5px 11px;font-size:.8rem;font-weight:700;color:#334155;cursor:pointer}
+.cr-viewbar button.on{border-color:#16a34a;background:#f0fdf4;color:#14532d}
+.cr-viewbar .sp{flex:1}
+.cr-viewbar .ic{padding:5px 9px}
 .cr-price{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px;margin:14px 0}
 .cr-k{border-radius:14px;padding:12px 14px}
 .cr-k span{display:block;font-size:.74rem;font-weight:800;letter-spacing:.04em;text-transform:uppercase;opacity:.75}
@@ -10,7 +17,9 @@
 .k1{background:#fffbeb;color:#92400e}.k2{background:#eef2ff;color:#3730a3}.k3{background:#f0fdf4;color:#14532d}.k4{background:#fdf2f8;color:#9d174d}
 .cr-facts{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 6px}
 .cr-facts span{background:#f1f5f9;border-radius:999px;padding:4px 10px;font-size:.8rem;font-weight:700;color:#334155}
+.cr-facts span.g{background:#ecfeff;color:#155e75}
 .cr-warn{font-size:.85rem;color:#92400e;background:#fffbeb;border:1px solid #fde68a;border-radius:12px;padding:8px 12px;margin:8px 0}
+.cr-err{font-size:.95rem;color:#991b1b;background:#fef2f2;border:1px solid #fecaca;border-radius:12px;padding:14px;margin:8px 0}
 .cr-table{width:100%;border-collapse:collapse;font-size:.88rem}
 .cr-table th{text-align:left;font-size:.74rem;text-transform:uppercase;letter-spacing:.04em;color:#64748b;padding:6px 6px;border-bottom:1px solid #e2e8f0}
 .cr-table td{padding:7px 6px;border-bottom:1px solid #f1f5f9;vertical-align:top}
@@ -23,19 +32,51 @@
 .cr-bar i{display:flex;align-items:center;justify-content:center;font-style:normal;font-size:.68rem;font-weight:800;color:#fff;
   background:#0f766e;border-right:2px solid #fff;overflow:hidden;white-space:nowrap;min-width:0}
 .cr-bar i:nth-child(even){background:#0d9488}
+.cr-more{font-size:.8rem;color:#64748b;margin:2px 0 8px}
 .cr-scroll{overflow-x:auto}
 .cr-quote{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:8px;align-items:end}
 .cr-quote label{font-size:.78rem;font-weight:700;color:#475569;display:block;margin-bottom:3px}
 .cr-quote input{width:100%;border:1.5px solid #cbd5e1;border-radius:10px;padding:9px 10px}
 .cr-go{border:0;border-radius:12px;padding:11px 16px;font-weight:800;background:#16a34a;color:#fff;width:100%;cursor:pointer}
+.cr-go.alt{background:#fff;color:#14532d;border:1.5px solid #16a34a}
+.cr-basket{border:2px solid #bbf7d0}
+.cr-bi{display:flex;gap:10px;align-items:center;padding:8px 0;border-bottom:1px solid #f1f5f9}
+.cr-bi .pic{flex:0 0 64px;height:52px;background:#f8fafc;border-radius:10px;display:flex;align-items:center;justify-content:center}
+.cr-bi .pic svg{max-height:48px;max-width:60px;width:auto;height:48px}
+.cr-bi .t{flex:1;min-width:0}
+.cr-bi .t b{display:block;font-size:.92rem}
+.cr-bi .t small{color:#64748b}
+.cr-bi .p{font-weight:800;white-space:nowrap;font-size:.9rem}
+.cr-x{border:0;background:#fef2f2;color:#991b1b;border-radius:8px;width:32px;height:32px;cursor:pointer}
 details.cr-ass summary{cursor:pointer;font-weight:700;color:#475569;font-size:.86rem}
 details.cr-ass li{font-size:.82rem;color:#64748b}
 </style>
 
 <div data-testid="welding-design-result">
+  {% if r.error %}
   <section class="ds-card">
     <h2><i class="bi bi-bounding-box"></i> {{ r.design_name }}</h2>
-    <div class="cr-draw" data-testid="welding-design-drawing">{{ r.svg|safe }}</div>
+    <div class="cr-err" data-testid="welding-design-error"><b>This can't be built as typed.</b> {{ r.error }}</div>
+  </section>
+  {% else %}
+  <section class="ds-card">
+    <h2><i class="bi bi-bounding-box"></i> {% if qty > 1 %}{{ qty }} × {% endif %}{{ preset_label|default:r.design_name }}</h2>
+    <div class="cr-viewbar" role="toolbar" aria-label="Drawing views">
+      <button type="button" data-view="render" class="on" aria-pressed="true">Finished look</button>
+      <button type="button" data-view="technical" aria-pressed="false">Technical</button>
+      {% for k, svg in r.views.items %}<button type="button" data-view="{{ k }}" aria-pressed="false">{{ k|capfirst }}</button>{% endfor %}
+      <span class="sp"></span>
+      <button type="button" class="ic" data-zoom="out" aria-label="Zoom out"><i class="bi bi-zoom-out"></i></button>
+      <button type="button" class="ic" data-zoom="reset" aria-label="Reset zoom"><i class="bi bi-aspect-ratio"></i></button>
+      <button type="button" class="ic" data-zoom="in" aria-label="Zoom in"><i class="bi bi-zoom-in"></i></button>
+      <button type="button" class="ic" data-zoom="full" aria-label="Full screen"><i class="bi bi-arrows-fullscreen"></i></button>
+    </div>
+    <div class="cr-draw" data-testid="welding-design-drawing">
+      <div data-pane="render">{{ r.svg_render|safe }}</div>
+      <div data-pane="technical" hidden>{{ r.svg|safe }}</div>
+      {% for k, svg in r.views.items %}<div data-pane="{{ k }}" hidden>{{ svg|safe }}</div>{% endfor %}
+    </div>
+    {% if r.structural_note %}<div class="cr-warn"><i class="bi bi-exclamation-triangle"></i> {{ r.structural_note }}</div>{% endif %}
     {% if r.notes %}<div class="cr-warn">{% for n in r.notes %}{{ n }} {% endfor %}</div>{% endif %}
 
     <div class="cr-price">
@@ -46,9 +87,11 @@ details.cr-ass li{font-size:.82rem;color:#64748b}
         <small>{% if r.labour_cost is None %}enter your hourly rate{% else %}at {{ r.labour_rate|floatformat:0|intcomma }}/h{% endif %}</small></div>
       <div class="cr-k k4"><span>Markup {{ r.margin_pct|floatformat:0 }}%</span><b>MWK {{ r.profit|floatformat:0|intcomma }}</b><small>your profit</small></div>
       <div class="cr-k k3"><span>Price to quote</span><b data-testid="welding-design-price">MWK {{ r.price|floatformat:0|intcomma }}</b>
-        <small>{% if r.complete %}everything priced{% else %}incomplete — see below{% endif %}</small></div>
+        <small>{% if not r.complete %}incomplete — see below{% elif qty > 1 %}for all {{ qty }}{% else %}everything priced{% endif %}</small></div>
     </div>
-    <div class="cr-facts">
+    <div class="cr-facts" data-testid="welding-design-facts">
+      {% for k, v in r.fact_list %}<span class="g">{{ k }}: {{ v }}</span>{% endfor %}
+      <span>{{ r.finish }}</span>
       <span>{{ r.counts.pieces }} pieces</span><span>{{ r.counts.cuts }} cuts</span><span>{{ r.counts.joints }} weld joints</span>
       <span>≈{{ r.counts.rods }} rods</span><span>{{ r.counts.paint_area }} m² to paint</span>
     </div>
@@ -56,23 +99,56 @@ details.cr-ass li{font-size:.82rem;color:#64748b}
   </section>
 
   <section class="ds-card mt-3" data-testid="welding-design-quote">
-    <h2><i class="bi bi-file-earmark-text"></i> Turn this into a quote</h2>
-    <form method="post" action="{% url 'verticals:welding_design_to_quote' %}" data-quote-form>
+    <h2><i class="bi bi-file-earmark-text"></i> Quote it</h2>
+    <form method="post" action="{% url 'verticals:welding_design_basket' %}" data-carry class="mb-3" data-testid="welding-design-add">
+      {% csrf_token %}<input type="hidden" name="action" value="add">
+      <div class="cr-quote">
+        <div><label for="qLabel">Name on the quote</label><input id="qLabel" name="label" maxlength="80" placeholder="{{ preset_label|default:r.design_name }}"></div>
+        <div><button class="cr-go alt" type="submit"><i class="bi bi-plus-lg"></i> Add {% if qty > 1 %}{{ qty }} {% endif %}to quote list</button></div>
+      </div>
+      <p class="small text-muted mb-0 mt-1">Several designs in one quote: e.g. 10 four-pane windows, 6 nine-pane and 2 gates.</p>
+    </form>
+    <form method="post" action="{% url 'verticals:welding_design_to_quote' %}" data-carry data-quote-form>
       {% csrf_token %}
       <div class="cr-quote">
         <div><label for="qName">Customer name</label><input id="qName" name="customer_name" required maxlength="150"></div>
         <div><label for="qPhone">Phone</label><input id="qPhone" name="customer_phone" inputmode="tel" maxlength="30"></div>
-        <div><button class="cr-go" type="submit"><i class="bi bi-magic"></i> Make quote</button></div>
+        <div><button class="cr-go" type="submit"><i class="bi bi-magic"></i> Quote just this</button></div>
       </div>
       <noscript>{% for k, v in r.values.items %}<input type="hidden" name="{{ k }}" value="{{ v }}">{% endfor %}
-        <input type="hidden" name="design" value="{{ r.design }}"><input type="hidden" name="labour_rate" value="{{ r.labour_rate|default:'' }}">
+        <input type="hidden" name="design" value="{{ r.design }}"><input type="hidden" name="qty" value="{{ qty }}"><input type="hidden" name="labour_rate" value="{{ r.labour_rate|default:'' }}">
         <input type="hidden" name="margin_pct" value="{{ r.margin_pct }}"></noscript>
       <p class="small text-muted mb-0 mt-2">Creates a draft with every material line, labour and markup. You can change anything before you send it.</p>
     </form>
   </section>
+  {% endif %}
 
+  {% if basket %}
+  <section class="ds-card mt-3 cr-basket" id="dsBasket" data-testid="welding-design-basket">
+    <h2><i class="bi bi-list-check"></i> Quote list · {{ basket_count }} piece{{ basket_count|pluralize }}</h2>
+    {% for it in basket %}
+    <div class="cr-bi">
+      <div class="t"><b>{{ it.qty }} × {{ it.label }}</b><small>{{ it.dims }} mm</small></div>
+      <form method="post" action="{% url 'verticals:welding_design_basket' %}" data-carry>{% csrf_token %}
+        <input type="hidden" name="action" value="remove"><input type="hidden" name="index" value="{{ forloop.counter0 }}">
+        <button class="cr-x" type="submit" aria-label="Remove {{ it.label }}"><i class="bi bi-x-lg"></i></button></form>
+    </div>
+    {% endfor %}
+    <form method="post" action="{% url 'verticals:welding_design_to_quote' %}" data-carry class="mt-3" data-testid="welding-design-basket-quote">
+      {% csrf_token %}<input type="hidden" name="from_list" value="1">
+      <div class="cr-quote">
+        <div><label for="bName">Customer name</label><input id="bName" name="customer_name" required maxlength="150"></div>
+        <div><label for="bPhone">Phone</label><input id="bPhone" name="customer_phone" inputmode="tel" maxlength="30"></div>
+        <div><button class="cr-go" type="submit"><i class="bi bi-magic"></i> Make one quote for all</button></div>
+      </div>
+      <p class="small text-muted mb-0 mt-2">One cutting plan for everything, so shared lengths are used up and you buy less. Uses the labour rate and markup above.</p>
+    </form>
+  </section>
+  {% endif %}
+
+  {% if not r.error %}
   <section class="ds-card mt-3">
-    <h2><i class="bi bi-scissors"></i> Cut list</h2>
+    <h2><i class="bi bi-scissors"></i> Cut list{% if qty > 1 %} for {{ qty }}{% endif %}</h2>
     <div class="cr-scroll"><table class="cr-table" data-testid="welding-design-cutlist">
       <thead><tr><th>Part</th><th>Profile</th><th class="n">Length</th><th class="n">Qty</th></tr></thead>
       <tbody>{% for c in r.cut_list %}<tr><td>{{ c.name }}</td><td>{{ c.profile }}</td><td class="n">{{ c.length|intcomma }} mm</td><td class="n">{{ c.qty }}</td></tr>{% endfor %}</tbody>
@@ -80,11 +156,12 @@ details.cr-ass li{font-size:.82rem;color:#64748b}
     <div class="cr-plan" data-testid="welding-design-stockplan">
       {% for code, p in r.plan.items %}
       <h3>{{ p.label }} · {{ p.count }} × {{ p.stock|intcomma }} mm · {{ p.waste_pct }}% offcut</h3>
-      {% for bar in p.view %}
+      {% for bar in p.view %}{% if forloop.counter <= 12 %}
       <div class="cr-bar" title="Length {{ forloop.counter }}">
         {% for pc in bar.pieces %}<i style="width:{{ pc.pct|stringformat:'s' }}%" title="{{ pc.name }} {{ pc.length }} mm">{{ pc.length }}</i>{% endfor %}
       </div>
-      {% endfor %}
+      {% endif %}{% endfor %}
+      {% if p.view|length > 12 %}<div class="cr-more">+ {{ p.view|length|add:"-12" }} more lengths cut the same way.</div>{% endif %}
       {% if p.joined %}<div class="cr-warn">{{ p.joined|length }} piece{{ p.joined|length|pluralize }} longer than one length — joined from two.</div>{% endif %}
       {% endfor %}
     </div>
@@ -96,11 +173,12 @@ details.cr-ass li{font-size:.82rem;color:#64748b}
       <thead><tr><th>Item</th><th class="n">Qty</th><th class="n">Each</th><th class="n">Total</th></tr></thead>
       <tbody>{% for l in r.lines %}<tr>
         <td>{{ l.name }}<br><small>{{ l.why }}</small></td>
-        <td class="n">{{ l.qty }} {{ l.unit }}{{ l.qty|pluralize }}</td>
+        <td class="n">{{ l.qty }} {{ l.unit }}</td>
         <td class="n">{% if l.unit_cost is not None %}{{ l.unit_cost|floatformat:0|intcomma }}{% if not l.confirmed %} <span class="cr-tag">suggested</span>{% endif %}{% else %}<span class="cr-tag no">no price</span>{% endif %}</td>
         <td class="n">{% if l.total is not None %}{{ l.total|floatformat:0|intcomma }}{% else %}—{% endif %}</td>
       </tr>{% endfor %}</tbody>
     </table></div>
-    <details class="cr-ass mt-2"><summary>How this is worked out</summary><ul class="mb-0 mt-1">{% for a in r.assumptions %}<li>{{ a }}</li>{% endfor %}</ul></details>
+    <details class="cr-ass mt-2"><summary>How this is worked out</summary><ul class="mb-0 mt-1">{% for a in r.assumptions %}<li>{{ a }}</li>{% endfor %}<li>Weld counts, paint and labour are estimates from these rules, not guarantees.</li></ul></details>
   </section>
+  {% endif %}
 </div>

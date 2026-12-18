@@ -350,6 +350,7 @@ urlpatterns = [
     path("welding/simulator/", welding.job_simulator, name="welding_job_simulator"),
     path("welding/simulations/", welding.welding_simulations, name="welding_simulations"),
     path("welding/simulations/to-quote/", welding.welding_design_to_quote, name="welding_design_to_quote"),
+    path("welding/simulations/list/", welding.welding_design_basket, name="welding_design_basket"),
     path("welding/simulator/to-quote/", welding.simulator_to_quote, name="welding_simulator_to_quote"),
     # Phase 2: Welding intelligence
     path("welding/intelligence/", welding.workshop_intelligence, name="welding_intelligence"),
