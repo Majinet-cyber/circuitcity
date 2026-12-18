@@ -482,11 +482,11 @@
       >
       <button 
         type="button" 
-        id="cameraScanBtn"
+        id="cameraScanBtn" data-testid="fast-sell-camera-scan" aria-label="Open camera barcode scanner"
         style="position: absolute; right: 10px; top: 50%; transform: translateY(-50%); background: #10b981; color: white; border: none; padding: 12px 18px; border-radius: 12px; cursor: pointer; font-weight: 700; font-size: 1.3rem; box-shadow: 0 4px 12px rgba(16, 185, 129, 0.3); transition: all 0.2s;"
         title="Open camera scanner"
       >
-        📷
+        <i class="bi bi-upc-scan" aria-hidden="true"></i>
       </button>
     </div>
     <small style="display: block; margin-top: 8px; color: #10b981; font-weight: 700; font-size: 1rem;">
@@ -582,6 +582,7 @@
   </div>
 </div>
 
+<script src="{% static 'js/em-scan.js' %}"></script>
 <script>
 // Get CSRF token helper
 function getCsrfToken() {
@@ -604,9 +605,12 @@ window.addEventListener('DOMContentLoaded', function() {
 });
 
 // Barcode instant sale functionality (SCANNER-FIRST) - NOW SUPPORTS BOTH TRACKED + COMMON
-document.getElementById('barcodeInput').addEventListener('keydown', async function(e) {
+let scanSaleCommitted = false;
+const fastBarcodeInput = document.getElementById('barcodeInput');
+fastBarcodeInput.addEventListener('keydown', async function(e) {
   if (e.key !== 'Enter') return;
   e.preventDefault();
+  if (e.target.disabled || scanSaleCommitted) return;
   
   const code = e.target.value.trim();
   if (!code) {
@@ -660,6 +664,9 @@ document.getElementById('barcodeInput').addEventListener('keydown', async functi
     
     if (lookupResult.kind === 'tracked_unit') {
       sellPayload.tracked_unit_id = lookupResult.item.tracked_unit_id;
+    } else if (lookupResult.kind === 'variant_item') {
+      sellPayload.variant_id = lookupResult.item.variant_id;
+      sellPayload.quantity = 1;
     } else if (lookupResult.kind === 'common_item') {
       sellPayload.product_id = lookupResult.item.product_id;
       sellPayload.quantity = 1;  // Default qty for fast sell
@@ -681,6 +688,7 @@ document.getElementById('barcodeInput').addEventListener('keydown', async functi
     const sellResult = await sellResponse.json();
     
     if (sellResult.ok) {
+      scanSaleCommitted = true;
       // Success - show premium toast!
       const toastData = {
         product_name: itemDesc,
@@ -718,9 +726,24 @@ document.getElementById('barcodeInput').addEventListener('keydown', async functi
     }, 1000);
   }
   
-  e.target.disabled = false;
-  e.target.focus();
+  e.target.disabled = scanSaleCommitted;
+  if (!scanSaleCommitted) e.target.focus();
 });
+
+function processFastScan(code) {
+  if (fastBarcodeInput.disabled || scanSaleCommitted) return {error:true,message:'A sale is already being processed.'};
+  fastBarcodeInput.value = code;
+  fastBarcodeInput.dispatchEvent(new KeyboardEvent('keydown', {key:'Enter', bubbles:true}));
+  return {message:'Code captured. Checking stock…'};
+}
+document.getElementById('cameraScanBtn').addEventListener('click', function () {
+  if (!window.EmScan) { showToast('error', 'Scanner unavailable. Enter the barcode instead.'); return; }
+  if (fastBarcodeInput.disabled || scanSaleCommitted) return;
+  EmScan.open({mode:'barcode', continuous:false, title:'Scan clothing',
+    hint:'EAN, UPC, Code 128, Code 39, QR or your own code.',
+    onResult: function (r) { return processFastScan(r.value); }});
+});
+if (window.EmScan && EmScan.listenWedge) EmScan.listenWedge(processFastScan);
 
 // Click-to-sell tracked product items (finds next available unit)
 async function sellTrackedProduct(cardElement) {

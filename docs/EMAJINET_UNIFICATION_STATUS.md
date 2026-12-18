@@ -132,3 +132,9 @@ Implemented on the existing clothing dashboard chart behind `EMAJINET_CLOTHING_P
 ### Clothing dashboard More overlay (M4)
 
 Fixed hero overflow and stacking above filter/KPI cards; existing dropdown shared partial and visual design preserved. Desktop/mobile Cypress regression added; rendered verification pending. Not released.
+
+
+### 2026-12-18 — Clothing individually tagged jerseys and Fast Sell
+- Guided stock-in validates distinct individual jersey labels and exact counts, transactionally creates tracked units and receipt lines, and preserves unlabelled bulk quantities. Historical stock is untouched.
+- Fast Sell uses the shared EmScan camera/wedge and normal till variant resolver; ambiguous codes are refused instead of guessing. The same barcode cannot sell the same tracked unit twice.
+- Added critical regression tests for invalid counts, case-insensitive duplicates, successful individual sales, and scanned variants. Release status: pending CI and production approval.

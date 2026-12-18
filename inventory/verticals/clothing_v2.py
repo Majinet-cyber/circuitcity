@@ -340,13 +340,14 @@ def _stock_steps(request):
                     business, request.user, vertical="clothing", items=[item],
                     supplier_name=request.POST.get("supplier_name", ""),
                     invoice_ref=request.POST.get("invoice_ref", ""),
-                    extra_costs=request.POST.get("extra_costs"), client_key=request.POST.get("batch_id", ""))
+                    extra_costs=request.POST.get("extra_costs"), client_key=request.POST.get("batch_id", ""),
+                    location_id=getattr(ctx.get("location"), "pk", None))
                 first = receipt.lines.order_by("position").first()
                 product = MerchProduct.objects.get(pk=int(first.product_ref.split(":")[1]), business=business)
                 result = {"product": product, "lines": [{"label": l.variant_label or "One size",
                                                          "qty": int(l.quantity)} for l in receipt.lines.all()],
                           "message": f"Added {int(receipt.total_units)} × {product.name}"
-                                     + (f" in {receipt.lines.count()} variants." if receipt.lines.count() > 1 else ".")}
+                                     + (f" across {receipt.lines.count()} stock lines." if receipt.lines.count() > 1 else ".")}
             else:
                 result = stock_in_style(
                     business, request.user,

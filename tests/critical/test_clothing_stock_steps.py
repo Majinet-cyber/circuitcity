@@ -182,3 +182,86 @@ def test_guided_jersey_picker_lists_team_specific_svgs(steps_on):
     assert p.clothing_variants.get(size="M", color="Blue").quantity_in_stock == 2
     till = c.get(reverse("verticals:clothing_sell"))
     assert till.context["catalogue"][0]["image"].endswith("/chelsea.svg")
+
+
+# Individually labelled jerseys cannot share a barcode across pieces or sizes.
+def _jersey_delivery(client, rows, **extra):
+    import json
+    return client.post(reverse(URL), {
+        "category": "jersey", "style": "Chelsea", "selling_price": "25000",
+        "cost_price": "12000", "rows_json": json.dumps(rows), **extra,
+    })
+
+
+@pytest.mark.parametrize("rows", [
+    [{"color": "Blue", "size": "M", "qty": 4, "barcode": "JER001"}],
+    [{"color": "Blue", "size": "M", "qty": 4, "barcodes": ["JER001"]}],
+    [{"color": "Blue", "size": "M", "qty": 2, "barcodes": ["JER001", "jer001"]}],
+    [{"color": "Blue", "size": "M", "qty": 1, "barcode": "JER001"},
+     {"color": "Red", "size": "L", "qty": 1, "barcode": "jer001"}],
+])
+def test_duplicate_jersey_labels_roll_back_entire_stock_in(steps_on, rows):
+    from inventory.models_clothing_barcode import ClothingBarcodeUnit
+    from inventory.models_receiving import StockReceipt
+
+    c, b = _client()
+    assert _jersey_delivery(c, rows).status_code == 200
+    assert not MerchProduct.objects.filter(business=b).exists()
+    assert not ClothingBarcodeUnit.objects.filter(business=b).exists()
+    assert not StockReceipt.objects.filter(business=b).exists()
+
+
+def test_four_unique_jersey_barcodes_are_four_individual_sellable_units(steps_on):
+    import json
+    from inventory.models_clothing_barcode import ClothingBarcodeUnit
+    from inventory.models_receiving import StockReceipt
+
+    c, b = _client()
+    codes = ["000123", "JER002", "JER003", "JER004"]
+    rows = [{"color": "Blue", "size": "M", "qty": 4, "barcodes": codes}]
+    assert _jersey_delivery(c, rows).status_code == 302
+    p = MerchProduct.objects.get(business=b, category="jersey")
+    assert p.quantity_in_stock == 0
+    assert set(ClothingBarcodeUnit.objects.filter(business=b, product=p).values_list("barcode", flat=True)) == set(codes)
+    receipt = StockReceipt.objects.get(business=b)
+    assert int(receipt.total_units) == 4
+    assert set(receipt.lines.values_list("barcode", flat=True)) == set(codes)
+    assert len(c.get(reverse("verticals:clothing_sell")).context["catalogue"]) == 4
+    lookup = reverse("verticals:clothing_fast_sell_lookup_unified_api")
+    sell = reverse("verticals:clothing_fast_sell_sell_unified_api")
+    hit = c.get(lookup, {"code": codes[0]}).json()
+    assert hit["found"] and hit["kind"] == "tracked_unit"
+    payload = {"kind": "tracked_unit", "tracked_unit_id": hit["item"]["tracked_unit_id"], "payment_method": "cash"}
+    assert c.post(sell, json.dumps(payload), content_type="application/json").json()["ok"]
+    assert not c.get(lookup, {"code": codes[0]}).json()["found"]
+    assert not c.post(sell, json.dumps(payload), content_type="application/json").json()["ok"]
+    assert ClothingBarcodeUnit.objects.filter(business=b, status="IN_STOCK").count() == 3
+    assert _jersey_delivery(c, [{"color": "Red", "size": "L", "qty": 1, "barcode": codes[0]}]).status_code == 200
+    assert ClothingBarcodeUnit.objects.filter(business=b).count() == 4
+    assert StockReceipt.objects.filter(business=b).count() == 1
+
+
+def test_jerseys_can_still_be_received_without_individual_labels(steps_on):
+    c, b = _client()
+    assert _jersey_delivery(c, [{"color": "Blue", "size": "M", "qty": 4}]).status_code == 302
+    assert ClothingVariant.objects.get(product__business=b, size="M").quantity_in_stock == 4
+
+
+def test_fast_sell_uses_shared_camera_and_variant_resolver(steps_on):
+    import json
+
+    c, b = _client()
+    c.post(reverse(URL), {"category": "jeans", "style": "Slim Fit", "selling_price": "15000",
+                          "cost_price": "9000", "rows_json": json.dumps([
+                              {"color": "Blue", "size": "30", "qty": 2, "barcode": "JEANS30"}])})
+    variant = ClothingVariant.objects.get(product__business=b)
+    hit = c.get(reverse("verticals:clothing_fast_sell_lookup_unified_api"), {"code": "JEANS30"}).json()
+    assert hit["kind"] == "variant_item" and hit["item"]["variant_id"] == variant.pk
+    payload = {"kind": "variant_item", "variant_id": variant.pk, "payment_method": "cash"}
+    assert c.post(reverse("verticals:clothing_fast_sell_sell_unified_api"), json.dumps(payload),
+                  content_type="application/json").json()["ok"]
+    variant.refresh_from_db()
+    assert variant.quantity_in_stock == 1
+    html = c.get(reverse("verticals:clothing_fast_sell")).content.decode()
+    assert 'data-testid="fast-sell-camera-scan"' in html
+    assert "js/em-scan.js" in html and "EmScan.open(" in html

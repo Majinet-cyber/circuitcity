@@ -162,7 +162,7 @@ def _clothing(business, user, item, receipt):
     result = stock_in_variants(
         business, user, rows=item.get("rows") or [], product_id=int(pid) if pid.isdigit() else None,
         category=item.get("category") or "", style=item.get("style") or "", brand=item.get("brand") or "",
-        selling_price=item.get("selling_price"), cost_price=item.get("cost_price"))
+        selling_price=item.get("selling_price"), cost_price=item.get("cost_price"), location=receipt.location)
     product = result["product"]
     shared_cost = _money(item.get("cost_price"), "cost price")
     out = []
@@ -170,9 +170,10 @@ def _clothing(business, user, item, receipt):
         if not row["qty"]:
             continue
         cost = row["cost"] if row["cost"] is not None else shared_cost
-        out.append({"product_label": product.name, "product_ref": f"merch:{product.pk}",
-                    "variant_label": line["label"] if (row["color"] or row["size"]) else "",
-                    "quantity": row["qty"], "unit": "pcs", "unit_cost": cost, "barcode": row["barcode"]})
+        for code in row["barcodes"] or [row["barcode"]]:
+            out.append({"product_label": product.name, "product_ref": f"merch:{product.pk}",
+                        "variant_label": line["label"] if (row["color"] or row["size"]) else "",
+                        "quantity": 1 if row["barcodes"] else row["qty"], "unit": "pcs", "unit_cost": cost, "barcode": code})
     return out
 
 
