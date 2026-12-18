@@ -135,3 +135,20 @@ def test_sidebar_scan_in_keeps_classic_mode_available(settings):
     guided = c.get(reverse(URL))
     assert b"?classic=1" in guided.content
     assert c.get(reverse("verticals:clothing_scan_in"), {"classic": "1"}).status_code == 200
+
+
+def test_premium_till_keeps_exact_variants_and_barcode_scanner(steps_on):
+    c, b = _client()
+    c.post(reverse(URL), {"category": "jeans", "style": "Slim Fit", "qty__30": "2",
+                         "qty__32": "3", "selling_price": "15000", "cost_price": "9000"})
+    p = MerchProduct.objects.get(business=b)
+    response = c.get(reverse("verticals:clothing_sell"))
+    assert response.status_code == 200
+    html = response.content.decode()
+    assert 'data-testid="clothing-premium-till"' in html
+    assert 'data-testid="camera-scan"' in html and "js/em-scan.js" in html
+    assert 'id="categories"' in html and 'data-testid="record-sale"' in html
+    catalogue = response.context["catalogue"]
+    assert {row["variant_id"] for row in catalogue} == set(p.clothing_variants.values_list("pk", flat=True))
+    assert all(row["category"] == "jeans" and row["category_label"] == "Jeans" for row in catalogue)
+    assert sorted(row["available"] for row in catalogue) == [2, 3]
