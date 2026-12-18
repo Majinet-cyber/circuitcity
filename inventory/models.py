@@ -2280,3 +2280,4 @@ from .models_stock_barcodes import *  # noqa: F401, F403, E402
 from .models_timeclock import *  # noqa: F401, F403, E402
 from .models_verticals import *  # noqa: F401, F403, E402
 from .models_welding import *  # noqa: F401, F403, E402
+from .models_receiving import *  # noqa: F401, F403, E402

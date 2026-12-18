@@ -106,6 +106,7 @@ urlpatterns = [
     path("clothing/add/success/", clothing_v2.quick_add_success, name="clothing_quick_add_success"),
     path("clothing/add/<str:category>/", clothing_v2.quick_add_step2, name="clothing_quick_add_step2"),
     path("clothing/stock-in/fast/", clothing_v2.fast_stock_in, name="clothing_fast_stock_in"),
+    path("clothing/stock-in/lookup/", clothing_v2.stock_lookup_api, name="clothing_stock_lookup_api"),
     path("clothing/sell/fast/", clothing_v2.fast_sell, name="clothing_fast_sell_v2"),
     path("clothing/products/", clothing_v2.products_list, name="clothing_products_list"),
     path("clothing/labels/<int:product_id>/", clothing_v2.print_labels, name="clothing_print_labels"),

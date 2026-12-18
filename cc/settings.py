@@ -340,6 +340,8 @@ AFRICASTALKING_CALLBACK_TOKEN = os.getenv("AFRICASTALKING_CALLBACK_TOKEN", "").s
 # Welding: guided 4-step quote builder (owner brief 2026-12-18). Off by default; the
 # classic form stays the default until the owner turns this on.
 EMAJINET_WELDING_QUOTE_STEPS = env_bool("EMAJINET_WELDING_QUOTE_STEPS", False)
+# Clothing stock-in as three picture steps (item -> style + sizes -> price) instead of a long form.
+EMAJINET_CLOTHING_STOCK_STEPS = env_bool("EMAJINET_CLOTHING_STOCK_STEPS", False)
 # Offline-first operations (shared IndexedDB queue + /api/offline/sync/). Off by default.
 EMAJINET_OFFLINE = env_bool("EMAJINET_OFFLINE", False)
 EMAJINET_OFFLINE_BUSINESS_IDS = frozenset(

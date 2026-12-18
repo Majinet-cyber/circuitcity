@@ -26,6 +26,7 @@ from inventory.models_verticals import (
 )
 from inventory.business_kinds import BusinessKind
 from inventory.clothing_config import (
+    CLOTHING_CATEGORIES,
     generate_internal_sku,
     generate_variant_sku,
     get_item_type_for_category,
@@ -385,3 +386,320 @@ __all__ = [
     "get_slow_movers",
     "get_low_stock_products",
 ]
+
+
+# ============================================================================
+# STEP-BY-STEP STOCK-IN (pick item -> style + sizes -> price)
+# ============================================================================
+
+
+@transaction.atomic
+def stock_in_style(
+    business,
+    user,
+    *,
+    category: str,
+    style: str,
+    sizes: Dict[str, Any],
+    selling_price,
+    cost_price=None,
+    brand: str = "",
+    color: str = "",
+) -> Dict[str, Any]:
+    """Save one style in several sizes at once, e.g. 3 x 30 and 5 x 32 Skinny Jeans.
+
+    Sizes become size variants of one product named "<brand> <style>". Every
+    quantity goes through clothing_sales.receive (row lock, cost re-averaged, stock
+    movement logged). A blank cost stays unknown (never saved as 0). An existing
+    product sold without sizes is never converted: the merchant is told to restock it.
+    `sizes` maps size -> quantity; the key "" means one size / no size.
+    """
+    from inventory.clothing_config import get_category_display
+    from inventory.services import clothing_sales
+
+    if not hasattr(business, "kind") or business.kind != BusinessKind.CLOTHING:
+        raise ValidationError("This business is not a clothing business")
+    if category not in {c[0] for c in CLOTHING_CATEGORIES}:
+        raise ValidationError("Choose what you are stocking.")
+
+    style = " ".join((style or "").split())[:80] or get_category_display(category)
+    brand = " ".join((brand or "").split())[:60]
+    color = " ".join((color or "").split())[:50]
+
+    counts: Dict[str, int] = {}
+    for size, raw in (sizes or {}).items():
+        raw = str(raw or "").strip()
+        if raw in ("", "0"):
+            continue
+        counts[str(size).strip()[:20]] = clothing_sales._qty(raw, f"Size {size}" if size else style)
+    if not counts:
+        raise ValidationError("Add at least one item: tap + on a size.")
+
+    def money(value, label, required):
+        text = str(value if value is not None else "").replace(",", "").strip()
+        if not text:
+            if required:
+                raise ValidationError(f"Enter the {label}.")
+            return None
+        try:
+            amount = Decimal(text)
+        except Exception:
+            raise ValidationError(f"Enter a valid {label}.")
+        if not amount.is_finite() or amount < 0 or (required and amount == 0):
+            raise ValidationError(f"Enter a valid {label}.")
+        return amount.quantize(Decimal("0.01"))
+
+    selling = money(selling_price, "selling price", True)
+    cost = money(cost_price, "cost price", False)
+
+    name = f"{brand} {style}".strip() if brand and not style.lower().startswith(brand.lower()) else style
+    name = name[:160]
+    sized = any(counts) or bool(color)
+
+    product = MerchProduct.objects.select_for_update().filter(
+        business=business, name__iexact=name, kind=BusinessKind.CLOTHING).first()
+    created = product is None
+    if product is not None:
+        has_variants = ClothingVariant.objects.filter(product=product, is_active=True).exists()
+        if sized and not has_variants and (product.quantity_in_stock or 0) > 0:
+            raise ValidationError(
+                f"{product.name} is already in stock without sizes. Restock it on the Stock In page, "
+                "or add a brand so these are saved separately.")
+        if product.is_archived:
+            raise ValidationError(f"{product.name} is archived. Restore it before adding stock.")
+    else:
+        existing = MerchProduct.objects.filter(business=business, kind=BusinessKind.CLOTHING,
+                                               category=category).count()
+        product = MerchProduct.objects.create(
+            business=business, name=name, kind=BusinessKind.CLOTHING, category=category,
+            item_type=get_item_type_for_category(category), brand=brand,
+            internal_sku=generate_internal_sku(business_id=business.id, category=category, brand=brand or None,
+                                               sequence=existing + 1),
+            has_sizes=any(counts), has_colors=bool(color), quantity_in_stock=0,
+            cost_price=None, selling_price=selling, is_active=True, track_inventory=True,
+        )
+        has_variants = False
+
+    use_variants = sized and (has_variants or created or not (product.quantity_in_stock or 0))
+    added = 0
+    for size, qty in counts.items():
+        if use_variants:
+            variant, _ = ClothingVariant.objects.get_or_create(
+                product=product, size=size, color=color,
+                defaults={"variant_sku": generate_variant_sku(product.internal_sku, size or None, color or None),
+                          "is_active": True})
+            if not variant.is_active:
+                variant.is_active = True
+                variant.save(update_fields=["is_active", "updated_at"])
+            res = clothing_sales.receive(business=business, variant_id=variant.pk, quantity=qty,
+                                         unit_cost=cost, user=user)
+        else:
+            res = clothing_sales.receive(business=business, product_id=product.pk, quantity=qty,
+                                         unit_cost=cost, user=user)
+        added += res["added"]
+
+    updates = {"selling_price": selling}
+    if use_variants and not (product.has_sizes or product.has_colors):
+        updates.update(has_sizes=any(counts), has_colors=bool(color))
+    MerchProduct.objects.filter(pk=product.pk).update(**updates)
+    product.refresh_from_db()
+    return {"ok": True, "product": product, "created": created, "added": added,
+            "sizes": counts, "message": f"Added {added} × {product.name}."}
+
+
+# ============================================================================
+# CREATE ONCE, STOCK MANY VARIANTS (owner brief 2026-12-18, scanner + variants)
+# ============================================================================
+
+
+def _clean_code(raw) -> str:
+    """A barcode / SKU as typed or scanned: kept as text so leading zeros survive."""
+    return "".join(str(raw or "").split())[:64]
+
+
+@transaction.atomic
+def stock_in_variants(
+    business,
+    user,
+    *,
+    rows: List[Dict[str, Any]],
+    selling_price=None,
+    cost_price=None,
+    product_id=None,
+    category: str = "",
+    style: str = "",
+    brand: str = "",
+    batch_id: str = "",
+) -> Dict[str, Any]:
+    """Stock one product in many colour / size rows in a single all-or-nothing save.
+
+    rows: [{"color", "size", "qty", "price"?, "cost"?, "barcode"?}] — price/cost override the shared
+    ones for that row only. Restock: pass product_id (the existing parent); new colours and sizes are
+    added to it, existing variants get more stock. Everything goes through clothing_sales.receive (row
+    lock, cost re-averaged, movement logged). `batch_id` makes a double-tap / retry save nothing twice.
+    """
+    from inventory.clothing_config import get_category_display
+    from inventory.services import clothing_sales
+
+    if not hasattr(business, "kind") or business.kind != BusinessKind.CLOTHING:
+        raise ValidationError("This business is not a clothing business")
+
+    batch_id = str(batch_id or "")[:64]
+    if batch_id and ClothingProductLog.objects.filter(
+            product__business=business, changes__batch_id=batch_id).exists():
+        raise ValidationError("This stock was already saved (the button was pressed twice). Nothing was added again.")
+
+    def money(value, label, required=False):
+        text = str(value if value is not None else "").replace(",", "").strip()
+        if not text:
+            if required:
+                raise ValidationError(f"Enter the {label}.")
+            return None
+        try:
+            amount = Decimal(text)
+        except Exception:
+            raise ValidationError(f"Enter a valid {label}.")
+        if not amount.is_finite() or amount < 0 or (label.startswith("selling") and amount == 0):
+            raise ValidationError(f"Enter a valid {label}.")
+        return amount.quantize(Decimal("0.01"))
+
+    shared_sell = money(selling_price, "selling price")
+    shared_cost = money(cost_price, "cost price")
+
+    # ---- validate every row before writing anything
+    clean, seen = [], set()
+    for i, row in enumerate(rows or [], start=1):
+        color = " ".join(str(row.get("color") or "").split())[:50]
+        size = " ".join(str(row.get("size") or "").split())[:20]
+        raw_qty = str(row.get("qty") or "").strip()
+        if raw_qty in ("", "0") and not (color or size):
+            continue
+        label = " ".join(x for x in (color, f"size {size}" if size else "") if x) or f"Row {i}"
+        qty = clothing_sales._qty(raw_qty or "0", label) if raw_qty not in ("", "0") else 0
+        key = (size.lower(), color.lower())
+        if key in seen:
+            raise ValidationError(f"{label} is listed twice. Put it on one row.")
+        seen.add(key)
+        price = money(row.get("price"), f"selling price for {label}")
+        cost = money(row.get("cost"), f"cost for {label}")
+        if price is None and shared_sell is None:
+            raise ValidationError(f"Enter a selling price (for all, or for {label}).")
+        clean.append({"color": color, "size": size, "qty": qty, "price": price, "cost": cost,
+                      "barcode": _clean_code(row.get("barcode")), "label": label})
+    if not any(r["qty"] for r in clean):
+        raise ValidationError("Add at least one item.")
+
+    # ---- the parent product: found once, never duplicated
+    if product_id:
+        product = MerchProduct.objects.select_for_update().filter(
+            pk=product_id, business=business, kind=BusinessKind.CLOTHING).first()
+        if product is None:
+            raise ValidationError("That product was not found.")
+        if product.is_archived:
+            raise ValidationError(f"{product.name} is archived. Restore it before adding stock.")
+        created = False
+        if (product.quantity_in_stock or 0) > 0 and not ClothingVariant.objects.filter(product=product).exists() \
+                and any(r["color"] or r["size"] for r in clean):
+            raise ValidationError(f"{product.name} has {product.quantity_in_stock} in stock without sizes or colours. "
+                                  "Restock it as one item, or sell those first.")
+    else:
+        if category not in {c[0] for c in CLOTHING_CATEGORIES}:
+            raise ValidationError("Choose what you are stocking.")
+        style = " ".join((style or "").split())[:80] or get_category_display(category)
+        brand = " ".join((brand or "").split())[:60]
+        name = (f"{brand} {style}".strip() if brand and not style.lower().startswith(brand.lower()) else style)[:160]
+        product = MerchProduct.objects.select_for_update().filter(
+            business=business, kind=BusinessKind.CLOTHING, name__iexact=name).first()
+        created = product is None
+        if product is not None:
+            # Same name = same product: restock it (never a second "Leather boots").
+            return stock_in_variants(business, user, rows=rows, selling_price=selling_price, cost_price=cost_price,
+                                     product_id=product.pk, batch_id=batch_id)
+        existing = MerchProduct.objects.filter(business=business, kind=BusinessKind.CLOTHING,
+                                               category=category).count()
+        product = MerchProduct.objects.create(
+            business=business, name=name, kind=BusinessKind.CLOTHING, category=category,
+            item_type=get_item_type_for_category(category), brand=brand,
+            internal_sku=generate_internal_sku(business_id=business.id, category=category, brand=brand or None,
+                                               sequence=existing + 1),
+            has_sizes=any(r["size"] for r in clean), has_colors=any(r["color"] for r in clean),
+            quantity_in_stock=0, cost_price=None, selling_price=shared_sell, is_active=True, track_inventory=True,
+        )
+
+    if shared_sell is not None:
+        product.selling_price = shared_sell
+    flags = {"has_sizes": product.has_sizes or any(r["size"] for r in clean),
+             "has_colors": product.has_colors or any(r["color"] for r in clean)}
+    MerchProduct.objects.filter(pk=product.pk).update(selling_price=product.selling_price, **flags)
+
+    use_variants = any(r["color"] or r["size"] for r in clean) or \
+        ClothingVariant.objects.filter(product=product, is_active=True).exists()
+    added, lines = 0, []
+    for r in clean:
+        unit_cost = r["cost"] if r["cost"] is not None else shared_cost
+        if use_variants:
+            variant = ClothingVariant.objects.select_for_update().filter(
+                product=product, size__iexact=r["size"], color__iexact=r["color"]).first()
+            if variant is None:
+                variant = ClothingVariant.objects.create(
+                    product=product, size=r["size"], color=r["color"], is_active=True,
+                    variant_sku=generate_variant_sku(product.internal_sku, r["size"] or None, r["color"] or None))
+            changed = []
+            if not variant.is_active:
+                variant.is_active = True
+                changed.append("is_active")
+            if r["price"] is not None and r["price"] != product.selling_price:
+                variant.selling_price_override = r["price"]
+                changed.append("selling_price_override")
+            elif r["price"] is not None and variant.selling_price_override is not None:
+                variant.selling_price_override = None  # back to the shared price
+                changed.append("selling_price_override")
+            if r["cost"] is not None and r["qty"]:
+                # A row's own cost is that variant's cost (averaged with what it already holds).
+                old = variant.cost_price_override if variant.cost_price_override is not None else r["cost"]
+                held = variant.quantity_in_stock or 0
+                variant.cost_price_override = ((held * old + r["qty"] * r["cost"]) / (held + r["qty"])).quantize(
+                    Decimal("0.01"))
+                changed.append("cost_price_override")
+            if r["barcode"]:
+                variant.barcode = r["barcode"]
+                changed.append("barcode")
+            if changed:
+                variant.save(update_fields=changed + ["updated_at"])
+            if r["qty"]:
+                clothing_sales.receive(business=business, variant_id=variant.pk, quantity=r["qty"],
+                                       unit_cost=unit_cost, user=user)
+        else:
+            if r["barcode"] and not product.barcode:
+                MerchProduct.objects.filter(pk=product.pk).update(barcode=r["barcode"])
+            if r["qty"]:
+                clothing_sales.receive(business=business, product_id=product.pk, quantity=r["qty"],
+                                       unit_cost=unit_cost, user=user)
+        added += r["qty"]
+        lines.append({"label": r["label"], "qty": r["qty"]})
+
+    ClothingProductLog.objects.create(
+        product=product, action=ClothingProductAction.STOCK_IN,
+        changes={"batch_id": batch_id or None, "rows": lines, "added": added, "created": created},
+        performed_by=user if getattr(user, "pk", None) else None)
+    product.refresh_from_db()
+    return {"ok": True, "product": product, "created": created, "added": added, "lines": lines, "clean_rows": clean,
+            "message": f"Added {added} × {product.name}" + (f" in {len(lines)} variants." if len(lines) > 1 else ".")}
+
+
+def product_variants_snapshot(business, product_id) -> Dict[str, Any]:
+    """An existing product and its variants with current stock, for restocking."""
+    product = MerchProduct.objects.filter(pk=product_id, business=business, kind=BusinessKind.CLOTHING,
+                                          is_archived=False).first()
+    if product is None:
+        raise ValidationError("That product was not found.")
+    variants = list(ClothingVariant.objects.filter(product=product, is_active=True).order_by("color", "size"))
+    return {
+        "id": product.pk, "name": product.name, "category": product.category, "brand": product.brand or "",
+        "selling_price": str(product.selling_price or ""), "cost_price": str(product.cost_price or ""),
+        "barcode": product.barcode or "", "in_stock": int(product.quantity_in_stock or 0) + sum(
+            v.quantity_in_stock for v in variants),
+        "variants": [{"id": v.pk, "color": v.color, "size": v.size, "in_stock": v.quantity_in_stock,
+                      "price": str(v.selling_price_override) if v.selling_price_override is not None else "",
+                      "barcode": getattr(v, "barcode", "") or "", "sku": v.variant_sku} for v in variants],
+    }

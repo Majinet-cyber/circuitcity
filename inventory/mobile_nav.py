@@ -7,6 +7,7 @@ from __future__ import annotations
 
 from typing import Any, Dict, List, Optional
 
+from django.conf import settings
 from django.http import HttpRequest
 from django.urls import NoReverseMatch, reverse
 
@@ -218,7 +219,10 @@ def _vertical_nav_items(request: HttpRequest) -> List[Dict[str, Any]]:
                 "key": "add_product",
                 "label": "Add Product",
                 "icon_class": "bi-plus-square",
-                "url": _safe_reverse("inventory:clothing_product_new_v2", "/inventory/clothing/products/new/v2/"),
+                # With EMAJINET_CLOTHING_STOCK_STEPS on, Add Product opens the three picture steps.
+                "url": (_safe_reverse("verticals:clothing_quick_add_step1", "/verticals/clothing/add/")
+                        if getattr(settings, "EMAJINET_CLOTHING_STOCK_STEPS", False)
+                        else _safe_reverse("inventory:clothing_product_new_v2", "/inventory/clothing/products/new/v2/")),
                 "active_prefix": "/inventory/clothing/products/new",
                 "is_menu": False,
                 "require_manager": True,  # adding products is manager-only (403 for agents)

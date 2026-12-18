@@ -2257,6 +2257,9 @@ class ClothingVariant(models.Model):
 
     # Auto-generated variant SKU
     variant_sku = models.CharField(max_length=100, blank=True, default="", help_text="Auto-generated variant SKU")
+    # Barcode printed on the item (EAN/UPC/Code 128/QR/merchant code). Text, so leading zeros are kept.
+    # Not unique: a supplier may use one barcode for every colour; the till then asks which one.
+    barcode = models.CharField(max_length=64, blank=True, default="", db_index=True)
 
     # Stock tracking per variant
     quantity_in_stock = models.PositiveIntegerField(default=0, help_text="Stock quantity for this variant")

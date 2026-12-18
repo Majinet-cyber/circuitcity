@@ -238,7 +238,14 @@ def _calculate_sales_streak(business) -> int:
 def quick_add_step1(request):
     """
     Step 1: Category selection with big tiles.
+
+    With EMAJINET_CLOTHING_STOCK_STEPS on, this page is the three picture steps
+    (item -> style + sizes -> price) and saves here.
     """
+    from django.conf import settings as dj_settings
+
+    if getattr(dj_settings, "EMAJINET_CLOTHING_STOCK_STEPS", False):
+        return _stock_steps(request)
     ctx = base.base_context(request)
 
     # Group categories by item type for better UX
@@ -262,6 +269,110 @@ def quick_add_step1(request):
     )
 
     return render(request, "verticals/clothing/quick_add_step1.html", ctx)
+
+
+def _stock_steps_catalogue():
+    """Item tiles, styles and sizes for the picture steps, every picture from the asset registry."""
+    from assetlib import registry
+    from assetlib.svg_clothing_types import CATEGORY_ART, SUBTYPE_ART
+    from inventory.clothing_config import get_subtypes_for_category
+
+    type_labels = {"apparel": "Clothes", "footwear": "Shoes", "accessory": "Accessories",
+                   "fragrance": "Fragrance", "home": "Home & linen", "other": "Other"}
+    groups: Dict[str, Any] = {}
+    items = {}
+    for value, display, _emoji, item_type in CLOTHING_CATEGORIES:
+        art = registry.url(CATEGORY_ART.get(value, "hanger"))
+        groups.setdefault(str(item_type), {"label": type_labels.get(str(item_type), str(item_type).title()),
+                                           "items": []})["items"].append({"value": value, "name": display, "art": art})
+        art_map = SUBTYPE_ART.get(value, {})
+        styles = [{"name": st, "art": registry.url(art_map[st]) if st in art_map else art}
+                  for st in get_subtypes_for_category(value)]
+        items[value] = {"name": display, "art": art, "styles": styles, "sizes": get_sizes_for_category(value)}
+    return list(groups.values()), items
+
+
+def _stock_steps(request):
+    import json
+    from django.core.exceptions import ValidationError
+    from inventory.services.clothing_service import stock_in_style
+
+    ctx = base.base_context(request)
+    business = ctx.get("business")
+    groups, items = _stock_steps_catalogue()
+    form = {}
+    if request.method == "POST":
+        form = request.POST
+        sizes = {}
+        for key, value in request.POST.items():
+            if key.startswith("qty__"):
+                sizes[key[5:]] = value
+        try:
+            rows_json = request.POST.get("rows_json")
+            if rows_json:
+                try:
+                    rows = json.loads(rows_json)
+                    assert isinstance(rows, list) and len(rows) <= 400
+                    rows = [r for r in rows if isinstance(r, dict)]
+                except (ValueError, AssertionError):
+                    raise ValidationError("The list of sizes and colours could not be read. Please try again.")
+                from inventory.services.stock_receiving import receive_batch
+
+                item = {"product_id": request.POST.get("product_id") or "", "rows": rows,
+                        "category": request.POST.get("category", ""),
+                        "style": request.POST.get("style_custom") or request.POST.get("style") or "",
+                        "brand": request.POST.get("brand", ""), "selling_price": request.POST.get("selling_price"),
+                        "cost_price": request.POST.get("cost_price")}
+                # One receipt per save (supplier / invoice optional); batch_id stops a double tap saving twice.
+                receipt = receive_batch(
+                    business, request.user, vertical="clothing", items=[item],
+                    supplier_name=request.POST.get("supplier_name", ""),
+                    invoice_ref=request.POST.get("invoice_ref", ""),
+                    extra_costs=request.POST.get("extra_costs"), client_key=request.POST.get("batch_id", ""))
+                first = receipt.lines.order_by("position").first()
+                product = MerchProduct.objects.get(pk=int(first.product_ref.split(":")[1]), business=business)
+                result = {"product": product, "lines": [{"label": l.variant_label or "One size",
+                                                         "qty": int(l.quantity)} for l in receipt.lines.all()],
+                          "message": f"Added {int(receipt.total_units)} × {product.name}"
+                                     + (f" in {receipt.lines.count()} variants." if receipt.lines.count() > 1 else ".")}
+            else:
+                result = stock_in_style(
+                    business, request.user,
+                    category=request.POST.get("category", ""),
+                    style=request.POST.get("style_custom") or request.POST.get("style") or "",
+                    sizes=sizes, selling_price=request.POST.get("selling_price"),
+                    cost_price=request.POST.get("cost_price"), brand=request.POST.get("brand", ""),
+                    color=request.POST.get("color", ""),
+                )
+        except ValidationError as exc:
+            messages.error(request, " ".join(exc.messages) + " Nothing was saved.")
+        else:
+            messages.success(request, result["message"])
+            request.session["last_added_product_id"] = result["product"].id
+            request.session["last_stock_lines"] = result.get("lines") or [
+                {"label": k or "One size", "qty": v} for k, v in (result.get("sizes") or {}).items()]
+            return redirect("verticals:clothing_quick_add_success")
+    import uuid
+    from inventory.services.clothing_service import product_variants_snapshot
+
+    existing = None
+    pid = (form.get("product_id") if form else None) or request.GET.get("product") or ""
+    if str(pid).isdigit():
+        try:
+            existing = product_variants_snapshot(business, int(pid))
+        except ValidationError:
+            existing = None
+    ctx.update({
+        "existing": existing,
+        "batch_id": uuid.uuid4().hex,
+        "groups": groups,
+        "items": items,
+        "colors": CLOTHING_COLORS,
+        "form": form,
+        "prior_qty": {k[5:]: v for k, v in form.items() if k.startswith("qty__")} if form else {},
+        "page_title": "Stock in",
+    })
+    return render(request, "verticals/clothing/stock_steps.html", ctx)
 
 
 @login_required
@@ -464,9 +575,20 @@ def quick_add_success(request):
         except MerchProduct.DoesNotExist:
             pass
 
+    in_stock = None
+    if product is not None:
+        # Stock kept in sizes / colours lives on the variants, not on the product row.
+        in_stock = int(product.quantity_in_stock or 0) + sum(
+            product.clothing_variants.filter(is_active=True).values_list("quantity_in_stock", flat=True))
+    lines = request.session.pop("last_stock_lines", None) or []
+    from django.conf import settings as dj_settings
+
     ctx.update(
         {
             "product": product,
+            "in_stock": in_stock,
+            "stock_lines": lines[:40],
+            "steps_on": getattr(dj_settings, "EMAJINET_CLOTHING_STOCK_STEPS", False),
             "page_title": "Product Added",
         }
     )
@@ -821,3 +943,47 @@ __all__ = [
     "print_labels",
     "scan_qr",
 ]
+
+
+@login_required
+@require_business
+@require_business_kind(BusinessKind.CLOTHING)
+def stock_lookup_api(request):
+    """Stock-in lookup: a scanned/typed code or a name -> the existing product and its variants.
+
+    Codes are matched exactly as text (leading zeros kept): variant barcode, variant SKU, product
+    barcode / SKU. Nothing is created here; an unknown code comes back so the page can start a new
+    product with that barcode.
+    """
+    from django.core.exceptions import ValidationError
+    from inventory.services.clothing_service import _clean_code, product_variants_snapshot
+
+    ctx = base.base_context(request)
+    business = ctx.get("business")
+    code = _clean_code(request.GET.get("code"))
+    q = " ".join((request.GET.get("q") or "").split())[:80]
+    products = MerchProduct.objects.filter(business=business, kind=BusinessKind.CLOTHING, is_archived=False)
+    if code:
+        variant = ClothingVariant.objects.filter(product__in=products, is_active=True).filter(
+            Q(barcode=code) | Q(variant_sku__iexact=code)).order_by("pk").first()
+        pid = variant.product_id if variant else products.filter(
+            Q(barcode=code) | Q(sku__iexact=code) | Q(internal_sku__iexact=code)).values_list("pk", flat=True).first()
+        if not pid:
+            return JsonResponse({"ok": True, "found": False, "code": code})
+        try:
+            snap = product_variants_snapshot(business, pid)
+        except ValidationError:
+            return JsonResponse({"ok": True, "found": False, "code": code})
+        snap["matched_variant_id"] = variant.pk if variant else None
+        return JsonResponse({"ok": True, "found": True, "product": snap, "code": code})
+    if q:
+        rows = [{"id": p.pk, "name": p.name, "category": p.category, "brand": p.brand or ""}
+                for p in products.filter(Q(name__icontains=q) | Q(brand__icontains=q)).order_by("name")[:8]]
+        return JsonResponse({"ok": True, "results": rows})
+    pid = request.GET.get("product_id") or ""
+    if pid.isdigit():
+        try:
+            return JsonResponse({"ok": True, "found": True, "product": product_variants_snapshot(business, int(pid))})
+        except ValidationError as exc:
+            return JsonResponse({"ok": False, "error": " ".join(exc.messages)}, status=404)
+    return JsonResponse({"ok": False, "error": "Scan, type a code or search a name."}, status=400)

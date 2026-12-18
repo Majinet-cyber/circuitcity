@@ -101,6 +101,18 @@ def resolve_code(business, code: str) -> Dict:
                 "price": str(unit.selling_price), "available": 1}
     variant = ClothingVariant.objects.filter(product__business=business, variant_sku__iexact=code,
                                              is_active=True).select_related("product").first()
+    if variant is None:
+        # A barcode printed on the item. One match selects it; a barcode shared by several colours /
+        # sizes asks which one (never guesses, never merges their stock).
+        by_barcode = list(ClothingVariant.objects.filter(
+            product__business=business, product__is_archived=False, barcode=code, is_active=True)
+            .select_related("product").order_by("product__name", "color", "size"))
+        if len(by_barcode) == 1:
+            variant = by_barcode[0]
+        elif by_barcode:
+            return {"kind": "choose_variant", "product_id": by_barcode[0].product_id, "label": by_barcode[0].product.name,
+                    "variants": [{"variant_id": v.pk, "label": _label(v.product, v), "available": v.quantity_in_stock,
+                                  "price": str(v.get_selling_price())} for v in by_barcode if v.quantity_in_stock > 0]}
     if variant:
         return {"kind": "variant", "variant_id": variant.pk, "label": _label(variant.product, variant),
                 "price": str(variant.get_selling_price()), "available": variant.quantity_in_stock}

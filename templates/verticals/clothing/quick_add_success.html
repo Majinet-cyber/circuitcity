@@ -111,12 +111,21 @@
   box-shadow: 0 8px 24px rgba(139, 92, 246, 0.3);
   color: white;
 }
+.stock-lines{list-style:none;margin:12px 0 0;padding:0;text-align:left;max-height:220px;overflow:auto}
+.stock-lines li{display:flex;justify-content:space-between;gap:10px;padding:6px 0;border-top:1px solid #e2e8f0;font-size:.92rem}
+.stock-lines b{color:#16a34a}
+.action-btn i{margin-right:6px}
 </style>
 
 <div class="success-container">
   <div class="success-icon">✅</div>
+  {% if steps_on %}
+  <h1 class="success-title">Stock saved</h1>
+  <p class="success-message">Your shelves are up to date.</p>
+  {% else %}
   <h1 class="success-title">Product Added!</h1>
   <p class="success-message">Your product has been successfully added to inventory</p>
+  {% endif %}
 
   {% if product %}
   <div class="product-card">
@@ -124,11 +133,42 @@
     <div class="product-meta">
       <strong>SKU:</strong> {{ product.internal_sku|default:product.sku }}<br>
       <strong>Price:</strong> K {{ product.selling_price }}<br>
-      <strong>Stock:</strong> {{ product.quantity_in_stock }} pieces
+      <strong>In stock now:</strong> {{ in_stock }} pieces
     </div>
+    {% if stock_lines %}
+    <ul class="stock-lines" data-testid="stock-lines">
+      {% for l in stock_lines %}<li><span>{{ l.label }}</span><b>+{{ l.qty }}</b></li>{% endfor %}
+    </ul>
+    {% endif %}
   </div>
   {% endif %}
 
+  {% if steps_on %}
+  <div class="action-buttons" data-testid="after-stock-actions">
+    {% if product %}
+    <a href="{% url 'verticals:clothing_quick_add_step1' %}?product={{ product.id }}" class="action-btn btn-primary">
+      <i class="bi bi-plus-circle"></i> Add another colour or size
+    </a>
+    {% endif %}
+    <a href="{% url 'verticals:clothing_quick_add_step1' %}?restock=1" class="action-btn btn-secondary">
+      <i class="bi bi-arrow-repeat"></i> Restock another product
+    </a>
+    <a href="{% url 'verticals:clothing_quick_add_step1' %}?scan=1" class="action-btn btn-secondary">
+      <i class="bi bi-upc-scan"></i> Scan next product
+    </a>
+    <a href="{% url 'verticals:clothing_products_list' %}" class="action-btn btn-secondary">
+      <i class="bi bi-box-seam"></i> View inventory
+    </a>
+    <a href="{% url 'verticals:clothing_sell' %}" class="action-btn btn-secondary">
+      <i class="bi bi-cart-check"></i> Start selling
+    </a>
+    {% if product %}
+    <a href="{% url 'verticals:clothing_print_labels' product.id %}?qty=4&show_price=yes&size=medium" class="action-btn btn-print">
+      <i class="bi bi-tags"></i> Print labels
+    </a>
+    {% endif %}
+  </div>
+  {% else %}
   <div class="action-buttons">
     <a href="{% url 'verticals:clothing_quick_add_step1' %}" class="action-btn btn-primary">
       ➕ Add Another
@@ -148,6 +188,7 @@
     </a>
     {% endif %}
   </div>
+  {% endif %}
 
   <div style="margin-top: 32px;">
     <a href="{% url 'verticals:clothing_dashboard_v2' %}" style="color: #64748b; text-decoration: none; font-weight: 600;">

@@ -386,7 +386,28 @@
       return s;
     },
     imeis: imeis,
-    luhn: luhn
+    luhn: luhn,
+    // USB / Bluetooth barcode scanners type the code very fast and press Enter.
+    // listenWedge(cb) calls cb(code) for such bursts typed outside a text box; returns a stop function.
+    // The code is passed as typed (leading zeros kept); validation stays with the page.
+    listenWedge: function (cb, opts) {
+      var min = (opts && opts.minLength) || 4, gap = (opts && opts.maxGapMs) || 40, buf = '', last = 0;
+      function onKey(e) {
+        var t = e.target, tag = t && t.tagName;
+        if (EmScan.current || e.ctrlKey || e.altKey || e.metaKey) return;
+        if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || (t && t.isContentEditable)) return;
+        var now = Date.now();
+        if (now - last > gap) buf = '';
+        last = now;
+        if (e.key === 'Enter') {
+          if (buf.length >= min) { e.preventDefault(); var code = buf; buf = ''; try { cb(code); } catch (err) { /* page handles */ } }
+          buf = ''; return;
+        }
+        if (e.key && e.key.length === 1) buf += e.key;
+      }
+      document.addEventListener('keydown', onKey, true);
+      return function () { document.removeEventListener('keydown', onKey, true); };
+    }
   };
   window.EmScan = EmScan;
 })();

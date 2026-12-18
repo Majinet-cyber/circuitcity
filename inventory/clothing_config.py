@@ -259,7 +259,7 @@ CLOTHING_SUBTYPES = {
     
     # Apparel - Pants
     "trouser": ["Formal Trousers", "Chinos", "Dress Pants", "Cargo Pants"],
-    "jeans": ["Skinny Jeans", "Slim Fit", "Regular Fit", "Bootcut", "Straight Leg", "Relaxed Fit"],
+    "jeans": ["Skinny Jeans", "Slim Fit", "Regular Fit", "Bootcut", "Straight Leg", "Relaxed Fit", "Ripped"],
     "shorts": ["Casual Shorts", "Cargo Shorts", "Athletic Shorts", "Board Shorts", "Denim Shorts"],
     
     # Apparel - Jackets

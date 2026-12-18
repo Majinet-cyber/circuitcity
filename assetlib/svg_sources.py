@@ -21,7 +21,7 @@ ILLUSTRATIONS = {
                '<path d="M18 13 8 19 6 54h8l3-24v28h30V30l3 24h8l-2-35-10-6z" fill="#64748b"/>'
                '<path d="M22 14c0-10 20-10 20 0l-4 8H26z" fill="#475569"/><rect x="24" y="40" width="16" height="9" rx="3" fill="#475569"/>'
                '<path d="M29 22v8M35 22v8" stroke="#e2e8f0" stroke-width="1.5"/>'),
-    "trousers": ("Trousers", "clothing", ["pants", "jeans", "slacks"],
+    "trousers": ("Trousers", "clothing", ["pants", "slacks", "chinos"],
                  '<path d="M18 6h28l3 52H37l-5-34-5 34H15z" fill="#1e3a8a"/><rect x="18" y="6" width="28" height="5" fill="#172554"/>'
                  '<path d="M32 11v12" stroke="#93c5fd" stroke-width="1.5"/>'),
     "shorts": ("Shorts", "clothing", ["short trousers"],
@@ -387,6 +387,10 @@ ILLUSTRATIONS = {
 from .svg_sources_more import MORE as _MORE  # noqa: E402
 
 ILLUSTRATIONS.update(_MORE)
+
+from .svg_clothing_types import CLOTHING_TYPES as _CLOTHING_TYPES  # noqa: E402
+
+ILLUSTRATIONS.update(_CLOTHING_TYPES)
 
 # Household goods used in the General Store catalogue, till and stock lists.
 ILLUSTRATIONS.update({
