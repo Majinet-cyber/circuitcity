@@ -315,6 +315,7 @@ INSTALLED_APPS = [
     "assetlib.apps.AssetlibConfig",
     # Emajinet 2.0: universal product / service / vehicle catalog (global reference data, additive)
     "catalog.apps.CatalogConfig",
+    "offline.apps.OfflineConfig",
 ]
 
 # Emajinet 2.0 feature flags. Off by default; turn on per environment once verified.
@@ -336,6 +337,12 @@ AFRICASTALKING_CURRENCY = os.getenv("AFRICASTALKING_CURRENCY", "MWK").strip() or
 AFRICASTALKING_AIRTIME_MAX = os.getenv("AFRICASTALKING_AIRTIME_MAX", "5000").strip() or "5000"
 AFRICASTALKING_AIRTIME_DAILY_MAX = os.getenv("AFRICASTALKING_AIRTIME_DAILY_MAX", "50000").strip() or "50000"
 AFRICASTALKING_CALLBACK_TOKEN = os.getenv("AFRICASTALKING_CALLBACK_TOKEN", "").strip()
+# Offline-first operations (shared IndexedDB queue + /api/offline/sync/). Off by default.
+EMAJINET_OFFLINE = env_bool("EMAJINET_OFFLINE", False)
+EMAJINET_OFFLINE_BUSINESS_IDS = frozenset(
+    int(x) for x in os.environ.get("EMAJINET_OFFLINE_BUSINESS_IDS", "").replace(" ", "").split(",") if x.isdigit()
+)
+EMAJINET_OFFLINE_SESSION_HOURS = int(os.environ.get("EMAJINET_OFFLINE_SESSION_HOURS", "72") or 72)
 # Comma-separated business ids that see 2.0 features even when the flag is off
 # (pilot businesses). Example: EMAJINET_PILOT_BUSINESS_IDS=12,40
 EMAJINET_PILOT_BUSINESS_IDS = frozenset(

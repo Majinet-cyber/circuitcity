@@ -47,7 +47,7 @@
       </a>
     </section>
 
-    <form method="post" action="{% url 'mixed_retail:sell' %}" id="sellForm" class="shop-panel" data-no-loader novalidate>
+    <form method="post" action="{% url 'mixed_retail:sell' %}" id="sellForm" class="shop-panel" data-no-loader novalidate data-em-offline="retail.sale">
       {% csrf_token %}
       <input type="hidden" name="receipt_ref" value="{{ receipt_ref }}">
       <input type="hidden" name="lines" id="lines">
@@ -98,6 +98,23 @@
   {% endif %}
 </div>
 {{ product_data|json_script:"product-data" }}
+<script>
+// Offline mode: stock already taken by sales waiting to sync on this device (display only).
+(function () {
+  if (!(window.EM_OFFLINE && window.EM_OFFLINE.enabled)) return;
+  try {
+    var held = JSON.parse(localStorage.getItem('em-offline-held:b{{ business.pk }}:u{{ request.user.pk }}') || '{}');
+    var node = document.getElementById('product-data'), list = JSON.parse(node.textContent);
+    list = list.map(function (p) {
+      var h = held[p.id]; if (!h) return p;
+      if (p.serials) p.serials = p.serials.filter(function (s) { return h.serials.indexOf(s) < 0; });
+      else p.stock = String(Math.max(0, (parseFloat(p.stock) || 0) - h.qty));
+      return p;
+    }).filter(function (p) { return p.serials ? p.serials.length > 0 : parseFloat(p.stock) > 0; });
+    node.textContent = JSON.stringify(list);
+  } catch (e) {}
+})();
+</script>
 <script>
 (function () {
   var form = document.getElementById('sellForm');

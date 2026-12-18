@@ -10,7 +10,7 @@
   {% if messages %}{% for msg in messages %}<div class="msg msg-{{ msg.tags }}" style="margin-bottom:12px;">{{ msg }}</div>{% endfor %}{% endif %}
   <div style="background:#fff;border:1px solid #e2e8f0;border-radius:14px;padding:18px;margin-bottom:20px;">
     <div style="font-size:.75rem;text-transform:uppercase;letter-spacing:.07em;font-weight:800;color:#475569;margin-bottom:12px;">Record Expense</div>
-    <form method="post" style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
+    <form method="post" data-em-offline="retail.expense" style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
       {% csrf_token %}
       <div style="grid-column:1/-1;"><label style="font-size:.82rem;font-weight:600;display:block;margin-bottom:4px;">Description *</label>
         <input type="text" name="description" required placeholder="e.g. Transport, Stock purchase" style="width:100%;padding:9px 12px;border:1px solid #d1d5db;border-radius:8px;font-size:.9rem;box-sizing:border-box;"></div>

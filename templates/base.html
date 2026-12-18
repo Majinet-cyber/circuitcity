@@ -47,6 +47,7 @@
   <link rel="icon" type="image/png" sizes="32x32" href="{% static 'img/logo-32.png' %}">
   <link rel="apple-touch-icon" sizes="192x192" href="{% static 'icons/icon-192.png' %}">
   <link rel="manifest" href="{% static 'manifest.webmanifest' %}">
+  {% load offline_tags %}{% offline_config %}
 
   <script>
     (function () {
@@ -82,6 +83,9 @@
             .then(function (registrations) {
               return Promise.all(
                 registrations.map(function (reg) {
+                  // Offline mode keeps its own worker; with the flag off it is removed too (rollback).
+                  var sw = reg.active || reg.waiting || reg.installing;
+                  if (window.EM_OFFLINE && window.EM_OFFLINE.enabled && sw && /\/offline-sw\.js/.test(sw.scriptURL)) return null;
                   log('[SW cleanup] Unregistering SW:', reg.scope);
                   return reg.unregister().catch(function (err) {
                     log('[SW cleanup] Failed to unregister SW:', err);
@@ -99,6 +103,7 @@
             .then(function (keys) {
               return Promise.all(
                 keys.map(function (key) {
+                  if (window.EM_OFFLINE && window.EM_OFFLINE.enabled && key.indexOf('em-offline-') === 0) return null;
                   log('[SW cleanup] Deleting cache:', key);
                   return caches.delete(key).catch(function (err) {
                     log('[SW cleanup] Failed to delete cache', key, err);
