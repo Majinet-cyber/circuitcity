@@ -107,7 +107,18 @@ or a business id is listed in `EMAJINET_PILOT_BUSINESS_IDS`.
    `docs/emajinet-2.0/TIME_PAYMENTS_INVOICES_BRIEF_2026-12-18.md`). Order: Time Logs first (one check-in, GPS
    fences with 15 m proposed radius, automatic away/return, manager "Team today", exit alerts, penalties off by
    default, month-end reconciliation), then Payments (scheduler, durable idempotent payouts, no live disbursement
-   by default), then Invoices (/inventory/docs/ to a real A4 PDF). Own feature branch, flags off. Not started.
+   by default), then Invoices (/inventory/docs/ to a real A4 PDF). Own feature branch, flags off.
+   **Stage 1 (branch `timelogs/one-checkin`, 52200b6, local only):** root causes of "checked in but Present Today /
+   Active Shifts = 0" fixed (totals rendered once and never refreshed after the action; people without an ACTIVE
+   membership row dropped; errors swallowed into zeros). New "Team today" (At shop / Away / On break / Needs
+   review, per-person status, since, worked, last location check, timeline, events) refreshed live every 20 s and
+   after any check-in; load failures shown with Retry; compact My shift; manual "Leaving premises" demoted to a
+   fallback; raw events in an audit trail. Verified in the browser at 390 px. Tests:
+   `tests/critical/test_time_logs_live.py`, `inventory/tests/test_time_logs_page.py`.
+   Next: store GPS setup (15 m proposed, per store, audit), the agent's own store instead of the first shop,
+   structured manual/auto events with two-fix confirmation and replay checks, watchPosition across screens,
+   exit/return alerts by email + in-app, penalties policy (off by default), month-end reports, then Payments,
+   then Invoices.
 0b4. **Welding parametric fabrication studio** (`docs/welding/PARAMETRIC_STUDIO_BRIEF_2026-12-18.md`): full window /
    furniture / gates & doors / architectural library, parametric engine, views, multi-product quotes, saved designs,
    PDFs. Builds on `welding_cad.py`.
