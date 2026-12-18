@@ -52,7 +52,7 @@ Behind flags, **off in production**: `EMAJINET_ONBOARDING_V2`, `EMAJINET_MAKE_IT
 | 2 | Merchant-aware registration in the real signup | Verified locally (behind `EMAJINET_ONBOARDING_V2`, off in production) | `/accounts/signup/manager/` step 2 (activities search + chips, own-words "something else", revenue models, keeps-stock, live suggestion that never overrides the merchant's own type choice); `capabilities/services.py` `profile_from_onboarding` (profile only; departments only from ticked activities; never products/stock/prices); `inventory/mixed_retail_seed.py` `seed_department_choices` (only when no rows exist); tests `tests/test_unification_m2_signup.py` (7 acceptance signups through the real wizard + unknown keys + existing businesses untouched + API), Postgres 144 pass; rendered: jersey signup at desktop → Clothing dashboard, profile `jerseys`, 0 products; consultancy at 375px → consultancy dashboard, no stock words, no overflow | Owner turns the flag on in Render; then verify in production. Not yet rendered in a browser: neutral General Store, hardware, stationery, mixed, Other (covered by route tests) |
 | 3 | Settings → Make it yours, non-destructive | Implemented but not integrated (flag off) | `capabilities/views.py` | Enable; expansion scenarios |
 | 4 | One shell, titles, no duplicates | In progress | `em-shell.css`, long names verified 320–1440 | Duplicate trial/logout audit; titles on legacy pages |
-| 5 | One dashboard framework | Not started | — | Extract from mixed_retail + identity card; groceries first |
+| 5 | One dashboard framework | In progress (General Store verified locally) | `inventory/services/store_dashboard.py` (period figures), tests `tests/test_store_dashboard_period.py` | Reuse the period summary for groceries, hardware; then the other dashboards |
 | 6 | Catalog + one picker in real flows | General Store Add product rebuilt as Pick item → Set prices → Done; verified locally (tests + rendered 320–1366), not released; behind `EMAJINET_CATALOG` / pilot ids | `catalog/pick.py`, `inventory/verticals/mixed_retail_pick.py`, `docs/add-product/` | Pilot on one real store; reuse the picker inside Stock In "new product", groceries, clothing |
 | 7 | One product-aware stock-in | Not started | — | Unknown vs zero cost |
 | 8 | One product-aware sell | Not started | — | |
@@ -116,3 +116,11 @@ cross-store reads and stale submissions, and suspension in one of two stores.
 A three-store browser run covered General Store, Liquor, switching back, and
 signing in again to accept the third invitation. Email delivery used a local
 test outbox. Production checks are separate from these synthetic accounts.
+
+### 2026-12-18 · Platform upgrade on top of v2.0.3
+
+Added on top of production: catalogue expansion pack and protected reseeding (`seed_catalog --dry-run`);
+offline mode (`offline/`, flag `EMAJINET_OFFLINE` off, pilot ids `EMAJINET_OFFLINE_BUSINESS_IDS`; see `docs/offline/README.md`);
+HQ `/hq/offline-sync/`; plain update message for merchants; General Store dashboard Money panel (period filter,
+expenses, net profit, receivables, recent sales) via `inventory/services/store_dashboard.py`; sales without a cost
+price no longer count as profit on the dashboard; Reports no longer subtract stock purchases twice.

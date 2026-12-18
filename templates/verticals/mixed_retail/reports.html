@@ -80,7 +80,7 @@
     <div class="kpi-card accent-amber">
       <div class="kpi-label">Total Expenses</div>
       <div class="kpi-value">MWK {{ total_expenses|floatformat:0|intcomma }}</div>
-      <div class="kpi-sub">In selected period</div>
+      <div class="kpi-sub">{% if stock_bought %}Excludes MWK {{ stock_bought|floatformat:0|intcomma }} stock bought (counted when it sells){% else %}In selected period{% endif %}</div>
     </div>
     <div class="kpi-card {% if net_profit >= 0 %}accent-teal{% else %}accent-red{% endif %}">
       <div class="kpi-label">Net Profit</div>

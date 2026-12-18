@@ -91,7 +91,7 @@ def dashboard(request):
     # Today's metrics
     today_qs = live_qs.filter(sold_at__date=today)
     today_sales = _coalesce(today_qs, "total_amount")
-    today_profit = _coalesce(today_qs, "profit")
+    today_profit = _coalesce(today_qs.filter(cost_price_snapshot__gt=0), "profit")  # unknown cost is not zero cost
     # One mixed basket is one sale. Historic lines without a receipt stand alone.
     counts = today_qs.aggregate(
         receipts=Count("receipt_ref", distinct=True, filter=~Q(receipt_ref="")),
@@ -102,7 +102,7 @@ def dashboard(request):
     # Month metrics
     month_qs = live_qs.filter(sold_at__date__gte=month_start)
     month_sales = _coalesce(month_qs, "total_amount")
-    month_profit = _coalesce(month_qs, "profit")
+    month_profit = _coalesce(month_qs.filter(cost_price_snapshot__gt=0), "profit")
 
     # Stock health
     products_qs = RetailProduct.objects.filter(business=business, is_active=True)
@@ -153,7 +153,7 @@ def dashboard(request):
         month_qs.values("product__department__name")
         .annotate(
             revenue=Coalesce(Sum("total_amount"), Value(0), output_field=_DEC),
-            profit=Coalesce(Sum("profit"), Value(0), output_field=_DEC),
+            profit=Coalesce(Sum("profit", filter=Q(cost_price_snapshot__gt=0)), Value(0), output_field=_DEC),
         )
         .order_by("-revenue")[:6]
     )
@@ -202,6 +202,9 @@ def dashboard(request):
     }
     ctx.update(_store_extras(request, business, today, products_qs, live_qs, month_qs, departments,
                              month_sales, month_profit))
+    from inventory.services import store_dashboard
+
+    ctx["p"] = store_dashboard.summary(business, request.GET.get("period", "today"), today=today)
     return render(request, "verticals/mixed_retail/dashboard.html", ctx)
 
 
@@ -1020,7 +1023,10 @@ def reports(request):
         expense_date__gte=date_from,
         expense_date__lte=date_to,
     )
-    total_expenses = _coalesce(expense_qs, "amount")
+    # Stock purchases are not operating expenses: their cost already reaches profit as cost of goods
+    # when the stock sells. Subtracting them again counted the same money twice.
+    stock_bought = _coalesce(expense_qs.filter(category="purchase"), "amount")
+    total_expenses = _coalesce(expense_qs.exclude(category="purchase"), "amount")
     net_profit = total_profit - total_expenses
 
     ctx = {
@@ -1039,6 +1045,7 @@ def reports(request):
         "dept_breakdown": list(dept_breakdown),
         "daily_trend": list(daily_trend),
         "total_expenses": total_expenses,
+        "stock_bought": stock_bought,
         "net_profit": net_profit,
     }
     return render(request, "verticals/mixed_retail/reports.html", ctx)

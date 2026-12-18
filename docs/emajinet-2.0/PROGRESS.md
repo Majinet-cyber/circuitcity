@@ -26,6 +26,11 @@ or a business id is listed in `EMAJINET_PILOT_BUSINESS_IDS`.
 | Jerseys | Clothing stock-in narrows to jerseys for jersey shops; team subtypes; product pictures | `tests/test_jersey_catalog.py` |
 | Universal catalog | `catalog/`: 18 departments, ~130 categories, ~235 brands, 784 product/service templates (stationery, lubricants, car + motorcycle parts, clothing, electronics, energy, drinks, groceries, butchery, beauty, food service, cleaning, furniture, fitness, hardware, welding, farming, services), units (piece/packet/box, sheet/ream/carton, litre/container/drum), attribute options; shared vehicle library (30 makes, 270 models, aliases, `CarModel.aliases`); "My catalog" focus; shared picker on General Store add-product; HQ admin + JSON import/export; merchant suggestions (`EMAJINET_CATALOG`) | `catalog/tests` |
 | Vehicles | Optional registration, generation, import/clearing/transport/repair/other costs, reservation fields; `landed_cost`; reference body-style illustration (migration 1104, additive) | `catalog/tests/test_vehicle_fields.py` |
+| Electronics catalogue | General Store electronics: every canonical phone variant (Brand > Model > Variant), laptops, desktops, accessories, from the one phone/laptop seed; no prices | `catalog/tests/test_general_store_electronics_coverage.py` |
+| Catalogue expansion | Malawi expansion pack (fertilisers, irrigation, groceries, drinks, cleaning, hardware, beauty, auto, stationery); reseeding never overwrites reviewed/archived templates; `seed_catalog --dry-run` | `catalog/tests/test_catalog_expansion.py` |
+| Offline mode | `offline/`: one shared sync engine (IndexedDB queue, exactly-once ledger, conflicts kept for managers, cash/credit only offline), General Store till + expenses, Sync page, HQ `/hq/offline-sync/` (`EMAJINET_OFFLINE`, pilot ids). Browser-verified: real offline sale, offline reload, reconnect sync once, flag-off cleanup. See `docs/offline/README.md` | `offline/tests` (23) |
+| Store dashboard | Period filter, sales/transactions/average, gross + net profit (stock purchases not expenses, uncosted sales excluded), receivables, recent sales (Money panel added to the v2.0.3 dashboard). Reports no longer subtract stock purchases twice | `tests/test_store_dashboard_period.py` |
+| Update notice | Merchants see "A new version of Emajinet is available. Refresh to update."; version and notes for staff only | `tests/test_app_version.py` |
 
 ### December 12 2026
 
@@ -62,7 +67,7 @@ or a business id is listed in `EMAJINET_PILOT_BUSINESS_IDS`.
 
 ## Not done yet (next, in order)
 
-0. Platform upgrade (owner brief 2026-12-18): General Store catalogue + dashboard, shared offline sync. Then **Welding transformation**: `docs/welding/BRIEF_2026-12-18.md` (queued, phases 1–8). Then **Farm transformation**: `docs/farm/BRIEF_2026-12-18.md` (queued, phases 1–12).
+0. Platform upgrade (owner brief 2026-12-18): done locally, not pushed (commits on `emajinet-2.0/foundation`; release needs owner approval, then `EMAJINET_OFFLINE_BUSINESS_IDS` pilot). Offline next: products/stock-in offline, encrypted local store. Then **Welding transformation**: `docs/welding/BRIEF_2026-12-18.md` (queued, phases 1–8). Then **Farm transformation**: `docs/farm/BRIEF_2026-12-18.md` (queued, phases 1–12).
 1. Catalog follow-ons: put the shared picker on the remaining stock-in forms (hardware, groceries, clothing, spares), quotations and marketplace; reservation expiry job; merge `liquor_images` and phone brand dicts into `assetlib`.
 2. Known data issues, left untouched: `seed_car_dealer_data` lists "Sorento" under Mazda and, if re-run after the catalog seed, can add near-duplicates ("Land Cruiser 200" next to "Land Cruiser"); `seed_clothing_jerseys` creates priced products (do not run for merchants); Malawi club kit colours are unverified and render neutral.
 5. One design token set (brand orange conflict `#ff6a1a` vs `#e85d10`); vendored Chart.js with shared theme.

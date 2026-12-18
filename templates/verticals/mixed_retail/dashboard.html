@@ -51,6 +51,39 @@
     </a>
   </div>
 
+  <section class="shop-panel rt-today" data-testid="store-period">
+    <div class="rt-heading">
+      <h2>Money <small>{{ p.period_label }}</small></h2>
+      <a class="shop-link" href="{% url 'mixed_retail:expenses' %}"><i class="bi bi-plus-lg"></i> Expense</a>
+    </div>
+    <nav class="shop-chips" aria-label="Period">
+      {% for key, label in p.periods.items %}<a href="?period={{ key }}" data-no-loader {% if p.period == key %}aria-current="page"{% endif %}>{{ label }}</a>{% endfor %}
+    </nav>
+    <div class="rt-totals">
+      <a href="{% url 'mixed_retail:sales' %}?from={{ p.start|date:'Y-m-d' }}&amp;to={{ p.end|date:'Y-m-d' }}">
+        <span><i class="bi bi-receipt" aria-hidden="true"></i> Sales</span><strong>MK {{ p.revenue|floatformat:0|intcomma }}</strong>
+        <small>{{ p.transactions }} sale{{ p.transactions|pluralize }}{% if p.average %} · MK {{ p.average|intcomma }} average{% endif %}</small>
+      </a>
+      <a href="{% url 'mixed_retail:reports' %}">
+        <span><i class="bi bi-graph-up-arrow" aria-hidden="true"></i> Gross profit</span><strong class="{% if p.gross_profit < 0 %}loss{% else %}gain{% endif %}">MK {{ p.gross_profit|floatformat:0|intcomma }}</strong>
+        <small>{% if p.margin is not None %}{{ p.margin }}% margin{% else %}No costed sales yet{% endif %}</small>
+      </a>
+      <a href="{% url 'mixed_retail:expenses' %}">
+        <span><i class="bi bi-wallet2" aria-hidden="true"></i> Expenses</span><strong>MK {{ p.expenses|floatformat:0|intcomma }}</strong>
+        <small>{% if p.stock_bought %}Stock bought MK {{ p.stock_bought|floatformat:0|intcomma }} not counted{% else %}Rent, transport, wages…{% endif %}</small>
+      </a>
+      <a href="{% url 'mixed_retail:reports' %}">
+        <span><i class="bi bi-cash-stack" aria-hidden="true"></i> Net profit</span><strong class="{% if p.net_profit < 0 %}loss{% else %}gain{% endif %}">MK {{ p.net_profit|floatformat:0|intcomma }}</strong>
+        <small>Gross profit minus expenses</small>
+      </a>
+      <a href="{% url 'mixed_retail:sales' %}">
+        <span><i class="bi bi-person-lines-fill" aria-hidden="true"></i> Customers owe you</span><strong>MK {{ p.receivables|floatformat:0|intcomma }}</strong>
+        <small>{% if p.receivables %}{{ p.debtors }} customer{{ p.debtors|pluralize }} on credit{% else %}No credit outstanding{% endif %}</small>
+      </a>
+    </div>
+    {% if p.uncosted_revenue %}<p class="em-help" data-testid="store-uncosted" style="margin:10px 0 0">MK {{ p.uncosted_revenue|floatformat:0|intcomma }} of these sales have no cost price recorded, so they are left out of profit. <a href="{% url 'mixed_retail:products' %}">Add cost prices</a></p>{% endif %}
+  </section>
+
   {% if setup_done < 4 %}
   <section class="shop-panel sd-setup" data-testid="store-setup">
     <div class="sd-h"><h2><i class="bi bi-flag-fill"></i> Get the shop running</h2><small>{{ setup_done }} of 4 done</small></div>
@@ -120,6 +153,15 @@
         {% endfor %}
       </ul>
       {% else %}<div class="empty-state">{% if total_products %}Nothing below its reorder level.{% else %}Products you add will be tracked here.{% endif %}</div>{% endif %}
+    </section>
+    <section class="shop-panel" data-testid="store-recent">
+      <div class="sd-h"><h2><i class="bi bi-clock-history"></i> Recent sales</h2><a href="{% url 'mixed_retail:sales' %}">All sales</a></div>
+      {% if p.recent %}
+      <ol class="sd-list">
+        {% for r in p.recent %}<li><span class="nm">{{ r.customer|default:"Walk-in customer" }}<small>{{ r.at|date:"j M, H:i" }} · {{ r.lines }} item{{ r.lines|pluralize }} · {{ r.method_label }}</small></span>
+          <span class="amt">MK {{ r.total|floatformat:0|intcomma }}</span></li>{% endfor %}
+      </ol>
+      {% else %}<div class="empty-state">Your latest sales will appear here.</div>{% endif %}
     </section>
     <section class="shop-panel" data-testid="store-top">
       <div class="sd-h"><h2><i class="bi bi-trophy-fill"></i> Best sellers this month</h2><a href="{% url 'mixed_retail:sales' %}">All sales</a></div>
