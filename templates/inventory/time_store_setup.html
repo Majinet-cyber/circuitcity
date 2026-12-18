@@ -1,0 +1,109 @@
+{% extends "base.html" %}
+{% block title %}Automatic check-in · Stores{% endblock %}
+{% block content %}
+<style>
+.ss{max-width:760px;margin:0 auto;padding:8px 12px 40px;color:#0f172a}
+.ss h1{font-size:1.35rem;font-weight:800;margin:0}
+.ss .lead{color:#64748b;font-size:.88rem;margin:.2rem 0 14px}
+.ss-card{background:#fff;border:1px solid #e8edf3;border-radius:18px;padding:14px;margin-bottom:12px;box-shadow:0 4px 14px rgba(15,23,42,.04)}
+.ss-head{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.ss-head b{font-size:1rem}
+.ss-pill{border-radius:999px;padding:3px 10px;font-size:.74rem;font-weight:800}
+.ss-on{background:#dcfce7;color:#166534}.ss-off{background:#f1f5f9;color:#64748b}.ss-warn{background:#fef3c7;color:#92400e}
+.ss-row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:10px}
+.ss-row label{font-size:.82rem;color:#475569;font-weight:700}
+.ss select{border:1px solid #cbd5e1;border-radius:10px;padding:8px 10px;min-height:44px}
+.ss button{border:1px solid #e2e8f0;background:#f8fafc;color:#334155;border-radius:10px;padding:9px 12px;font-weight:700;min-height:44px}
+.ss button.go{background:#16a34a;border-color:#16a34a;color:#fff}
+.ss button.stop{background:#fff;color:#b91c1c;border-color:#fecaca}
+.ss-meta{color:#64748b;font-size:.78rem;margin-top:8px}
+.ss-msg{font-size:.84rem;margin-top:8px;min-height:1em}.ss-msg.err{color:#b91c1c}.ss-msg.ok{color:#15803d}
+.ss-note{background:#fffbeb;border:1px solid #fde68a;color:#92400e;border-radius:12px;padding:10px 12px;font-size:.84rem;margin-top:10px}
+.ss-how{color:#475569;font-size:.84rem;line-height:1.5}
+.ss-how li{margin-bottom:4px}
+</style>
+<div class="ss" id="ss" data-url="{% url 'inventory:time_store_setup' %}">
+  <a href="{% url 'inventory:time_logs' %}" style="color:#64748b;text-decoration:none;font-size:.85rem"><i class="bi bi-arrow-left"></i> Time Logs</a>
+  <h1 style="margin-top:6px">Automatic check-in</h1>
+  <p class="lead">Staff are checked in when they open Emajinet inside the shop. Leaving and coming back are recorded the same way. Set each shop's pin while standing inside it.</p>
+  {% if not flag_on %}<div class="ss-note">Automatic check-in is switched off for Emajinet right now. You can prepare your stores; it starts working when it is switched on.</div>{% endif %}
+
+  {% for s in stores %}
+  <section class="ss-card" data-store="{{ s.id }}" data-testid="store-{{ s.id }}">
+    <div class="ss-head">
+      <b>{{ s.name }}</b>
+      {% if s.auto %}<span class="ss-pill ss-on">Automatic</span>{% elif s.needs_confirmation %}<span class="ss-pill ss-warn">Check distance</span>{% elif not s.pinned %}<span class="ss-pill ss-off">No pin yet</span>{% else %}<span class="ss-pill ss-off">Off</span>{% endif %}
+    </div>
+    {% if s.needs_confirmation %}
+    <div class="ss-note">This shop still has the old setting of {{ s.radius_m }} m, which can count someone across the road as "at the shop". We suggest {{ proposed }} m. Nothing changes until you save.</div>
+    {% endif %}
+    <div class="ss-row">
+      <button type="button" data-pin><i class="bi bi-crosshair"></i> {% if s.pinned %}Move pin to where I am{% else %}Set pin where I am{% endif %}</button>
+      <label>Distance
+        <select data-radius>
+          {% for r in radius_choices %}<option value="{{ r }}" {% if s.confirmed and r == s.radius_m %}selected{% elif not s.confirmed and r == proposed %}selected{% endif %}>{{ r }} m{% if r == proposed %} (suggested){% endif %}</option>{% endfor %}
+        </select>
+      </label>
+      <button type="button" data-save-radius>Save distance</button>
+    </div>
+    <div class="ss-row">
+      {% if s.auto %}<button type="button" class="stop" data-auto="0">Turn off automatic check-in</button>
+      {% else %}<button type="button" class="go" data-auto="1" {% if not s.pinned %}disabled{% endif %}>Turn on automatic check-in</button>{% endif %}
+    </div>
+    <div class="ss-meta">
+      {% if s.pinned %}Pin set{% if s.pin_accuracy_m %} (accurate to {{ s.pin_accuracy_m }} m){% endif %}.{% else %}No pin yet.{% endif %}
+      {% if s.updated_by %} Last changed by {{ s.updated_by }} on {{ s.updated_at|date:"j M Y, H:i" }}.{% endif %}
+    </div>
+    <div class="ss-msg" role="status" aria-live="polite"></div>
+  </section>
+  {% empty %}
+  <div class="ss-card">No stores yet.</div>
+  {% endfor %}
+
+  <section class="ss-card ss-how">
+    <b>How it decides</b>
+    <ul style="padding-left:18px;margin:6px 0 0">
+      <li>Two location readings, at least 10 seconds apart, must agree before anything is recorded.</li>
+      <li>Vague, old or repeated readings are ignored.</li>
+      <li>If the phone loses signal or Emajinet is closed, nothing is recorded: nobody is marked away or absent for that.</li>
+      <li>Ending the shift is still a tap, because a phone can't tell "went home" from "stepped out".</li>
+      <li>You get an email and a notification when someone leaves the shop during a shift. Nothing is deducted automatically.</li>
+    </ul>
+  </section>
+</div>
+<script>
+(function () {
+  var root = document.getElementById('ss'), url = root.dataset.url;
+  function csrf() { var m = document.cookie.match(/(?:^|;\s*)(?:cc_csrftoken|csrftoken)=([^;]+)/); return m ? decodeURIComponent(m[1]) : ''; }
+  async function save(card, body) {
+    var msg = card.querySelector('.ss-msg'); msg.className = 'ss-msg'; msg.textContent = 'Saving…';
+    body.location_id = card.dataset.store;
+    try {
+      var r = await fetch(url, {method: 'POST', credentials: 'same-origin', headers: {'Content-Type': 'application/json', 'X-CSRFToken': csrf()}, body: JSON.stringify(body)});
+      var d = await r.json();
+      if (!r.ok || !d.ok) { msg.className = 'ss-msg err'; msg.textContent = d.message || 'Could not save.'; return; }
+      msg.className = 'ss-msg ok'; msg.textContent = 'Saved.';
+      sessionStorage.removeItem('emAutoCfg');
+      setTimeout(function () { location.reload(); }, 600);
+    } catch (e) { msg.className = 'ss-msg err'; msg.textContent = 'No connection. Nothing was saved.'; }
+  }
+  root.addEventListener('click', function (e) {
+    var card = e.target.closest('[data-store]'); if (!card) return;
+    var msg = card.querySelector('.ss-msg');
+    if (e.target.closest('[data-pin]')) {
+      if (!navigator.geolocation) { msg.className = 'ss-msg err'; msg.textContent = 'This phone does not share its location.'; return; }
+      msg.className = 'ss-msg'; msg.textContent = 'Finding where you are… stay still for a moment.';
+      navigator.geolocation.getCurrentPosition(function (p) {
+        save(card, {latitude: p.coords.latitude, longitude: p.coords.longitude, accuracy_m: Math.round(p.coords.accuracy),
+                    radius_m: card.querySelector('[data-radius]').value});
+      }, function () { msg.className = 'ss-msg err'; msg.textContent = 'Location is blocked or unavailable. Allow it for this site and try again.'; },
+      {enableHighAccuracy: true, maximumAge: 0, timeout: 20000});
+    } else if (e.target.closest('[data-save-radius]')) {
+      save(card, {radius_m: card.querySelector('[data-radius]').value});
+    } else if (e.target.closest('[data-auto]')) {
+      save(card, {auto: e.target.closest('[data-auto]').dataset.auto, radius_m: card.querySelector('[data-radius]').value});
+    }
+  });
+})();
+</script>
+{% endblock %}

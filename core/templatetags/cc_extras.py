@@ -163,3 +163,11 @@ def mul(a, b):
             return float(a) * float(b)
         except Exception:
             return 0
+
+
+@register.simple_tag(name="time_auto_on")
+def time_auto_on():
+    """True when automatic attendance (EMAJINET_TIME_AUTO) is switched on for this deployment."""
+    from django.conf import settings as dj_settings
+
+    return bool(getattr(dj_settings, "EMAJINET_TIME_AUTO", False))

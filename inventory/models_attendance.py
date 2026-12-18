@@ -79,6 +79,11 @@ class TimeLog(models.Model):
     distance_m = models.PositiveIntegerField(null=True, blank=True)
     geofence_status = models.CharField(max_length=32, blank=True, default="")
     note = models.TextField(blank=True, default="")
+    # 2026-12-18: how the event was made. "auto" = confirmed by GPS on the server, "manual" = a tap,
+    # "manager" = recorded or corrected by a manager. Blank on older rows.
+    source = models.CharField(max_length=10, blank=True, default="", db_index=True)
+    verified = models.BooleanField(null=True, blank=True)  # inside/outside the fence was proven
+    sample_id = models.CharField(max_length=64, null=True, blank=True, unique=True)  # replay guard
 
     class Meta:
         ordering = ("-ts",)
@@ -153,3 +158,50 @@ def compute_attendance_outcome(at_ts: datetime, kind: str) -> AttendanceOutcome:
         outcome.early_bonus = EARLY_BONUS_PER_30 * blocks
 
     return outcome
+
+
+
+# ---------------------------------------------------------------------
+# Automatic attendance per store (2026-12-18)
+# ---------------------------------------------------------------------
+class StoreAttendance(models.Model):
+    """Automatic check-in / away / return for one store. The fence itself stays on Location
+    (latitude, longitude, geofence_radius_m); this row says it was set up on purpose, by whom,
+    and whether automatic attendance is on. No row = never confirmed (old 150 m defaults)."""
+
+    location = models.OneToOneField("inventory.Location", on_delete=models.CASCADE, related_name="attendance_setup")
+    business = models.ForeignKey("tenants.Business", on_delete=models.CASCADE, related_name="store_attendance")
+    auto_enabled = models.BooleanField(default=False)
+    version = models.PositiveIntegerField(default=1)  # bumps when the fence moves
+    updated_by = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL,
+                                   related_name="+")
+    updated_at = models.DateTimeField(auto_now=True)
+    last_accuracy_m = models.PositiveIntegerField(null=True, blank=True)  # accuracy when the pin was set
+
+    class Meta:
+        indexes = [models.Index(fields=["business", "auto_enabled"], name="storeatt_biz_auto_idx")]
+
+    def __str__(self):
+        return f"{self.location} auto={'on' if self.auto_enabled else 'off'} v{self.version}"
+
+
+class AttendanceEvidence(models.Model):
+    """The GPS run in progress for one person: the first reading that pointed to a change
+    (arrive / leave / return) and how many agreeing readings followed. Kept in the database so
+    every web worker sees the same run. Cleared once the change is confirmed or contradicted."""
+
+    business = models.ForeignKey("tenants.Business", on_delete=models.CASCADE, related_name="+")
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="+")
+    zone = models.CharField(max_length=8, blank=True, default="")  # inside | outside | ""
+    first_at = models.DateTimeField(null=True, blank=True)  # capture time of the first qualifying reading
+    first_lat = models.DecimalField(max_digits=9, decimal_places=6, null=True, blank=True)
+    first_lon = models.DecimalField(max_digits=9, decimal_places=6, null=True, blank=True)
+    first_accuracy_m = models.PositiveIntegerField(null=True, blank=True)
+    first_distance_m = models.PositiveIntegerField(null=True, blank=True)
+    count = models.PositiveSmallIntegerField(default=0)
+    last_fix_at = models.DateTimeField(null=True, blank=True)  # last reading of any kind (signal freshness)
+    seen_outside_at = models.DateTimeField(null=True, blank=True)  # re-arms auto check-in after a checkout
+    fence_version = models.PositiveIntegerField(default=0)
+
+    class Meta:
+        constraints = [models.UniqueConstraint(fields=["business", "user"], name="attevidence_biz_user_uniq")]

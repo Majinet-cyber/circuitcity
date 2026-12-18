@@ -81,6 +81,12 @@
 .tbl td{padding:8px 7px;border-bottom:1px solid #f1f5f9;vertical-align:top}
 .wrap{overflow-x:auto}
 details.audit>summary{cursor:pointer;font-weight:800;font-size:1rem}
+.me-auto{display:flex;flex-direction:column;gap:4px;background:#f0fdf4;border:1px solid #bbf7d0;border-radius:12px;padding:10px 12px;font-size:.84rem;color:#166534}
+.me-auto small{color:#64748b}
+.me-allow{border:0;border-radius:10px;background:#16a34a;color:#fff;font-weight:800;min-height:44px;margin-top:4px}
+.auto-cta{display:flex;align-items:center;gap:12px;text-decoration:none;color:#0f172a}
+.auto-cta>i:first-child{font-size:1.3rem;color:#16a34a}.auto-cta.warn>i:first-child{color:#b45309}
+.auto-cta span{flex:1}.auto-cta b{display:block;font-size:.92rem}.auto-cta small{color:#64748b;font-size:.8rem}
 </style>
 
 <div class="tl" id="tl-root"
@@ -104,6 +110,15 @@ details.audit>summary{cursor:pointer;font-weight:800;font-size:1rem}
   <div class="card" style="border-color:#fde68a;background:#fffbeb" role="alert" data-testid="time-load-error">
     <b>The team's attendance didn't load.</b> Nothing is lost. <a href="">Try again</a>.
   </div>
+  {% endif %}
+
+  {% if can_manage_time_logs and auto.flag %}
+  <a class="card auto-cta {% if not auto.stores_on %}warn{% endif %}" href="{% url 'inventory:time_store_setup' %}" data-testid="auto-setup-link">
+    <i class="bi bi-geo-alt"></i>
+    <span><b>{% if auto.stores_on %}Automatic check-in is on at {{ auto.stores_on }} store{{ auto.stores_on|pluralize }}{% else %}Turn on automatic check-in{% endif %}</b>
+    <small>{% if auto.stores_need_setup %}{{ auto.stores_need_setup }} store{{ auto.stores_need_setup|pluralize }} still need{{ auto.stores_need_setup|pluralize:"s," }} the shop pin and distance.{% else %}Shop pins and distances are set.{% endif %}</small></span>
+    <i class="bi bi-chevron-right"></i>
+  </a>
   {% endif %}
 
   {% if can_manage_time_logs and not load_error %}
@@ -133,7 +148,15 @@ details.audit>summary{cursor:pointer;font-weight:800;font-size:1rem}
       </div>
     </div>
     <div class="me-actions">
-      <button type="button" class="me-primary {% if st.is_checked_in %}out{% endif %}" id="me-primary" data-action="{% if st.is_checked_in %}CHECK_OUT{% else %}CHECK_IN{% endif %}">{% if st.is_checked_in %}End shift{% else %}Check in{% endif %}</button>
+      {% if auto.on %}
+      <div class="me-auto" id="me-auto" {% if st.is_checked_in %}hidden{% endif %} data-testid="auto-checkin">
+        <b><i class="bi bi-geo-alt-fill"></i> Automatic check-in</b>
+        <span>You are checked in when you open Emajinet at {{ auto.store }}.</span>
+        <button type="button" class="me-allow" id="me-allow" hidden>Allow location</button>
+        <small id="me-auto-note"></small>
+      </div>
+      {% endif %}
+      <button type="button" class="me-primary {% if st.is_checked_in %}out{% endif %}" id="me-primary" data-action="{% if st.is_checked_in %}CHECK_OUT{% else %}CHECK_IN{% endif %}" {% if auto.on and not st.is_checked_in %}hidden{% endif %}>{% if st.is_checked_in %}End shift{% else %}Check in{% endif %}</button>
       <div class="me-row" id="me-more"></div>
       <details class="me-more" id="me-manual" hidden><summary>Stepping out? Record it by hand</summary><div class="me-row" id="me-manual-row" style="margin-top:6px"></div></details>
       <div class="me-msg" id="me-msg" role="status" aria-live="polite"></div>
@@ -279,10 +302,12 @@ details.audit>summary{cursor:pointer;font-weight:800;font-size:1rem}
     primary.dataset.action = st.is_checked_in ? 'CHECK_OUT' : 'CHECK_IN';
     primary.textContent = st.is_checked_in ? 'End shift' : 'Check in';
     primary.classList.toggle('out', !!st.is_checked_in);
+    if (typeof AUTO !== 'undefined' && AUTO) { primary.hidden = !st.is_checked_in; if (autoBox) autoBox.hidden = !!st.is_checked_in; }
     more.innerHTML = ''; manualRow.innerHTML = '';
     var anyManual = false;
     (st.actions || []).forEach(function (a) {
       if (a.action === 'ARRIVAL' || a.action === 'DEPARTURE') return;
+      if (AUTO && (a.action === 'AWAY' || a.action === 'RETURN')) return;
       var b = document.createElement('button'); b.type = 'button'; b.dataset.action = a.action; b.textContent = LABEL[a.action] || a.label;
       if (MANUAL[a.action] && st.state !== 'away') { manualRow.appendChild(b); anyManual = true; } else { more.appendChild(b); }
     });
@@ -303,6 +328,21 @@ details.audit>summary{cursor:pointer;font-weight:800;font-size:1rem}
       refreshTeam();  // the team totals change with my own check-in too
     } catch (e) { msg.className = 'me-msg err'; msg.textContent = 'No connection. Nothing was saved; try again when you are back online.'; }
     finally { primary.disabled = false; }
+  }
+  var AUTO = {% if auto.on %}true{% else %}false{% endif %};
+  var autoBox = document.getElementById('me-auto'), allow = document.getElementById('me-allow'), autoNote = document.getElementById('me-auto-note');
+  if (AUTO) {
+    MANUAL.AWAY = 0; MANUAL.RETURN = 0;  // leaving and coming back are recorded by location here
+    if (allow) allow.addEventListener('click', function () { autoNote.textContent = 'Checking where you are…'; window.emAutoAttendance && window.emAutoAttendance.enable(); });
+    window.addEventListener('em:attendance', function (e) {
+      var d = e.detail || {};
+      if (d.reason === 'permission_prompt' || d.reason === 'denied') { allow.hidden = false; autoNote.textContent = d.reason === 'denied' ? 'Location is blocked for this site. Allow it in the browser settings, then reload.' : ''; }
+      else if (d.reason === 'permission_granted') { allow.hidden = true; }
+      else if (d.reason === 'confirming') { allow.hidden = true; autoNote.textContent = 'At ' + (d.store || 'the shop') + ' · confirming…'; }
+      else if (d.zone === 'outside' && !d.changed) { allow.hidden = true; autoNote.textContent = 'Not at ' + (d.store || 'the shop') + ' yet (' + d.distance_m + ' m away).'; }
+      else if (d.reason === 'weak') { autoNote.textContent = 'Location is too vague right now; trying again.'; }
+      if (d.status) { render(d.status); refreshTeam(); }
+    });
   }
   me.addEventListener('click', function (e) { var b = e.target.closest('button[data-action]'); if (b) act(b.dataset.action); });
   try {

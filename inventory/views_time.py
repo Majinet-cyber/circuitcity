@@ -415,9 +415,13 @@ def time_attendance_action(request: HttpRequest) -> JsonResponse:
     if not kind:
         return JsonResponse({"ok": False, "error": "invalid_action"}, status=400)
 
-    location = _attendance_location(biz_id)
+    from inventory.services import auto_attendance as AA
+
     lat = _decimal_or_none(payload.get("latitude") or payload.get("lat"))
     lon = _decimal_or_none(payload.get("longitude") or payload.get("lon") or payload.get("lng"))
+    # The person's own store (membership, current shift, the fence they stand in), never "the first store".
+    location = AA.member_store(request.user, biz_id, lat=lat, lon=lon) or _attendance_location(biz_id)
+    auto_store = AA.enabled() and AA.store_is_auto(location)
     accuracy_m = _int_or_none(payload.get("accuracy") or payload.get("accuracy_m"))
     geo = _geo_for_location(location, lat, lon)
 
@@ -451,6 +455,14 @@ def time_attendance_action(request: HttpRequest) -> JsonResponse:
             else:
                 return reply({"message": "No change."})
 
+        if kind == "ARRIVAL" and auto_store:
+            return reply({"error": "auto_only",
+                          "message": f"Check-in at {location.name} is automatic: open Emajinet when you arrive, "
+                                     "with location allowed."}, status=409)
+        if kind in ("AWAY", "RETURN") and auto_store and state in ("on_duty", "away"):
+            return reply({"error": "auto_only",
+                          "message": "Leaving and coming back are recorded automatically at this shop."}, status=409)
+
         if kind not in A.TRANSITIONS.get(state, {}):
             errors = {"ARRIVAL": "already_checked_in", "DEPARTURE": "not_checked_in"}
             return reply({"error": errors.get(kind, "not_allowed_now"),
@@ -468,7 +480,7 @@ def time_attendance_action(request: HttpRequest) -> JsonResponse:
         log = TimeLog.objects.create(
             business_id=biz_id, user=request.user, location=location, kind=kind, lat=lat, lon=lon,
             accuracy_m=accuracy_m, distance_m=geo["distance_m"], geofence_status=geo["status"],
-            note=" ".join(note_parts),
+            note=" ".join(note_parts), source="auto" if note_parts[:1] and "(GPS)" in note_parts[0] else "manual",
         )
 
     if kind == "ARRIVAL":
@@ -773,6 +785,15 @@ def time_logs_page(request: HttpRequest) -> HttpResponse:
     data["active_tab"] = "time_logs"  # ✅ For sidebar nav highlighting
     data["can_manage_time_logs"] = can_manage
     data["attendance_status"] = _attendance_status_context(request.user, bid, start, end)
+    from inventory.services import auto_attendance as AA
+
+    my_store = AA.member_store(request.user, bid)
+    data["auto"] = {"flag": AA.enabled(), "on": AA.enabled() and AA.store_is_auto(my_store),
+                    "store": my_store.name if my_store else None}
+    if can_manage and AA.enabled():
+        stores = [AA.store_status(s) for s in Location.objects.filter(business_id=bid)]
+        data["auto"]["stores_on"] = sum(1 for x in stores if x["auto"])
+        data["auto"]["stores_need_setup"] = sum(1 for x in stores if not x["auto"])
     return render(request, "inventory/time_logs.html", data)
 
 
