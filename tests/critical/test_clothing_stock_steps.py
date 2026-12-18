@@ -117,3 +117,38 @@ def test_add_product_in_the_phone_menu_opens_the_steps_when_on(settings):
     assert "/verticals/clothing/add/" not in c.get(reverse("verticals:clothing_dashboard")).content.decode().split("cc-bottom-nav", 1)[-1][:4000]
     settings.EMAJINET_CLOTHING_STOCK_STEPS = True
     assert 'href="/verticals/clothing/add/"' in c.get(reverse("verticals:clothing_dashboard")).content.decode()
+
+
+def test_sidebar_scan_in_uses_guided_stock_in_when_enabled(steps_on):
+    c, _ = _client()
+    response = c.get(reverse("verticals:clothing_scan_in"))
+    assert response.status_code == 302
+    assert response.url == reverse(URL)
+    assert b'data-testid="clothing-stock-steps"' in c.get(response.url).content
+
+
+def test_sidebar_scan_in_keeps_classic_mode_available(settings):
+    c, _ = _client()
+    settings.EMAJINET_CLOTHING_STOCK_STEPS = False
+    assert c.get(reverse("verticals:clothing_scan_in")).status_code == 200
+    settings.EMAJINET_CLOTHING_STOCK_STEPS = True
+    guided = c.get(reverse(URL))
+    assert b"?classic=1" in guided.content
+    assert c.get(reverse("verticals:clothing_scan_in"), {"classic": "1"}).status_code == 200
+
+
+def test_premium_till_keeps_exact_variants_and_barcode_scanner(steps_on):
+    c, b = _client()
+    c.post(reverse(URL), {"category": "jeans", "style": "Slim Fit", "qty__30": "2",
+                         "qty__32": "3", "selling_price": "15000", "cost_price": "9000"})
+    p = MerchProduct.objects.get(business=b)
+    response = c.get(reverse("verticals:clothing_sell"))
+    assert response.status_code == 200
+    html = response.content.decode()
+    assert 'data-testid="clothing-premium-till"' in html
+    assert 'data-testid="camera-scan"' in html and "js/em-scan.js" in html
+    assert 'id="categories"' in html and 'data-testid="record-sale"' in html
+    catalogue = response.context["catalogue"]
+    assert {row["variant_id"] for row in catalogue} == set(p.clothing_variants.values_list("pk", flat=True))
+    assert all(row["category"] == "jeans" and row["category_label"] == "Jeans" for row in catalogue)
+    assert sorted(row["available"] for row in catalogue) == [2, 3]

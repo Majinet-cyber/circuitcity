@@ -141,18 +141,29 @@ def sellable_catalogue(business) -> List[Dict]:
     for v in ClothingVariant.objects.filter(product_id__in=products, is_active=True, quantity_in_stock__gt=0) \
             .select_related("product"):
         out.append({"key": f"v{v.pk}", "variant_id": v.pk, "label": _label(v.product, v), "group": v.product.name,
-                    "brand": v.product.brand or "", "code": v.variant_sku, "price": str(v.get_selling_price()),
+                    "brand": v.product.brand or "", "category": v.product.category or "other",
+                    "scan_code": v.barcode or "", "code": v.variant_sku, "price": str(v.get_selling_price()),
                     "available": v.quantity_in_stock})
     for p in products.values():
         if p.pk not in with_variants and (p.quantity_in_stock or 0) > 0:
             out.append({"key": f"p{p.pk}", "product_id": p.pk, "label": p.name, "group": p.name,
-                        "brand": p.brand or "", "code": p.barcode or p.sku or "", "price": str(p.selling_price or 0),
+                        "brand": p.brand or "", "category": p.category or "other", "code": p.barcode or p.sku or "", "price": str(p.selling_price or 0),
                         "available": int(p.quantity_in_stock)})
     for u in ClothingBarcodeUnit.objects.filter(business=business, status="IN_STOCK", is_active=True) \
             .select_related("product"):
         out.append({"key": f"u{u.pk}", "barcode": u.barcode, "label": _label(u.product, unit=u),
                     "group": u.product.name if u.product else (u.category or "Item"), "brand": u.brand or "",
+                    "category": (u.product.category if u.product else u.category) or "other",
                     "code": u.barcode, "price": str(u.selling_price), "available": 1})
+    # Presentation metadata only: preserve the line identifiers used by sell().
+    from assetlib.registry import match_product
+    from inventory.clothing_config import get_category_display
+
+    for row in out:
+        category = row.get("category") or "other"
+        row["category_label"] = get_category_display(category)
+        art = match_product(row["group"], category_hint=category)
+        row["image"] = art.url if art and art.category in ("clothing", "jerseys") else ""
     out.sort(key=lambda r: (r["group"].lower(), r["label"].lower()))
     return out
 

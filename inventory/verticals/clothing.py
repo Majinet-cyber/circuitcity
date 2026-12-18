@@ -541,6 +541,12 @@ def scan_in(request):
     from django.contrib import messages
     from django.shortcuts import redirect
     from inventory.clothing_config import CLOTHING_SUBTYPES
+    from django.conf import settings
+
+    # Make the guided stock-receiving flow the default without changing existing
+    # legacy POST handlers or removing individual barcode-unit stock-in.
+    if request.method == "GET" and getattr(settings, "EMAJINET_CLOTHING_STOCK_STEPS", False) and request.GET.get("classic") != "1":
+        return redirect("verticals:clothing_quick_add_step1")
 
     business = base.base_context(request).get("business")
 

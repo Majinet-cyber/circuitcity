@@ -1,63 +1,115 @@
 {% extends "base.html" %}
 {% load static %}
 {% block title %}Sell · {{ business.name }}{% endblock %}
-{% block header_title %}Clothing{% endblock %}
+{% block header_title %}Clothing · Sell{% endblock %}
 {% block extra_head %}<link rel="stylesheet" href="{% static 'css/em-ui.css' %}">
 <style>
-  #results { margin-top: 8px; max-height: 300px; overflow-y: auto; }
-  #results button { display: flex; width: 100%; justify-content: space-between; gap: 12px; text-align: left; padding: 10px 12px; border: 0; border-bottom: 1px solid var(--em-border); background: var(--em-surface); font: inherit; cursor: pointer; min-height: 44px; }
-  #results button:hover, #results button:focus-visible { background: var(--em-bg); }
-  #results small, .cart-meta { color: var(--em-muted); font-size: 12.5px; }
-  .cart-line { border-bottom: 1px solid var(--em-border); padding: 12px 0; }
-  .cart-line .top { display: flex; justify-content: space-between; gap: 8px; }
-  .cart-line .inputs { display: grid; grid-template-columns: 1fr 1fr auto; gap: 8px; margin-top: 8px; align-items: end; }
-  .cart-total { display: flex; justify-content: space-between; padding-top: 12px; font-size: 18px; font-weight: 600; }
-  .wrapanywhere { overflow-wrap: anywhere; }
-  .scan-row { display: flex; gap: 8px; }
-  .scan-row input { flex: 1; min-width: 0; }
+  .ctill { max-width: 1440px; --ct-green:#137c52; --ct-soft:#eff9f3; }
+  .ctill .em-head h1 { font-size:28px; font-weight:750; }
+  .ctill .bi { color:var(--ct-green); }
+  .ctill .em-card { border-radius:18px; padding:20px; margin:0; box-shadow:0 5px 22px #182b3710; }
+  .ctill .em-grid { gap:18px; }
+  @media(min-width:1050px) { .ctill .em-grid-2 { grid-template-columns:minmax(0,1.45fr) minmax(330px,1fr); } }
+  .ctill .section-head { display:flex; align-items:center; justify-content:space-between; gap:8px; margin:0 0 16px; }
+  .ctill .section-head h2 { font-size:19px; margin:0; }
+  .ctill .scan-row { display:flex; gap:8px; flex-wrap:wrap; }
+  .ctill .scan-row input { flex:1 1 140px; min-width:0; }
+  .ctill .camera { background:var(--ct-soft); border-color:#b6dfc7; color:#12623e; font-weight:650; }
+  .ctill .categories { display:flex; flex-wrap:wrap; gap:7px; margin:14px 0; }
+  .ctill .category { border:1px solid #dce5df; color:#37443d; background:#fff; border-radius:10px; padding:8px 13px; min-height:40px; font:inherit; cursor:pointer; }
+  .ctill .category[aria-pressed=true] { background:var(--ct-soft); border-color:var(--ct-green); color:#12623e; font-weight:650; }
+  .ctill #results { display:grid; gap:8px; max-height: min(62vh, 650px); overflow:auto; padding:2px; }
+  .ctill .product-row { display:flex; gap:6px; align-items:center; border:1px solid #e0e7e2; border-radius:13px; padding:6px; background:#fff; }
+  .ctill .product-row.selected { border-color:#91c9a6; background:#f1faf5; }
+  .ctill .product-add { display:flex; flex:1; align-items:center; gap:10px; min-width:0; min-height:65px; border:0; text-align:left; background:transparent; font:inherit; padding:5px; cursor:pointer; color:inherit; }
+  .ctill .product-add:disabled { opacity:.72; cursor:default; }
+  .ctill .product-art { display:grid; place-items:center; width:52px; height:52px; flex:none; border-radius:10px; background:#f1f5f3; }
+  .ctill .product-art img { width:42px; height:42px; object-fit:contain; }
+  .ctill .product-art .bi { font-size:24px; }
+  .ctill .product-info { flex:1; min-width:0; font-weight:650; }
+  .ctill .product-info small { display:block; font-weight:400; }
+  .ctill .product-price { font-weight:700; white-space:nowrap; font-size:14px; }
+  .ctill .stepper { display:flex; align-items:center; gap:3px; }
+  .ctill .stepper button { width:36px; height:40px; border:1px solid #c8dfd1; border-radius:10px; background:#fff; color:var(--ct-green); font:inherit; font-size:20px; cursor:pointer; }
+  .ctill .stepper button:disabled { opacity:.4; cursor:default; }
+  .ctill .stepper b { font-size:13px; min-width:18px; text-align:center; }
+  .ctill small, .ctill .cart-meta { color:var(--em-muted); font-size:12px; }
+  .ctill .cart-line { border-bottom:1px solid var(--em-border); padding:12px 0; }
+  .ctill .cart-line .top { display:flex; justify-content:space-between; gap:8px; }
+  .ctill .cart-line .inputs { display:grid; grid-template-columns: minmax(55px,.6fr) minmax(100px,1fr) auto; gap:6px; align-items:end; margin-top:8px; }
+  .ctill .cart-line .em-field { margin:0; }
+  .ctill .wrapanywhere { overflow-wrap:anywhere; }
+  .ctill .empty-cart { text-align:center; padding:28px 8px; color:var(--em-muted); }
+  .ctill .empty-cart .bi { display:block; font-size:29px; margin-bottom:7px; }
+  .ctill .cart-total { display:flex; align-items:center; justify-content:space-between; gap:8px; border-radius:12px; background:var(--ct-soft); padding:15px; font-weight:650; margin-top:14px; }
+  .ctill #total { font-size:25px; font-weight:750; color:#12623e; }
+  .ctill .payments { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:8px; }
+  .ctill .payments label { position:relative; cursor:pointer; min-width:0; }
+  .ctill .payments input { position:absolute; opacity:0; width:1px; height:1px; }
+  .ctill .payments span { display:flex; align-items:center; flex-direction:column; justify-content:center; gap:5px; border:1px solid #dce5df; border-radius:12px; padding:8px 3px; min-height:72px; text-align:center; font-size:12px; font-weight:600; background:white; }
+  .ctill .payments span .bi { font-size:20px; }
+  .ctill .payments input:checked + span { background:var(--ct-soft); border-color:var(--ct-green); box-shadow:inset 0 0 0 1px var(--ct-green); }
+  .ctill .payments input:focus-visible + span { outline:2px solid var(--ct-green); outline-offset:2px; }
+  .ctill #submit { min-height:52px; border-radius:12px; font-size:16px; }
+  .ctill .receipt-status { display:flex; align-items:center; gap:9px; border-radius:14px; margin-bottom:16px; padding:14px; }
+  .ctill .receipt-status .bi { font-size:21px; }
+  .ctill .receipt-status.em-alert-error .bi { color:var(--em-danger); }
+  .ctill .filter-note { margin:8px 0; font-size:13px; color:#12623e; }
+  @media(max-width:600px) {
+    .ctill { padding:10px 5px 120px; }
+    .ctill .em-card { padding:12px; }
+    .ctill .product-row { flex-wrap:wrap; }
+    .ctill .product-add { flex-basis:100%; }
+    .ctill .stepper { margin-left:auto; }
+    .ctill #results { max-height:55vh; }
+    .ctill .product-art { width:44px; height:44px; }
+    .ctill .product-art img { width:36px; height:36px; }
+    .ctill .cart-line .inputs { grid-template-columns:minmax(50px,.6fr) minmax(80px,1fr) auto; }
+  }
+  .ctill [hidden] { display:none!important; }
 </style>{% endblock %}
 {% block content %}
-<div class="em">
+<div class="em ctill" data-testid="clothing-premium-till">
   <div class="em-head">
-    <div><h1>Sell</h1><p class="muted">{{ today|date:"d M Y" }}</p></div>
-    <a class="em-btn" href="{% url 'verticals:clothing_sales_history' %}">Sales history</a>
+    <div><h1>Sell clothing</h1><p class="muted">{{ today|date:"d M Y" }}</p></div>
+    <a class="em-btn" href="{% url 'verticals:clothing_sales_history' %}"><i class="bi bi-clock-history" aria-hidden="true"></i> Sales history</a>
   </div>
-  {% for m in messages %}<div class="em-alert {% if m.tags == 'error' %}em-alert-error{% else %}em-alert-ok{% endif %}" role="status">{{ m }}</div>{% endfor %}
+  {% for m in messages %}<div class="em-alert receipt-status {% if m.tags == 'error' %}em-alert-error{% else %}em-alert-ok{% endif %}" role="status"><i class="bi {% if m.tags == 'error' %}bi-exclamation-circle{% else %}bi-check-circle-fill{% endif %}" aria-hidden="true"></i><span>{{ m }}</span></div>{% endfor %}
   <div class="em-alert em-alert-error" id="sell-error" role="alert" hidden></div>
 
   {% if not catalogue %}
   <div class="em-card"><h2>Nothing in stock</h2><p class="muted">Add products and receive stock before selling.</p>
-    <p><a class="em-btn em-btn-primary" href="{% url 'inventory:clothing_wizard' %}">Add product</a> <a class="em-btn" href="{% url 'verticals:clothing_scan_in' %}">Receive stock</a></p></div>
+    <p><a class="em-btn em-btn-primary" href="{% url 'verticals:clothing_scan_in' %}">Add product</a> <a class="em-btn" href="{% url 'verticals:clothing_scan_in' %}">Receive stock</a></p></div>
   {% else %}
   <div class="em-grid em-grid-2">
-    <section class="em-card">
+    <section class="em-card"><div class="section-head"><h2><i class="bi bi-bag" aria-hidden="true"></i> Products</h2><span class="muted" id="product-count"></span></div>
       <form id="scanForm" class="em-field" autocomplete="off">
         <label class="em-label" for="scan">Scan or type a barcode</label>
-        <div class="scan-row"><input class="em-input" id="scan" inputmode="text" placeholder="Barcode or SKU" data-testid="scan-input"><button class="em-btn" type="submit">Add</button></div>
+        <div class="scan-row"><input class="em-input" id="scan" inputmode="text" placeholder="Barcode or SKU" data-testid="scan-input"><button class="em-btn" type="submit">Add</button><button class="em-btn camera" type="button" id="cameraScan" data-testid="camera-scan"><i class="bi bi-upc-scan" aria-hidden="true"></i> Scan</button></div>
       </form>
       <label class="em-label" for="search">Or find by name, size or colour</label>
       <input class="em-input" id="search" placeholder="e.g. shirt M black" data-testid="search-input">
-      <div id="results" role="list"></div>
+      <div class="categories" id="categories" aria-label="Product categories"></div><p class="filter-note" id="filter-note" role="status" hidden></p><div id="results" role="list"></div>
     </section>
 
     <form method="post" id="sellForm" class="em-card" novalidate>
       {% csrf_token %}
       <input type="hidden" name="receipt_ref" value="{{ receipt_ref }}">
       <input type="hidden" name="lines" id="lines">
-      <h2>Current sale</h2>
+      <div class="section-head"><h2><i class="bi bi-basket" aria-hidden="true"></i> Current sale</h2><span class="muted" id="cart-count">0 items</span></div>
       <div id="cart"></div>
       <div class="cart-total"><span>Total</span><span class="num" id="total" data-testid="cart-total">MK 0</span></div>
       <p class="muted num" id="discount-note"></p>
 
       <div class="em-field" style="margin-top:12px">
         <span class="em-label" id="pay-label">Payment</span>
-        <div class="em-seg" role="radiogroup" aria-labelledby="pay-label">
-          <label><input type="radio" name="payment_method" value="cash" checked><span>Cash</span></label>
-          <label><input type="radio" name="payment_method" value="airtel_money"><span>Airtel Money</span></label>
-          <label><input type="radio" name="payment_method" value="mpamba"><span>Mpamba</span></label>
-          <label><input type="radio" name="payment_method" value="bank"><span>Bank</span></label>
-          <label><input type="radio" name="payment_method" value="credit"><span>Credit</span></label>
-          <label><input type="radio" name="split" value="1" id="split"><span>Split</span></label>
+        <div class="payments" role="radiogroup" aria-labelledby="pay-label">
+          <label><input type="radio" name="payment_method" value="cash" checked><span><i class="bi bi-cash-stack" aria-hidden="true"></i>Cash</span></label>
+          <label><input type="radio" name="payment_method" value="airtel_money"><span><i class="bi bi-phone" aria-hidden="true"></i>Airtel Money</span></label>
+          <label><input type="radio" name="payment_method" value="mpamba"><span><i class="bi bi-phone-vibrate" aria-hidden="true"></i>Mpamba</span></label>
+          <label><input type="radio" name="payment_method" value="bank"><span><i class="bi bi-bank" aria-hidden="true"></i>Bank</span></label>
+          <label><input type="radio" name="payment_method" value="credit"><span><i class="bi bi-wallet2" aria-hidden="true"></i>Credit</span></label>
+          <label><input type="radio" name="split" value="1" id="split"><span><i class="bi bi-pie-chart" aria-hidden="true"></i>Split</span></label>
         </div>
       </div>
       <div id="split-fields" hidden>
@@ -80,6 +132,7 @@
   {% endif %}
 </div>
 {{ catalogue|json_script:"catalogue-data" }}
+<script src="{% static 'js/em-scan.js' %}"></script>
 <script>
 (function () {
   var form = document.getElementById('sellForm');
@@ -93,22 +146,62 @@
   function showError(msg) { var e = document.getElementById('sell-error'); e.textContent = msg; e.hidden = !msg; }
 
   var search = document.getElementById('search'), results = document.getElementById('results');
+  var activeCategory = '', variantIds = null, visibleLimit = 40;
+  var categoryBox = document.getElementById('categories'), filterNote = document.getElementById('filter-note');
+  function qtyFor(it) { var l = cart.find(function (line) { return line.it.key === it.key; }); return l ? l.qty : 0; }
+  function minus(it) {
+    var index = cart.findIndex(function (l) { return l.it.key === it.key; });
+    if (index < 0) return;
+    if (--cart[index].qty === 0) cart.splice(index, 1);
+    renderCart();
+  }
+  function renderCategories() {
+    categoryBox.innerHTML = '';
+    var categories = {};
+    items.forEach(function (it) { categories[it.category || 'other'] = it.category_label || 'Other'; });
+    function chip(key, label) {
+      var b = el('button', {type:'button', 'class':'category', 'aria-pressed': String(key === activeCategory)}, label);
+      b.addEventListener('click', function () { activeCategory = key; variantIds = null; visibleLimit = 40; filterNote.hidden = true; renderCategories(); renderResults(); });
+      categoryBox.appendChild(b);
+    }
+    chip('', 'All');
+    Object.keys(categories).sort(function(a,b) { return categories[a].localeCompare(categories[b]); }).forEach(function (key) { chip(key, categories[key]); });
+  }
   function renderResults() {
     var words = search.value.trim().toLowerCase().split(/\s+/).filter(Boolean); results.innerHTML = '';
-    items.filter(function (it) {
-      var hay = [it.label, it.brand, it.code].join(' ').toLowerCase();
-      return words.every(function (w) { return hay.indexOf(w) >= 0; });
-    }).slice(0, 40).forEach(function (it) {
-      var b = el('button', {type: 'button', role: 'listitem', 'data-key': it.key});
-      var left = el('span', {'class': 'wrapanywhere'}); left.appendChild(el('span', {}, it.label)); left.appendChild(el('br'));
-      left.appendChild(el('small', {}, (it.barcode ? 'Item ' + it.barcode : it.available + ' in stock') + (it.brand ? ' · ' + it.brand : '')));
-      b.appendChild(left); b.appendChild(el('span', {'class': 'num'}, fmt(money(it.price))));
-      b.addEventListener('click', function () { add(it); });
-      results.appendChild(b);
+    var matches = items.filter(function (it) {
+      var hay = [it.label, it.brand, it.code, it.scan_code, it.category_label].join(' ').toLowerCase();
+      return (!activeCategory || it.category === activeCategory) && (!variantIds || variantIds.indexOf(it.variant_id) >= 0) &&
+        words.every(function (w) { return hay.indexOf(w) >= 0; });
     });
-    if (!results.children.length) results.appendChild(el('p', {'class': 'muted'}, 'Nothing in stock matches.'));
+    document.getElementById('product-count').textContent = matches.length + ' available';
+    matches.slice(0, visibleLimit).forEach(function (it) {
+      var qty = qtyFor(it), max = it.barcode ? 1 : it.available;
+      var row = el('div', {'class':'product-row' + (qty ? ' selected' : ''), role:'listitem'});
+      var b = el('button', {type:'button', 'class':'product-add', 'data-key':it.key, 'aria-label':'Add ' + it.label});
+      var art = el('span', {'class':'product-art'});
+      if (it.image) art.appendChild(el('img', {src:it.image, alt:'', loading:'lazy'}));
+      else art.appendChild(el('i', {'class':'bi bi-bag', 'aria-hidden':'true'}));
+      b.appendChild(art);
+      var left = el('span', {'class':'product-info wrapanywhere'}); left.appendChild(el('span', {}, it.label));
+      left.appendChild(el('small', {}, (max-qty) + ' remaining' + (it.brand ? ' · ' + it.brand : '') + (it.barcode ? ' · ' + it.barcode : '')));
+      b.appendChild(left); b.appendChild(el('span', {'class':'num product-price'}, fmt(money(it.price))));
+      b.disabled = qty >= max; b.addEventListener('click', function () { add(it); }); row.appendChild(b);
+      var controls = el('div', {'class':'stepper'});
+      var dec = el('button', {type:'button', 'aria-label':'Remove one ' + it.label}, '−');
+      dec.disabled = !qty; dec.addEventListener('click', function () { minus(it); });
+      var inc = el('button', {type:'button', 'aria-label':'Add one ' + it.label}, '+');
+      inc.disabled = qty >= max; inc.addEventListener('click', function () { add(it); });
+      controls.appendChild(dec); controls.appendChild(el('b', {}, qty)); controls.appendChild(inc); row.appendChild(controls);
+      results.appendChild(row);
+    });
+    if (!matches.length) results.appendChild(el('p', {'class':'muted'}, 'Nothing in stock matches.'));
+    if (matches.length > visibleLimit) {
+      var more = el('button', {type:'button', 'class':'em-btn'}, 'Show more products');
+      more.addEventListener('click', function () { visibleLimit += 40; renderResults(); }); results.appendChild(more);
+    }
   }
-  search.addEventListener('input', renderResults);
+  search.addEventListener('input', function () { variantIds = null; filterNote.hidden = true; visibleLimit = 40; renderResults(); });
 
   function add(it) {
     showError('');
@@ -120,26 +213,47 @@
     } else { cart.push({it: it, qty: 1, price: ''}); }
     renderCart();
   }
-  document.getElementById('scanForm').addEventListener('submit', function (e) {
-    e.preventDefault();
-    var input = document.getElementById('scan'), code = input.value.trim(); if (!code) return;
+  var lookingUp = false;
+  function lookupCode(code) {
+    var input = document.getElementById('scan'); code = String(code || '').trim();
+    if (!code || lookingUp) return;
+    lookingUp = true; showError('');
     fetch('{% url "verticals:clothing_resolve_code_api" %}?code=' + encodeURIComponent(code), {credentials: 'same-origin'})
       .then(function (r) { return r.json(); }).then(function (d) {
-        input.value = ''; input.focus();
+        input.value = '';
         if (!d.ok) { showError(d.error); return; }
         var x = d.item, key = x.kind === 'unit' ? null : (x.kind === 'variant' ? 'v' + x.variant_id : 'p' + x.product_id);
-        var found = items.filter(function (it) { return (x.barcode && it.barcode === x.barcode) || it.key === key; })[0];
-        if (x.kind === 'choose_variant') { search.value = x.label; renderResults(); showError('Choose the size / colour of ' + x.label + '.'); return; }
+        if (x.kind === 'choose_variant') {
+          activeCategory = ''; search.value = ''; variantIds = x.variants.map(function(v) { return v.variant_id; });
+          visibleLimit = 40; renderCategories(); renderResults();
+          filterNote.hidden = false; filterNote.textContent = 'Choose the matching size and colour for ' + x.label + '.';
+          return;
+        }
+        var found = items.find(function (it) { return (x.barcode && it.barcode === x.barcode) || it.key === key; });
         if (!found) { showError(x.label + ' is out of stock.'); return; }
         add(found);
-      }).catch(function () { showError('Could not look up that code. Check the connection and try again.'); });
+      }).catch(function () { showError('Could not look up that code. Check the connection and try again.'); })
+      .finally(function () { lookingUp = false; });
+  }
+  document.getElementById('scanForm').addEventListener('submit', function (e) {
+    e.preventDefault(); lookupCode(document.getElementById('scan').value);
   });
+  document.getElementById('cameraScan').addEventListener('click', function () {
+    if (!window.EmScan) { showError('Camera scanner unavailable. Type the barcode or SKU instead.'); return; }
+    EmScan.open({mode:'barcode', continuous:false, title:'Scan clothing barcode', hint:'Scan a barcode or QR code; no IMEI needed.',
+      onResult:function (r) { lookupCode(r.value); return {message:'Code scanned — checking stock'}; }});
+  });
+  if (window.EmScan) EmScan.listenWedge(lookupCode);
 
   function lineTotal(l) { return l.qty * (money(l.price) || money(l.it.price)); }
   function total() { return Math.round(cart.reduce(function (t, l) { return t + lineTotal(l); }, 0) * 100) / 100; }
   function renderCart() {
     var box = document.getElementById('cart'); box.innerHTML = '';
-    if (!cart.length) box.appendChild(el('p', {'class': 'muted'}, 'No items yet.'));
+    if (!cart.length) {
+      var empty = el('div', {'class':'empty-cart'}); empty.appendChild(el('i', {'class':'bi bi-basket', 'aria-hidden':'true'}));
+      empty.appendChild(el('span', {}, 'Scan or select an item to start.')); box.appendChild(empty);
+    }
+    document.getElementById('cart-count').textContent = cart.reduce(function(n,l) { return n+l.qty; },0) + ' items';
     var discount = 0;
     cart.forEach(function (l, i) {
       var d = el('div', {'class': 'cart-line', 'data-testid': 'cart-line'}), top = el('div', {'class': 'top'});
@@ -150,7 +264,7 @@
       var qf = el('div', {'class': 'em-field'}); qf.appendChild(el('label', {'class': 'em-label', 'for': 'q' + i}, 'Qty'));
       var qi = el('input', {'class': 'em-input num', id: 'q' + i, inputmode: 'numeric', value: l.qty});
       if (l.it.barcode) qi.setAttribute('readonly', 'readonly');
-      qi.addEventListener('change', function () { l.qty = Math.max(1, parseInt(qi.value, 10) || 1); renderCart(); }); qf.appendChild(qi);
+      qi.addEventListener('change', function () { l.qty = Math.min(l.it.available, Math.max(1, parseInt(qi.value, 10) || 1)); renderCart(); }); qf.appendChild(qi);
       var pf = el('div', {'class': 'em-field'}); pf.appendChild(el('label', {'class': 'em-label', 'for': 'p' + i}, 'Price each'));
       var pi = el('input', {'class': 'em-input num', id: 'p' + i, inputmode: 'decimal', value: l.price, placeholder: Math.round(money(l.it.price)).toLocaleString()});
       pi.addEventListener('change', function () { l.price = pi.value; renderCart(); }); pf.appendChild(pi);
@@ -160,13 +274,15 @@
       if (money(l.price) && money(l.price) < money(l.it.price)) discount += (money(l.it.price) - money(l.price)) * l.qty;
     });
     document.getElementById('discount-note').textContent = discount > 0 ? 'Includes ' + fmt(discount) + ' discount.' : '';
-    update();
+    update(); renderResults();
   }
   function parts() { return ['pc', 'pb', 'pa', 'pm', 'pcr'].reduce(function (s, id) { return s + money(document.getElementById(id).value); }, 0); }
   function isCredit() { var c = form.querySelector('input[name="payment_method"][value="credit"]'); return !!(c && c.checked); }
   function update() {
     var t = total(), split = document.getElementById('split').checked;
     document.getElementById('total').textContent = fmt(t);
+    document.getElementById('submit').disabled = !cart.length; 
+    document.getElementById('submit').textContent = cart.length ? 'Record sale · ' + fmt(t) : 'Record sale';
     document.getElementById('split-fields').hidden = !split;
     var needsName = isCredit() || (split && money(document.getElementById('pcr').value) > 0);
     document.getElementById('cn-hint').textContent = needsName ? '(required for credit)' : '(optional)';
@@ -194,7 +310,7 @@
     }));
     document.getElementById('submit').disabled = true;
   });
-  renderResults(); renderCart();
+  renderCategories(); renderCart();
 })();
 </script>
 {% endblock %}
