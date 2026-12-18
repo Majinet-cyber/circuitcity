@@ -128,3 +128,7 @@ price no longer count as profit on the dashboard; Reports no longer subtract sto
 ### Clothing dashboard profit overlay (M5)
 
 Implemented on the existing clothing dashboard chart behind `EMAJINET_CLOTHING_PROFIT_TREND` (default off). Uses sale-time costs, tenant scope and active sale manager; missing-cost days have no plotted profit. Critical regression tests added; CI and rendered verification pending. Not released.
+
+### Clothing dashboard More overlay (M4)
+
+Fixed hero overflow and stacking above filter/KPI cards; existing dropdown shared partial and visual design preserved. Desktop/mobile Cypress regression added; rendered verification pending. Not released.

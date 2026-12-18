@@ -184,3 +184,7 @@ Production Render flag `EMAJINET_CLOTHING_STOCK_STEPS=1` was enabled and redeplo
 ### 2026-12-18 · Clothing sales trend gross profit
 
 Extended the existing Chart.js sales trend and tenant-scoped JSON endpoint with an orange gross-profit line on the revenue axis; existing revenue and sales count bars remain. Uses sale-time COGS, excludes voids, preserves losses, and leaves a gap on days with any zero/unknown cost. No financial records or schema changed. Behind `EMAJINET_CLOTHING_PROFIT_TREND` (off by default). Critical regression tests cover cost, losses, missing-cost days, tenant separation, voids and flag-off behavior. Verification pending CI and authenticated browser walkthrough; not released.
+
+### Clothing More dropdown — 2026-12-18
+
+Fixed the Clothing hero's clipping and stacking relative to the date-filter card. The highlight is contained within the rounded banner; the expanded hero is at layer 40, above the filter (30) and below the sticky shell header (60). Existing Bootstrap dropdown, links, and role-conditioned visibility unchanged. Added Cypress hit-test coverage at desktop and mobile widths. Local Chromium executable unavailable; rendered verification pending CI and release approval.
