@@ -176,3 +176,5 @@ Production Render flag `EMAJINET_CLOTHING_STOCK_STEPS=1` was enabled and redeplo
 - Clothing till follow-up (2026-12-18): premium visual products, category and variant selection, shared camera/barcode scanner in barcode mode, quick quantity controls and icon-led payment cards. Accounting, stock locking, receipt references and payment allocation remain on the existing clothing sales service. Added critical regression coverage; production release requires the gate.
 
 - Clothing checkout visual correction (2026-12-18): replaced generic payment glyphs with canonical Airtel Money and TNM SVG logos and existing cash, bank and credit SVG artwork. Split remains a neutral functional icon. Existing payment fields, allocation, and stock writes are unchanged. Added regression assertions for the asset paths.
+
+- Guided jersey stock-in now consumes the existing canonical team registry (51 club and national team SVG shirt illustrations), with search/group filters and existing team names preserved. This does not add official crests or claim league-wide NBA/NFL coverage. Test covers all registered team SVG paths, Chelsea stock-in and the same team's till art.
