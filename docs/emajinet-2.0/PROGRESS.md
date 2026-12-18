@@ -115,10 +115,22 @@ or a business id is listed in `EMAJINET_PILOT_BUSINESS_IDS`.
    after any check-in; load failures shown with Retry; compact My shift; manual "Leaving premises" demoted to a
    fallback; raw events in an audit trail. Verified in the browser at 390 px. Tests:
    `tests/critical/test_time_logs_live.py`, `inventory/tests/test_time_logs_page.py`.
-   Next: store GPS setup (15 m proposed, per store, audit), the agent's own store instead of the first shop,
-   structured manual/auto events with two-fix confirmation and replay checks, watchPosition across screens,
-   exit/return alerts by email + in-app, penalties policy (off by default), month-end reports, then Payments,
-   then Invoices.
+   **Stage 2, automatic check-in (flag `EMAJINET_TIME_AUTO`, default off):** owner asked for no manual check-ins.
+   `inventory/services/auto_attendance.py`: check-in, away and return need two agreeing readings 10 s+ apart
+   (accuracy <= 50 m, fresh, newer than the last; a band of uncertainty around the fence changes nothing);
+   missing readings never mark anyone away or absent; ending the shift stays a tap; after "End shift" inside the
+   shop no re-check-in until the person has been seen outside. The person's own store (membership, current shift,
+   the fence they stand in), never the first store. Store setup at `/inventory/time/stores/` (managers): pin from
+   the phone (<= 30 m accuracy), distance 10–150 m with 15 m suggested, old 150 m stores flagged "check distance"
+   and never rewritten, who changed it and a version that bumps when the pin moves. Manual check-in and manual
+   away/return are refused where a store is automatic. Watcher on every screen while Emajinet is open (never
+   pops a location prompt outside Time Logs); "Location unavailable" after 90 s without a reading during a
+   shift. Leaving during a shift: in-app note + email to managers, once per event, no deduction. New models
+   `StoreAttendance`, `AttendanceEvidence`; TimeLog `source`, `verified`, `sample_id` (migration 1113, additive).
+   Limit: a web page can only read GPS while it is open; checking in with the phone in a pocket needs the
+   Android app. Tests: `tests/critical/test_time_auto_attendance.py` (14). Browser-checked with a simulated phone.
+   Next: penalties policy (off by default), month-end reports and payslip reconciliation, then Payments, then
+   Invoices.
 0b4. **Welding parametric fabrication studio** (`docs/welding/PARAMETRIC_STUDIO_BRIEF_2026-12-18.md`): full window /
    furniture / gates & doors / architectural library, parametric engine, views, multi-product quotes, saved designs,
    PDFs. Builds on `welding_cad.py`.

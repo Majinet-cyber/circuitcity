@@ -420,7 +420,11 @@ def time_attendance_action(request: HttpRequest) -> JsonResponse:
     lat = _decimal_or_none(payload.get("latitude") or payload.get("lat"))
     lon = _decimal_or_none(payload.get("longitude") or payload.get("lon") or payload.get("lng"))
     # The person's own store (membership, current shift, the fence they stand in), never "the first store".
-    location = AA.member_store(request.user, biz_id, lat=lat, lon=lon) or _attendance_location(biz_id)
+    location = AA.member_store(request.user, biz_id, lat=lat, lon=lon)
+    if location is None or location.latitude is None or location.longitude is None:
+        # Their store has no pin yet: keep the previous behaviour (the business's default store) for
+        # manual actions. Automatic check-in never does this; it only uses stores a manager set up.
+        location = _attendance_location(biz_id) or location
     auto_store = AA.enabled() and AA.store_is_auto(location)
     accuracy_m = _int_or_none(payload.get("accuracy") or payload.get("accuracy_m"))
     geo = _geo_for_location(location, lat, lon)

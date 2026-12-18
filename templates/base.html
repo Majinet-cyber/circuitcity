@@ -1912,8 +1912,8 @@
 </script>
 
 {# ===== Automatic attendance (EMAJINET_TIME_AUTO) ===== #}
-{% time_auto_on as _time_auto %}
-{% if request.user.is_authenticated and _time_auto %}<script src="{% static 'js/em-auto-attendance.js' %}" defer></script>{% endif %}
+{% time_auto_on as time_auto_flag %}
+{% if request.user.is_authenticated and time_auto_flag %}<script src="{% static 'js/em-auto-attendance.js' %}" defer></script>{% endif %}
 
 {# ===== Geo-ping ===== #}
 {% if request.user.is_authenticated %}
