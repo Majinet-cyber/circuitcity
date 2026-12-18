@@ -1,0 +1,49 @@
+{% extends "hq/base_hq.html" %}
+{% load humanize %}
+{% block title %}Offline sync{% endblock %}
+{% block topbar_title %}Offline sync{% endblock %}
+{% block extra_css %}<style>
+.hq-off{max-width:1200px;margin:20px auto;padding:0 14px}
+.hq-off .kpis{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));margin:12px 0 18px}
+.hq-off .card{padding:14px 16px;border:1px solid #d8e4ff;border-radius:14px;background:#fff}
+.hq-off .card span{display:block;font-size:12px;color:#476aa0}
+.hq-off .card b{font-size:24px;font-variant-numeric:tabular-nums}
+.hq-off .warn b{color:#b45309}
+.hq-off table{width:100%;border-collapse:collapse;background:#fff;border:1px solid #e7eeff;border-radius:14px;overflow:hidden;margin-bottom:22px}
+.hq-off th{font-size:12px;color:#476aa0;text-align:left;padding:10px;background:#f6f9ff}
+.hq-off td{padding:10px;border-top:1px solid #eef3ff;font-variant-numeric:tabular-nums}
+.hq-off .muted{color:#476aa0;font-size:13px}
+.hq-off .tag{display:inline-block;padding:2px 8px;border-radius:999px;font-size:12px;background:#fff4e5;color:#9a4a00}
+.hq-off .scroll{overflow-x:auto}
+</style>{% endblock %}
+{% block content %}<div class="hq-off">
+  <h1>Offline sync</h1>
+  <p class="muted">Offline mode is {% if flag_on %}<b>on for every business</b>{% elif pilot_ids %}on for pilot businesses {{ pilot_ids|join:", " }}{% else %}<b>off</b>{% endif %}.
+    Counts are what each phone last reported; a phone that is offline now cannot report until it reconnects.</p>
+  <div class="kpis">
+    <div class="card"><span>Phones seen</span><b>{{ totals.devices|intcomma }}</b></div>
+    <div class="card"><span>Records waiting on phones</span><b>{{ totals.waiting|intcomma }}</b></div>
+    <div class="card {% if totals.silent %}warn{% endif %}"><span>Silent 24h+ with records waiting</span><b>{{ totals.silent|intcomma }}</b></div>
+    <div class="card {% if totals.conflicts %}warn{% endif %}"><span>Conflicts waiting for managers</span><b>{{ totals.conflicts|intcomma }}</b></div>
+  </div>
+
+  <h2>By business</h2>
+  <div class="scroll"><table>
+    <tr><th>Business</th><th>Applied</th><th>Conflicts</th><th>Not accepted</th></tr>
+    {% for b in by_business %}
+    <tr><td><a href="{% url 'hq:business_detail' b.business_id %}">{{ b.business__name }}</a></td><td>{{ b.applied|intcomma }}</td>
+      <td>{% if b.conflicts %}<span class="tag">{{ b.conflicts }}</span>{% else %}0{% endif %}</td><td>{{ b.rejected }}</td></tr>
+    {% empty %}<tr><td colspan="4" class="muted">No offline records yet.</td></tr>{% endfor %}
+  </table></div>
+
+  <h2>Phones</h2>
+  <div class="scroll"><table>
+    <tr><th>Business</th><th>Person</th><th>Last seen</th><th>Last sync</th><th>Waiting</th><th>Retrying</th><th>Version</th></tr>
+    {% for d in devices %}
+    <tr><td>{{ d.business.name }}</td><td>{{ d.user.get_full_name|default:d.user.username }}</td>
+      <td>{{ d.last_seen|naturaltime }}{% if d.last_seen < stale and d.reported_pending %} <span class="tag">silent</span>{% endif %}</td>
+      <td>{{ d.last_sync_at|naturaltime|default:"never" }}</td><td>{{ d.reported_pending }}</td><td>{{ d.reported_failed }}</td>
+      <td>{{ d.app_version|default:"–" }}</td></tr>
+    {% empty %}<tr><td colspan="7" class="muted">No phone has used offline mode yet.</td></tr>{% endfor %}
+  </table></div>
+</div>{% endblock %}

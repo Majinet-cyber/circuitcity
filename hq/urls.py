@@ -68,6 +68,7 @@ urlpatterns = [
     path("invoices/", views.invoices, name="invoices"),
     path("agents/", views.agents, name="agents"),
     path("stock-trends/", views.stock_trends, name="stock_trends"),
+    path("offline-sync/", __import__("offline.views", fromlist=["hq_devices"]).hq_devices, name="offline_devices"),
     path("business-credit-scores/", views.business_credit_scores, name="business_credit_scores"),
     # =========================
     # Details

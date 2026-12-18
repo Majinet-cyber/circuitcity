@@ -127,7 +127,7 @@ class Command(BaseCommand):
         changed = unreleased_runtime_changes()
         if changed:
             warnings.append(f"Code changed since v{rels[0].version} without a version bump ({len(changed)} files, "
-                            f"e.g. {', '.join(changed[:3])}). Users will see 'An Emajinet update is ready' without "
+                            f"e.g. {', '.join(changed[:3])}). Users will see 'A new version of Emajinet is available.' without "
                             "a number. Run: python manage.py release patch --note \"...\"")
         elif changed is None:
             warnings.append("Could not compare with git; numbering not checked.")

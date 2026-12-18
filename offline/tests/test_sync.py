@@ -303,3 +303,19 @@ def test_device_report_counts_records_answered_in_the_same_sync(on):
     p = _product(b)
     _sync(c, b, u, [_sale_op("LREPORTED001", p)], device="phone-B", pending=1)
     assert OfflineDevice.objects.get(business=b, device_id="phone-B").reported_pending == 0
+
+
+def test_hq_sees_devices_and_conflicts_merchants_do_not(on):
+    c, b, u = _shop()
+    p = _product(b, qty="0")
+    _sync(c, b, u, [_sale_op("LHQVISIBLE01", p)], device="phone-HQ", pending=3)
+    assert c.get("/hq/offline-sync/").status_code in (302, 403, 404)
+    from django.contrib.auth import get_user_model
+    from django.test import Client
+
+    staff = get_user_model().objects.create_user(username="hqstaff", password="x", is_staff=True)
+    hq = Client(); hq.force_login(staff)
+    page = hq.get("/hq/offline-sync/")
+    assert page.status_code == 200
+    html = page.content.decode()
+    assert b.name in html and "Conflicts waiting for managers" in html

@@ -176,3 +176,32 @@ def service_worker(request):
 def fallback(request):
     """Shown by the service worker for pages that were never saved for offline use."""
     return render(request, "offline/offline.html")
+
+
+# ------------------------------------------------------------------ HQ monitoring
+def hq_devices(request):
+    """HQ: every phone using offline mode, what it last reported, and conflicts waiting per business."""
+    from django.db.models import Count, Q
+
+    from hq.permissions import is_staff_or_superuser
+
+    if not (request.user.is_authenticated and is_staff_or_superuser(request.user)):
+        raise Http404
+    stale = timezone.now() - timedelta(hours=24)
+    devices = (OfflineDevice.objects.select_related("business", "user")
+               .order_by("-reported_pending", "-last_seen")[:300])
+    by_business = (SyncOperation.objects.values("business_id", "business__name")
+                   .annotate(conflicts=Count("id", filter=Q(status=SyncOperation.CONFLICT)),
+                             rejected=Count("id", filter=Q(status=SyncOperation.REJECTED)),
+                             applied=Count("id", filter=Q(status=SyncOperation.APPLIED)))
+                   .order_by("-conflicts", "-rejected"))
+    totals = {
+        "devices": OfflineDevice.objects.count(),
+        "waiting": sum(d.reported_pending for d in OfflineDevice.objects.only("reported_pending")),
+        "silent": OfflineDevice.objects.filter(last_seen__lt=stale, reported_pending__gt=0).count(),
+        "conflicts": SyncOperation.objects.filter(status=SyncOperation.CONFLICT).count(),
+    }
+    return render(request, "hq/offline_devices.html", {"devices": devices, "by_business": by_business,
+                                                       "totals": totals, "stale": stale,
+                                                       "flag_on": bool(getattr(settings, "EMAJINET_OFFLINE", False)),
+                                                       "pilot_ids": sorted(getattr(settings, "EMAJINET_OFFLINE_BUSINESS_IDS", []) or [])})

@@ -191,7 +191,7 @@
   }
 
   function renderNews(t) {
-    var notes = (t && t.notes) || [];
+    var notes = (CFG.staff && t && t.notes) || [];
     btnNews.hidden = !notes.length;
     news.hidden = true;
     btnNews.setAttribute('aria-expanded', 'false');
@@ -218,9 +218,10 @@
     opts = opts || {};
     build();
     el.classList.remove('em-upd--toast');
-    var numbered = newer(t.version, CFG.version);      // same or lower (rollback): no number
-    msg.textContent = numbered ? 'Emajinet v' + t.version + ' is ready' : 'An Emajinet update is ready';
-    sub.textContent = opts.sub || 'Refresh to get the latest improvements.';
+    // Merchants see one plain sentence; version numbers and notes are for staff (owner brief 2026-12-18).
+    var numbered = CFG.staff && newer(t.version, CFG.version);   // same or lower (rollback): no number
+    msg.textContent = numbered ? 'Emajinet v' + t.version + ' is ready' : 'A new version of Emajinet is available.';
+    sub.textContent = opts.sub || 'Refresh to update.';
     btnUpdate.textContent = opts.retry ? 'Try again' : 'Refresh to update';
     btnUpdate.hidden = false; btnLater.hidden = false;
     renderNews(t);
