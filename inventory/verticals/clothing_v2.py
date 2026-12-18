@@ -288,6 +288,16 @@ def _stock_steps_catalogue():
         art_map = SUBTYPE_ART.get(value, {})
         styles = [{"name": st, "art": registry.url(art_map[st]) if st in art_map else art}
                   for st in get_subtypes_for_category(value)]
+        if value == "jersey":
+            # Keep the same team identity and SVG as the classic catalogue.
+            from assetlib.jerseys import TEAMS, GROUP_LABELS
+
+            styles = [
+                {"name": t.name, "art": registry.url(f"jersey-{t.slug}"),
+                 "group": GROUP_LABELS[t.group], "aliases": list(t.aliases),
+                 "colours_verified": t.colours_verified}
+                for t in TEAMS
+            ] + [dict(st, group="Generic jerseys") for st in styles]
         items[value] = {"name": display, "art": art, "styles": styles, "sizes": get_sizes_for_category(value)}
     return list(groups.values()), items
 
