@@ -148,6 +148,9 @@ def test_premium_till_keeps_exact_variants_and_barcode_scanner(steps_on):
     assert 'data-testid="clothing-premium-till"' in html
     assert 'data-testid="camera-scan"' in html and "js/em-scan.js" in html
     assert 'id="categories"' in html and 'data-testid="record-sale"' in html
+    assert "img/partners/airtel-logo.svg" in html and "img/partners/tnm-logo.svg" in html
+    assert "img/assets/payments/cash.svg" in html
+    assert "img/assets/payments/bank.svg" in html and "img/assets/payments/credit.svg" in html
     catalogue = response.context["catalogue"]
     assert {row["variant_id"] for row in catalogue} == set(p.clothing_variants.values_list("pk", flat=True))
     assert all(row["category"] == "jeans" and row["category_label"] == "Jeans" for row in catalogue)
