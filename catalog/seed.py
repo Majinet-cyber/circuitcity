@@ -26,7 +26,15 @@ def _packs():
         out.append({k: getattr(mod, k) for k in ("DEPARTMENT", "CATEGORIES", "BRANDS", "TEMPLATES")})
     out.extend(retail.PACKS)
     out.extend(trade.PACKS)
-    return out
+    # Generic additions merged into their departments (copies; module data is never mutated).
+    from .data import expansion
+
+    merged = []
+    for p in out:
+        slug = p["DEPARTMENT"]["slug"]
+        merged.append(dict(p, CATEGORIES=list(p["CATEGORIES"]) + expansion.EXTRA_CATEGORIES.get(slug, []),
+                           TEMPLATES=list(p["TEMPLATES"]) + expansion.EXTRA_TEMPLATES.get(slug, [])))
+    return merged
 
 
 def validate(packs=None) -> list[str]:
@@ -78,7 +86,8 @@ def seed_catalog(get_model=None, version: int = SEED_VERSION) -> dict:
     if problems:
         raise ValueError("Catalog seed data problems: " + "; ".join(problems[:10]))
 
-    stats = {"categories": 0, "brands": 0, "templates_created": 0, "templates_updated": 0}
+    stats = {"categories": 0, "brands": 0, "templates_created": 0, "templates_updated": 0,
+             "templates_skipped": 0, "templates_protected": 0}
 
     def refreshable(obj):
         return obj.status == "active" and getattr(obj, "review", "seed") == "seed" and obj.seed_version < version
@@ -151,6 +160,11 @@ def seed_catalog(get_model=None, version: int = SEED_VERSION) -> dict:
                 obj.seed_version = version
                 obj.save()
                 stats["templates_updated"] += 1
+            elif obj.status != "active" or getattr(obj, "review", "seed") != "seed":
+                # Reviewed at HQ, merchant-contributed or archived: never overwritten.
+                stats["templates_protected"] += 1
+            else:
+                stats["templates_skipped"] += 1
     return stats
 
 

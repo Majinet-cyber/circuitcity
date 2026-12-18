@@ -62,6 +62,7 @@ or a business id is listed in `EMAJINET_PILOT_BUSINESS_IDS`.
 
 ## Not done yet (next, in order)
 
+0. Platform upgrade (owner brief 2026-12-18): General Store catalogue + dashboard, shared offline sync. Then **Welding transformation**: `docs/welding/BRIEF_2026-12-18.md` (queued, phases 1–8). Then **Farm transformation**: `docs/farm/BRIEF_2026-12-18.md` (queued, phases 1–12).
 1. Catalog follow-ons: put the shared picker on the remaining stock-in forms (hardware, groceries, clothing, spares), quotations and marketplace; reservation expiry job; merge `liquor_images` and phone brand dicts into `assetlib`.
 2. Known data issues, left untouched: `seed_car_dealer_data` lists "Sorento" under Mazda and, if re-run after the catalog seed, can add near-duplicates ("Land Cruiser 200" next to "Land Cruiser"); `seed_clothing_jerseys` creates priced products (do not run for merchants); Malawi club kit colours are unverified and render neutral.
 5. One design token set (brand orange conflict `#ff6a1a` vs `#e85d10`); vendored Chart.js with shared theme.
