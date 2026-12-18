@@ -752,8 +752,8 @@ def get_farm_dashboard_snapshot(
             (current_profit.net_profit - previous_profit.net_profit) 
             / abs(previous_profit.net_profit) * 100
         )
-    elif current_profit.net_profit != 0:
-        profit_change_pct = Decimal("100") if current_profit.net_profit > 0 else Decimal("-100")
+    # With nothing recorded last month there is nothing to compare with: no change %
+    # (it used to show an invented +100% / -100%).
     
     if previous_profit.total_income > 0:
         income_change_pct = (

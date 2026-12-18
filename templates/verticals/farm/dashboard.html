@@ -2,6 +2,7 @@
 {% load ui_icons humanize %}
 
 {% block title %}Farm Dashboard - {{ business.name }}{% endblock %}
+{% block header_title %}Farm{% endblock %}
 
 {% block extra_css %}
 <style>
@@ -386,18 +387,30 @@
   {% include "partials/dashboard_game.html" %}
 
   {# ---------- Trophy shelf ---------- #}
-  {% if achievements %}
-  <section class="fd-card fd-section" data-testid="farm-achievements">
-    <div class="fd-h"><h2>{% icon "award" %} Achievements</h2><span class="fd-chip gold">{{ badges_earned }} of {{ achievements|length }} earned</span></div>
-    <div class="fd-shelf">
-      {% for a in achievements %}
-      <div class="fd-trophy{% if not a.earned %} locked{% endif %}" title="{{ a.how }}">
-        <span class="medal">{% if a.earned %}{% icon a.icon %}{% else %}{% icon "lock" %}{% endif %}</span>
-        <b>{{ a.label }}</b><small>{% if a.earned %}Earned{% else %}{{ a.how }}{% endif %}</small>
-      </div>
-      {% endfor %}
+  {% if achievements and farm_score %}
+  <section class="fd-card fd-section fd-ach" data-testid="farm-achievements">
+    <div class="fd-h"><h2>{% icon "award" %} Achievements</h2><span class="fd-chip gold">{{ badges_earned }} of {{ achievements|length }}</span></div>
+    {% if badges_earned %}
+    <div class="fd-ach-row">
+      {% for a in achievements %}{% if a.earned %}
+      <span class="fd-ach-chip" title="{{ a.how }}">{% icon a.icon %} {{ a.label }}</span>
+      {% endif %}{% endfor %}
     </div>
-  </section>
+    {% endif %}
+    <details class="fd-ach-more">
+      <summary>How to earn {% if badges_earned %}the rest{% else %}your first{% endif %}</summary>
+      <ul>
+        {% for a in achievements %}{% if not a.earned %}<li><b>{{ a.label }}</b> · {{ a.how }}</li>{% endif %}{% endfor %}
+      </ul>
+    </details>
+      </section>
+  <style>
+    .fd-ach .fd-ach-row{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 8px}
+    .fd-ach-chip{display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border-radius:999px;background:#ecfdf5;color:#065f46;font-size:.8rem;font-weight:700;max-width:100%;overflow-wrap:anywhere}
+    .fd-ach-chip svg{width:14px;height:14px}
+    .fd-ach-more summary{cursor:pointer;font-size:.85rem;font-weight:600;color:#3f6212}
+    .fd-ach-more ul{margin:8px 0 0;padding-left:18px;font-size:.82rem;color:#475569;display:grid;gap:4px}
+  </style>
   {% endif %}
 
   {# ---------- Money over time ---------- #}

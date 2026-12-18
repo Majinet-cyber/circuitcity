@@ -496,8 +496,10 @@ def dashboard(request: HttpRequest) -> HttpResponse:
         missing_sale_price_count = sum(1 for i in livestock_intelligences if not i.has_asking_price and i.has_stock)
         missing_yield_count = sum(1 for c in crop_intelligences if not c.projected_income_mwk and c.status in ("active", "planning"))
 
-        # Farm score
-        farm_score = compute_farm_score(
+        # Farm score — only from real activity. A farm with nothing recorded used to get
+        # ~34/100 and a rank from "neutral" points; now it gets no score until it has data.
+        has_farm_activity = bool(ledger_entries) or bool(batches) or active_seasons_count > 0
+        farm_score = None if not has_farm_activity else compute_farm_score(
             net_profit=snapshot.net_profit_mwk,
             total_income=snapshot.total_income_mwk,
             total_expenses=snapshot.total_expenses_mwk,
@@ -1095,9 +1097,26 @@ def livestock_add_event(request: HttpRequest) -> HttpResponse:
             batch = get_object_or_404(FarmLivestockBatch, id=batch_id, business=business)
             
             event_type = request.POST.get("event_type")
-            count = int(request.POST.get("count", 0))
-            
+            if event_type not in dict(FarmLivestockEventType.choices):
+                raise ValueError("Choose what happened.")
+            try:
+                count = int(request.POST.get("count") or 0)
+            except (TypeError, ValueError):
+                raise ValueError("Enter the number of animals as a whole number.")
+            if count < 0:
+                raise ValueError("The number of animals can't be negative.")
+            changes_count = event_type in LIVESTOCK_COUNT_ADDING_EVENTS or event_type in LIVESTOCK_COUNT_REMOVING_EVENTS
+            if changes_count and count == 0:
+                raise ValueError("Enter how many animals this affects.")
+
             with transaction.atomic():
+                # Lock the batch so two people recording at once can't lose an update.
+                batch = FarmLivestockBatch.objects.select_for_update().get(pk=batch.pk)
+                if event_type in LIVESTOCK_COUNT_REMOVING_EVENTS and count > (batch.count_current or 0):
+                    # Never below zero, and never a record that disagrees with the count.
+                    raise ValueError(
+                        f"{batch.name} has {batch.count_current or 0} animals; you entered {count}."
+                    )
                 event = FarmLivestockEvent.objects.create(
                     batch=batch,
                     event_type=event_type,
@@ -1118,7 +1137,7 @@ def livestock_add_event(request: HttpRequest) -> HttpResponse:
                     batch.count_current += count
                     batch.save(update_fields=["count_current"])
                 elif event_type in LIVESTOCK_COUNT_REMOVING_EVENTS:
-                    batch.count_current = max(0, batch.count_current - count)
+                    batch.count_current = batch.count_current - count
                     batch.save(update_fields=["count_current"])
                 # Non-count events (vaccination, feeding, etc.) don't change count
 
@@ -1667,7 +1686,9 @@ def crop_season_create(request: HttpRequest) -> HttpResponse:
             # Handle agronomy recommendations if applied
             apply_rec = request.POST.get("apply_recommendations", "")
             if apply_rec == "true":
-                # Create draft expense items for fertiliser
+                # Save the fertiliser plan on the season. It is a plan, not spending: it
+                # used to create MWK 0 expense records (unknown cost recorded as zero,
+                # CLAUDE.md 36). Purchases are recorded as expenses when they happen.
                 from inventory.services.farm_agronomy import create_draft_expense_items
                 try:
                     draft_items = create_draft_expense_items(
@@ -1675,24 +1696,20 @@ def crop_season_create(request: HttpRequest) -> HttpResponse:
                         season.area_value,
                         use_high_estimate=False  # Conservative
                     )
-                    # Create actual expense entries
-                    for item in draft_items:
-                        FarmLedgerEntry.objects.create(
-                            business=business,
-                            date=season.start_date,
-                            entry_type=FarmEntryType.EXPENSE,
-                            enterprise_type="crop",
-                            category=item["category"],
-                            description=item["description"],
-                            amount_mwk=Decimal("0"),  # User can fill in actual cost later
-                            quantity=Decimal(str(item["quantity"])),
-                            unit=item["unit"],
-                            notes=f"[Auto-generated from Smart Agronomy] {item['notes']}",
-                            crop_season=season,
-                            created_by=request.user,
+                    if draft_items:
+                        lines = [
+                            f"- {item['description']}: {item['quantity']} {item['unit']}"
+                            + (f" ({item['notes']})" if item.get("notes") else "")
+                            for item in draft_items
+                        ]
+                        plan = "Fertiliser plan (Smart Agronomy, estimate):\n" + "\n".join(lines)
+                        season.notes = (season.notes + "\n\n" if season.notes else "") + plan
+                        season.save(update_fields=["notes"])
+                        messages.info(
+                            request,
+                            "Fertiliser plan saved in the season notes. Record each purchase as an expense when you buy it.",
                         )
-                    messages.info(request, "Smart Agronomy fertiliser plan added as draft expenses.")
-                except Exception as e:
+                except Exception:
                     # Don't fail season creation if agronomy fails
                     pass
             

@@ -2,6 +2,7 @@
 {% load ui_icons %}
 
 {% block title %}{{ hero_title }} - {{ business.name }}{% endblock %}
+{% block header_title %}{{ hero_title|default:'Location' }}{% endblock %}
 
 {% block extra_css %}
 <style>

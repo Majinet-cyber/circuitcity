@@ -2,6 +2,7 @@
 {% load humanize marketplace_media %}
 
 {% block title %}{{ batch.name }} — Livestock{% endblock %}
+{% block header_title %}{{ batch.name|default:'Livestock batch' }}{% endblock %}
 
 {% block content %}
 <div class="container py-4" style="max-width:920px;">
