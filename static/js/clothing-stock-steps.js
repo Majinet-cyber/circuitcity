@@ -193,7 +193,7 @@
         if (r.barcodes.length && r.barcodes.length !== r.qty) codeError = 'Scan ' + r.qty + ' distinct barcodes for ' + [r.color,r.size].join(' ') + ' (captured ' + r.barcodes.length + ').';
         if (r.barcodes.length && cost === null) codeError = codeError || 'Enter the purchase cost for individually tagged jerseys.';
         codes.forEach(function (code) {
-          if (seen.has(code.toUpperCase())) codeError = 'Duplicate barcode: ' + code + '. Each individual label must be unique.';
+          if (individualLabels() && seen.has(code.toUpperCase())) codeError = 'Duplicate barcode: ' + code + '. Each individual label must be unique.';
           if (r.barcodes.length && (code.length < 3 || code.length > 64)) codeError = 'Individual barcodes must contain 3–64 characters.';
           seen.add(code.toUpperCase());
         });
