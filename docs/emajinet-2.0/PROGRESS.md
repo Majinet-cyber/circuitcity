@@ -68,6 +68,7 @@ or a business id is listed in `EMAJINET_PILOT_BUSINESS_IDS`.
 ## Not done yet (next, in order)
 
 0. Platform upgrade (owner brief 2026-12-18): done locally, not pushed (commits on `emajinet-2.0/foundation`; release needs owner approval, then `EMAJINET_OFFLINE_BUSINESS_IDS` pilot). Offline next: products/stock-in offline, encrypted local store. Then **Welding transformation**: `docs/welding/BRIEF_2026-12-18.md` (queued, phases 1–8). Then **Farm transformation**: `docs/farm/BRIEF_2026-12-18.md` (queued, phases 1–12).
+0b. Owner requests 2026-12-18, after Welding and alongside Farm: **clothing stock-in as short picture steps** (`docs/clothing/STOCK_IN_STEPS_BRIEF_2026-12-18.md`) and **creative sale emails** (`docs/emails/SALE_EMAILS_BRIEF_2026-12-18.md`). Also: General Store picker extras on top of v2.0.3's `device_models` (brand grouping, desktops, accessories collection).
 1. Catalog follow-ons: put the shared picker on the remaining stock-in forms (hardware, groceries, clothing, spares), quotations and marketplace; reservation expiry job; merge `liquor_images` and phone brand dicts into `assetlib`.
 2. Known data issues, left untouched: `seed_car_dealer_data` lists "Sorento" under Mazda and, if re-run after the catalog seed, can add near-duplicates ("Land Cruiser 200" next to "Land Cruiser"); `seed_clothing_jerseys` creates priced products (do not run for merchants); Malawi club kit colours are unverified and render neutral.
 5. One design token set (brand orange conflict `#ff6a1a` vs `#e85d10`); vendored Chart.js with shared theme.
