@@ -27,8 +27,11 @@
 
 <style>
   .vertical-page{display:flex;flex-direction:column;gap:20px;padding:20px;max-width:1400px;margin:0 auto}
-  .vertical-hero{background:linear-gradient(135deg,#0ea5e9 0%,#38bdf8 50%,#60a5fa 100%);padding:28px;border-radius:24px;color:#fff;display:flex;flex-wrap:wrap;gap:20px;align-items:center;justify-content:space-between;box-shadow:0 20px 60px rgba(14,165,233,0.2);position:relative;overflow:hidden}
-  .vertical-hero::before{content:'';position:absolute;top:-50%;right:-50%;width:200%;height:200%;background:radial-gradient(circle,rgba(255,255,255,0.1) 0%,transparent 70%);pointer-events:none}
+  .vertical-hero{background:linear-gradient(135deg,#0ea5e9 0%,#38bdf8 50%,#60a5fa 100%);padding:28px;border-radius:24px;color:#fff;display:flex;flex-wrap:wrap;gap:20px;align-items:center;justify-content:space-between;box-shadow:0 20px 60px rgba(14,165,233,0.2);position:relative;overflow:visible}
+  /* Keep the decorative highlight inside its rounded banner without clipping the menu. */
+  .vertical-hero::before{content:'';position:absolute;inset:0;border-radius:inherit;background:radial-gradient(circle,rgba(255,255,255,0.1) 0%,transparent 70%) center / 200% 200% no-repeat;pointer-events:none}
+  /* Above date-filter (30) and KPI cards, below the sticky shell header (60). */
+  .vertical-hero:has(#verticalMoreDropdown[aria-expanded="true"]){z-index:40}
   .vertical-hero .eyebrow{opacity:.9;text-transform:uppercase;font-size:.8rem;letter-spacing:.15em;margin:0;font-weight:600}
   .vertical-hero h1{margin:6px 0;font-size:clamp(26px,4vw,36px);font-weight:800;text-shadow:0 2px 10px rgba(0,0,0,0.1)}
   .vertical-hero p{margin:0;opacity:.95;font-size:1rem}

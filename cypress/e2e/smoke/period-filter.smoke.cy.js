@@ -76,6 +76,32 @@ DASHBOARDS.forEach(([vertical, path]) => {
       cy.location('search').should('eq', '?period=all');
     });
 
+
+    if (vertical === 'clothing') {
+      [[1440, 900], [390, 900]].forEach(([width, height]) => {
+        it(`More menu is fully visible and above dashboard cards at ${width}px`, () => {
+          cy.viewport(width, height);
+          cy.visitOk(path);
+          cy.get('#verticalMoreDropdown').should('be.visible').click();
+          cy.get('#verticalMoreDropdown').should('have.attr', 'aria-expanded', 'true');
+          cy.get('.vertical-hero .dropdown-menu.show').should('be.visible');
+          cy.get('.vertical-hero .dropdown-menu.show .dropdown-item')
+            .should('have.length.greaterThan', 1)
+            .each(($item) => {
+              cy.wrap($item).should('be.visible').should(($link) => {
+                const el = $link[0];
+                const { x, y, width, height } = el.getBoundingClientRect();
+                const hit = el.ownerDocument.elementFromPoint(x + width / 2, y + height / 2);
+                expect(el.contains(hit), 'menu item not clipped or covered').to.equal(true);
+              });
+            });
+          cy.get('#verticalMoreDropdown').click();
+          cy.get('.vertical-hero .dropdown-menu').should('not.be.visible');
+          cy.assertNoHorizontalOverflow();
+        });
+      });
+    }
+
     it('works at phone width', () => {
       cy.viewport(375, 812);
       cy.visitOk(path);
