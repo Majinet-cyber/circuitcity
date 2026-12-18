@@ -155,3 +155,25 @@ def test_premium_till_keeps_exact_variants_and_barcode_scanner(steps_on):
     assert {row["variant_id"] for row in catalogue} == set(p.clothing_variants.values_list("pk", flat=True))
     assert all(row["category"] == "jeans" and row["category_label"] == "Jeans" for row in catalogue)
     assert sorted(row["available"] for row in catalogue) == [2, 3]
+
+
+def test_guided_jersey_picker_lists_team_specific_svgs(steps_on):
+    from assetlib.jerseys import TEAMS
+    c, b = _client()
+    response = c.get(reverse(URL), {"item": "jersey"})
+    assert response.status_code == 200
+    html = response.content.decode()
+    assert 'id="csTeamSearch"' in html and 'id="csTeamGroup"' in html
+    styles = {row["name"]: row for row in response.context["items"]["jersey"]["styles"]}
+    assert all(team.name in styles and styles[team.name]["art"].endswith("/" + team.slug + ".svg")
+               for team in TEAMS)
+    assert styles["Chelsea"]["art"] != styles["Arsenal"]["art"]
+    assert styles["Chelsea"]["group"] == "European clubs"
+    assert "Football Jersey" in styles
+    result = c.post(reverse(URL), {"category": "jersey", "style": "Chelsea", "color": "Blue",
+                                  "qty__M": "2", "selling_price": "25000", "cost_price": "12000"})
+    assert result.status_code == 302
+    p = MerchProduct.objects.get(business=b, category="jersey", name="Chelsea")
+    assert p.clothing_variants.get(size="M", color="Blue").quantity_in_stock == 2
+    till = c.get(reverse("verticals:clothing_sell"))
+    assert till.context["catalogue"][0]["image"].endswith("/chelsea.svg")
