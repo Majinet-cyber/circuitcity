@@ -250,8 +250,9 @@ body:has(.cs-bar) button.emo-pill{bottom:calc(150px + env(safe-area-inset-bottom
       </details>
       <details class="cs-more" id="csCodesBox">
         <summary><i class="bi bi-upc"></i> Barcodes <em>(optional)</em></summary>
-        <div class="body"><p class="cs-hint">Type or scan the code on each label. Leading zeros are kept.</p><div id="csCodes"></div></div>
+        <div class="body"><p class="cs-hint">Type or scan the codes on the labels. For individually tagged jerseys, use one distinct barcode per piece. Leading zeros are kept.</p><div id="csCodes"></div></div>
       </details>
+      <p id="csCodeError" role="alert" class="cs-hint" style="color:#b91c1c" hidden></p>
       <details class="cs-more" {% if form.supplier_name or form.invoice_ref or form.extra_costs %}open{% endif %}>
         <summary><i class="bi bi-truck"></i> Delivery details <em>(optional)</em></summary>
         <div class="body">

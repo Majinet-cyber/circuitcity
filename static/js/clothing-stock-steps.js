@@ -40,12 +40,15 @@
     if (S.existing) S.existing.variants.forEach(function (v) { if (out.indexOf(v.size) < 0) out.push(v.size); });
     return out.length ? out : [''];
   }
+  function individualLabels() { return cat.value === 'jersey'; }
+  function unitCodes(raw) { return String(raw || '').split(/\r?\n/).map(function (code) { return code.replace(/\s+/g, ''); }).filter(Boolean); }
+  function hasCode(r) { return !!r.barcode || r.barcodes.length > 0; }
   function rows() {
     var order = sizes(), out = [];
     Object.keys(S.qty).forEach(function (k) {
       var n = S.qty[k] || 0; if (n <= 0) return;
       var p = k.split(SEP);
-      out.push({color: p[0], size: p[1], qty: n, price: S.prices[p[0]] || '', barcode: S.codes[k] || ''});
+      out.push({color: p[0], size: p[1], qty: n, price: S.prices[p[0]] || '', barcode: individualLabels() ? '' : (S.codes[k] || ''), barcodes: individualLabels() ? unitCodes(S.codes[k]) : []});
     });
     out.sort(function (a, b) { return S.colors.indexOf(a.color) - S.colors.indexOf(b.color) || order.indexOf(a.size) - order.indexOf(b.size); });
     return out;
@@ -143,17 +146,22 @@
       pr.appendChild(d);
     });
     var rs = rows();
-    if (S.pendingCode && rs.length && !rs.some(function (r) { return r.barcode; })) {
+    if (S.pendingCode && rs.length && !rs.some(hasCode)) {
       S.codes[K(rs[0].color, rs[0].size)] = S.pendingCode; S.pendingCode = ''; rs = rows();
       $('#csCodesBox').open = true;
     }
     var cb = $('#csCodes'); cb.innerHTML = '';
+    if (individualLabels()) $('#csCodesBox').open = true;
     rs.forEach(function (r) {
       var d = document.createElement('div'); d.className = 'cs-line';
       var label = [r.color, r.size ? 'size ' + r.size : ''].filter(Boolean).join(' ') || 'Barcode';
       var key = esc(K(r.color, r.size));
-      d.innerHTML = '<span>' + esc(label) + ' × ' + r.qty + '</span><input class="cs-input" inputmode="text" autocomplete="off" data-code-key="' + key + '" value="' + esc(r.barcode) + '" placeholder="Code on the label" aria-label="Barcode for ' + esc(label) + '">' +
+      d.innerHTML = '<span>' + esc(label) + ' × ' + r.qty + '</span>' +
+        (individualLabels()
+          ? '<textarea class="cs-input" rows="3" data-code-key="' + key + '" placeholder="One distinct barcode per line" aria-label="Individual barcodes for ' + esc(label) + '"></textarea>'
+          : '<input class="cs-input" inputmode="text" autocomplete="off" data-code-key="' + key + '" placeholder="Code on the label" aria-label="Barcode for ' + esc(label) + '">') +
         '<button type="button" class="cs-scan sm" data-scan-key="' + key + '" aria-label="Scan barcode for ' + esc(label) + '"><i class="bi bi-upc-scan"></i></button>';
+      d.querySelector('[data-code-key]').value = S.codes[K(r.color, r.size)] || '';
       cb.appendChild(d);
     });
   }
@@ -179,7 +187,20 @@
         if (p === null || isNaN(p) || p <= 0) priced = false; else revenue += p * r.qty;
       });
       var costOk = cost === null || (!isNaN(cost) && cost >= 0), extraOk = extra === null || (!isNaN(extra) && extra >= 0);
-      var ok = priced && costOk && extraOk && n > 0;
+      var codeError = '', seen = new Set();
+      rows().forEach(function (r) {
+        var codes = r.barcodes.length ? r.barcodes : (r.barcode ? [r.barcode] : []);
+        if (r.barcodes.length && r.barcodes.length !== r.qty) codeError = 'Scan ' + r.qty + ' distinct barcodes for ' + [r.color,r.size].join(' ') + ' (captured ' + r.barcodes.length + ').';
+        if (r.barcodes.length && cost === null) codeError = codeError || 'Enter the purchase cost for individually tagged jerseys.';
+        codes.forEach(function (code) {
+          if (individualLabels() && seen.has(code.toUpperCase())) codeError = 'Duplicate barcode: ' + code + '. Each individual label must be unique.';
+          if (r.barcodes.length && (code.length < 3 || code.length > 64)) codeError = 'Individual barcodes must contain 3–64 characters.';
+          seen.add(code.toUpperCase());
+        });
+      });
+      var codeNote = $('#csCodeError');
+      codeNote.textContent = codeError; codeNote.hidden = !codeError;
+      var ok = priced && costOk && extraOk && n > 0 && !codeError;
       save.disabled = !ok;
       total.textContent = n + (n === 1 ? ' item' : ' items') + (priced ? ' · MWK ' + fmt(revenue) : '');
       var k = function (name, txt, cls) { var el = $('[data-kpi="' + name + '"]'); el.textContent = txt; el.className = cls || ''; };
@@ -290,7 +311,7 @@
       return d.product.matched_variant_id ? bumpVariant(d.product.matched_variant_id) : 'Found ' + d.product.name + '. Count the sizes.';
     }
     var rs = rows();
-    if (!S.existing && step === 2 && rs.length === 1 && !rs[0].barcode) {
+    if (!S.existing && step === 2 && rs.length === 1 && !hasCode(rs[0])) {
       S.codes[K(rs[0].color, rs[0].size)] = code;
       return 'Code ' + code + ' will be saved on ' + (fullName() || 'this item') + '.';
     }
@@ -317,9 +338,9 @@
       .catch(function () { say('Could not look that code up. Check the connection and try again.', true); });
     return {message: 'Looking up ' + code + '…'};
   }
-  function openScanner(onCode) {
+  function openScanner(onCode, continuous) {
     if (!window.EmScan) { say('The scanner could not load. Type the code instead.', true); return; }
-    EmScan.open({mode: 'barcode', continuous: !onCode, title: onCode ? 'Scan the label' : 'Scan clothing',
+    EmScan.open({mode: 'barcode', continuous: !onCode || !!continuous, title: onCode ? 'Scan the label' : 'Scan clothing',
       hint: onCode ? 'EAN, UPC, Code 128, Code 39, QR or your own code.' : 'Each scan adds one. Same code again adds another.',
       onResult: function (r) { return onCode ? onCode(r.value) : handleCode(r.value); }});
   }
@@ -332,7 +353,17 @@
     var sk = t.closest('[data-scan-key]');
     if (sk) {
       var key = sk.dataset.scanKey;
-      openScanner(function (v) { S.codes[key] = cleanCode(v); renderStep3(); update(); return {message: 'Saved ' + cleanCode(v)}; });
+      openScanner(function (v) {
+        var code = cleanCode(v);
+        if (individualLabels()) {
+          var existing = unitCodes(S.codes[key]);
+          if (rows().some(function (r) { return r.barcodes.some(function (c) { return c.toUpperCase() === code.toUpperCase(); }); })) return {error:true,message:'Duplicate barcode: ' + code};
+          if (existing.length >= S.qty[key]) return {error:true,message:'All labels captured for this colour and size.'};
+          if (code.length < 3 || code.length > 64) return {error:true,message:'Invalid barcode.'};
+          existing.push(code); S.codes[key] = existing.join('\n');
+        } else S.codes[key] = code;
+        renderStep3(); update(); return {message:'Captured ' + code};
+      }, individualLabels());
       return;
     }
     var f = t.closest('[data-found]');
@@ -461,7 +492,7 @@
     } else if (t.dataset.priceColor) {
       S.prices[t.dataset.priceColor] = t.value.trim();
     } else if (t.dataset.codeKey) {
-      S.codes[t.dataset.codeKey] = cleanCode(t.value);
+      S.codes[t.dataset.codeKey] = individualLabels() ? t.value : cleanCode(t.value);
     }
     update();
   });
@@ -492,7 +523,8 @@
     saved.forEach(function (r) {
       var c = r.color ? useColor(r.color) : '';
       setQty(c, r.size || '', +r.qty || 0);
-      if (r.barcode) S.codes[K(c, r.size)] = cleanCode(r.barcode);
+      if (r.barcodes && r.barcodes.length) S.codes[K(c, r.size)] = r.barcodes.join('\n');
+      else if (r.barcode) S.codes[K(c, r.size)] = cleanCode(r.barcode);
       if (r.price) S.prices[c] = String(r.price);
     });
     S.active = S.colors[0] || '';

@@ -188,3 +188,9 @@ Extended the existing Chart.js sales trend and tenant-scoped JSON endpoint with 
 ### Clothing More dropdown — 2026-12-18
 
 Fixed the Clothing hero's clipping and stacking relative to the date-filter card. The highlight is contained within the rounded banner; the expanded hero is at layer 40, above the filter (30) and below the sticky shell header (60). Existing Bootstrap dropdown, links, and role-conditioned visibility unchanged. Added Cypress hit-test coverage at desktop and mobile widths. Local Chromium executable unavailable; rendered verification pending CI and release approval.
+
+
+### 2026-12-18 — Clothing individually tagged jerseys and Fast Sell
+- Guided stock-in validates distinct individual jersey labels and exact counts, transactionally creates tracked units and receipt lines, and preserves unlabelled bulk quantities. Historical stock is untouched.
+- Fast Sell uses the shared EmScan camera/wedge and normal till variant resolver; ambiguous codes are refused instead of guessing. The same barcode cannot sell the same tracked unit twice.
+- Added critical regression tests for invalid counts, case-insensitive duplicates, successful individual sales, and scanned variants. Release status: pending CI and production approval.

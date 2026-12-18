@@ -1633,11 +1633,12 @@ def fast_sell_sell_unified_api(request):
     kind = data.get("kind", "").strip()
     tracked_unit_id = data.get("tracked_unit_id")
     product_id = data.get("product_id")
+    variant_id = data.get("variant_id")
     quantity = int(data.get("quantity", 1))
     payment_method = data.get("payment_method", "cash")
     
     # Validation
-    if kind not in ("tracked_unit", "common_item"):
+    if kind not in ("tracked_unit", "common_item", "variant_item"):
         return JsonResponse({"ok": False, "error": "Invalid kind. Must be 'tracked_unit' or 'common_item'"}, status=400)
     
     if kind == "tracked_unit" and not tracked_unit_id:
@@ -1654,6 +1655,7 @@ def fast_sell_sell_unified_api(request):
         kind=kind,
         tracked_unit_id=tracked_unit_id,
         product_id=product_id,
+        variant_id=variant_id,
         quantity=quantity,
         payment_method=payment_method,
     )

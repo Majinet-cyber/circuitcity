@@ -296,7 +296,7 @@ def lookup_for_fast_sell_unified(
     # 1. Try tracked unit first (highest priority)
     tracked_query = ClothingBarcodeUnit.objects.filter(
         business=business,
-        barcode=code,
+        barcode__iexact=code,
         status="IN_STOCK",
         is_active=True,
     )
@@ -308,8 +308,8 @@ def lookup_for_fast_sell_unified(
     
     if tracked_unit:
         # Build display name
-        display_name = f"{tracked_unit.category.title() if tracked_unit.category else 'Item'} - Size {tracked_unit.size}"
-        if tracked_unit.brand:
+        display_name = f"{tracked_unit.product.name if tracked_unit.product_id else (tracked_unit.category.title() if tracked_unit.category else 'Item')} - Size {tracked_unit.size}"
+        if tracked_unit.brand and not tracked_unit.product_id:
             display_name = f"{tracked_unit.brand} {display_name}"
         if tracked_unit.color:
             display_name = f"{display_name} ({tracked_unit.color})"
@@ -331,66 +331,34 @@ def lookup_for_fast_sell_unified(
             },
         }
     
-    # 2. Try common stock (MerchProduct)
-    common_query = MerchProduct.objects.filter(
-        business=business,
-        kind=BusinessKind.CLOTHING,
-        is_active=True,
-        is_archived=False,
-        quantity_in_stock__gt=0,
-    )
-    
-    # Try exact barcode match first
-    common_product = common_query.filter(barcode=code).first()
-    
-    # Fallback to SKU match
-    if not common_product:
-        common_product = common_query.filter(sku=code).first()
-    
-    if common_product:
-        # Build display name
-        display_name = common_product.name
-        if common_product.size:
-            display_name = f"{display_name} - {common_product.size}"
-        if common_product.color:
-            display_name = f"{display_name} ({common_product.color})"
-        
-        return {
-            "found": True,
-            "kind": "common_item",
-            "item": {
-                "product_id": common_product.id,
-                "sku": common_product.sku or "",
-                "barcode": common_product.barcode or "",
-                "name": display_name,
-                "size": common_product.size or "",
-                "color": common_product.color or "",
-                "category": common_product.category or "",
-                "selling_price": float(common_product.selling_price or 0),
-                "cost_price": float(common_product.cost_price or 0),
-                "qty_available": common_product.quantity_in_stock or 0,
-            },
-        }
-    
-    # 3. Check if code matches a SOLD tracked unit (helpful error message)
-    sold_unit = ClothingBarcodeUnit.objects.filter(
-        business=business,
-        barcode=code,
-        status="SOLD",
-        is_active=True,
-    ).first()
-    
-    if sold_unit:
-        return {
-            "found": False,
-            "error": f"Tracked unit {code} already sold on {sold_unit.sold_at}",
-        }
-    
-    # 4. Not found
-    return {
-        "found": False,
-        "error": f"Code '{code}' not found. Not in stock or doesn't exist.",
-    }
+    # A previously sold or archived individual code must never fall through to a different product.
+    existing_label = ClothingBarcodeUnit.objects.filter(business=business, barcode__iexact=code).first()
+    if existing_label:
+        if existing_label.status == "SOLD":
+            return {"found": False, "error": f"Tracked unit {code} already sold on {existing_label.sold_at}"}
+        return {"found": False, "error": f"Individual label {code} is not available at this location."}
+
+    # Use the same variant-aware resolution as the normal till.
+    from inventory.services.clothing_sales import resolve_code
+    try:
+        line = resolve_code(business, code)
+    except ValidationError as exc:
+        return {"found": False, "error": "; ".join(exc.messages)}
+    if line["kind"] == "choose_variant":
+        return {"found": False, "error": "This code matches multiple sizes or colours. Select the exact variant in Sell."}
+    if line["kind"] not in ("variant", "product") or not line["available"]:
+        return {"found": False, "error": f"Code {code} is not in stock."}
+    item = {"name": line["label"], "selling_price": float(line["price"]),
+            "qty_available": line["available"]}
+    if line["kind"] == "variant":
+        item["variant_id"] = line["variant_id"]
+        return {"found": True, "kind": "variant_item", "item": item}
+    item["product_id"] = line["product_id"]
+    product = MerchProduct.objects.get(pk=line["product_id"], business=business)
+    item.update({"sku": product.sku or "", "barcode": product.barcode or "", "size": product.size or "",
+                 "color": product.color or "", "category": product.category or "",
+                 "cost_price": float(product.cost_price or 0)})
+    return {"found": True, "kind": "common_item", "item": item}
 
 
 
@@ -437,6 +405,7 @@ def create_fast_sell_unified(
     kind: str,
     tracked_unit_id: Optional[int] = None,
     product_id: Optional[int] = None,
+    variant_id: Optional[int] = None,
     quantity: int = 1,
     payment_method: str = "cash",
 ) -> Dict[str, Any]:
@@ -445,11 +414,15 @@ def create_fast_sell_unified(
         if not tracked_unit_id:
             return {"ok": False, "error": "tracked_unit_id required for tracked unit sale"}
         return _via_clothing_sales(business, user, {"unit_id": tracked_unit_id}, payment_method)
+    if kind == "variant_item":
+        if not variant_id:
+            return {"ok": False, "error": "Choose a size and colour."}
+        return _via_clothing_sales(business, user, {"variant_id": variant_id, "quantity": quantity}, payment_method)
     if kind == "common_item":
         if not product_id:
             return {"ok": False, "error": "product_id required for common item sale"}
         return _via_clothing_sales(business, user, {"product_id": product_id, "quantity": quantity}, payment_method)
-    return {"ok": False, "error": "Invalid kind. Must be 'tracked_unit' or 'common_item'"}
+    return {"ok": False, "error": "Invalid stock type."}
 
 
 def check_barcode_duplicate(

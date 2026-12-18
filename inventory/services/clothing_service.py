@@ -530,20 +530,27 @@ def stock_in_variants(
     style: str = "",
     brand: str = "",
     batch_id: str = "",
+    location=None,
 ) -> Dict[str, Any]:
     """Stock one product in many colour / size rows in a single all-or-nothing save.
 
-    rows: [{"color", "size", "qty", "price"?, "cost"?, "barcode"?}] — price/cost override the shared
+    rows: [{"color", "size", "qty", "price"?, "cost"?, "barcode"?, "barcodes"?}] — price/cost override the shared
     ones for that row only. Restock: pass product_id (the existing parent); new colours and sizes are
     added to it, existing variants get more stock. Everything goes through clothing_sales.receive (row
     lock, cost re-averaged, movement logged). `batch_id` makes a double-tap / retry save nothing twice.
     """
     from inventory.clothing_config import get_category_display
     from inventory.services import clothing_sales
+    from inventory.models_clothing_barcode import ClothingBarcodeUnit
+    from inventory.models import Location
+    from tenants.models import Business
+    from django.db import IntegrityError
 
     if not hasattr(business, "kind") or business.kind != BusinessKind.CLOTHING:
         raise ValidationError("This business is not a clothing business")
 
+    # Serialize guided barcode assignments for this business, not across merchants.
+    Business.objects.select_for_update().get(pk=business.pk)
     batch_id = str(batch_id or "")[:64]
     if batch_id and ClothingProductLog.objects.filter(
             product__business=business, changes__batch_id=batch_id).exists():
@@ -584,8 +591,17 @@ def stock_in_variants(
         cost = money(row.get("cost"), f"cost for {label}")
         if price is None and shared_sell is None:
             raise ValidationError(f"Enter a selling price (for all, or for {label}).")
+        raw_codes = row.get("barcodes") or []
+        if not isinstance(raw_codes, list) or len(raw_codes) > 100:
+            raise ValidationError("Scan at most 100 individual barcodes at a time.")
+        if any(not isinstance(code, str) or not 3 <= len(code.strip()) <= 64 for code in raw_codes):
+            raise ValidationError(f"Enter valid barcodes for {label} (3–64 characters).")
+        codes = [_clean_code(code).upper() for code in raw_codes]
+        code = _clean_code(row.get("barcode"))
+        if codes and code:
+            raise ValidationError(f"Use either individual labels or one product barcode for {label}.")
         clean.append({"color": color, "size": size, "qty": qty, "price": price, "cost": cost,
-                      "barcode": _clean_code(row.get("barcode")), "label": label})
+                      "barcode": code, "barcodes": codes, "label": label})
     if not any(r["qty"] for r in clean):
         raise ValidationError("Add at least one item.")
 
@@ -614,7 +630,7 @@ def stock_in_variants(
         if product is not None:
             # Same name = same product: restock it (never a second "Leather boots").
             return stock_in_variants(business, user, rows=rows, selling_price=selling_price, cost_price=cost_price,
-                                     product_id=product.pk, batch_id=batch_id)
+                                     product_id=product.pk, batch_id=batch_id, location=location)
         existing = MerchProduct.objects.filter(business=business, kind=BusinessKind.CLOTHING,
                                                category=category).count()
         product = MerchProduct.objects.create(
@@ -625,6 +641,46 @@ def stock_in_variants(
             has_sizes=any(r["size"] for r in clean), has_colors=any(r["color"] for r in clean),
             quantity_in_stock=0, cost_price=None, selling_price=shared_sell, is_active=True, track_inventory=True,
         )
+
+    # Jerseys with labels are individually tracked. A legacy one-code request
+    # is accepted only for one physical piece; a barcode never represents four jerseys.
+    seen_codes = set()
+    for r in clean:
+        if product.category == "jersey" and r["barcode"]:
+            r["barcodes"] = [r["barcode"].upper()]
+            r["barcode"] = ""
+        if r["barcodes"]:
+            if product.category != "jersey":
+                raise ValidationError("Individual labels in this form are supported for jerseys.")
+            if len(r["barcodes"]) != r["qty"]:
+                raise ValidationError(f"{r['label']}: scan {r['qty']} distinct labels, one per jersey.")
+            if any(len(code) < 3 for code in r["barcodes"]):
+                raise ValidationError("Each jersey barcode must contain at least 3 characters.")
+            if r["cost"] is None and shared_cost is None:
+                raise ValidationError("Enter the purchase cost for individually labelled jerseys.")
+            if location is None:
+                location = (Location.objects.filter(business=business, is_default=True).first()
+                            or Location.objects.filter(business=business).first())
+            if location is None or location.business_id != business.pk:
+                raise ValidationError("Select a store location before scanning individual labels.")
+            if (product.quantity_in_stock or 0) > 0:
+                raise ValidationError("Sell or allocate the existing unlabelled stock to sizes before adding individually tagged jerseys.")
+            for code in r["barcodes"]:
+                if code.casefold() in seen_codes:
+                    raise ValidationError(f"Barcode {code} is already in this delivery. Scan each label only once.")
+                seen_codes.add(code.casefold())
+                if (ClothingBarcodeUnit.objects.filter(business=business, barcode__iexact=code).exists()
+                    or ClothingVariant.objects.filter(product__business=business).filter(
+                        models.Q(barcode__iexact=code) | models.Q(variant_sku__iexact=code)).exists()
+                    or MerchProduct.objects.filter(business=business, kind=BusinessKind.CLOTHING).filter(
+                        models.Q(barcode__iexact=code) | models.Q(sku__iexact=code) | models.Q(internal_sku__iexact=code)).exists()):
+                    raise ValidationError(f"Barcode {code} already belongs to an item in this business.")
+        elif r["barcode"]:
+            code = r["barcode"]
+            # Ordinary product barcodes may legitimately be shared by size/colour
+            # variants; the normal till asks which one. Never reuse a tracked label.
+            if ClothingBarcodeUnit.objects.filter(business=business, barcode__iexact=code).exists():
+                raise ValidationError(f"Barcode {code} already belongs to an individually tracked item.")
 
     if shared_sell is not None:
         product.selling_price = shared_sell
@@ -637,7 +693,22 @@ def stock_in_variants(
     added, lines = 0, []
     for r in clean:
         unit_cost = r["cost"] if r["cost"] is not None else shared_cost
-        if use_variants:
+        if r["barcodes"]:
+            # The existing tracked-unit sale path consumes these one at a time;
+            # don't also add them to common-stock / variant quantities.
+            try:
+                with transaction.atomic():
+                    for code in r["barcodes"]:
+                        ClothingBarcodeUnit.objects.create(
+                            business=business, location=location, product=product, barcode=code,
+                            category=product.category, subcategory=product.name[:50],
+                            size=r["size"], color=r["color"], brand=product.brand or "",
+                            cost_price=unit_cost, selling_price=r["price"] if r["price"] is not None else shared_sell,
+                            status="IN_STOCK", created_by=user if getattr(user, "pk", None) else None,
+                        )
+            except IntegrityError:
+                raise ValidationError("One of the jersey barcodes was already saved. Nothing was added.")
+        elif use_variants:
             variant = ClothingVariant.objects.select_for_update().filter(
                 product=product, size__iexact=r["size"], color__iexact=r["color"]).first()
             if variant is None:
@@ -676,7 +747,7 @@ def stock_in_variants(
                 clothing_sales.receive(business=business, product_id=product.pk, quantity=r["qty"],
                                        unit_cost=unit_cost, user=user)
         added += r["qty"]
-        lines.append({"label": r["label"], "qty": r["qty"]})
+        lines.append({"label": r["label"], "qty": r["qty"], "barcodes": r["barcodes"]})
 
     ClothingProductLog.objects.create(
         product=product, action=ClothingProductAction.STOCK_IN,
@@ -694,11 +765,13 @@ def product_variants_snapshot(business, product_id) -> Dict[str, Any]:
     if product is None:
         raise ValidationError("That product was not found.")
     variants = list(ClothingVariant.objects.filter(product=product, is_active=True).order_by("color", "size"))
+    from inventory.models_clothing_barcode import ClothingBarcodeUnit
+    tracked_count = ClothingBarcodeUnit.objects.filter(product=product, business=business, status="IN_STOCK", is_active=True).count()
     return {
         "id": product.pk, "name": product.name, "category": product.category, "brand": product.brand or "",
         "selling_price": str(product.selling_price or ""), "cost_price": str(product.cost_price or ""),
         "barcode": product.barcode or "", "in_stock": int(product.quantity_in_stock or 0) + sum(
-            v.quantity_in_stock for v in variants),
+            v.quantity_in_stock for v in variants) + tracked_count,
         "variants": [{"id": v.pk, "color": v.color, "size": v.size, "in_stock": v.quantity_in_stock,
                       "price": str(v.selling_price_override) if v.selling_price_override is not None else "",
                       "barcode": getattr(v, "barcode", "") or "", "sku": v.variant_sku} for v in variants],
