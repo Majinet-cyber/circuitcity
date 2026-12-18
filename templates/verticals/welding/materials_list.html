@@ -2,6 +2,7 @@
 {% load humanize %}
 
 {% block title %}Materials Catalog - Welding Workshop{% endblock %}
+{% block header_title %}Materials{% endblock %}
 
 {% block extra_css %}
 <style>
@@ -311,6 +312,10 @@
 }
 
 /* Quick Actions */
+.price-note {
+  background:#fffbeb; border:1px solid #fde68a; color:#78350f; border-radius:12px; padding:12px 16px; margin-bottom:1.25rem; font-size:.9rem; line-height:1.45;
+}
+
 .quick-actions {
   display: flex;
   gap: 1rem;
@@ -445,7 +450,7 @@
   <div class="welding-container">
     <!-- Search Header -->
     <div class="search-header">
-      <h1 class="search-title">🔩 Materials Catalog</h1>
+      <h1 class="search-title"><i class="bi bi-boxes" aria-hidden="true"></i> Materials</h1>
       
       <div class="search-box">
         <i class="bi bi-search search-icon"></i>
@@ -477,7 +482,7 @@
       <div class="stats-bar">
         <div class="stat-item">
           <i class="bi bi-box-seam"></i>
-          <span class="stat-value">{{ materials|length }}</span>
+          <span class="stat-value" id="materialCount">{{ materials|length }}</span>
           <span>materials</span>
         </div>
         <div class="stat-item">
@@ -495,6 +500,13 @@
       </div>
     </div>
     
+    {% if unconfirmed_count %}
+    <div class="price-note" data-testid="welding-unconfirmed-prices" role="note">
+      <strong>{{ unconfirmed_count }} price{{ unconfirmed_count|pluralize }} {{ unconfirmed_count|pluralize:"is,are" }} suggestions.</strong>
+      They are starting prices, not your supplier's. Quotes use them until you confirm them: open a material and save your price, or stock it in with what you paid.
+    </div>
+    {% endif %}
+
     <!-- Quick Actions -->
     <div class="quick-actions">
       <a href="{% url 'verticals:welding_stock_in' %}" class="action-btn" data-testid="welding-stock-in">
@@ -508,11 +520,11 @@
     <!-- Materials Grid -->
     <div class="materials-grid" id="materialsGrid">
       {% for material in materials %}
-      <div class="material-card" data-name="{{ material.name|lower }}" data-category="{{ material.category }}">
+      <div class="material-card" data-name="{{ material.name|lower }} {{ material.code|lower }} {{ material.get_category_display|lower }}" data-category="{{ material.category }}">
         <div class="material-header">
           <div class="material-name">{{ material.name }}</div>
-          {% if material.is_seeded %}
-          <span class="material-badge">Default</span>
+          {% if not material.price_confirmed %}
+          <span class="material-badge" title="A suggested starting price. Check it against your supplier and save it.">Suggested price</span>
           {% endif %}
         </div>
         
@@ -533,7 +545,7 @@
         <div class="material-pricing">
           <div>
             <div class="price-main">MWK {{ material.price_mwk|floatformat:0|intcomma }}</div>
-            <div class="price-unit">per {{ material.get_unit_display }}</div>
+            <div class="price-unit">per {{ material.get_unit_display }}{% if not material.price_confirmed %} · <a href="{% url 'verticals:welding_material_edit' material.id %}">confirm</a>{% endif %}</div>
           </div>
           <div class="stock-display">
             <div class="stock-value {% if material.is_low_stock %}low{% else %}ok{% endif %}">
@@ -562,43 +574,53 @@
         </div>
       </div>
       {% endfor %}
+      <div class="empty-state" id="noMatch" style="grid-column: 1 / -1;" hidden data-testid="welding-materials-no-match">
+        <div class="empty-title">No materials match "<span id="noMatchQuery"></span>"</div>
+        <div class="empty-text">Try a size such as 20x20, or a word such as tube, MDF or electrode.
+          <button type="button" class="category-chip" id="clearSearch" style="margin-left:6px">Clear search</button></div>
+      </div>
     </div>
   </div>
 </div>
 
 <script>
-// Client-side search filtering
-document.addEventListener('DOMContentLoaded', function() {
-  const searchInput = document.getElementById('materialSearch');
-  const materialsGrid = document.getElementById('materialsGrid');
-  const cards = materialsGrid.querySelectorAll('.material-card');
-  
-  searchInput.addEventListener('input', function() {
-    const query = this.value.toLowerCase().trim();
-    let visibleCount = 0;
-    
-    cards.forEach(card => {
-      const name = card.dataset.name || '';
-      const match = name.includes(query);
+// Live search over the cards on screen; Enter searches the server (name and code).
+document.addEventListener('DOMContentLoaded', function () {
+  var input = document.getElementById('materialSearch');
+  var grid = document.getElementById('materialsGrid');
+  var count = document.getElementById('materialCount');
+  var noMatch = document.getElementById('noMatch');
+  var cards = grid.querySelectorAll('.material-card');
+  var total = cards.length;
+  var base = '{% url "verticals:welding_materials_list" %}';
+  var serverQuery = '{{ search_query|escapejs }}';
+
+  function apply() {
+    var words = input.value.toLowerCase().trim().split(/\s+/).filter(Boolean);
+    var shown = 0;
+    cards.forEach(function (card) {
+      var name = card.dataset.name || '';
+      var match = words.every(function (w) { return name.indexOf(w) !== -1; });
       card.style.display = match ? '' : 'none';
-      if (match) visibleCount++;
+      if (match) shown++;
     });
-    
-    // Show empty state if no matches
-    const emptyState = materialsGrid.querySelector('.empty-state');
-    if (emptyState) {
-      emptyState.style.display = visibleCount === 0 ? '' : 'none';
-    }
+    if (count) count.textContent = shown;
+    var nothing = total > 0 && shown === 0;
+    noMatch.hidden = !nothing;
+    if (nothing) document.getElementById('noMatchQuery').textContent = input.value.trim();
+  }
+  input.addEventListener('input', apply);
+  input.addEventListener('keydown', function (e) {
+    if (e.key !== 'Enter') return;
+    e.preventDefault();
+    var q = input.value.trim();
+    // An empty search clears a server-side filter instead of doing nothing.
+    if (q || serverQuery) window.location.href = q ? base + '?q=' + encodeURIComponent(q) : base;
   });
-  
-  // Submit search on Enter (server-side)
-  searchInput.addEventListener('keypress', function(e) {
-    if (e.key === 'Enter') {
-      const query = this.value.trim();
-      if (query) {
-        window.location.href = '{% url "verticals:welding_materials_list" %}?q=' + encodeURIComponent(query);
-      }
-    }
+  document.getElementById('clearSearch').addEventListener('click', function () {
+    input.value = '';
+    if (serverQuery) { window.location.href = base; return; }
+    apply(); input.focus();
   });
 });
 </script>

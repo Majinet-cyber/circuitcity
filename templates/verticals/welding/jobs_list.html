@@ -2,16 +2,17 @@
 {% load humanize %}
 
 {% block title %}Jobs - Welding Workshop{% endblock %}
+{% block header_title %}Jobs{% endblock %}
 
 {% block content %}
 <div class="container-fluid py-3">
     <div class="d-flex justify-content-between align-items-center mb-4">
-        <h1 class="h3 mb-0">🔨 Jobs</h1>
+        <h1 class="h3 mb-0"><i class="bi bi-hammer" aria-hidden="true"></i> Jobs</h1>
     </div>
 
     <!-- Status Filter -->
     <div class="mb-4">
-        <div class="btn-group">
+        <div class="d-flex flex-wrap gap-2" role="group" aria-label="Filter jobs by stage">
             <a href="/verticals/welding/jobs/" class="btn btn-sm {% if not filter_status %}btn-primary{% else %}btn-outline-secondary{% endif %}">All</a>
             {% for value, label in status_choices %}
             <a href="/verticals/welding/jobs/?status={{ value }}" 
@@ -20,6 +21,10 @@
             </a>
             {% endfor %}
         </div>
+        <p class="text-muted small mt-2 mb-0" data-testid="welding-jobs-count">
+            {% if filter_status %}{% for key, label in group_labels.items %}{% if key == filter_status %}{{ label }} · {% endif %}{% endfor %}{% endif %}
+            {{ jobs_total }} job{{ jobs_total|pluralize }}{% if jobs_total > 200 %} (newest 200 shown){% endif %}
+        </p>
     </div>
 
     <!-- Jobs Table -->

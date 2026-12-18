@@ -112,6 +112,7 @@ def ensure_materials_seeded(business):
             unit=mat["unit"],
             price_mwk=mat["default_price"],
             is_seeded=True,
+            price_confirmed=False,  # a suggestion until the workshop confirms it
         )
         created_materials.append(material)
     
@@ -237,6 +238,9 @@ def dashboard(request: HttpRequest) -> HttpResponse:
     # Job stats (filtered by date range)
     jobs = WeldingJob.objects.filter(business=business)
     jobs_active = jobs.filter(status__in=[WeldingJobStatus.PENDING, WeldingJobStatus.IN_PROGRESS])
+    # Pipeline stages are exactly the job statuses the jobs list filters by (one source of truth).
+    jobs_waiting = jobs.filter(status=WeldingJobStatus.PENDING)
+    jobs_in_progress = jobs.filter(status=WeldingJobStatus.IN_PROGRESS)
     jobs_ready = jobs.filter(status=WeldingJobStatus.READY)
     jobs_completed_in_range = jobs.filter(
         status=WeldingJobStatus.DELIVERED,
@@ -395,7 +399,7 @@ def dashboard(request: HttpRequest) -> HttpResponse:
     top_job_category = top_categories[0]["template__name"] if top_categories else "N/A"
     
     # Outstanding jobs (not delivered)
-    outstanding_jobs = jobs.exclude(status=WeldingJobStatus.DELIVERED).count()
+    outstanding_jobs = jobs.exclude(status__in=[WeldingJobStatus.DELIVERED, WeldingJobStatus.CANCELLED]).count()
 
     # Top clients by total quote value (all time)
     top_clients = (
@@ -417,6 +421,8 @@ def dashboard(request: HttpRequest) -> HttpResponse:
     ).count()
 
     ctx.update({
+        "jobs_waiting_count": jobs_waiting.count(),
+        "jobs_in_progress_count": jobs_in_progress.count(),
         "active_tab": "dashboard",
         "hero_title": "Welding Manager",
         "hero_blurb": "Create quotes in seconds, track jobs, and generate invoices quickly.",
@@ -510,8 +516,11 @@ def materials_list(request: HttpRequest) -> HttpResponse:
         quantity_in_stock__lte=F("low_stock_threshold"),
     ).exclude(low_stock_threshold__isnull=True).count()
     
+    unconfirmed_count = WeldingMaterial.objects.filter(business=business, is_active=True, price_confirmed=False).count()
+
     ctx.update({
         "active_tab": "materials",
+        "unconfirmed_count": unconfirmed_count,
         "materials": materials,
         "categories": WeldingMaterialCategory.choices,
         "filter_category": category_filter,
@@ -534,16 +543,29 @@ def material_edit(request: HttpRequest, material_id: int) -> HttpResponse:
     material = get_object_or_404(WeldingMaterial, id=material_id, business=business)
     
     if request.method == "POST":
+        from decimal import InvalidOperation
+
+        raw_price = (request.POST.get("price") or "").replace(",", "").strip()
+        raw_low = (request.POST.get("low_stock_threshold") or "").replace(",", "").strip()
         try:
-            material.name = request.POST.get("name", material.name)
-            material.price_mwk = Decimal(request.POST.get("price", str(material.price_mwk)))
-            material.low_stock_threshold = request.POST.get("low_stock_threshold") or None
-            material.save()
-            
-            messages.success(request, f"Material '{material.name}' updated.")
-            return redirect("/verticals/welding/materials/")
-        except Exception as e:
-            messages.error(request, f"Error updating material: {e}")
+            price = Decimal(raw_price) if raw_price else material.price_mwk
+            low = Decimal(raw_low) if raw_low else None
+        except InvalidOperation:
+            price = low = None
+            messages.error(request, "Enter prices and quantities as numbers, for example 12500.")
+        else:
+            if price <= 0:
+                messages.error(request, "Enter a price above zero. If you don't know it yet, leave it as it is.")
+            elif low is not None and low < 0:
+                messages.error(request, "The low-stock level can't be negative.")
+            else:
+                material.name = (request.POST.get("name") or material.name).strip()[:150]
+                material.price_mwk = price
+                material.low_stock_threshold = low
+                material.price_confirmed = True  # saved by the workshop, even if unchanged
+                material.save()
+                messages.success(request, f"Material '{material.name}' updated.")
+                return redirect("verticals:welding_materials_list")
     
     ctx.update({
         "active_tab": "materials",
@@ -603,6 +625,7 @@ def stock_in(request: HttpRequest) -> HttpResponse:
                 material.quantity_in_stock += quantity
                 if unit_cost:
                     material.price_mwk = Decimal(unit_cost)
+                    material.price_confirmed = True  # the price the workshop actually paid
                 material.save()
 
             messages.success(request, f"Stocked in {quantity} x {material.name}")
@@ -1217,12 +1240,22 @@ def jobs_list(request: HttpRequest) -> HttpResponse:
     
     jobs = WeldingJob.objects.filter(business=business).order_by("-created_at")
     
-    if status_filter:
+    open_statuses = [WeldingJobStatus.PENDING, WeldingJobStatus.IN_PROGRESS]
+    if status_filter == "active":
+        jobs = jobs.filter(status__in=open_statuses)
+    elif status_filter == "overdue":
+        jobs = jobs.filter(status__in=open_statuses, created_at__lt=timezone.now() - timedelta(days=14))
+    elif status_filter in dict(WeldingJobStatus.choices):
         jobs = jobs.filter(status=status_filter)
+    else:
+        status_filter = ""
     
+    total = jobs.count()
     ctx.update({
         "active_tab": "jobs",
-        "jobs": jobs[:50],
+        "jobs": jobs[:200],
+        "jobs_total": total,
+        "group_labels": {"active": "Open (waiting + in progress)", "overdue": "Open for more than 14 days"},
         "status_choices": WeldingJobStatus.choices,
         "filter_status": status_filter,
     })

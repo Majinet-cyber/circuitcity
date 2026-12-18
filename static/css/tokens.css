@@ -352,7 +352,9 @@ a:hover{text-decoration:underline}
   backdrop-filter:blur(8px) saturate(140%);
 }
 .app-header-inner{position:relative}
-.quick-actions{position:absolute; top:56px; right:12px; z-index:var(--z-quick); width:max-content}
+/* Scoped to the header it was written for: unscoped, it pinned every ".quick-actions" block (welding
+   materials, liquor stock list, HQ directory) over the workspace switcher and profile menu. */
+.app-header .quick-actions{position:absolute; top:56px; right:12px; z-index:var(--z-quick); width:max-content}
 
 /* Theme control widget */
 .theme-controls{

@@ -153,6 +153,11 @@ class WeldingMaterial(models.Model):
         default=False,
         help_text="True if this was created by system seeding",
     )
+    # A seeded price is a suggestion until the workshop confirms or changes it (CLAUDE.md 16).
+    price_confirmed = models.BooleanField(
+        default=True,
+        help_text="False while the price is still the system's suggested starting price",
+    )
     is_active = models.BooleanField(default=True)
     
     # Audit
