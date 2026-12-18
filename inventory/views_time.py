@@ -28,6 +28,9 @@ from tenants.models import Membership
 from tenants.utils import get_active_business, require_business
 from .models import Location
 from .models_attendance import TimeLog, compute_attendance_outcome
+import logging
+
+logger = logging.getLogger(__name__)
 
 User = get_user_model()
 
@@ -576,10 +579,17 @@ def _collect_manager_overview(
     grace = 15
     agents, rows = [], []
     k = {"present": 0, "late": 0, "active": 0, "completed": 0, "review": 0, "on_break": 0, "away": 0,
-         "work": 0, "idle": 0, "break": 0, "offsite": 0}
+         "at_shop": 0, "offsite_now": 0, "work": 0, "idle": 0, "break": 0, "offsite": 0}
     seen_users = set()
 
-    for m in members:
+    # People who clocked in here but have no active membership row (the owner, or staff since
+    # removed) still worked: their time is counted, never silently dropped from the totals.
+    from types import SimpleNamespace
+
+    member_ids = {m.user_id for m in members}
+    extra = [SimpleNamespace(user=evs_[0].user, user_id=uid, location=None, location_id=None, role="")
+             for uid, evs_ in by_user.items() if uid not in member_ids and evs_]
+    for m in list(members) + extra:
         u = m.user
         if u.id in seen_users:
             continue
@@ -612,6 +622,10 @@ def _collect_manager_overview(
             k["late"] += 1
         if w["open"]:
             k["active"] += 1
+        if w["open"] and state == "on_duty":
+            k["at_shop"] += 1
+        if w["open"] and state == "offsite":
+            k["offsite_now"] += 1
         if state == "break":
             k["on_break"] += 1
         if state == "away":
@@ -630,6 +644,8 @@ def _collect_manager_overview(
         pct = 0 if expected_shift_seconds <= 0 else min(100, int(round(w["worked"] / expected_shift_seconds * 100)))
         last_ev = evs[-1] if evs else None
         geo_label, geo_tone = _geo_label(last_ev)
+        last_fix = next((e for e in reversed(evs) if e.lat is not None), None)
+        since_ev = next((e for e in reversed(evs) if e.kind in A.STATE_OF_KIND), None) if w["open"] else None
         agent = {
             "user_id": u.id, "name": name, "email": u.email, "location": getattr(m.location, "name", None),
             "role": (m.role or "").title(),
@@ -659,7 +675,14 @@ def _collect_manager_overview(
             "distance_m": getattr(last_ev, "distance_m", None) if last_ev else None,
             "distance_label": f"{last_ev.distance_m}m" if last_ev and last_ev.distance_m is not None else "-",
             "notes": getattr(last_ev, "note", "") if last_ev else "",
-            "timeline": timeline, "on_shift": w["open"],
+            "timeline": timeline, "on_shift": w["open"], "state": state,
+            "branch": getattr(m.location, "name", None) or getattr(getattr(last_ev, "location", None), "name", None),
+            "since": timezone.localtime(since_ev.ts).isoformat() if since_ev else None,
+            "since_secs": int((now - since_ev.ts).total_seconds()) if since_ev else 0,
+            "last_fix": timezone.localtime(last_fix.ts).isoformat() if last_fix else None,
+            "events": [{"kind": e.kind, "label": A.ACTION_LABELS.get(e.kind, e.kind),
+                        "ts": timezone.localtime(e.ts).isoformat(), "zone": e.geofence_status or "",
+                        "note": e.note or ""} for e in evs if e.ts >= start][-30:],
         })
 
     order = {"Needs review": 0, "Active": 1, "On break": 1, "Away from premises": 1, "Off-site work": 1,
@@ -688,7 +711,8 @@ def _collect_manager_overview(
         "kpis": {
             "present_today": k["present"], "late_today": k["late"], "active_shifts": k["active"],
             "completed_shifts": k["completed"], "no_checkout": k["review"], "needs_review": k["review"],
-            "on_break": k["on_break"], "away_now": k["away"],
+            "on_break": k["on_break"], "away_now": k["away"], "at_shop": k["at_shop"],
+            "offsite_now": k["offsite_now"],
             "total_hours_worked": A.fmt_secs(k["work"]), "total_idle_time": A.fmt_secs(k["idle"]),
             "total_break_time": A.fmt_secs(k["break"]), "total_offsite_time": A.fmt_secs(k["offsite"]),
             "total_work_seconds": k["work"], "total_idle_seconds": k["idle"],
@@ -724,8 +748,10 @@ def time_logs_page(request: HttpRequest) -> HttpResponse:
     try:
         data = _collect_manager_overview(bid, start, end, expected, visible_user_id=visible_user_id)
     except Exception:
-        # If TimeLog table doesn't exist or any other error, render empty page
+        # Never show a failure as plausible zeros: log it and tell the manager it didn't load.
+        logger.exception("time_logs_page: overview failed for business %s", bid)
         data = {
+            "load_error": True,
             "window_start": start.isoformat(),
             "window_end": end.isoformat(),
             "expected_shift_seconds": expected,
@@ -785,9 +811,20 @@ def time_logs_api(request: HttpRequest) -> JsonResponse:
     expected = max(0, shift_h) * 3600
     can_manage = _can_manage_time_logs(request.user, bid)
     visible_user_id = None if can_manage else request.user.id
-    data = _collect_manager_overview(bid, start, end, expected, visible_user_id=visible_user_id)
+    try:
+        data = _collect_manager_overview(bid, start, end, expected, visible_user_id=visible_user_id)
+    except Exception:
+        logger.exception("time_logs_api: overview failed for business %s", bid)
+        return JsonResponse({"ok": False, "error": "load_failed",
+                             "message": "Couldn't load the team's attendance. Try again."}, status=503)
     data["can_manage_time_logs"] = can_manage
     data["attendance_status"] = _attendance_status_context(request.user, bid, start, end)
+    if request.GET.get("partial") == "team":
+        from django.template.loader import render_to_string
+
+        html = render_to_string("inventory/_time_team.html", {**data, "request": request}, request=request)
+        return JsonResponse({"ok": True, "html": html, "kpis": data["kpis"], "now": data["now"],
+                             "attendance_status": data["attendance_status"]})
     return JsonResponse({"ok": True, **data})
 
 

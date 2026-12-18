@@ -197,15 +197,15 @@ def test_time_logs_page_renders_manager_dashboard_sections(client):
 
     assert response.status_code == 200
     content = response.content.decode("utf-8")
-    assert "Present Today" in content
-    assert "Late Today" in content
-    assert "Active Shifts" in content
-    assert "No Checkout" in content
-    assert "Staff Attendance Summary" in content
-    assert "Raw Event Logs / Audit Trail" in content
-    assert "Check In" in content
-    assert "GPS/Zone" in content
-    assert "Check In" in content or "Check Out" in content
+    # 2026-12-18 redesign: "Team today" first (four defined totals + one row per person with a
+    # timeline), a compact "My shift", and the raw events folded into an audit trail.
+    assert 'data-testid="team-today"' in content
+    for label in ("At shop", "Away", "On break", "Needs review"):
+        assert label in content
+    assert "time_staff" in content and "Checked Out" in content
+    assert "late" in content  # 08:20 against the 08:00 default is shown in the person's details
+    assert "Audit trail" in content
+    assert 'data-testid="my-shift"' in content and "Check in" in content
 
 
 @pytest.mark.django_db

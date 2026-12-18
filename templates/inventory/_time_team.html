@@ -1,0 +1,47 @@
+{# "Team today": refreshed in place every 20 s and right after any check-in on this device. #}
+<div class="tt-k" data-testid="team-totals">
+  <div class="tt-kc ok"><b data-k="at_shop">{{ kpis.at_shop|default:0 }}</b><span>At shop</span><small>clocked in, on site now</small></div>
+  <div class="tt-kc {% if kpis.away_now %}warn{% endif %}"><b data-k="away_now">{{ kpis.away_now|default:0 }}</b><span>Away</span><small>stepped out during a shift</small></div>
+  <div class="tt-kc"><b data-k="on_break">{{ kpis.on_break|default:0 }}</b><span>On break</span><small>{% if kpis.offsite_now %}+ {{ kpis.offsite_now }} on approved off-site work{% else %}breaks are not idle time{% endif %}</small></div>
+  <div class="tt-kc {% if kpis.needs_review %}warn{% endif %}"><b data-k="needs_review">{{ kpis.needs_review|default:0 }}</b><span>Needs review</span><small>shift never closed</small></div>
+</div>
+
+<div class="tt-list" data-testid="team-list">
+  {% for r in attendance_rows %}
+  <details class="tt-p st-{% if r.on_shift %}{{ r.state }}{% elif r.needs_review %}review{% elif r.check_in %}done{% else %}none{% endif %}">
+    <summary>
+      <span class="tt-av" aria-hidden="true">{{ r.staff|slice:":1"|upper }}</span>
+      <span class="tt-who"><b>{{ r.staff }}</b><small>{{ r.branch|default:r.role|default:"" }}</small></span>
+      <span class="tt-st"><em>{{ r.status }}</em>
+        <small>{% if r.on_shift and r.since %}since <span class="js-time" data-ts="{{ r.since }}"></span>{% elif r.check_in %}in <span class="js-time" data-ts="{{ r.check_in }}"></span>{% if r.check_out %} · out <span class="js-time" data-ts="{{ r.check_out }}"></span>{% endif %}{% else %}not clocked in{% endif %}</small></span>
+      <span class="tt-w"><b>{{ r.worked_label }}</b><small>worked</small></span>
+    </summary>
+    <div class="tt-d">
+      <div class="tt-mini">
+        <span>Arrived <b>{% if r.check_in %}<span class="js-time" data-ts="{{ r.check_in }}"></span>{% else %}—{% endif %}</b></span>
+        <span>Break <b>{{ r.break_label|default:"0m" }}</b></span>
+        <span>Away <b>{{ r.idle_label }}</b></span>
+        <span>Off-site <b>{{ r.offsite_label|default:"0m" }}</b></span>
+        <span>Last location check <b>{% if r.last_fix %}<span class="js-time" data-ts="{{ r.last_fix }}"></span>{% else %}none{% endif %}</b></span>
+        {% if r.late_minutes %}<span class="warn">{{ r.late_label }} (scheduled {{ r.scheduled }})</span>{% endif %}
+      </div>
+      {% if r.timeline %}<div class="tt-track" aria-label="Today's timeline">{% for iv in r.timeline %}<i class="iv-{{ iv.state }}" style="left: {{ iv.left }}%; width: {{ iv.width }}%" title="{{ iv.label }} {{ iv.from }}–{{ iv.to }}"></i>{% endfor %}</div>{% endif %}
+      <ol class="tt-ev">
+        {% for e in r.events %}<li><span class="js-time" data-ts="{{ e.ts }}"></span> <b>{{ e.label }}</b>{% if e.zone %} <small>· {{ e.zone }}</small>{% endif %}{% if e.note %}<small class="note"> — {{ e.note }}</small>{% endif %}</li>
+        {% empty %}<li class="muted">No events in this period.</li>{% endfor %}
+      </ol>
+      {% if r.needs_review and can_manage_time_logs %}
+      <form class="fix" method="post" action="{% url 'inventory:time_missed_clockout' %}">
+        {% csrf_token %}<input type="hidden" name="user_id" value="{{ r.user_id }}">
+        <span class="pill t-warn">Missed clock-out</span> When did {{ r.staff }} leave?
+        <input type="date" name="date" required aria-label="Date"><input type="time" name="time" required aria-label="Time">
+        <input name="reason" required placeholder="Reason" aria-label="Reason">
+        <button type="submit">Record</button>
+      </form>
+      {% endif %}
+    </div>
+  </details>
+  {% empty %}
+  <p class="muted" style="margin:6px 2px">No one on the team yet.</p>
+  {% endfor %}
+</div>
