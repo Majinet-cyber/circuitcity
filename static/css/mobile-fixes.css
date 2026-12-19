@@ -104,11 +104,12 @@ body.kb-open.has-bottomnav .app-main{
 .cc-metric,
 .cc-money,
 .dashboard-amount {
-  /* Prevent overflow with ellipsis */
+  /* Financial values must remain complete, even in narrow cards. */
   min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  overflow: visible;
+  text-overflow: clip;
+  white-space: normal;
+  overflow-wrap: anywhere;
   
   /* Use tabular numbers for consistent spacing */
   font-variant-numeric: tabular-nums;
@@ -175,9 +176,10 @@ body.kb-open.has-bottomnav .app-main{
   .dashboard-kpi-value {
     font-size: clamp(1.25rem, 5vw, 2rem);
     min-width: 0;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
+    overflow: visible;
+    text-overflow: clip;
+    white-space: normal;
+    overflow-wrap: anywhere;
   }
   
   /* Leaderboard values must stay compact */
@@ -193,8 +195,10 @@ body.kb-open.has-bottomnav .app-main{
   .model-amount {
     font-size: clamp(0.8rem, 2.5vw, 0.95rem);
     min-width: 0;
-    overflow: hidden;
-    text-overflow: ellipsis;
+    overflow: visible;
+    text-overflow: clip;
+    white-space: normal;
+    overflow-wrap: anywhere;
   }
 }
 
