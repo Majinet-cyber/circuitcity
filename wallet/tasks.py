@@ -7,7 +7,6 @@ from django.utils import timezone
 from decimal import Decimal
 
 from .models import Payslip, PayoutSchedule
-from .services import compute_payslip_numbers, month_range_for_previous_month
 
 @shared_task
 def send_payslip_email(payslip_id: int) -> str:
@@ -30,6 +29,10 @@ def run_payout_schedules() -> int:
     Executes active schedules for due date/time.
     Sends payslips for the previous calendar month.
     """
+    # These two were never written, so this job cannot run yet (payments brief 2026-12-18). Imported here
+    # so that the gap stops this job only, not the whole worker.
+    from .services import compute_payslip_numbers, month_range_for_previous_month
+
     now = timezone.localtime()
     ran = 0
     for sched in PayoutSchedule.objects.filter(active=True):

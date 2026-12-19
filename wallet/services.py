@@ -134,7 +134,7 @@ def apply_attendance_dispositions(for_date: date | None = None, *, created_by=No
             # Late? official start 08:00
             late_minutes = max(0, (log.check_in.hour * 60 + log.check_in.minute) - (8 * 60))
             blocks = late_minutes // LATE_BLOCK_MINUTES
-            if blocks:
+            if blocks and getattr(settings, "EMAJINET_LEGACY_ATTENDANCE_FINES", False):
                 fine = LATE_BLOCK_FINE * blocks
                 add_txn(
                     agent=log.agent,

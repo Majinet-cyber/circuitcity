@@ -317,10 +317,12 @@ def _agent_belongs_to_business(agent: Any, business: Any) -> bool:
     return False
 
 
-def _compute_breakdown(agent, first: date, last: date) -> dict:
+def _compute_breakdown(agent, first: date, last: date, business=None) -> dict:
     """
     Returns a dict with positive/negative totals and simple type splits
-    for the agent's ledger within [first, last].
+    for the agent's ledger within [first, last]. With a business, another
+    business's entries for the same person are left out (old entries with no
+    business recorded still count).
     """
     qs = WalletTransaction.objects.filter(
         ledger=Ledger.AGENT,
@@ -328,6 +330,8 @@ def _compute_breakdown(agent, first: date, last: date) -> dict:
         effective_date__gte=first,
         effective_date__lte=last,
     )
+    if business is not None:
+        qs = qs.filter(Q(business=business) | Q(business__isnull=True))
 
     pos_total = _sum(qs, amount__gt=0)
     neg_total = _sum(qs, amount__lt=0)  # negative number or 0
@@ -336,7 +340,8 @@ def _compute_breakdown(agent, first: date, last: date) -> dict:
     commission = _sum(qs, type=TxnType.COMMISSION, amount__gt=0)
     bonus = _sum(qs, type=TxnType.BONUS, amount__gt=0)
     advances = -_sum(qs, type=TxnType.ADVANCE, amount__lt=0)  # to positive
-    penalties = -_sum(qs, type=TxnType.PENALTY, amount__lt=0)
+    # A reversed deduction is a second, positive penalty entry: the two cancel out.
+    penalties = max(Decimal("0"), -_sum(qs, type=TxnType.PENALTY))
 
     return {
         "pos_total": pos_total,
@@ -540,34 +545,9 @@ def _period_from_post(request: HttpRequest, year: int, month: int) -> tuple[date
 def _attendance_summary_for_payslip(agent, business, year: int, month: int) -> dict[str, Any]:
     if agent is None:
         return {}
-    try:
-        from inventory.models_attendance import TimeLog
-        from inventory.views_time import _pair_work_seconds
-    except Exception:
-        return {}
-    first, last = _month_bounds(year, month)
-    start = timezone.make_aware(datetime.combine(first, datetime.min.time()))
-    end = timezone.make_aware(datetime.combine(last + timedelta(days=1), datetime.min.time()))
-    qs = TimeLog.objects.filter(user=agent, ts__gte=start, ts__lt=end).order_by("ts", "id")
-    if business is not None:
-        qs = qs.filter(business=business)
-    events = list(qs)
-    if not events:
-        return {"days_worked": 0, "hours_worked": "0.00", "open_shifts": 0}
-    grouped: dict[date, list[Any]] = {}
-    for event in events:
-        grouped.setdefault(timezone.localtime(event.ts).date(), []).append(event)
-    total_seconds = 0
-    open_shifts = 0
-    for day_events in grouped.values():
-        worked, open_shift, _ = _pair_work_seconds(day_events, timezone.now())
-        total_seconds += int(worked or 0)
-        open_shifts += 1 if open_shift else 0
-    return {
-        "days_worked": len(grouped),
-        "hours_worked": str(q2(Decimal(total_seconds) / Decimal("3600"))),
-        "open_shifts": open_shifts,
-    }
+    from inventory.services.attendance_report import for_payslip
+
+    return for_payslip(agent, business, year, month)
 
 
 # ---------------------------------------------------------------------
@@ -592,7 +572,7 @@ def _create_or_update_payslip_and_txn(
     -> optionally send email now. Returns the Payslip.
     """
     first, last = _month_bounds(year, month)
-    breakdown = _compute_breakdown(agent, first, last) if agent is not None else {
+    breakdown = _compute_breakdown(agent, first, last, business) if agent is not None else {
         "pos_total": Decimal("0"),
         "neg_total": Decimal("0"),
         "commission": Decimal("0"),

@@ -130,6 +130,11 @@ def split_shifts(events, until: Optional[datetime] = None) -> List[Shift]:
         if not closed and nxt_start is not None:
             sh.needs_review = True
             sh.state = "off"
+        elif sh.is_open and sh.needs_review:
+            # Forgotten clock-out: count to the last recorded event, never on to "now".
+            state = sh.state
+            sh = _intervals(evs, evs[-1].ts)
+            sh.needs_review, sh.state = True, state
         out.append(sh)
     return out
 

@@ -263,6 +263,8 @@ def process(user, biz_id, payload) -> dict:
         elif state == "away" and zone == "inside":
             want = "RETURN"
 
+        if state == "away" and zone == "outside":
+            credit_away(shift, fix.captured_at)
         if want is None or zone == "uncertain":
             if zone != ev.zone:
                 ev.zone, ev.count, ev.first_at = "", 0, None
@@ -293,15 +295,44 @@ def process(user, biz_id, payload) -> dict:
             geofence_status="Inside Zone" if zone == "inside" else "Outside Zone",
             note=NOTE[want].format(store=store.name), source="auto", verified=True,
             sample_id=fix.sample_id or None,
+            confirmed_secs=max(0, int((fix.captured_at - ts).total_seconds())) if want == "AWAY" else None,
+            last_seen_at=fix.captured_at if want == "AWAY" else None,
         )
         ev.zone, ev.count, ev.first_at = "", 0, None
         ev.save()
+        if want == "RETURN":
+            credit_away(shift, ts)
+            transaction.on_commit(lambda: propose_safely(user.id, biz_id, ts))
         if want == "AWAY":
             log_id = log.id
             transaction.on_commit(lambda: alert_managers_left(log_id))
     out.update(changed=want, next_s=60, reason="recorded", log_id=log.id,
                at=timezone.localtime(log.ts).strftime("%H:%M"))
     return out
+
+
+def credit_away(shift, seen_at) -> None:
+    """Add the time since the last reading to the open time away, but only if readings were close together."""
+    log = next((e for e in reversed(shift.events) if e.kind == "AWAY"), None) if shift else None
+    if log is None or log.last_seen_at is None or seen_at <= log.last_seen_at:
+        return
+    gap = (seen_at - log.last_seen_at).total_seconds()
+    if gap <= MAX_GAP_S:
+        log.confirmed_secs = (log.confirmed_secs or 0) + int(round(gap))
+    log.last_seen_at = seen_at
+    log.save(update_fields=["confirmed_secs", "last_seen_at"])
+
+
+def propose_safely(user_id, biz_id, around) -> None:
+    """Policy work must never lose or delay an attendance event."""
+    import logging
+
+    from inventory.services import attendance_policy as P
+
+    try:
+        P.sync(biz_id, around - timedelta(hours=36), around + timedelta(minutes=1), user_id=user_id)
+    except Exception:
+        logging.getLogger(__name__).exception("attendance: policy check failed for user %s", user_id)
 
 
 # ---------------------------------------------------------------- alerts

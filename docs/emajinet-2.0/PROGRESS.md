@@ -129,8 +129,26 @@ or a business id is listed in `EMAJINET_PILOT_BUSINESS_IDS`.
    `StoreAttendance`, `AttendanceEvidence`; TimeLog `source`, `verified`, `sample_id` (migration 1113, additive).
    Limit: a web page can only read GPS while it is open; checking in with the phone in a pocket needs the
    Android app. Tests: `tests/critical/test_time_auto_attendance.py` (14). Browser-checked with a simulated phone.
-   Next: penalties policy (off by default), month-end reports and payslip reconciliation, then Payments, then
-   Invoices.
+   Released and switched on 2026-12-18 (build ba5d789); each shop still needs its pin set by a manager.
+   **Stage 3, policy + reports (flags `EMAJINET_TIME_REPORTS`, `EMAJINET_TIME_POLICY`, default off; not released):**
+   `inventory/services/attendance_report.py` is the one source of figures for `/inventory/time/report/` (today, week,
+   month, last month, custom; store and person), CSV, PDF, the saved month and payslips. Time is cut at the period's
+   edges; a shift nobody closed counts to its last event; lateness only against hours the business set.
+   `inventory/services/attendance_policy.py`: per-store versions that never reach back; only minutes GPS readings
+   covered count (`TimeLog.confirmed_secs`), so a sleeping phone is never an absence; proposals go to
+   `/inventory/time/reviews/` (explain, waive, approve, reverse); only `approve` writes to the wallet, once, by a
+   manager who is not the person concerned, under a policy that states its basis. Month end: `AttendanceMonth`,
+   versioned; saved by the daily Celery task, `manage.py close_attendance_month`, or opening Last month.
+   Legacy audit: the hard-coded lateness fines were not reachable from the app, and are now behind
+   `EMAJINET_LEGACY_ATTENDANCE_FINES` (off). The old check-in page claimed money was deducted when none was; removed.
+   Payslips no longer pick up another business's wallet entries for the same person. Migration 1114 (additive).
+   Tests: `tests/critical/test_time_policy_reports.py` (32, brief scenarios A and B).
+   `wallet/tasks.py` imported functions that do not exist, so a worker would have crashed on start; it can start now, but
+   `run_payout_schedules` still has no working body (Payments stage).
+   Not done: Android screen-off tracking. Production (checked 2026-12-19) has web services only: no Celery worker, beat
+   or cron, so no scheduled job runs there. The saved month still appears when Last month is opened. Scheduled payments
+   need a worker or cron service first.
+   Next: Payments, then Invoices.
 0b4. **Welding parametric fabrication studio** (`docs/welding/PARAMETRIC_STUDIO_BRIEF_2026-12-18.md`): full window /
    furniture / gates & doors / architectural library, parametric engine, views, multi-product quotes, saved designs,
    PDFs. Builds on `welding_cad.py`.

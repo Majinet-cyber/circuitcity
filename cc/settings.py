@@ -344,6 +344,11 @@ EMAJINET_WELDING_QUOTE_STEPS = env_bool("EMAJINET_WELDING_QUOTE_STEPS", False)
 EMAJINET_CLOTHING_STOCK_STEPS = env_bool("EMAJINET_CLOTHING_STOCK_STEPS", False)
 # Automatic check-in / away / return from the phone's location at stores a manager set up (2026-12-18).
 EMAJINET_TIME_AUTO = env_bool("EMAJINET_TIME_AUTO", False)
+# Attendance reports and month end (screen, CSV, PDF); and, separately, time-away policies (propose -> review).
+EMAJINET_TIME_REPORTS = env_bool("EMAJINET_TIME_REPORTS", False)
+EMAJINET_TIME_POLICY = env_bool("EMAJINET_TIME_POLICY", False)
+# The older hard-coded lateness fines (no review, no policy). Keep off: nothing may deduct pay unreviewed.
+EMAJINET_LEGACY_ATTENDANCE_FINES = env_bool("EMAJINET_LEGACY_ATTENDANCE_FINES", False)
 EMAJINET_CLOTHING_PROFIT_TREND = env_bool("EMAJINET_CLOTHING_PROFIT_TREND", False)
 # Offline-first operations (shared IndexedDB queue + /api/offline/sync/). Off by default.
 EMAJINET_OFFLINE = env_bool("EMAJINET_OFFLINE", False)
@@ -779,6 +784,13 @@ try:
         "billing-create-renewal-invoices": {
             "task": "billing.tasks.create_renewal_invoices",
             "schedule": crontab(minute=0),  # Every hour at :00
+            "options": {"timezone": "Africa/Blantyre"},
+        },
+        # Last month's attendance summary, saved once per business (daily, idempotent; does nothing
+        # unless EMAJINET_TIME_REPORTS is on)
+        "attendance-close-month": {
+            "task": "inventory.tasks_attendance.close_last_month",
+            "schedule": crontab(hour=5, minute=10),
             "options": {"timezone": "Africa/Blantyre"},
         },
         # Process dunning attempts (3x/day = every 8 hours)

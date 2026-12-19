@@ -2,6 +2,7 @@
 """
 Management command to activate bonus/penalty settings and compute them retroactively.
 """
+from django.conf import settings
 from django.core.management.base import BaseCommand
 from django.utils import timezone
 from decimal import Decimal
@@ -166,7 +167,8 @@ class Command(BaseCommand):
                                         ledger=Ledger.AGENT,
                                     )
 
-                                if commission.late_penalty > 0:
+                                if commission.late_penalty > 0 and getattr(
+                                        settings, "EMAJINET_LEGACY_ATTENDANCE_FINES", False):
                                     add_txn(
                                         agent=sale.agent,
                                         amount=-commission.late_penalty,

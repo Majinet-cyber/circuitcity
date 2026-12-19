@@ -27,7 +27,7 @@ from django.views.decorators.http import require_http_methods
 from tenants.models import Membership
 from tenants.utils import get_active_business, require_business
 from .models import Location
-from .models_attendance import TimeLog, compute_attendance_outcome
+from .models_attendance import TimeLog
 import logging
 
 logger = logging.getLogger(__name__)
@@ -354,9 +354,6 @@ def time_checkin(request: HttpRequest) -> HttpResponse:
         request.session["shift_on"] = False
         request.session.pop("shift_started_at", None)
 
-    outcome = compute_attendance_outcome(tl.ts, kind)
-    net = outcome.net_adjustment or 0
-
     if _wants_json(request):
         return JsonResponse(
             {
@@ -369,25 +366,13 @@ def time_checkin(request: HttpRequest) -> HttpResponse:
                     "lat": tl.lat,
                     "lon": tl.lon,
                 },
-                "adjustment": {
-                    "bonus": (getattr(outcome, "early_bonus", 0) or 0) + (getattr(outcome, "weekend_bonus", 0) or 0),
-                    "deduction": getattr(outcome, "late_deduction", 0) or 0,
-                    "net": net,
-                },
+                "adjustment": {"bonus": 0, "deduction": 0, "net": 0},
                 "shift_on": bool(request.session.get("shift_on", False)),
                 "shift_started_at": request.session.get("shift_started_at"),
-                "message": (
-                    f"+MWK {net:,} attendance bonus applied."
-                    if net > 0
-                    else (f"-MWK {abs(net):,} late deduction applied." if net < 0 else "Recorded.")
-                ),
+                "message": "Recorded.",
             }
         )
 
-    if net > 0:
-        messages.success(request, f"+MWK {net:,} attendance bonus applied.")
-    elif net < 0:
-        messages.warning(request, f"-MWK {abs(net):,} late deduction applied.")
     messages.info(request, f"{kind.title()} recorded.")
     return redirect("inventory:my_time_logs")
 
@@ -798,6 +783,18 @@ def time_logs_page(request: HttpRequest) -> HttpResponse:
         stores = [AA.store_status(s) for s in Location.objects.filter(business_id=bid)]
         data["auto"]["stores_on"] = sum(1 for x in stores if x["auto"])
         data["auto"]["stores_need_setup"] = sum(1 for x in stores if not x["auto"])
+    from inventory.services import attendance_policy as P, attendance_report as R
+
+    data["reports_on"] = R.enabled()
+    if P.enabled():
+        from inventory.models_attendance import AttendanceAdjustment as Adj
+
+        waiting = Adj.objects.filter(business_id=bid, status__in=(Adj.PROPOSED, Adj.DISPUTED))
+        data["policy_decider"] = P.can_decide(request.user, bid)
+        if not data["policy_decider"]:
+            waiting = waiting.filter(user=request.user)
+        data["reviews_waiting"] = waiting.count()
+        data["policy_on"] = True
     return render(request, "inventory/time_logs.html", data)
 
 
@@ -966,8 +963,17 @@ def time_log_correct(request: HttpRequest, log_id: int) -> HttpResponse:
     note = (f"Corrected by {request.user.get_username()} at {stamp}: was {log.kind} {original:%Y-%m-%d %H:%M}, "
             f"now {kind} {timezone.localtime(corrected_ts):%Y-%m-%d %H:%M}. Reason: {reason}")
     log.note = f"{log.note or ''}\n{note}".strip()
-    log.ts, log.kind = corrected_ts, kind
-    log.save(update_fields=["ts", "kind", "note"])
+    changed = corrected_ts != original.replace(second=0, microsecond=0) or kind != log.kind
+    fields = ["note"]
+    if changed:
+        # A time a manager typed is no longer something GPS proved, so no policy can rest on it.
+        log.ts, log.kind, log.source, log.verified, log.confirmed_secs = corrected_ts, kind, "manager", None, None
+        fields += ["ts", "kind", "source", "verified", "confirmed_secs"]
+    log.save(update_fields=fields)
+    if changed:
+        from inventory.services import attendance_policy
+
+        attendance_policy.record_corrected(biz_id, log.user_id, [original, corrected_ts], user=request.user)
     messages.success(request, "Time log corrected. The original time is kept in the record.")
     return redirect("inventory:time_logs")
 
@@ -1003,7 +1009,7 @@ def time_missed_clockout(request: HttpRequest) -> HttpResponse:
         messages.error(request, "That time is not inside an open shift for this person.")
         return redirect("inventory:time_logs")
     TimeLog.objects.create(business_id=biz_id, user=staff, location=open_shift.events[0].location, kind="DEPARTURE",
-                           ts=ts, geofence_status="Manager entry",
+                           ts=ts, geofence_status="Manager entry", source="manager",
                            note=f"Missed clock-out recorded by {request.user.get_username()}: {reason}"[:500])
     messages.success(request, f"Clock-out recorded for {staff.get_full_name() or staff.username}.")
     return redirect("inventory:time_logs")

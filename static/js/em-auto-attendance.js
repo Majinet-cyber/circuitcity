@@ -34,6 +34,7 @@
       if (d.reason === 'not_set_up') { stop(); return; }
       emit('em:attendance', d);
       if (d.changed) {
+        if (cfg) cfg.is_checked_in = true;
         sessionStorage.removeItem(CFG_KEY);
         var msg = {ARRIVAL: 'Checked in at ' + d.store + ' · ' + d.at, AWAY: 'You left ' + d.store + ' · ' + d.at,
                    RETURN: 'Welcome back · ' + d.at}[d.changed];
@@ -57,6 +58,7 @@
   setInterval(function () {
     if (!cfg || !cfg.is_checked_in || document.hidden || watchId == null) return;
     if (lastFixAt && Date.now() - lastFixAt > 90000) showChip('Location unavailable');
+    if (Date.now() - lastSent > 60000) poke();   // standing still: some phones stop sending readings
   }, 15000);
 
   async function config() {

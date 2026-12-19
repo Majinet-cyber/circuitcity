@@ -84,6 +84,10 @@ class TimeLog(models.Model):
     source = models.CharField(max_length=10, blank=True, default="", db_index=True)
     verified = models.BooleanField(null=True, blank=True)  # inside/outside the fence was proven
     sample_id = models.CharField(max_length=64, null=True, blank=True, unique=True)  # replay guard
+    # AWAY events only: how long GPS readings actually showed the person outside, and the last such reading.
+    # A phone that went silent leaves a gap here, so an unseen period is never treated as proven absence.
+    confirmed_secs = models.PositiveIntegerField(null=True, blank=True)
+    last_seen_at = models.DateTimeField(null=True, blank=True)
 
     class Meta:
         ordering = ("-ts",)
@@ -205,3 +209,100 @@ class AttendanceEvidence(models.Model):
 
     class Meta:
         constraints = [models.UniqueConstraint(fields=["business", "user"], name="attevidence_biz_user_uniq")]
+
+
+# ---------------------------------------------------------------------
+# Time-away policy and month end (2026-12-19). Off until an owner sets one.
+# ---------------------------------------------------------------------
+class AttendancePolicy(models.Model):
+    """One version of a store's time-away rule. Rows are never edited: a change adds a version that
+    applies to incidents from effective_at on, so nothing is ever judged by a later rule."""
+
+    FLAG, PER_MINUTE = "flag", "per_minute"
+    METHODS = ((FLAG, "Flag for review only"), (PER_MINUTE, "Amount per minute, if approved"))
+
+    business = models.ForeignKey("tenants.Business", on_delete=models.CASCADE, related_name="attendance_policies")
+    location = models.ForeignKey("inventory.Location", on_delete=models.CASCADE, related_name="attendance_policies")
+    version = models.PositiveIntegerField(default=1)
+    enabled = models.BooleanField(default=False)
+    grace_minutes = models.PositiveSmallIntegerField(default=5)
+    method = models.CharField(max_length=12, choices=METHODS, default=FLAG)
+    rate_per_minute = models.DecimalField(max_digits=10, decimal_places=2, null=True, blank=True)
+    max_per_day = models.DecimalField(max_digits=12, decimal_places=2, null=True, blank=True)
+    exempt_user_ids = models.JSONField(default=list, blank=True)
+    authority = models.TextField(blank=True, default="")  # the written basis for a deduction (contract clause...)
+    effective_at = models.DateTimeField(default=timezone.now)
+    created_by = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL,
+                                   related_name="+")
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ("-version",)
+        constraints = [models.UniqueConstraint(fields=["location", "version"], name="attpolicy_loc_version_uniq")]
+
+
+class AttendanceAdjustment(models.Model):
+    """A proposed consequence of one confirmed time-away incident. Proposing changes no money."""
+
+    PROPOSED, DISPUTED, WAIVED, APPROVED, REVERSED, VOID = (
+        "proposed", "disputed", "waived", "approved", "reversed", "void")
+    STATUSES = ((PROPOSED, "To review"), (DISPUTED, "Explained, to review"), (WAIVED, "Waived"),
+                (APPROVED, "Approved"), (REVERSED, "Reversed"), (VOID, "Cancelled: record corrected"))
+
+    business = models.ForeignKey("tenants.Business", on_delete=models.CASCADE, related_name="attendance_adjustments")
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="attendance_adjustments")
+    location = models.ForeignKey("inventory.Location", null=True, on_delete=models.SET_NULL, related_name="+")
+    policy = models.ForeignKey(AttendancePolicy, on_delete=models.PROTECT, related_name="adjustments")
+    away_log = models.OneToOneField(TimeLog, on_delete=models.PROTECT, related_name="adjustment")  # one per incident
+    started_at = models.DateTimeField(db_index=True)
+    ended_at = models.DateTimeField()
+    confirmed_minutes = models.PositiveIntegerField()
+    grace_minutes = models.PositiveSmallIntegerField()
+    eligible_minutes = models.PositiveIntegerField()
+    amount = models.DecimalField(max_digits=12, decimal_places=2, null=True, blank=True)  # null = flag only
+    status = models.CharField(max_length=10, choices=STATUSES, default=PROPOSED, db_index=True)
+    explanation = models.TextField(blank=True, default="")
+    decided_by = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL,
+                                   related_name="+")
+    decided_at = models.DateTimeField(null=True, blank=True)
+    wallet_txn = models.OneToOneField("wallet.WalletTransaction", null=True, blank=True, on_delete=models.PROTECT,
+                                      related_name="+")
+    reversal_txn = models.OneToOneField("wallet.WalletTransaction", null=True, blank=True, on_delete=models.PROTECT,
+                                        related_name="+")
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ("-started_at",)
+        indexes = [models.Index(fields=["business", "status"], name="attadj_biz_status_idx")]
+
+
+class AttendanceAdjustmentEvent(models.Model):
+    """Everything that happened to a proposal: who, what, when, why."""
+
+    adjustment = models.ForeignKey(AttendanceAdjustment, on_delete=models.CASCADE, related_name="events")
+    actor = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL,
+                              related_name="+")
+    action = models.CharField(max_length=12)
+    note = models.TextField(blank=True, default="")
+    at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ("at", "id")
+
+
+class AttendanceMonth(models.Model):
+    """A closed month's figures. Later corrections add a version; an old version is never changed."""
+
+    business = models.ForeignKey("tenants.Business", on_delete=models.CASCADE, related_name="attendance_months")
+    year = models.PositiveSmallIntegerField()
+    month = models.PositiveSmallIntegerField()
+    version = models.PositiveIntegerField(default=1)
+    data = models.JSONField(default=dict)
+    created_by = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL,
+                                   related_name="+")
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ("-year", "-month", "-version")
+        constraints = [models.UniqueConstraint(fields=["business", "year", "month", "version"],
+                                               name="attmonth_biz_ym_version_uniq")]

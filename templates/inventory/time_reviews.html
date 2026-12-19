@@ -1,0 +1,62 @@
+{% extends "base.html" %}
+{% block title %}Time-away reviews{% endblock %}
+{% block content %}
+{% include "inventory/_time_style.html" %}
+<div class="tr" style="max-width:760px" data-testid="time-reviews">
+  <a class="back" href="{% url 'inventory:time_logs' %}"><i class="bi bi-arrow-left"></i> Time Logs</a>
+  <h1>{% if decider %}Time-away reviews{% else %}My time-away reviews{% endif %}</h1>
+  <p class="lead">{% if decider %}Nothing is deducted until you approve it.{% else %}Nothing is deducted until a manager approves it. You can explain what happened.{% endif %}</p>
+
+  {% for a in todo %}
+  <section class="box" data-testid="review-{{ a.id }}">
+    <div class="hd"><b>{{ a.user.get_full_name|default:a.user.username }}</b>
+      <span class="pill warn">{{ a.get_status_display }}</span></div>
+    <div style="margin-top:6px">{{ a.started_at|date:"D j M" }}, left {{ a.started_at|date:"H:i" }}, back {{ a.ended_at|date:"H:i" }}{% if a.location %} at {{ a.location.name }}{% endif %}.</div>
+    <div class="stats" style="margin-top:10px">
+      <div><b>{{ a.confirmed_minutes }} min</b><span>Away, seen by GPS</span></div>
+      <div><b>{{ a.grace_minutes }} min</b><span>Allowed</span></div>
+      <div><b>{{ a.eligible_minutes }} min</b><span>To review</span></div>
+      <div><b>{% if a.can_approve %}MWK {{ a.amount|floatformat:"2g" }}{% else %}None{% endif %}</b><span>Proposed deduction</span></div>
+    </div>
+    <div class="mut" style="margin-top:8px">{% if a.can_approve %}{{ a.eligible_minutes }} min at MWK {{ a.policy.rate_per_minute|floatformat:"2g" }} a minute, at most MWK {{ a.policy.max_per_day|floatformat:"2g" }} a day. {% endif %}Policy version {{ a.policy.version }}.{% if a.can_approve %} Basis: {{ a.policy.authority }}{% endif %}</div>
+    {% if a.explanation %}<div class="box" style="margin:10px 0 0;background:#f8fafc;box-shadow:none"><b>Their explanation</b><div style="overflow-wrap:anywhere">{{ a.explanation|linebreaksbr }}</div></div>{% endif %}
+    {% if a.mine %}
+    <form method="post" style="margin-top:12px">{% csrf_token %}<input type="hidden" name="id" value="{{ a.id }}">
+      <label class="f" for="ex{{ a.id }}">What happened?</label>
+      <textarea id="ex{{ a.id }}" name="note" maxlength="2000" required>{{ a.explanation }}</textarea>
+      <button class="btn2 go" name="action" value="explain" style="margin-top:8px">Send explanation</button></form>
+    {% elif decider %}
+    <form method="post" style="margin-top:12px">{% csrf_token %}<input type="hidden" name="id" value="{{ a.id }}">
+      <label class="f" for="no{{ a.id }}">Note{% if a.status == 'disputed' and a.can_approve %} (needed to approve){% endif %}</label>
+      <textarea id="no{{ a.id }}" name="note" maxlength="2000"></textarea>
+      <div class="row-f" style="margin-top:8px">
+        <button class="btn2 go" name="action" value="waive">Waive it</button>
+        {% if a.can_approve %}<button class="btn2 warn" name="action" value="approve">Approve MWK {{ a.amount|floatformat:"2g" }} deduction</button>{% endif %}
+      </div></form>
+    {% endif %}
+  </section>
+  {% empty %}
+  <div class="box">Nothing is waiting for review.</div>
+  {% endfor %}
+
+  {% if done %}
+  <h2>Decided</h2>
+  {% for a in done %}
+  <details class="box">
+    <summary style="cursor:pointer;min-height:44px" class="hd"><span><b>{{ a.user.get_full_name|default:a.user.username }}</b> <span class="mut">{{ a.started_at|date:"j M, H:i" }}, {{ a.eligible_minutes }} min</span></span>
+      <span class="pill {% if a.status == 'approved' %}bad{% elif a.status == 'waived' or a.status == 'reversed' %}ok{% endif %}">{{ a.get_status_display }}{% if a.status == 'approved' %} MWK {{ a.amount|floatformat:"2g" }}{% endif %}</span></summary>
+    {% for e in a.events.all %}<div class="mut" style="overflow-wrap:anywhere">{{ e.at|date:"j M Y, H:i" }}: {{ e.action }}{% if e.actor %} by {{ e.actor.get_full_name|default:e.actor.username }}{% endif %}{% if e.note %}. {{ e.note }}{% endif %}</div>{% endfor %}
+    {% if a.status == 'approved' and decider and not a.mine %}
+    <form method="post" style="margin-top:10px">{% csrf_token %}<input type="hidden" name="id" value="{{ a.id }}">
+      <label class="f" for="rv{{ a.id }}">Why reverse it?</label><input id="rv{{ a.id }}" name="note" maxlength="500" required style="width:100%">
+      <button class="btn2" name="action" value="reverse" style="margin-top:8px">Reverse and give the money back</button></form>
+    {% elif a.status == 'approved' and a.mine %}
+    <form method="post" style="margin-top:10px">{% csrf_token %}<input type="hidden" name="id" value="{{ a.id }}">
+      <label class="f" for="ap{{ a.id }}">Not right? Explain to your manager</label><input id="ap{{ a.id }}" name="note" maxlength="500" required style="width:100%">
+      <button class="btn2" name="action" value="explain" style="margin-top:8px">Send</button></form>
+    {% endif %}
+  </details>
+  {% endfor %}
+  {% endif %}
+</div>
+{% endblock %}

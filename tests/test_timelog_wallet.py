@@ -158,8 +158,9 @@ class TestTimelogBonusCalculation:
 class TestTimelogWalletSync:
     """Test syncing time logs to wallet."""
     
-    def test_sync_creates_wallet_transactions(self, business, location, agent_user, agent_membership, commission_config):
+    def test_sync_creates_wallet_transactions(self, settings, business, location, agent_user, agent_membership, commission_config):
         """Syncing should create wallet transactions for bonuses/penalties."""
+        settings.EMAJINET_LEGACY_ATTENDANCE_FINES = True  # the old fines only run when switched on by hand
         # Create a work log with bonus and penalty
         work_log = AgentWorkLog.objects.create(
             agent=agent_user,
@@ -204,8 +205,9 @@ class TestTimelogWalletSync:
         work_log.refresh_from_db()
         assert work_log.wallet_processed == True
     
-    def test_sync_idempotent(self, business, location, agent_user, commission_config):
+    def test_sync_idempotent(self, settings, business, location, agent_user, commission_config):
         """Syncing same work log twice should not double-process."""
+        settings.EMAJINET_LEGACY_ATTENDANCE_FINES = True  # the old fines only run when switched on by hand
         work_log = AgentWorkLog.objects.create(
             agent=agent_user,
             business=business,
@@ -232,8 +234,9 @@ class TestTimelogWalletSync:
         )
         assert txns.count() == 1
     
-    def test_bulk_sync(self, business, location, agent_user, commission_config):
+    def test_bulk_sync(self, settings, business, location, agent_user, commission_config):
         """Can bulk sync multiple work logs."""
+        settings.EMAJINET_LEGACY_ATTENDANCE_FINES = True  # the old fines only run when switched on by hand
         from timelogs.services_wallet import bulk_sync_timelogs_to_wallet
         
         # Create multiple work logs

@@ -112,6 +112,15 @@ details.audit>summary{cursor:pointer;font-weight:800;font-size:1rem}
   </div>
   {% endif %}
 
+  {% if reports_on or policy_on %}
+  <nav class="tl-links" aria-label="Attendance">
+    {% if reports_on %}<a href="{% url 'inventory:time_report' %}"><i class="bi bi-calendar3"></i> Reports</a>{% endif %}
+    {% if policy_on %}<a href="{% url 'inventory:time_reviews' %}"><i class="bi bi-clipboard-check"></i> {% if policy_decider %}Reviews{% else %}My reviews{% endif %}{% if reviews_waiting %} <b>{{ reviews_waiting }}</b>{% endif %}</a>{% endif %}
+    {% if policy_decider %}<a href="{% url 'inventory:time_policy' %}"><i class="bi bi-sliders"></i> Time-away policy</a>{% endif %}
+  </nav>
+  <style>.tl-links{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 12px}.tl-links a{display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:8px 14px;border:1px solid #e2e8f0;border-radius:12px;background:#fff;color:#334155;font-weight:700;font-size:.88rem;text-decoration:none}.tl-links b{background:#fef3c7;color:#92400e;border-radius:999px;padding:1px 8px;font-size:.76rem}</style>
+  {% endif %}
+
   {% if can_manage_time_logs and auto.flag %}
   <a class="card auto-cta {% if not auto.stores_on %}warn{% endif %}" href="{% url 'inventory:time_store_setup' %}" data-testid="auto-setup-link">
     <i class="bi bi-geo-alt"></i>

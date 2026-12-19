@@ -654,6 +654,7 @@ _po_invoice = _get_any(("po_invoice",), views, msg="invoice view missing")
 from inventory import views_scan as _views_scan  # noqa: E402
 from inventory import views_receiving as _receiving  # noqa: E402
 from inventory import views_time_auto as _time_auto_views  # noqa: E402
+from inventory import views_time_report as _time_report_views  # noqa: E402
 
 _scan_in_api = login_required(_need_biz(_views_scan.api_scan_in))
 _scan_sold_api = login_required(_need_biz(_views_scan.api_scan_sold))
@@ -1531,6 +1532,10 @@ urlpatterns += [
     path("time/my/", _need_biz(_ensure_response(_my_time_logs_page)), name="my_time_logs"),
     path("time/auto/", _need_biz(_time_auto_views.time_auto), name="time_auto"),
     path("time/stores/", _need_biz(_time_auto_views.time_store_setup), name="time_store_setup"),
+    path("time/report/", _need_biz(_time_report_views.time_report), name="time_report"),
+    path("time/report/save-again/", _need_biz(_time_report_views.time_month_again), name="time_month_again"),
+    path("time/reviews/", _need_biz(_time_report_views.time_reviews), name="time_reviews"),
+    path("time/policy/", _need_biz(_time_report_views.time_policy), name="time_policy"),
     path("timelogs/", _redirect_to("inventory:time_logs"), name="timelogs_short"),
     path("time/log/", _redirect_to("inventory:time_logs")),
 ]
