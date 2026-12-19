@@ -504,7 +504,8 @@
   }
 
   .kpi-grid {
-    grid-template-columns: 1fr;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
   }
 
   .vertical-hero,
@@ -516,6 +517,13 @@
   .hero-actions a {
     width: 100%;
   }
+}
+@media (max-width: 430px) {
+  body[data-vertical="welding"] .kpi-grid .kpi-card { padding: 14px 12px !important; }
+  body[data-vertical="welding"] .kpi-grid .kpi-label { font-size: .75rem; line-height: 1.35; }
+}
+@media (max-width: 359px) {
+  html body[data-vertical="welding"] main#app-main .kpi-grid { grid-template-columns: minmax(0, 1fr) !important; }
 }
 </style>
 {% endblock %}
@@ -614,15 +622,15 @@
     <div class="kpi-grid" data-testid="welding-dashboard-kpis">
       <div class="kpi-card">
         <div class="kpi-label"><i class="bi bi-arrow-down-circle"></i> Money in ({{ range_label|default:"MTD" }})</div>
-        <div class="kpi-value success">MWK {{ revenue_this_month|floatformat:0|intcomma }}</div>
+        <div class="kpi-value success kpi-money"><span class="money-currency">MWK</span> <span class="money-amount">{{ revenue_this_month|floatformat:0|intcomma }}</span></div>
       </div>
       <div class="kpi-card">
         <div class="kpi-label"><i class="bi bi-arrow-up-circle"></i> Spending ({{ range_label|default:"MTD" }})</div>
-        <div class="kpi-value danger">MWK {{ money.spending|floatformat:0|intcomma }}</div>
+        <div class="kpi-value danger kpi-money"><span class="money-currency">MWK</span> <span class="money-amount">{{ money.spending|floatformat:0|intcomma }}</span></div>
       </div>
       <div class="kpi-card">
         <div class="kpi-label"><i class="bi bi-wallet2"></i> Cash left ({{ range_label|default:"MTD" }})</div>
-        <div class="kpi-value {% if money.cash_left >= 0 %}success{% else %}danger{% endif %}">MWK {{ money.cash_left|floatformat:0|intcomma }}</div>
+        <div class="kpi-value {% if money.cash_left >= 0 %}success{% else %}danger{% endif %} kpi-money"><span class="money-currency">MWK</span> <span class="money-amount">{{ money.cash_left|floatformat:0|intcomma }}</span></div>
       </div>
       <div class="kpi-card">
         <div class="kpi-label"><i class="bi bi-file-earmark-text"></i> Quotes ({{ range_label|default:"MTD" }})</div>
@@ -634,7 +642,7 @@
       </div>
       <div class="kpi-card">
         <div class="kpi-label"><i class="bi bi-receipt"></i> Owed to you</div>
-        <div class="kpi-value warning">MWK {{ total_outstanding|floatformat:0|intcomma }}</div>
+        <div class="kpi-value warning kpi-money"><span class="money-currency">MWK</span> <span class="money-amount">{{ total_outstanding|floatformat:0|intcomma }}</span></div>
       </div>
       {% if delayed_jobs > 0 %}
       <div class="kpi-card" style="border-left:4px solid #dc2626">
