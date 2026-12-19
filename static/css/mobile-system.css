@@ -53,17 +53,18 @@
 /**
  * .cc-amount — Currency and number formatting
  * - Tabular numerals for alignment
- * - No wrap to prevent broken amounts
- * - Ellipsis on extreme overflow (rare)
+ * - Wrap only as needed; never hide financial digits
  */
 .cc-amount {
   font-variant-numeric: tabular-nums;
   -moz-font-feature-settings: "tnum";
   -webkit-font-feature-settings: "tnum";
   font-feature-settings: "tnum";
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  white-space: normal;
+  overflow: visible;
+  text-overflow: clip;
+  overflow-wrap: anywhere;
+  min-width: 0;
   display: inline-block;
   max-width: 100%;
 }

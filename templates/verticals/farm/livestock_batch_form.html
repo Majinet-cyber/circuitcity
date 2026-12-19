@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% load ui_icons %}
+{% load ui_icons assets %}
 
 {% block title %}New Livestock Batch - Farm Manager{% endblock %}
 {% block header_title %}New livestock batch{% endblock %}
@@ -9,14 +9,21 @@
 .preset-section { margin-bottom: 2rem; }
 .preset-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(140px, 100%), 1fr)); gap: 10px; margin-bottom: 1rem; }
 .preset-card {
-  border: 2px solid #e2e8f0; border-radius: 14px; padding: 14px 10px; text-align: center;
-  cursor: pointer; transition: all 0.18s ease; background: #fff; user-select: none;
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  gap: 4px; min-width: 0; min-height: 132px; width: 100%;
+  border: 1px solid #dce5df; border-radius: 16px; padding: 12px 8px; text-align: center;
+  cursor: pointer; background: #fff; color: #142b21; transition: border-color .18s, background .18s;
 }
-.preset-card:hover { border-color: #3b82f6; background: #eff6ff; transform: translateY(-2px); box-shadow: 0 4px 12px rgba(59,130,246,0.12); }
-.preset-card.selected { border-color: #2563eb; background: #dbeafe; box-shadow: 0 4px 16px rgba(37,99,235,0.18); }
-.preset-card .emoji { font-size: 2rem; display: block; margin-bottom: 6px; }
-.preset-card .label { font-size: 0.82rem; font-weight: 700; color: #1e3a5f; }
-.preset-card .hint { font-size: 0.72rem; color: #64748b; margin-top: 3px; }
+.preset-card:hover { border-color: #86ac94; background: #f8fcf9; }
+.preset-card.selected { border: 2px solid #15803d; background: #ecfdf3; }
+.preset-card:focus-visible { outline: 3px solid #15803d; outline-offset: 2px; }
+.preset-card .emoji { display: grid; place-items: center; width: 76px; height: 68px; margin-bottom: 4px; }
+.preset-card .emoji img { display: block; max-width: 100%; height: auto; object-fit: contain; }
+.preset-card .label, .preset-card .hint { display: block; white-space: normal; overflow-wrap: anywhere; line-height: 1.3; }
+.preset-card .label { font-size: .94rem; font-weight: 700; color: #173d2b; }
+.preset-card .hint { font-size: .76rem; color: #56675f; }
+.animal-tab img { display: block; flex: none; }
+@media (max-width: 359px) { .preset-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 .animal-tab { cursor: pointer; padding: 10px 18px; border-radius: 99px; border: 2px solid #e2e8f0; font-weight: 700; font-size: 0.875rem; background: #fff; transition: all 0.15s; margin-right: 8px; margin-bottom: 8px; display: inline-flex; align-items: center; gap: 6px; }
 .animal-tab:hover { border-color: #3b82f6; background: #eff6ff; }
 .animal-tab.active { border-color: #16a34a; background: #dcfce7; color: #15803d; }
@@ -43,10 +50,10 @@
   <div class="preset-section">
     <h5 style="font-weight:800;color:#0f172a;margin-bottom:12px;">1. Choose Animal Type</h5>
     <div>
-      <button type="button" class="animal-tab active" onclick="showPresets('pigs', this)" data-testid="tab-pigs">{% icon "pig" %} Pigs</button>
-      <button type="button" class="animal-tab" onclick="showPresets('chickens', this)" data-testid="tab-chickens">{% icon "chicken" %} Chickens</button>
-      <button type="button" class="animal-tab" onclick="showPresets('cattle', this)" data-testid="tab-cattle">{% icon "cow" %} Cattle</button>
-      <button type="button" class="animal-tab" onclick="showPresets('goats', this)" data-testid="tab-goats">{% icon "goat" %} Goats</button>
+      <button type="button" class="animal-tab active" onclick="showPresets('pigs', this)" data-testid="tab-pigs">{% asset "food-pig" 24 %} Pigs</button>
+      <button type="button" class="animal-tab" onclick="showPresets('chickens', this)" data-testid="tab-chickens">{% asset "food-chicken" 24 %} Chickens</button>
+      <button type="button" class="animal-tab" onclick="showPresets('cattle', this)" data-testid="tab-cattle">{% asset "food-cow" 24 %} Cattle</button>
+      <button type="button" class="animal-tab" onclick="showPresets('goats', this)" data-testid="tab-goats">{% asset "food-goat" 24 %} Goats</button>
       <button type="button" class="animal-tab" onclick="showPresets('custom', this)">{% icon "pencil" %} Custom</button>
     </div>
   </div>
@@ -57,40 +64,40 @@
 
     <!-- Pig presets -->
     <div id="presets-pigs" class="preset-grid" data-testid="pig-presets">
-      <div class="preset-card" onclick="selectPreset('pigs','piglets',this)" data-testid="preset-piglets"><span class="emoji">{% icon "pig" %}</span><span class="label">Piglets</span><span class="hint">0–4 weeks</span></div>
-      <div class="preset-card" onclick="selectPreset('pigs','weaners',this)" data-testid="preset-weaners"><span class="emoji">{% icon "pig" %}</span><span class="label">Weaners</span><span class="hint">4–8 weeks</span></div>
-      <div class="preset-card" onclick="selectPreset('pigs','growers',this)" data-testid="preset-growers"><span class="emoji">{% icon "pig" %}</span><span class="label">Growers</span><span class="hint">2–4 months</span></div>
-      <div class="preset-card" onclick="selectPreset('pigs','fattening',this)" data-testid="preset-fattening"><span class="emoji">{% icon "basket" %}</span><span class="label">Fattening</span><span class="hint">4–6 months</span></div>
-      <div class="preset-card" onclick="selectPreset('pigs','gilts',this)" data-testid="preset-gilts"><span class="emoji">{% icon "pig" %}</span><span class="label">Gilts</span><span class="hint">Young sows</span></div>
-      <div class="preset-card" onclick="selectPreset('pigs','sows',this)" data-testid="preset-sows"><span class="emoji">{% icon "pig" %}</span><span class="label">Sows</span><span class="hint">Breeding sows</span></div>
-      <div class="preset-card" onclick="selectPreset('pigs','boars',this)" data-testid="preset-boars"><span class="emoji">{% icon "pig" %}</span><span class="label">Boars</span><span class="hint">Breeding males</span></div>
+      <button type="button" class="preset-card" aria-pressed="false" onclick="selectPreset('pigs','piglets',this)" data-testid="preset-piglets"><span class="emoji" aria-hidden="true">{% asset "food-pig" 42 %}</span><span class="label">Piglets</span><span class="hint">0–4 weeks</span></button>
+      <button type="button" class="preset-card" aria-pressed="false" onclick="selectPreset('pigs','weaners',this)" data-testid="preset-weaners"><span class="emoji" aria-hidden="true">{% asset "food-pig" 48 %}</span><span class="label">Weaners</span><span class="hint">4–8 weeks</span></button>
+      <button type="button" class="preset-card" aria-pressed="false" onclick="selectPreset('pigs','growers',this)" data-testid="preset-growers"><span class="emoji" aria-hidden="true">{% asset "food-pig" 56 %}</span><span class="label">Growers</span><span class="hint">2–4 months</span></button>
+      <button type="button" class="preset-card" aria-pressed="false" onclick="selectPreset('pigs','fattening',this)" data-testid="preset-fattening"><span class="emoji" aria-hidden="true">{% asset "food-pig" 64 %}</span><span class="label">Fattening</span><span class="hint">4–6 months</span></button>
+      <button type="button" class="preset-card" aria-pressed="false" onclick="selectPreset('pigs','gilts',this)" data-testid="preset-gilts"><span class="emoji" aria-hidden="true">{% asset "food-pig" 56 %}</span><span class="label">Gilts</span><span class="hint">Young sows</span></button>
+      <button type="button" class="preset-card" aria-pressed="false" onclick="selectPreset('pigs','sows',this)" data-testid="preset-sows"><span class="emoji" aria-hidden="true">{% asset "food-pig" 64 %}</span><span class="label">Sows</span><span class="hint">Breeding sows</span></button>
+      <button type="button" class="preset-card" aria-pressed="false" onclick="selectPreset('pigs','boars',this)" data-testid="preset-boars"><span class="emoji" aria-hidden="true">{% asset "food-pig" 64 %}</span><span class="label">Boars</span><span class="hint">Breeding males</span></button>
     </div>
 
     <!-- Chicken presets -->
     <div id="presets-chickens" class="preset-grid" style="display:none;" data-testid="chicken-presets">
-      <div class="preset-card" onclick="selectPreset('chickens','broilers',this)" data-testid="preset-broilers"><span class="emoji">{% icon "chicken" %}</span><span class="label">Broilers</span><span class="hint">6 weeks to market</span></div>
-      <div class="preset-card" onclick="selectPreset('chickens','layers',this)" data-testid="preset-layers"><span class="emoji">{% icon "egg" %}</span><span class="label">Layers</span><span class="hint">Egg production</span></div>
-      <div class="preset-card" onclick="selectPreset('chickens','chicks',this)" data-testid="preset-chicks"><span class="emoji">{% icon "chicken" %}</span><span class="label">Chicks</span><span class="hint">Day-old</span></div>
-      <div class="preset-card" onclick="selectPreset('chickens','pullets',this)" data-testid="preset-pullets"><span class="emoji">{% icon "chicken" %}</span><span class="label">Pullets</span><span class="hint">8–18 weeks</span></div>
-      <div class="preset-card" onclick="selectPreset('chickens','cockerels',this)" data-testid="preset-cockerels"><span class="emoji">{% icon "chicken" %}</span><span class="label">Cockerels</span><span class="hint">Young males</span></div>
-      <div class="preset-card" onclick="selectPreset('chickens','local',this)" data-testid="preset-local"><span class="emoji">{% icon "chicken" %}</span><span class="label">Local Chickens</span><span class="hint">Scavenger breed</span></div>
+      <button type="button" class="preset-card" aria-pressed="false" onclick="selectPreset('chickens','broilers',this)" data-testid="preset-broilers"><span class="emoji" aria-hidden="true">{% asset "food-chicken" 60 %}</span><span class="label">Broilers</span><span class="hint">6 weeks to market</span></button>
+      <button type="button" class="preset-card" aria-pressed="false" onclick="selectPreset('chickens','layers',this)" data-testid="preset-layers"><span class="emoji" aria-hidden="true">{% asset "food-chicken" 60 %}</span><span class="label">Layers</span><span class="hint">Egg production</span></button>
+      <button type="button" class="preset-card" aria-pressed="false" onclick="selectPreset('chickens','chicks',this)" data-testid="preset-chicks"><span class="emoji" aria-hidden="true">{% asset "food-hatching-chick" 46 %}</span><span class="label">Chicks</span><span class="hint">Day-old</span></button>
+      <button type="button" class="preset-card" aria-pressed="false" onclick="selectPreset('chickens','pullets',this)" data-testid="preset-pullets"><span class="emoji" aria-hidden="true">{% asset "food-chicken" 48 %}</span><span class="label">Pullets</span><span class="hint">8–18 weeks</span></button>
+      <button type="button" class="preset-card" aria-pressed="false" onclick="selectPreset('chickens','cockerels',this)" data-testid="preset-cockerels"><span class="emoji" aria-hidden="true">{% asset "food-rooster" 56 %}</span><span class="label">Cockerels</span><span class="hint">Young males</span></button>
+      <button type="button" class="preset-card" aria-pressed="false" onclick="selectPreset('chickens','local',this)" data-testid="preset-local"><span class="emoji" aria-hidden="true">{% asset "food-chicken" 60 %}</span><span class="label">Local Chickens</span><span class="hint">Scavenger breed</span></button>
     </div>
 
     <!-- Cattle presets -->
     <div id="presets-cattle" class="preset-grid" style="display:none;">
-      <div class="preset-card" onclick="selectPreset('cattle','calves',this)"><span class="emoji">{% icon "cow" %}</span><span class="label">Calves</span><span class="hint">0–6 months</span></div>
-      <div class="preset-card" onclick="selectPreset('cattle','heifers',this)"><span class="emoji">{% icon "cow" %}</span><span class="label">Heifers</span><span class="hint">Young females</span></div>
-      <div class="preset-card" onclick="selectPreset('cattle','bulls',this)"><span class="emoji">{% icon "cow" %}</span><span class="label">Bulls</span><span class="hint">Breeding males</span></div>
-      <div class="preset-card" onclick="selectPreset('cattle','dairy',this)"><span class="emoji">{% icon "cup" %}</span><span class="label">Dairy Cows</span><span class="hint">Milk production</span></div>
-      <div class="preset-card" onclick="selectPreset('cattle','beef',this)"><span class="emoji">{% icon "basket" %}</span><span class="label">Beef Cattle</span><span class="hint">For slaughter</span></div>
+      <button type="button" class="preset-card" aria-pressed="false" onclick="selectPreset('cattle','calves',this)"><span class="emoji" aria-hidden="true">{% asset "food-cow" 46 %}</span><span class="label">Calves</span><span class="hint">0–6 months</span></button>
+      <button type="button" class="preset-card" aria-pressed="false" onclick="selectPreset('cattle','heifers',this)"><span class="emoji" aria-hidden="true">{% asset "food-cow" 54 %}</span><span class="label">Heifers</span><span class="hint">Young females</span></button>
+      <button type="button" class="preset-card" aria-pressed="false" onclick="selectPreset('cattle','bulls',this)"><span class="emoji" aria-hidden="true">{% asset "food-ox" 64 %}</span><span class="label">Bulls</span><span class="hint">Breeding males</span></button>
+      <button type="button" class="preset-card" aria-pressed="false" onclick="selectPreset('cattle','dairy',this)"><span class="emoji" aria-hidden="true">{% asset "food-cow" 64 %}</span><span class="label">Dairy Cows</span><span class="hint">Milk production</span></button>
+      <button type="button" class="preset-card" aria-pressed="false" onclick="selectPreset('cattle','beef',this)"><span class="emoji" aria-hidden="true">{% asset "food-cow" 64 %}</span><span class="label">Beef Cattle</span><span class="hint">For slaughter</span></button>
     </div>
 
     <!-- Goat presets -->
     <div id="presets-goats" class="preset-grid" style="display:none;">
-      <div class="preset-card" onclick="selectPreset('goats','kids',this)"><span class="emoji">{% icon "goat" %}</span><span class="label">Kids</span><span class="hint">0–3 months</span></div>
-      <div class="preset-card" onclick="selectPreset('goats','does',this)"><span class="emoji">{% icon "goat" %}</span><span class="label">Does</span><span class="hint">Female goats</span></div>
-      <div class="preset-card" onclick="selectPreset('goats','bucks',this)"><span class="emoji">{% icon "goat" %}</span><span class="label">Bucks</span><span class="hint">Breeding males</span></div>
-      <div class="preset-card" onclick="selectPreset('goats','wethers',this)"><span class="emoji">{% icon "goat" %}</span><span class="label">Wethers</span><span class="hint">Castrated males</span></div>
+      <button type="button" class="preset-card" aria-pressed="false" onclick="selectPreset('goats','kids',this)"><span class="emoji" aria-hidden="true">{% asset "food-goat" 44 %}</span><span class="label">Kids</span><span class="hint">0–3 months</span></button>
+      <button type="button" class="preset-card" aria-pressed="false" onclick="selectPreset('goats','does',this)"><span class="emoji" aria-hidden="true">{% asset "food-goat" 56 %}</span><span class="label">Does</span><span class="hint">Female goats</span></button>
+      <button type="button" class="preset-card" aria-pressed="false" onclick="selectPreset('goats','bucks',this)"><span class="emoji" aria-hidden="true">{% asset "food-goat" 64 %}</span><span class="label">Bucks</span><span class="hint">Breeding males</span></button>
+      <button type="button" class="preset-card" aria-pressed="false" onclick="selectPreset('goats','wethers',this)"><span class="emoji" aria-hidden="true">{% asset "food-goat" 56 %}</span><span class="label">Wethers</span><span class="hint">Castrated males</span></button>
     </div>
 
     <!-- Custom (no presets) -->
@@ -125,7 +132,7 @@
         <div class="mb-3">
           <label for="name" class="form-label">Batch Name *</label>
           <input type="text" class="form-control" id="name" name="name"
-                 placeholder="e.g., Broilers Batch A, Gilts Group 1" required autofocus>
+                 placeholder="e.g., Broilers Batch A, Gilts Group 1" required>
         </div>
 
         <div class="mb-3">
@@ -256,12 +263,13 @@
       typeSel.dispatchEvent(new Event('change'));
     }
     document.getElementById('preset-summary').style.display = 'none';
-    document.querySelectorAll('.preset-card').forEach(c => c.classList.remove('selected'));
+    document.querySelectorAll('.preset-card').forEach(c => { c.classList.remove('selected'); c.setAttribute('aria-pressed', 'false'); });
   };
 
   window.selectPreset = function(animal, presetKey, cardEl) {
-    document.querySelectorAll('.preset-card').forEach(c => c.classList.remove('selected'));
+    document.querySelectorAll('.preset-card').forEach(c => { c.classList.remove('selected'); c.setAttribute('aria-pressed', 'false'); });
     cardEl.classList.add('selected');
+    cardEl.setAttribute('aria-pressed', 'true');
     currentPreset = presetKey;
 
     var preset = PRESETS[animal] && PRESETS[animal][presetKey];
