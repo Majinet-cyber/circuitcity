@@ -132,3 +132,7 @@ Implemented on the existing clothing dashboard chart behind `EMAJINET_CLOTHING_P
 ### Clothing dashboard More overlay (M4)
 
 Fixed hero overflow and stacking above filter/KPI cards; existing dropdown shared partial and visual design preserved. Desktop/mobile Cypress regression added; rendered verification pending. Not released.
+
+### Dashboard readability maintenance (2026-12-19)
+
+Shared numeric display / mobile amount rules repaired; welding currency layout and farm preset cards refined using the canonical animal SVGs. Regression spec added at `cypress/e2e/regression/dashboard-money-livestock-presets.cy.js`. Status: implemented, verification pending; not released. No change to the wider M5 dashboard unification status.
