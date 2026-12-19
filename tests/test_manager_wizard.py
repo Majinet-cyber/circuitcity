@@ -20,7 +20,7 @@ class ManagerWizardTestCase(TestCase):
         """Test that step 1 renders correctly."""
         response = self.client.get(f"{self.signup_url}?step=1")
         self.assertEqual(response.status_code, 200)
-        self.assertContains(response, "Step 1 of 4")
+        self.assertContains(response, "Step 1 of 3")  # logo step removed: 3 steps
         self.assertContains(response, "Your account")
 
     def test_step1_to_step2_navigation(self):
@@ -32,8 +32,8 @@ class ManagerWizardTestCase(TestCase):
                 'action': 'next',
                 'email': 'test@example.com',
                 'full_name': 'Test User',
-                'password1': 'TestPassword123!@#',
-                'password2': 'TestPassword123!@#',
+                'password1': 'Zomba-Store-3318!',
+                'password2': 'Zomba-Store-3318!',
             }
         )
         # Should redirect to step 2
@@ -57,15 +57,15 @@ class ManagerWizardTestCase(TestCase):
                 'action': 'next',
                 'email': 'test@example.com',
                 'full_name': 'Test User',
-                'password1': 'TestPassword123!@#',
-                'password2': 'TestPassword123!@#',
+                'password1': 'Zomba-Store-3318!',
+                'password2': 'Zomba-Store-3318!',
             }
         )
         
         # Access step 2
         response = self.client.get(f"{self.signup_url}?step=2")
         self.assertEqual(response.status_code, 200)
-        self.assertContains(response, "Step 2 of 4")
+        self.assertContains(response, "Step 2 of 3")
         self.assertContains(response, "Your store")
 
     def test_step2_back_navigation(self):
@@ -78,8 +78,8 @@ class ManagerWizardTestCase(TestCase):
                 'action': 'next',
                 'email': 'test@example.com',
                 'full_name': 'Test User',
-                'password1': 'TestPassword123!@#',
-                'password2': 'TestPassword123!@#',
+                'password1': 'Zomba-Store-3318!',
+                'password2': 'Zomba-Store-3318!',
             }
         )
         
@@ -120,8 +120,8 @@ class ManagerWizardTestCase(TestCase):
                 'action': 'next',
                 'email': 'not-an-email',
                 'full_name': 'Test User',
-                'password1': 'TestPassword123!@#',
-                'password2': 'TestPassword123!@#',
+                'password1': 'Zomba-Store-3318!',
+                'password2': 'Zomba-Store-3318!',
             }
         )
         # Should not redirect (form errors)
@@ -144,8 +144,8 @@ class ManagerWizardTestCase(TestCase):
                 'action': 'next',
                 'email': 'existing@example.com',
                 'full_name': 'Test User',
-                'password1': 'TestPassword123!@#',
-                'password2': 'TestPassword123!@#',
+                'password1': 'Zomba-Store-3318!',
+                'password2': 'Zomba-Store-3318!',
             }
         )
         # Should show error
@@ -162,8 +162,8 @@ class ManagerWizardTestCase(TestCase):
                 'action': 'next',
                 'email': 'newuser@example.com',
                 'full_name': 'New User',
-                'password1': 'NewPassword123!@#',
-                'password2': 'NewPassword123!@#',
+                'password1': 'Kasungu-Store-6604!',
+                'password2': 'Kasungu-Store-6604!',
             }
         )
         
@@ -179,20 +179,11 @@ class ManagerWizardTestCase(TestCase):
             }
         )
         
-        # Step 3 (skip logo)
-        self.client.post(
+        # Step 3 (agree & create) -- there is no logo step any more
+        response = self.client.post(
             f"{self.signup_url}?step=3",
             {
                 'step': '3',
-                'action': 'next',
-            }
-        )
-        
-        # Step 4 (create)
-        response = self.client.post(
-            f"{self.signup_url}?step=4",
-            {
-                'step': '4',
                 'action': 'create',
                 'agree': 'on',
             }

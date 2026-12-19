@@ -8,6 +8,7 @@ from decimal import Decimal
 from typing import Optional
 from datetime import date
 
+from django.conf import settings
 from django.db import transaction
 from django.utils import timezone
 
@@ -56,8 +57,8 @@ def sync_timelog_to_wallet(work_log, *, created_by=None):
         )
         transactions.append(txn)
     
-    # Create penalty transaction if applicable
-    if work_log.penalty_amount > 0:
+    # Unreviewed lateness fines stay off: deductions go through attendance_policy.approve instead.
+    if work_log.penalty_amount > 0 and getattr(settings, "EMAJINET_LEGACY_ATTENDANCE_FINES", False):
         txn = WalletTransaction.objects.create(
             ledger=Ledger.AGENT,
             agent=work_log.agent,

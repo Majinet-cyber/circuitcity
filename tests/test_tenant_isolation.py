@@ -6,12 +6,13 @@ import pytest
 from django.test import TestCase, Client
 from django.contrib.auth import get_user_model
 from tenants.models import Business, Membership
-from inventory.models import InventoryItem, Location
+from inventory.models import InventoryItem, Location, Product
 
 User = get_user_model()
 
 
 @pytest.mark.django_db
+@pytest.mark.critical  # Multi-tenant isolation is security-critical
 class TenantIsolationTest(TestCase):
     """Test that managers cannot access other businesses' data."""
     
@@ -42,11 +43,15 @@ class TenantIsolationTest(TestCase):
         )
         
         # Create inventory item for business A
+        # A device is a Product + IMEI at a location (the model has no
+        # name/sku fields; the old fixture could never be created).
+        self.product_a = Product.objects.create(name="Item A", model="Item A")
         self.item_a = InventoryItem.objects.create(
             business=self.business_a,
-            location=self.location_a,
-            name="Item A",
-            sku="ITEM-A-001"
+            product=self.product_a,
+            current_location=self.location_a,
+            imei="351000000000001",
+            status="IN_STOCK",
         )
         
         # Business B
@@ -74,11 +79,15 @@ class TenantIsolationTest(TestCase):
         )
         
         # Create inventory item for business B
+        # A device is a Product + IMEI at a location (the model has no
+        # name/sku fields; the old fixture could never be created).
+        self.product_b = Product.objects.create(name="Item B", model="Item B")
         self.item_b = InventoryItem.objects.create(
             business=self.business_b,
-            location=self.location_b,
-            name="Item B",
-            sku="ITEM-B-001"
+            product=self.product_b,
+            current_location=self.location_b,
+            imei="352000000000001",
+            status="IN_STOCK",
         )
         
         self.client = Client()
@@ -110,8 +119,9 @@ class TenantIsolationTest(TestCase):
         # Try to set business B as active
         response = self.client.post(f'/tenants/set-active/{self.business_b.id}/', follow=True)
         
-        # Should be denied or redirected
-        self.assertIn(response.status_code, [403, 302, 200])
+        # Denied or redirected; 404 = refused without revealing that the other
+        # business exists. The session check below is what matters.
+        self.assertIn(response.status_code, [403, 404, 302, 200])
         
         # Session should still have business A (or none)
         session_biz_id = self.client.session.get('active_business_id')
@@ -129,16 +139,19 @@ class TenantIsolationTest(TestCase):
         session.save()
         
         # Try to access item B directly by URL
-        try:
-            response = self.client.get(f'/inventory/items/{self.item_b.id}/')
-            # Should be 404 or redirect, not showing the actual item
-            self.assertIn(response.status_code, [403, 404, 302])
-        except Exception:
-            # If the URL doesn't exist, that's also fine
-            pass
+        # (Was wrapped in try/except Exception, which also swallowed the
+        # AssertionError, so this security check could never fail.)
+        response = self.client.get(f'/inventory/items/{self.item_b.id}/')
+        self.assertIn(response.status_code, [403, 404, 302])
+        self.assertNotIn(self.item_b.imei, response.content.decode())
     
     def test_superuser_can_access_all_businesses(self):
-        """Superusers can access any business."""
+        """Platform superusers work from the HQ console, not inside a shop.
+
+        cc.middleware.PreventHQFromClientUI deliberately sends them from client
+        screens to /hq/ (where every business is visible) so they never act as
+        a shop user by accident. This test used to expect the shop page itself.
+        """
         superuser = User.objects.create_superuser(
             username="admin",
             password="admin123",
@@ -152,20 +165,17 @@ class TenantIsolationTest(TestCase):
         session.save()
         
         response = self.client.get('/inventory/list/')
-        self.assertEqual(response.status_code, 200)
-        
-        # Switch to business B
-        session['active_business_id'] = self.business_b.id
-        session.save()
-        
-        response = self.client.get('/inventory/list/')
-        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.status_code, 302)
+        self.assertTrue(response["Location"].startswith("/hq/"))
+        self.assertEqual(self.client.get(response["Location"]).status_code, 200)
     
     def test_manager_never_sees_choose_business_screen(self):
         """Managers with one business should skip the chooser."""
         # Login as manager A (who only has business A)
+        # The login form field is "identifier" (email or username); posting
+        # "username" never logged in, so this test could not pass.
         response = self.client.post('/accounts/login/', {
-            'username': 'manager_a',
+            'identifier': 'manager_a',
             'password': 'password123'
         }, follow=True)
         

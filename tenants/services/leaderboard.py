@@ -139,6 +139,8 @@ def get_current_agent_rank(
         # Find current user's position
         for agent in full_leaderboard:
             if agent['user_id'] == user.id:
+                if not agent['devices_sold']:
+                    break  # no rank until the first sale
                 rank = agent['rank']
                 gap = None
                 gap_formatted = None

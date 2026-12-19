@@ -1,0 +1,16 @@
+.ecp { margin: 0 0 14px; }
+.ecp-box { position: relative; }
+.ecp-input { width: 100%; padding: .6rem .8rem; border: 1px solid #cbd5e1; border-radius: 10px; background: #f8fafc; }
+.ecp-list { position: absolute; z-index: 40; left: 0; right: 0; top: calc(100% + 4px); max-height: 340px; overflow: auto;
+  background: #fff; border: 1px solid #e2e8f0; border-radius: 12px; box-shadow: 0 12px 30px rgba(15, 23, 42, .12); padding: 4px; }
+.ecp-item { display: flex; gap: 10px; align-items: center; width: 100%; text-align: left; background: none; border: 0;
+  padding: 7px 8px; border-radius: 8px; cursor: pointer; }
+.ecp-item:hover, .ecp-item:focus { background: #f1f5f9; outline: none; }
+.ecp-item img { width: 32px; height: 32px; object-fit: contain; flex: none; }
+.ecp-tx b { display: block; font-size: .88rem; font-weight: 600; color: #0f172a; }
+.ecp-tx small { color: #64748b; font-size: .74rem; }
+.ecp-more, .ecp-suggest { background: none; border: 0; color: #2563eb; font-weight: 600; padding: 6px 8px; cursor: pointer; }
+.ecp-empty { padding: 10px; color: #475569; font-size: .85rem; }
+.ecp-attrs { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+.ecp-attr { display: flex; flex-direction: column; font-size: .74rem; color: #475569; min-width: 120px; }
+.ecp-attr select { padding: .3rem .5rem; font-size: .85rem; }

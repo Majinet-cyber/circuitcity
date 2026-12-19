@@ -9,6 +9,7 @@ from django.contrib.auth import get_user_model
 
 from tenants.models import Business
 from inventory.models import Location, Product, InventoryItem
+from django.utils import timezone as dj_timezone
 
 User = get_user_model()
 
@@ -62,7 +63,7 @@ class TestWarrantyExpirationField:
         data = setup_inventory_item
         
         # Create an inventory item with warranty_expiration set
-        expiry_date = date.today() + timedelta(days=365)
+        expiry_date = dj_timezone.localdate() + timedelta(days=365)
         
         item = InventoryItem.objects.create(
             business=data["business"],
@@ -115,7 +116,7 @@ class TestWarrantyExpirationField:
         business = data["business"]
         
         # Create items with and without warranty
-        expiry_date = date.today() + timedelta(days=180)
+        expiry_date = dj_timezone.localdate() + timedelta(days=180)
         
         InventoryItem.objects.create(
             business=business,
@@ -163,7 +164,7 @@ class TestWarrantyExpirationField:
         """Test that warranty_expires_at property still works (backward compat)."""
         data = setup_inventory_item
         
-        expiry_date = date.today() + timedelta(days=90)
+        expiry_date = dj_timezone.localdate() + timedelta(days=90)
         
         item = InventoryItem.objects.create(
             business=data["business"],

@@ -20,7 +20,7 @@
   .btn:hover{filter:brightness(1.06)}
   .btn.ghost{background:transparent;color:var(--cc-text);border:1px solid var(--cc-border);box-shadow:none}
   .grid{display:grid;gap:.8rem}
-  .grid-auto{grid-template-columns:repeat(auto-fit,minmax(220px,1fr))}
+  .grid-auto{grid-template-columns:repeat(auto-fit,minmax(min(220px, 100%),1fr))}
   .stat{padding:1rem;background:linear-gradient(180deg,var(--cc-panel),var(--cc-panel-2));border:1px solid var(--cc-border);border-radius:16px}
   .stat h4{margin:0 0 .25rem;font-size:.9rem;color:var(--cc-muted);font-weight:800}
   .stat .big{font-size:1.8rem;font-weight:900;letter-spacing:.3px}
@@ -67,11 +67,13 @@
         <option value="7d" {% if period == "7d" %}selected{% endif %}>Last 7 days</option>
         <option value="all" {% if period == "all" %}selected{% endif %}>All time</option>
       </select>
-      <label class="muted" for="agent" style="font-weight:800">Agent</label>
+      <label class="muted" for="agent" style="font-weight:800">{% if BUSINESS_VERTICAL == "gym" %}Trainer{% else %}Agent{% endif %}</label>
       <select id="agent" name="agent">
-        <option value="">All agents</option>
-        {% for a in agents|default:[] %}
+        <option value="">All {% if BUSINESS_VERTICAL == "gym" %}trainers{% else %}agents{% endif %}</option>
+        {% for a in agents %}
           <option value="{{ a.id }}" {% if request.GET.agent|default:'' == a.id|stringformat:'s' %}selected{% endif %}>{{ a.name }}</option>
+        {% empty %}
+          {# No agents available #}
         {% endfor %}
       </select>
       <button class="btn" type="submit"><i class="bi bi-sliders"></i> Apply</button>
@@ -127,7 +129,7 @@
             </select>
           </div>
         </div>
-        <div style="position:relative">
+        <div class="cc-chart-container" style="position:relative;min-height:250px">
           <div id="rankSkel" class="chart-skel" aria-hidden="true"></div>
           <canvas id="topAgents" class="chart-canvas" aria-label="Top agents bar chart" role="img"></canvas>
         </div>
@@ -147,7 +149,7 @@
 {% endblock %}
 
 {% block extra_js %}
-<script src="https://cdn.jsdelivr.net/npm/chart.js@4"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
 <script>
 (function(){
   // ---------- Theme rotate (sync with base) ----------

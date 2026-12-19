@@ -325,8 +325,10 @@ class DashboardChartsErrorHandlingTestCase(TestCase):
 
     def test_charts_handle_missing_business_gracefully(self):
         """Charts return empty data when business is not set."""
-        # Login but don't set active business
-        self.client.login(username="testuser", password="testpass123")
+        # A user with no business at all (members get their only business picked automatically)
+        from django.contrib.auth import get_user_model
+        loner = get_user_model().objects.create_user(username="nobiz", password="x-pass-123")
+        self.client.force_login(loner)
         
         # Try to access charts
         response = self.client.get(reverse('dashboard:sales_trend'))

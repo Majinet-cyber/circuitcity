@@ -21,7 +21,7 @@
   .pill.on{background:#ecfdf5;color:#065f46;border:1px solid #a7f3d0}
   .pill.off{background:#fff1f2;color:#991b1b;border:1px solid #fecdd3}
   @media (max-width: 720px){
-    .grid{grid-template-columns:repeat(1,1fr)}
+    .grid{grid-template-columns:repeat(1, minmax(0, 1fr))}
   }
 </style>
 {% endblock %}

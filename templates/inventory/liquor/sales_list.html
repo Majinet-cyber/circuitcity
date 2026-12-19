@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% load humanize %}
 {% load static %}
 
 {% block title %}Sales History - {{ business.name }}{% endblock %}
@@ -74,10 +75,10 @@
                                 {{ sale.quantity }} {{ sale.get_unit_display }}{% if sale.quantity > 1 %}s{% endif %}
                             </td>
                             <td class="text-end">
-                                MWK {{ sale.unit_price|floatformat:2 }}
+                                MWK {{ sale.unit_price|floatformat:2|intcomma }}
                             </td>
                             <td class="text-end">
-                                <span class="fw-semibold">MWK {{ sale.total_price|floatformat:2 }}</span>
+                                <span class="fw-semibold">MWK {{ sale.total_price|floatformat:2|intcomma }}</span>
                             </td>
                             <td>
                                 {% if sale.sale_type == "credit" %}

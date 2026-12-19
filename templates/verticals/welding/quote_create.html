@@ -1,0 +1,264 @@
+{% extends "base.html" %}
+{% load humanize %}
+
+{% block title %}Create Quote - Welding Workshop{% endblock %}
+{% block header_title %}New quote{% endblock %}
+
+{% block content %}
+<style>
+  .qb{max-width:720px;margin:0 auto;padding:1rem .75rem 2rem}
+  .qb-card{scroll-margin-top:96px;background:#fff;border:1px solid #e2e8f0;border-radius:18px;box-shadow:0 8px 30px rgba(15,23,42,.06);overflow:hidden}
+  .qb-top{padding:18px 20px 0}
+  .qb-title{font-size:1.25rem;font-weight:800;color:#0f172a;margin:0 0 4px}
+  .qb-sub{color:#64748b;font-size:.9rem;margin:0}
+  .qb-rail{display:flex;gap:6px;list-style:none;margin:16px 0 0;padding:0 0 14px;border-bottom:1px solid #f1f5f9;overflow-x:auto}
+  .qb-rail li{flex:1;min-width:0}
+  .qb-rail button{all:unset;cursor:pointer;display:flex;flex-direction:column;gap:6px;width:100%;font-size:.75rem;font-weight:700;color:#94a3b8;text-transform:uppercase;letter-spacing:.05em}
+  .qb-rail button::before{content:"";height:4px;border-radius:999px;background:#e2e8f0}
+  .qb-rail [aria-current=step]{color:#1d4ed8}.qb-rail [aria-current=step]::before{background:#2563eb}
+  .qb-rail .done{color:#0f766e}.qb-rail .done::before{background:#14b8a6}
+  .qb-rail button:focus-visible{outline:2px solid #2563eb;outline-offset:3px;border-radius:4px}
+  .qb-step{border:0;margin:0;padding:20px;min-width:0}
+  .qb-step legend{font-size:1.05rem;font-weight:800;color:#0f172a;margin-bottom:2px;float:none;width:auto}
+  .qb-hint{color:#64748b;font-size:.85rem;margin:0 0 14px}
+  .qb-js .qb-step[hidden]{display:none}
+  .qb-row{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  @media (max-width:560px){.qb-row{grid-template-columns:1fr}}
+  .qb .form-label{font-weight:600;font-size:.85rem;color:#334155}
+  .qb-types{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(150px,100%),1fr));gap:8px}
+  .qb-type{position:relative}
+  .qb-type input{position:absolute;opacity:0;inset:0}
+  .qb-type span{display:flex;align-items:center;gap:8px;min-height:48px;padding:10px 12px;border:1.5px solid #e2e8f0;border-radius:12px;font-weight:600;font-size:.9rem;color:#0f172a;cursor:pointer;overflow-wrap:anywhere}
+  .qb-type input:checked+span{border-color:#2563eb;background:#eff6ff;color:#1d4ed8}
+  .qb-type input:focus-visible+span{outline:2px solid #2563eb;outline-offset:2px}
+  .qb-split{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+  @media (max-width:560px){.qb-split{grid-template-columns:1fr}}
+  .qb-bar{display:flex;height:12px;border-radius:999px;overflow:hidden;background:#f1f5f9;margin:12px 0 6px}
+  .qb-bar i{display:block;height:100%}
+  .qb-bar i:nth-child(1){background:#2563eb}.qb-bar i:nth-child(2){background:#f59e0b}.qb-bar i:nth-child(3){background:#10b981}
+  .qb-sum{font-size:.85rem;font-weight:700}
+  .qb-sum.ok{color:#0f766e}.qb-sum.bad{color:#dc2626}
+  .qb-review{display:grid;gap:10px}
+  .qb-review div{display:flex;justify-content:space-between;gap:12px;padding:10px 12px;background:#f8fafc;border-radius:10px;font-size:.9rem}
+  .qb-review dt{color:#64748b;font-weight:600}.qb-review dd{margin:0;text-align:right;color:#0f172a;font-weight:600;overflow-wrap:anywhere;min-width:0}
+  .qb-next{background:#f8fafc;border:1px dashed #cbd5e1;border-radius:12px;padding:12px 14px;font-size:.85rem;color:#475569;margin-top:14px}
+  .qb-nav{display:flex;gap:10px;justify-content:space-between;padding:14px 20px;border-top:1px solid #f1f5f9;background:#fcfcfd}
+  .qb-nav .btn{min-height:46px;border-radius:12px;font-weight:700;padding-inline:18px}
+  .qb-err{color:#dc2626;font-size:.85rem;margin-top:6px}
+</style>
+
+<div class="qb">
+  <nav aria-label="breadcrumb" class="mb-2">
+    <ol class="breadcrumb mb-0">
+      <li class="breadcrumb-item"><a href="{% url 'verticals:welding_dashboard' %}">Workshop</a></li>
+      <li class="breadcrumb-item"><a href="{% url 'verticals:welding_quotes_list' %}">Quotes</a></li>
+      <li class="breadcrumb-item active" aria-current="page">New quote</li>
+    </ol>
+  </nav>
+
+  <form method="post" action="{% url 'verticals:welding_quote_create' %}" class="qb-card" id="qbForm" data-testid="welding-quote-form" novalidate>
+    {% csrf_token %}
+    <div class="qb-top">
+      <h1 class="qb-title">New quote</h1>
+      <p class="qb-sub">Four short steps. Materials, labour and your price come next, on the quote itself.</p>
+      <ol class="qb-rail" id="qbRail" hidden>
+        <li><button type="button" data-go="1">Customer</button></li>
+        <li><button type="button" data-go="2">Project</button></li>
+        <li><button type="button" data-go="3">Payment</button></li>
+        <li><button type="button" data-go="4">Review</button></li>
+      </ol>
+    </div>
+
+    <fieldset class="qb-step" data-step="1">
+      <legend>Who is it for?</legend>
+      <p class="qb-hint">Only the name is needed now. Add a phone number to share the quote on WhatsApp later.</p>
+      <div class="mb-3">
+        <label for="customer_name" class="form-label">Customer or company <span class="text-danger">*</span></label>
+        <input type="text" class="form-control form-control-lg" id="customer_name" name="customer_name" required maxlength="150"
+               autocomplete="off" placeholder="e.g. Grace Banda, or Lilongwe Hotels Ltd" value="{{ form.customer_name|default:'' }}">
+        <div class="qb-err" id="nameErr" hidden>Enter the customer's name.</div>
+      </div>
+      <div class="qb-row">
+        <div class="mb-3">
+          <label for="customer_phone" class="form-label">Phone</label>
+          <input type="tel" class="form-control" id="customer_phone" name="customer_phone" inputmode="tel" placeholder="+265 99 123 4567" value="{{ form.customer_phone|default:'' }}">
+        </div>
+        <div class="mb-3">
+          <label for="customer_contact_person" class="form-label">Contact person</label>
+          <input type="text" class="form-control" id="customer_contact_person" name="customer_contact_person" placeholder="If it's a company" value="{{ form.customer_contact_person|default:'' }}">
+        </div>
+      </div>
+      <div class="mb-3">
+        <label for="customer_email" class="form-label">Email</label>
+        <input type="email" class="form-control" id="customer_email" name="customer_email" placeholder="Optional" value="{{ form.customer_email|default:'' }}">
+      </div>
+      <div class="mb-1">
+        <label for="customer_address" class="form-label">Site or address</label>
+        <textarea class="form-control" id="customer_address" name="customer_address" rows="2" placeholder="Where the work will be fitted or delivered">{{ form.customer_address|default:'' }}</textarea>
+      </div>
+    </fieldset>
+
+    <fieldset class="qb-step" data-step="2">
+      <legend>What are you making?</legend>
+      <p class="qb-hint">Pick the closest type, or leave it as custom. It labels the quote; it doesn't add materials or prices.</p>
+      <div class="qb-types" role="radiogroup" aria-label="Job type" data-testid="welding-template-grid">
+        <label class="qb-type"><input type="radio" name="template_id" value="" {% if not form.template_id %}checked{% endif %}><span><i class="bi bi-pencil-square" aria-hidden="true"></i> Custom</span></label>
+        {% for template in templates %}
+        <label class="qb-type"><input type="radio" name="template_id" value="{{ template.id }}" {% if form.template_id == template.id|stringformat:"s" %}checked{% endif %}><span>{{ template.name }}</span></label>
+        {% endfor %}
+      </div>
+      <div class="mt-3">
+        <label for="customer_notes" class="form-label">Measurements and notes</label>
+        <textarea class="form-control" id="customer_notes" name="customer_notes" rows="3"
+                  placeholder="e.g. 2 windows 1200 × 1500 mm, burglar bars, grey paint; access from the back gate">{{ form.customer_notes|default:'' }}</textarea>
+      </div>
+    </fieldset>
+
+    <fieldset class="qb-step" data-step="3">
+      <legend>How will they pay?</legend>
+      <p class="qb-hint">Split the price into stages. The three parts must add up to 100%.</p>
+      <div class="qb-split">
+        <div>
+          <label for="milestone_1_percent" class="form-label">Deposit %</label>
+          <input type="number" min="0" max="100" step="0.01" inputmode="decimal" class="form-control" id="milestone_1_percent" name="milestone_1_percent" value="{{ form.milestone_1_percent|default:'50' }}">
+          <input type="hidden" name="milestone_1_label" value="Deposit">
+        </div>
+        <div>
+          <label for="milestone_2_percent" class="form-label">During work %</label>
+          <input type="number" min="0" max="100" step="0.01" inputmode="decimal" class="form-control" id="milestone_2_percent" name="milestone_2_percent" value="{{ form.milestone_2_percent|default:'25' }}">
+          <input type="hidden" name="milestone_2_label" value="Fabrication progress">
+        </div>
+        <div>
+          <label for="milestone_3_percent" class="form-label">On delivery %</label>
+          <input type="number" min="0" max="100" step="0.01" inputmode="decimal" class="form-control" id="milestone_3_percent" name="milestone_3_percent" value="{{ form.milestone_3_percent|default:'25' }}">
+          <input type="hidden" name="milestone_3_label" value="Completion / delivery">
+        </div>
+      </div>
+      <div class="qb-bar" aria-hidden="true"><i id="bar1"></i><i id="bar2"></i><i id="bar3"></i></div>
+      <div class="qb-sum" id="splitSum" role="status" aria-live="polite"></div>
+      <div class="mt-3">
+        <label for="payment_details" class="form-label">How to pay you</label>
+        <textarea class="form-control" id="payment_details" name="payment_details" rows="2" placeholder="Bank, mobile money or cash instructions">{% if form.payment_details %}{{ form.payment_details }}{% elif branding_profile.payment_instructions %}{{ branding_profile.payment_instructions }}{% endif %}</textarea>
+      </div>
+      <details class="mt-3">
+        <summary class="form-label" style="cursor:pointer">Terms and conditions</summary>
+        <textarea class="form-control mt-2" id="terms" name="terms" rows="4">{% if form.terms %}{{ form.terms }}{% else %}{{ branding_profile.terms }}{% endif %}</textarea>
+        <a href="{% url 'verticals:welding_branding_settings' %}" class="small">Change your standard terms and quote branding</a>
+      </details>
+    </fieldset>
+
+    <fieldset class="qb-step" data-step="4">
+      <legend>Check and create</legend>
+      <p class="qb-hint">This saves a draft quote. Nothing is sent to the customer yet.</p>
+      <dl class="qb-review" id="qbReview" data-testid="welding-quote-review"></dl>
+      <div class="qb-next"><i class="bi bi-arrow-return-right" aria-hidden="true"></i> Next you'll add materials, labour, transport and your price, then preview and share the PDF.</div>
+    </fieldset>
+
+    <div class="qb-nav">
+      <button type="button" class="btn btn-outline-secondary" id="qbBack" hidden><i class="bi bi-arrow-left"></i> Back</button>
+      <a href="{% url 'verticals:welding_quotes_list' %}" class="btn btn-outline-secondary" id="qbCancel">Cancel</a>
+      <button type="button" class="btn btn-primary ms-auto" id="qbNext" hidden>Next <i class="bi bi-arrow-right"></i></button>
+      <button type="submit" class="btn btn-primary ms-auto" id="qbCreate" data-testid="welding-quote-create">
+        <i class="bi bi-check2-circle"></i> Create quote
+      </button>
+    </div>
+  </form>
+</div>
+
+<script>
+(function () {
+  var form = document.getElementById('qbForm');
+  var steps = [].slice.call(form.querySelectorAll('.qb-step'));
+  var rail = document.getElementById('qbRail');
+  var back = document.getElementById('qbBack'), next = document.getElementById('qbNext');
+  var create = document.getElementById('qbCreate'), cancel = document.getElementById('qbCancel');
+  var name = document.getElementById('customer_name'), nameErr = document.getElementById('nameErr');
+  var pct = [1, 2, 3].map(function (i) { return document.getElementById('milestone_' + i + '_percent'); });
+  var sumEl = document.getElementById('splitSum');
+  var current = 1, reached = 1;
+  form.classList.add('qb-js');
+  rail.hidden = false;
+
+  function splitTotal() {
+    return pct.reduce(function (t, el) { var v = parseFloat(el.value); return t + (isNaN(v) ? 0 : v); }, 0);
+  }
+  function drawSplit() {
+    var total = splitTotal();
+    pct.forEach(function (el, i) {
+      var v = Math.max(0, parseFloat(el.value) || 0);
+      document.getElementById('bar' + (i + 1)).style.width = Math.min(v, 100) + '%';
+    });
+    var ok = Math.abs(total - 100) < 0.001;
+    sumEl.className = 'qb-sum ' + (ok ? 'ok' : 'bad');
+    sumEl.textContent = ok ? 'Adds up to 100%' : 'Adds up to ' + (Math.round(total * 100) / 100) + '% — it must be 100%';
+    return ok;
+  }
+  function valid(step) {
+    if (step === 1) {
+      var ok = name.value.trim().length > 0;
+      nameErr.hidden = ok;
+      name.setAttribute('aria-invalid', ok ? 'false' : 'true');
+      if (!ok) name.focus();
+      return ok;
+    }
+    if (step === 3) { var good = drawSplit(); if (!good) pct[0].focus(); return good; }
+    return true;
+  }
+  function esc(t) { var d = document.createElement('div'); d.textContent = t; return d.innerHTML; }
+  function review() {
+    var type = form.querySelector('input[name=template_id]:checked');
+    var rows = [
+      ['Customer', name.value.trim()],
+      ['Phone', document.getElementById('customer_phone').value.trim() || '—'],
+      ['Site', document.getElementById('customer_address').value.trim() || '—'],
+      ['Job', type ? type.parentNode.textContent.trim() : 'Custom'],
+      ['Notes', document.getElementById('customer_notes').value.trim() || '—'],
+      ['Payment', pct.map(function (el) { return (parseFloat(el.value) || 0) + '%'; }).join(' · ') + ' (deposit · during work · delivery)']
+    ];
+    document.getElementById('qbReview').innerHTML = rows.map(function (r) {
+      return '<div><dt>' + r[0] + '</dt><dd>' + esc(r[1]) + '</dd></div>';
+    }).join('');
+  }
+  function show(n, initial) {
+    current = n; reached = Math.max(reached, n);
+    steps.forEach(function (s) { s.hidden = Number(s.dataset.step) !== n; });
+    [].forEach.call(rail.querySelectorAll('button'), function (b) {
+      var k = Number(b.dataset.go);
+      if (k === n) b.setAttribute('aria-current', 'step'); else b.removeAttribute('aria-current');
+      b.classList.toggle('done', k < n);
+      b.disabled = k > reached;
+    });
+    back.hidden = n === 1; cancel.hidden = n !== 1;
+    next.hidden = n === 4; create.hidden = n !== 4;
+    if (n === 4) review();
+    var first = steps[n - 1].querySelector('input:not([type=hidden]),textarea');
+    if (initial) return;
+    if (first && n !== 4) first.focus({ preventScroll: true });
+    // Bring the step rail back into view if the merchant scrolled past it
+    // (scroll-margin-top leaves room for the reveal-on-scroll header).
+    if (form.getBoundingClientRect().top < 0) form.scrollIntoView({ block: 'start', behavior: 'smooth' });
+  }
+  next.addEventListener('click', function () { if (valid(current)) show(current + 1); });
+  back.addEventListener('click', function () { show(current - 1); });
+  rail.addEventListener('click', function (e) {
+    var b = e.target.closest('button[data-go]'); if (!b) return;
+    var k = Number(b.dataset.go);
+    if (k < current || (k <= reached && valid(current))) show(k);
+  });
+  pct.forEach(function (el) { el.addEventListener('input', drawSplit); });
+  name.addEventListener('input', function () { if (name.value.trim()) nameErr.hidden = true; });
+  // Enter moves forward instead of creating the quote half-way through.
+  form.addEventListener('keydown', function (e) {
+    if (e.key === 'Enter' && e.target.tagName === 'INPUT' && current < 4) { e.preventDefault(); next.click(); }
+  });
+  form.addEventListener('submit', function (e) {
+    if (!valid(1)) { e.preventDefault(); show(1); return; }
+    if (!drawSplit()) { e.preventDefault(); show(3); return; }
+    create.disabled = true; // no double quotes from a double tap
+  });
+  drawSplit();
+  // After a server-side error, open the step that needs fixing.
+  show({% if form %}{% if not form.customer_name %}1{% else %}3{% endif %}{% else %}1{% endif %}, true);
+})();
+</script>
+{% endblock %}

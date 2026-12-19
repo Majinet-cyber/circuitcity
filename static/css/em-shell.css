@@ -1,0 +1,87 @@
+/* Emajinet application shell: header, workspace switcher, notifications, avatar.
+ *
+ * Loaded after em-theme.css. One rule set for every vertical (they all extend base.html).
+ * Principle: only the business NAME may shrink (ellipsis; full name in the switcher menu
+ * and tooltip). The switcher chevron, notifications, avatar and their menus never shrink
+ * and never leave the viewport, whatever the business is called.
+ */
+
+/* The actions row: a flex row whose only flexible child is the workspace switcher. */
+body .cc-header .topbar { min-width: 0; }
+body .cc-header .topbar .cc-actions {
+  display: flex !important; flex-wrap: nowrap !important; align-items: center;
+  min-width: 0 !important; gap: 6px !important;
+}
+body .cc-header .topbar .cc-actions > * { flex: 0 0 auto !important; }           /* bell etc. keep size */
+body .cc-header .topbar .cc-actions > #tenantRoot { flex: 0 1 auto !important; min-width: 0 !important; }
+body .cc-header .topbar .topbar-user,
+body .cc-header .topbar #ccNotifRoot { flex: 0 0 auto !important; min-width: 44px; }
+
+/* The switcher pill */
+body .cc-header .tenant-pill {
+  display: flex !important; align-items: center; gap: .45rem;
+  max-width: 100%; min-width: 0; min-height: 44px; overflow: hidden;
+  white-space: nowrap;
+}
+body .cc-header .tenant-pill > .tenant-dot,
+body .cc-header .tenant-pill > .tenant-role,
+body .cc-header .tenant-pill > .tenant-caret { flex: 0 0 auto; }
+body .cc-header .tenant-pill > .tenant-name {
+  flex: 0 1 auto; min-width: 0; max-width: 28ch;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  overflow-wrap: normal; word-break: normal;                  /* never wrap inside the pill */
+}
+body .cc-header .tenant-pill > .tenant-role { white-space: nowrap; }
+
+@media (max-width: 1100px) { body .cc-header .tenant-pill > .tenant-name { max-width: 22ch; } }
+@media (max-width: 576px) {
+  body .cc-header .tenant-pill { padding: .45rem .65rem; gap: .35rem; }
+  body .cc-header .tenant-pill > .tenant-name { max-width: none; font-size: 13px; }
+}
+/* Very narrow phones: the role moves into the menu; the name keeps the space. */
+@media (max-width: 420px) {
+  body .cc-header .tenant-pill > .tenant-role { display: none; }
+}
+
+/* Menus stay inside the screen and show the full name. */
+body .cc-header .tenant-menu {
+  width: max-content; min-width: 240px; max-width: min(360px, calc(100vw - 16px));
+  max-height: min(70vh, 560px); overflow-y: auto;
+}
+body .cc-header .tenant-menu .tenant-item > span { min-width: 0; }
+body .cc-header .tenant-menu .tenant-ws-name {
+  flex: 1 1 auto; min-width: 0; white-space: normal; overflow-wrap: anywhere; line-height: 1.3;
+}
+body .cc-header .tenant-current {
+  padding: .8rem 1rem .7rem; border-bottom: 1px solid var(--line, #e5e7eb);
+}
+body .cc-header .tenant-current strong {
+  display: block; font-size: 14px; line-height: 1.3; color: var(--ink, #0f172a);
+  white-space: normal; overflow-wrap: anywhere;
+}
+body .cc-header .tenant-current span { display: block; font-size: 12px; color: #64748b; margin-top: 2px; }
+body .cc-header .tenant-search { padding: .4rem .75rem .5rem; }
+body .cc-header .tenant-search input {
+  width: 100%; padding: .45rem .6rem; border: 1px solid var(--line, #e5e7eb); border-radius: 8px; font-size: 13px;
+}
+body .cc-header .topbar-user .dropdown-menu,
+body .cc-header #ccNotifMenu { max-width: calc(100vw - 16px); }
+@media (max-width: 576px) {
+  body .cc-header #ccNotifMenu { min-width: min(320px, calc(100vw - 16px)) !important; }
+}
+
+/* Touch targets */
+body .cc-header .notif-btn, body .cc-header .user-btn { min-width: 44px; min-height: 44px; }
+
+/* Sidebar business name: two lines at most, then ellipsis (full name in the tooltip
+   and the workspace menu). */
+body .cc-sidebar .cc-brand { min-width: 0; text-decoration: none; }
+body .cc-sidebar .cc-brand > .logo { flex: 0 0 auto; }
+body .cc-sidebar .cc-brand-name {
+  min-width: 0; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2;
+  overflow: hidden; overflow-wrap: anywhere; line-height: 1.25; text-decoration: none;
+}
+
+/* Page headings that carry a business or product name: wrap long unbroken words
+   instead of widening the page (which pushed cards off the right edge on phones). */
+body main h1, body main h2, body main h3 { overflow-wrap: anywhere; min-width: 0; }

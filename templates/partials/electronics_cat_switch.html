@@ -1,0 +1,27 @@
+{# Phones / Laptops / Desktops / Accessories switcher. Args: base_url, active, counts, acc_url (the matching accessories page; tab hidden without it). #}
+<nav class="ecs" aria-label="What are you stocking?" data-testid="electronics-switch">
+  <a href="{{ base_url }}?category=phones" class="ecs-i{% if active == 'phones' %} on{% endif %}"{% if active == 'phones' %} aria-current="page"{% endif %}>
+    <span class="ecs-e" aria-hidden="true">📱</span><span class="ecs-t">Phones</span>{% if counts %}<span class="ecs-n">{{ counts.phones|default:0 }}</span>{% endif %}
+  </a>
+  <a href="{{ base_url }}?category=laptops" class="ecs-i{% if active == 'laptops' %} on{% endif %}"{% if active == 'laptops' %} aria-current="page"{% endif %}>
+    <span class="ecs-e" aria-hidden="true">💻</span><span class="ecs-t">Laptops</span>{% if counts %}<span class="ecs-n">{{ counts.laptops|default:0 }}</span>{% endif %}
+  </a>
+  <a href="{{ base_url }}?category=desktops" class="ecs-i{% if active == 'desktops' %} on{% endif %}"{% if active == 'desktops' %} aria-current="page"{% endif %}>
+    <span class="ecs-e" aria-hidden="true">🖥️</span><span class="ecs-t">Desktops</span>{% if counts %}<span class="ecs-n">{{ counts.desktops|default:0 }}</span>{% endif %}
+  </a>
+  {% if acc_url %}
+  <a href="{{ acc_url }}" class="ecs-i{% if active == 'accessories' %} on{% endif %}"{% if active == 'accessories' %} aria-current="page"{% endif %} data-testid="switch-accessories">
+    <span class="ecs-e" aria-hidden="true">🎧</span><span class="ecs-t">Accessories</span>{% if counts %}<span class="ecs-n">{{ counts.accessories|default:0 }}</span>{% endif %}
+  </a>
+  {% endif %}
+</nav>
+<style>
+  .ecs{display:flex;gap:4px;padding:4px;border-radius:16px;background:#eef2ff;margin:0 0 16px;max-width:680px;overflow-x:auto}
+  .ecs-i{flex:1;display:flex;align-items:center;justify-content:center;gap:6px;padding:9px 8px;border-radius:12px;text-decoration:none;color:#334155;font-weight:800;font-size:.9rem;transition:background .15s,transform .15s;min-width:0}
+  .ecs-i:hover{background:rgba(255,255,255,.7);color:#1e3a8a}
+  .ecs-i.on{background:linear-gradient(135deg,#1e3a8a,#7c3aed);color:#fff;box-shadow:0 6px 16px rgba(124,58,237,.25)}
+  .ecs-e{font-size:1.15rem;line-height:1}
+  .ecs-n{font-size:.72rem;font-weight:800;padding:2px 7px;border-radius:999px;background:rgba(15,23,42,.08)}
+  .ecs-i.on .ecs-n{background:rgba(255,255,255,.22)}
+  @media (max-width:420px){.ecs-t{font-size:.8rem}.ecs-e{font-size:1rem}}
+</style>

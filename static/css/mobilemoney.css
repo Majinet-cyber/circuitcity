@@ -1,0 +1,515 @@
+/* Mobile money uses the shared Emajinet controls and remains in normal flow above the bottom nav. */
+.mm {
+  max-width: 960px;
+  min-width: 0;
+  --mm-ink: #22271f;
+  --mm-warm: #faf5ed;
+}
+.mm h1 {
+  font-size: clamp(1.55rem, 3vw, 2rem);
+  color: var(--mm-ink);
+  line-height: 1.15;
+  letter-spacing: -0.035em;
+}
+.mm h2,
+.mm legend,
+.mm-legend {
+  font-size: 1.04rem;
+  font-weight: 660;
+  color: var(--mm-ink);
+}
+.mm .em-head {
+  align-items: center;
+}
+.mm .mm-kicker {
+  color: #706454;
+  font-weight: 650;
+  font-size: 0.76rem;
+  margin-bottom: 5px;
+}
+.mm-tabs {
+  max-width: 100%;
+}
+.mm-tabs a {
+  flex-shrink: 0;
+}
+.mm a:focus-visible,
+.mm button:focus-visible,
+.mm summary:focus-visible {
+  outline: 3px solid var(--em-brand);
+  outline-offset: 2px;
+}
+.mm .mm-link,
+.mm-heading a {
+  color: #934613;
+  font-weight: 650;
+  font-size: 0.85rem;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+}
+.mm .mm-balances,
+.mm-columns,
+.mm-earnings {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+.mm-balance,
+.mm-earnings article {
+  border-radius: 14px;
+  padding: 17px clamp(12px, 2.3vw, 23px);
+  background: #eef2ed;
+  color: #263a2d;
+  overflow-wrap: anywhere;
+}
+.mm-balance.cash {
+  background: var(--mm-warm);
+  color: #4d3826;
+}
+.mm-balance-label,
+.mm-heading,
+.mm-line,
+.mm-dl > div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.mm-balance-label,
+.mm-balance > span {
+  font-size: 0.9rem;
+  font-weight: 650;
+}
+.mm-balance-label svg {
+  width: 45px;
+  height: 29px;
+  flex-shrink: 0;
+}
+.mm-balance > strong {
+  display: block;
+  margin: 7px 0 2px;
+  font-size: clamp(1.25rem, 3.4vw, 2.3rem);
+  line-height: 1.12;
+  font-weight: 690;
+  letter-spacing: -0.045em;
+  font-variant-numeric: tabular-nums;
+}
+.mm-balance small,
+.mm-earnings small {
+  display: block;
+  font-size: 0.76rem;
+}
+.mm-actions {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 8px;
+  margin: 16px 0;
+}
+.mm-actions a,
+.mm-choice > span {
+  text-decoration: none;
+  color: var(--em-text);
+  border: 1px solid var(--em-border);
+  border-radius: 10px;
+  background: white;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-height: 50px;
+  text-align: center;
+  padding: 8px;
+  font-size: 0.86rem;
+  font-weight: 610;
+  cursor: pointer;
+}
+.mm-actions a {
+  flex-direction: column;
+}
+.mm-icon {
+  width: 22px;
+  height: 22px;
+  flex-shrink: 0;
+  color: #80563b;
+}
+.mm-actions a:hover,
+.mm-choice > span:hover {
+  border-color: #b48665;
+  background: #fffaf5;
+}
+.mm-actions a:active,
+.mm-choice > span:active {
+  transform: scale(0.98);
+}
+.mm-section {
+  margin: 16px 0;
+  padding: 17px clamp(12px, 2vw, 21px);
+  background: var(--em-surface);
+  border: 1px solid var(--em-border);
+  border-radius: 13px;
+  min-width: 0;
+}
+.mm-columns > .mm-section {
+  margin: 0;
+}
+.mm-heading {
+  flex-wrap: wrap;
+  margin-bottom: 5px;
+}
+.mm-heading h2,
+.mm legend {
+  margin: 0;
+}
+.mm-dl {
+  margin: 0;
+}
+.mm-dl > div,
+.mm-list li,
+.mm-entry {
+  border-bottom: 1px solid var(--em-border);
+  padding: 10px 0;
+  min-width: 0;
+}
+.mm-dl > div:last-child,
+.mm-list li:last-child,
+.mm-entry:last-child {
+  border-bottom: 0;
+}
+.mm-dl dt {
+  font-weight: 460;
+  color: #535754;
+}
+.mm-dl dd,
+.mm-line b {
+  margin: 0;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  font-weight: 650;
+  overflow-wrap: anywhere;
+}
+.mm-line > * {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.mm-line small {
+  display: block;
+  color: var(--em-muted);
+}
+.mm-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.mm-list a {
+  text-decoration: none;
+  color: inherit;
+  min-height: 44px;
+}
+.mm-metrics {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  font-size: 0.85rem;
+  margin-top: 9px;
+}
+.mm .mm-notice {
+  background: #fff6e9;
+  padding: 12px 14px;
+  border-left: 3px solid #c87331;
+  border-radius: 6px;
+  margin: 12px 0;
+}
+.mm-notice a {
+  color: #804016;
+  font-weight: 650;
+}
+.mm-warn,
+.mm-notice.warn {
+  color: #92400e;
+}
+.mm-good {
+  color: var(--em-ok);
+  font-weight: 650;
+}
+.mm .mm-empty {
+  padding: 12px 0;
+  color: var(--em-muted);
+}
+.mm summary {
+  display: list-item;
+  min-height: 44px;
+  padding: 11px 0;
+  cursor: pointer;
+  font-weight: 620;
+}
+.mm-more > summary {
+  font-size: 0.86rem;
+  color: #525754;
+}
+.mm details.mm-section {
+  padding-top: 4px;
+  padding-bottom: 4px;
+}
+.mm details[open].mm-section {
+  padding-bottom: 16px;
+}
+.mm-form {
+  display: grid;
+  gap: 16px;
+}
+.mm-form > button {
+  justify-self: start;
+}
+.mm-form fieldset {
+  border: 0;
+  padding: 0;
+  margin: 0;
+  min-width: 0;
+}
+.mm-form legend {
+  float: none;
+  margin-bottom: 9px;
+  width: auto;
+}
+.mm-form .em-field,
+.mm-inline .em-field {
+  margin: 0;
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+.mm-form .em-row,
+.mm-more .em-row {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.mm-tiles {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 7px;
+}
+.mm-tiles.small {
+  grid-template-columns: repeat(auto-fit, minmax(min(120px, 100%), 1fr));
+}
+.mm-choice {
+  position: relative;
+  min-width: 0;
+}
+.mm-choice input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+.mm-choice > span {
+  height: 100%;
+  line-height: 1.2;
+  pointer-events: none;
+}
+.mm-choice input:checked + span {
+  background: var(--em-brand-soft);
+  border-color: #c45b22;
+  box-shadow: inset 0 0 0 1px #c45b22;
+  color: #743611;
+}
+.mm-choice input:focus-visible + span {
+  outline: 3px solid var(--em-brand);
+  outline-offset: 2px;
+}
+.mm-choice img {
+  width: 24px;
+  height: 24px;
+  object-fit: contain;
+}
+.mm-amount {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  border-bottom: 2px solid #bc6030;
+  padding: 3px 2px;
+}
+.mm-amount > span {
+  color: #766451;
+  font-size: 1rem;
+}
+.mm-amount input {
+  min-width: 0;
+  width: 100%;
+  font: inherit;
+  font-size: clamp(1.65rem, 5vw, 2.6rem);
+  line-height: 1.3;
+  background: transparent;
+  border: 0;
+  color: var(--mm-ink);
+}
+.mm-chips,
+.mm-inline {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: end;
+}
+.mm-chips .em-btn {
+  min-height: 44px;
+  font-size: 0.81rem;
+  padding: 6px 10px;
+}
+.mm-effect {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  background: #f4f5f1;
+  padding: 12px;
+  gap: 10px;
+  border-radius: 10px;
+}
+.mm-effect small,
+.mm-effect b {
+  display: block;
+  overflow-wrap: anywhere;
+}
+.mm-effect small {
+  color: #51584f;
+  font-size: 0.76rem;
+}
+.mm-tick {
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  background: var(--em-ok);
+  color: white;
+  display: grid;
+  place-items: center;
+  margin: 0 auto 14px;
+}
+.mm-receipt {
+  max-width: 470px;
+  margin: 28px auto;
+  padding: 24px;
+  background: white;
+  border-radius: 16px;
+  border: 1px solid var(--em-border);
+  text-align: center;
+}
+.mm-receipt h1 {
+  font-size: 2.2rem;
+  overflow-wrap: anywhere;
+}
+.mm-receipt .mm-dl {
+  text-align: left;
+  margin: 20px 0;
+}
+.mm-receipt .em-help {
+  margin-top: 12px;
+}
+.mm-earnings {
+  grid-template-columns: repeat(auto-fit, minmax(min(140px, 100%), 1fr));
+}
+.mm-earnings article {
+  background: var(--mm-warm);
+}
+.mm-earnings strong {
+  display: block;
+  font-size: 1.4rem;
+  letter-spacing: -0.035em;
+}
+.mm progress {
+  width: 100%;
+  height: 7px;
+  accent-color: #a85120;
+}
+.mm-chart {
+  position: relative;
+  width: 100%;
+  height: 195px;
+}
+.mm :is(input, textarea, select, button) {
+  scroll-margin-block: 80px 105px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .mm-tick {
+    animation: mm-arrive 0.28s ease-out both;
+  }
+  .mm-tick path {
+    stroke-dasharray: 22;
+    animation: mm-draw 0.35s 0.06s both;
+  }
+  @keyframes mm-arrive {
+    from {
+      opacity: 0;
+      transform: scale(0.8);
+    }
+  }
+  @keyframes mm-draw {
+    from {
+      stroke-dashoffset: 22;
+    }
+    to {
+      stroke-dashoffset: 0;
+    }
+  }
+}
+@media (max-width: 700px) {
+  .mm-actions {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .mm-columns {
+    grid-template-columns: 1fr;
+  }
+  .mm-tiles {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .mm-form > button {
+    width: 100%;
+  }
+  .mm {
+    padding: 8px 0 110px;
+  }
+  .mm-balance-label {
+    flex-wrap: wrap-reverse;
+    gap: 3px;
+  }
+  .mm-balance-label svg {
+    width: 34px;
+    height: 23px;
+  }
+}
+@media (max-width: 400px) {
+  .mm-balances,
+  .mm-earnings {
+    gap: 6px;
+  }
+  .mm-balance {
+    padding: 12px 9px;
+  }
+  .mm-balance-label svg {
+    width: 23px;
+    height: 19px;
+  }
+  .mm-form .em-row,
+  .mm-more .em-row {
+    grid-template-columns: 1fr;
+  }
+  .mm-tabs a {
+    padding-inline: 9px;
+  }
+  .mm-dl > div {
+    align-items: start;
+    gap: 7px;
+  }
+}
+
+@media (max-width: 700px) {
+  .mm[data-mm-page="dashboard"] .mm-tabs {
+    display: none;
+  }
+  .mm[data-mm-page="dashboard"] .em-head {
+    margin-top: 14px;
+  }
+}
+.mm .mm-amount input[type="number"] {
+  font-size: clamp(1.65rem, 5vw, 2.6rem) !important;
+}

@@ -1,0 +1,38 @@
+{% load humanize ui_icons %}
+{% if game %}
+<section class="sgs" style="--sgs-accent:{{ accent }}" data-testid="sale-game-strip" aria-label="Today's selling">
+<style>
+  .sgs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr)) 1.4fr;gap:10px;margin:0 0 16px;font-variant-numeric:tabular-nums}
+  .sgs>div{background:#fff;border:1px solid #e3e8e4;border-radius:12px;padding:10px 14px;min-width:0}
+  .sgs .k{font-size:.7rem;font-weight:600;letter-spacing:.05em;text-transform:uppercase;color:#5f6b64;margin:0 0 4px;display:flex;align-items:center;gap:5px}
+  .sgs .k .ui-icon,.sgs .k .bi{color:var(--sgs-accent)}
+  .sgs .v{font-size:1.1rem;font-weight:750;margin:0;color:#14201a;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .sgs .s{font-size:.76rem;color:#5f6b64;margin:2px 0 0}
+  .sgs .bar{height:6px;border-radius:99px;background:#eef1ee;overflow:hidden;margin-top:6px}
+  .sgs .bar i{display:block;height:100%;background:var(--sgs-accent);border-radius:99px}
+  .sgs .nudge{display:flex;align-items:center;gap:10px;background:color-mix(in srgb,var(--sgs-accent) 8%,#fff);border-color:color-mix(in srgb,var(--sgs-accent) 30%,#fff)}
+  .sgs .nudge p{margin:0;font-size:.86rem;font-weight:600;color:#14201a}
+  .sgs .nudge .ui-icon,.sgs .nudge .bi{font-size:1.25rem;color:var(--sgs-accent)}
+  .sgs .flame.off{color:#c3cbc6}
+  @media (max-width:760px){.sgs{grid-template-columns:1fr 1fr}.sgs .nudge{grid-column:1/-1}}
+</style>
+  <div>
+    <p class="k">{% icon "calendar-day" %} Today</p>
+    <p class="v">MK {{ game.today.revenue|floatformat:0|intcomma }}</p>
+    <p class="s">{{ game.today.units }} {% if game.today.units == 1 %}{{ game.unit_word }}{% else %}{{ game.unit_plural }}{% endif %}{% if game.today.vs_yesterday is not None %} · {% if game.today.vs_yesterday >= 0 %}+{% endif %}{{ game.today.vs_yesterday }}% vs yesterday{% endif %}</p>
+  </div>
+  <div>
+    <p class="k"><span class="flame{% if not game.streak %} off{% endif %}">{% icon "fire" %}</span> Streak</p>
+    <p class="v">{{ game.streak }} day{{ game.streak|pluralize }}</p>
+    <p class="s">{{ game.level.name }} seller{% if game.level.next %} · {{ game.level.progress }}% to {{ game.level.next }}{% endif %}</p>
+  </div>
+  <div>
+    <p class="k">{% icon "bullseye" %} {{ game.month.label }}</p>
+    <p class="v">MK {{ game.month.revenue|floatformat:0|intcomma }}</p>
+    {% if game.target.amount %}<div class="bar" role="progressbar" aria-valuenow="{{ game.target.progress }}" aria-valuemin="0" aria-valuemax="100"><i style="width:{{ game.target.progress }}%"></i></div>
+    <p class="s">{{ game.target.progress }}% of MK {{ game.target.amount|floatformat:0|intcomma }}</p>
+    {% else %}<p class="s">No target set yet</p>{% endif %}
+  </div>
+  <div class="nudge" role="status">{% if game.target.hit %}{% icon "trophy" %}{% else %}{% icon "lightning-charge" %}{% endif %}<p>{{ game.nudge }}</p></div>
+</section>
+{% endif %}

@@ -1,0 +1,121 @@
+{% load humanize static marketplace_media %}<!DOCTYPE html>
+<html lang="en">
+<head>
+{% include "marketplace/_head.html" %}
+<title>{{ storefront.display_name|default:business.name }} · Emajinet Marketplace</title>
+<meta name="description" content="{% if storefront.description %}{{ storefront.description|truncatewords:25 }}{% else %}Listings from {{ business.name }} on Emajinet Marketplace.{% endif %}">
+</head>
+<body class="mp">
+
+{% url 'marketplace:business' business.slug as store_url %}
+{% include "marketplace/_header.html" with crumb_url=store_url crumb_label=business.name %}
+
+<main id="main">
+
+  {# ── Storefront header ───────────────────────────────────────────────── #}
+  <section class="mp-store" aria-labelledby="mp-store-title">
+    {% with banner_url=storefront.banner_image|safe_media_url %}
+      {% if banner_url %}<img class="mp-store-banner" src="{{ banner_url }}" alt="">{% endif %}
+    {% endwith %}
+    <div class="mp-wrap mp-store-in">
+      {% with store_logo=storefront.logo|safe_media_url business_logo=business.logo|safe_media_url %}
+      {% if store_logo %}<img class="mp-store-logo" src="{{ store_logo }}" alt="">
+      {% elif business_logo %}<img class="mp-store-logo" src="{{ business_logo }}" alt="">
+      {% else %}<span class="mp-mono" aria-hidden="true">{{ storefront.display_name|default:business.name|mp_initials }}</span>{% endif %}
+      {% endwith %}
+      <div class="mp-store-txt">
+        {% with cat=business.business_kind|mp_category %}{% if cat %}<p class="mp-eyebrow" style="margin:0">{{ cat }}</p>{% endif %}{% endwith %}
+        <h1 id="mp-store-title">{{ storefront.display_name|default:business.name }}</h1>
+        {% if storefront.description %}<p>{{ storefront.description }}</p>{% endif %}
+        <div class="mp-store-meta">
+          <span>{{ page_obj.paginator.count|intcomma }} listing{{ page_obj.paginator.count|pluralize }}</span>
+          {% if storefront.display_address %}<span>{{ storefront.display_address }}</span>{% endif %}
+          {% if storefront.verified_status %}<span class="ok">Verified</span>{% endif %}
+          {% for badge in storefront.badge_list %}<span>{{ badge }}</span>{% endfor %}
+        </div>
+        {% if storefront_contact_links.whatsapp or storefront_contact_links.phone or storefront_contact_links.email or storefront_contact_links.website or storefront_contact_links.facebook or storefront_contact_links.instagram %}
+        <div class="mp-store-contact">
+          {% if storefront_contact_links.whatsapp %}<a class="mp-btn" href="{{ storefront_contact_links.whatsapp }}" target="_blank" rel="noopener noreferrer">WhatsApp</a>{% endif %}
+          {% if storefront_contact_links.phone %}<a class="mp-btn mp-btn--ghost" href="tel:{{ storefront_contact_links.phone }}">Call</a>{% endif %}
+          {% if storefront_contact_links.email %}<a class="mp-btn mp-btn--ghost" href="mailto:{{ storefront_contact_links.email }}">Email</a>{% endif %}
+          {% if storefront_contact_links.website %}<a class="mp-btn mp-btn--ghost" href="{{ storefront_contact_links.website }}" target="_blank" rel="noopener noreferrer">Website</a>{% endif %}
+          {% if storefront_contact_links.facebook %}<a class="mp-btn mp-btn--ghost" href="{{ storefront_contact_links.facebook }}" target="_blank" rel="noopener noreferrer">Facebook</a>{% endif %}
+          {% if storefront_contact_links.instagram %}<a class="mp-btn mp-btn--ghost" href="{{ storefront_contact_links.instagram }}" target="_blank" rel="noopener noreferrer">Instagram</a>{% endif %}
+        </div>
+        {% endif %}
+      </div>
+    </div>
+  </section>
+
+  <div class="mp-wrap mp-main">
+    {% if messages %}{% for m in messages %}<div class="mp-msg {{ m.tags }}" role="status">{{ m }}</div>{% endfor %}{% endif %}
+
+    {% if page_obj.object_list %}
+    <div class="mp-grid">
+      {% for listing in page_obj %}
+      <div class="mp-card-wrap">
+        {% url 'marketplace:listing' business.slug listing.listing_slug as listing_url %}
+        {% include "marketplace/_card.html" with listing=listing href=listing_url currency=storefront_currency show_seller=False %}
+        <div class="mp-card-act">
+          <button class="mp-btn mp-btn--ghost" type="button" data-enquire="{{ listing.pk }}" data-title="{{ listing.title }}"
+                  data-action="{% url 'inventory:submit_enquiry' listing.pk %}">{{ vertical_config.cta_label|default:"Enquire" }}</button>
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+
+    {% if page_obj.has_other_pages %}
+    <nav class="mp-pager" aria-label="Pages">
+      {% if page_obj.has_previous %}<a class="mp-btn mp-btn--ghost" href="?page={{ page_obj.previous_page_number }}">Previous</a>{% endif %}
+      <span>Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }}</span>
+      {% if page_obj.has_next %}<a class="mp-btn mp-btn--ghost" href="?page={{ page_obj.next_page_number }}">Next</a>{% endif %}
+    </nav>
+    {% endif %}
+
+    {% else %}
+    <div class="mp-empty" data-testid="empty-state">
+      <h3>No listings yet</h3>
+      <p>{{ storefront.display_name|default:business.name }} hasn't published any listings yet.</p>
+      <div class="mp-empty-actions"><a class="mp-btn mp-btn--ghost" href="{% url 'marketplace:home' %}">Browse the Marketplace</a></div>
+    </div>
+    {% endif %}
+  </div>
+</main>
+
+{% comment %}Enquiry: a native dialog (no external scripts); the listing page has the same form.{% endcomment %}
+<dialog class="mp-dialog" id="mpEnquiry" aria-labelledby="mpEnquiryTitle">
+  <form method="post" class="mp-dialog-in" id="mpEnquiryForm" action="">
+    {% csrf_token %}
+    <div class="mp-dialog-head">
+      <h2 id="mpEnquiryTitle">Message {{ storefront.display_name|default:business.name }}</h2>
+      <button class="mp-x" type="button" data-close aria-label="Close">&times;</button>
+    </div>
+    <p>About <strong id="mpEnquiryItem"></strong>. The seller replies by email or phone.</p>
+    <label class="mp-field">Your name<input type="text" name="name" autocomplete="name"></label>
+    <label class="mp-field">Email *<input type="email" name="email" required autocomplete="email"></label>
+    <label class="mp-field">Phone (optional)<input type="tel" name="phone" autocomplete="tel"></label>
+    <label class="mp-field">Message<textarea name="message" rows="3" id="mpEnquiryMsg"></textarea></label>
+    <button class="mp-btn mp-btn--orange mp-btn--block" type="submit">Send enquiry</button>
+  </form>
+</dialog>
+
+{% include "marketplace/_footer.html" %}
+
+<script>
+(function(){
+  var d=document.getElementById('mpEnquiry'); if(!d||typeof d.showModal!=='function') return;
+  var f=document.getElementById('mpEnquiryForm'), item=document.getElementById('mpEnquiryItem'), msg=document.getElementById('mpEnquiryMsg');
+  document.querySelectorAll('[data-enquire]').forEach(function(b){
+    b.addEventListener('click',function(){
+      f.action=b.dataset.action; item.textContent=b.dataset.title;
+      if(!msg.dataset.typed) msg.value="Hi, I'm interested in "+b.dataset.title+". Please contact me.";
+      d.showModal();
+    });
+  });
+  msg.addEventListener('input',function(){msg.dataset.typed='1';});
+  d.querySelector('[data-close]').addEventListener('click',function(){d.close();});
+  d.addEventListener('click',function(e){if(e.target===d) d.close();});
+})();
+</script>
+</body>
+</html>

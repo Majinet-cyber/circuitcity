@@ -1,0 +1,53 @@
+{% extends "base.html" %}
+{% load static humanize %}
+{% block title %}Membership plans · {{ business.name }}{% endblock %}
+{% block header_title %}Gym{% endblock %}
+{% block extra_head %}<link rel="stylesheet" href="{% static 'css/em-ui.css' %}">{% endblock %}
+{% block content %}
+<div class="em">
+  <div class="em-head">
+    <div><h1>Membership plans</h1><p class="muted">Your own plans: any length, any price.</p></div>
+    <a class="em-btn" href="{% url 'gym:add_payment' %}">Record payment</a>
+  </div>
+  {% for m in messages %}<div class="em-alert {% if m.tags == 'error' %}em-alert-error{% else %}em-alert-ok{% endif %}" role="status">{{ m }}</div>{% endfor %}
+
+  <div class="em-grid em-grid-2">
+    <section class="em-card">
+      {% if plans %}
+      <div class="em-scroll"><table class="em-table" data-testid="plans-table">
+        <thead><tr><th>Plan</th><th class="num">Days</th><th class="num">Price</th><th></th></tr></thead>
+        <tbody>
+        {% for p in plans %}
+          <tr{% if not p.is_active %} class="muted"{% endif %}>
+            <td>{{ p.name }}{% if not p.is_active %} <span class="muted">(retired)</span>{% endif %}</td>
+            <td class="num">{{ p.duration_days }}</td>
+            <td class="num">MWK {{ p.price|floatformat:0|intcomma }}</td>
+            <td>{% if can_edit %}
+              <form method="post" style="display:inline">{% csrf_token %}
+                <input type="hidden" name="plan_id" value="{{ p.pk }}"><input type="hidden" name="action" value="toggle">
+                <button class="em-btn em-btn-ghost" type="submit">{% if p.is_active %}Retire{% else %}Offer again{% endif %}</button>
+              </form>{% endif %}</td>
+          </tr>
+        {% endfor %}
+        </tbody>
+      </table></div>
+      {% else %}
+      <p class="muted">No plans yet. Add daily, weekly, monthly or any other plan you sell.</p>
+      {% endif %}
+    </section>
+
+    {% if can_edit %}
+    <form method="post" class="em-card" data-testid="plan-form">
+      {% csrf_token %}
+      <h2>Add a plan</h2>
+      <div class="em-field"><label class="em-label" for="pn">Name</label><input class="em-input" id="pn" name="name" required placeholder="e.g. Monthly, Student 3 months"></div>
+      <div class="em-row">
+        <div class="em-field"><label class="em-label" for="pd">Length (days)</label><input class="em-input num" id="pd" name="duration_days" inputmode="numeric" required placeholder="30"></div>
+        <div class="em-field"><label class="em-label" for="pp">Price</label><div class="em-input-affix"><span>MK</span><input class="em-input num" id="pp" name="price" inputmode="decimal" required></div></div>
+      </div>
+      <button class="em-btn em-btn-primary" type="submit">Save plan</button>
+    </form>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

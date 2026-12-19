@@ -1,0 +1,63 @@
+{% load humanize %}
+<style>
+  .td { display:grid; grid-template-columns:minmax(0,1.2fr) minmax(0,1fr); gap:16px; margin:4px 0 26px; }
+  @media (max-width: 991px) { .td { grid-template-columns:minmax(0,1fr); } }
+  .td-card { background:#fff; border:1px solid #e5e7eb; border-radius:14px; padding:16px 18px; min-width:0; }
+  .td-h { display:flex; justify-content:space-between; align-items:baseline; gap:8px; margin:0 0 10px; }
+  .td-h h2 { font-size:.95rem; font-weight:700; color:#0f172a; margin:0; }
+  .td-h small { color:#64748b; font-size:.75rem; }
+  .td-acts { list-style:none; margin:0; padding:0; }
+  .td-acts li { border-top:1px solid #f1f5f9; }
+  .td-acts li:first-child { border-top:0; }
+  .td-acts a { display:grid; grid-template-columns:8px minmax(0,1fr) auto; gap:12px; align-items:center; padding:10px 2px;
+    color:inherit; text-decoration:none; }
+  .td-acts a:hover .td-t { text-decoration:underline; }
+  .td-lv { width:8px; height:8px; border-radius:50%; }
+  .td-lv.critical { background:#dc2626; } .td-lv.high { background:#ea580c; } .td-lv.medium { background:#ca8a04; } .td-lv.low { background:#94a3b8; }
+  .td-t { font-weight:600; color:#0f172a; font-size:.9rem; }
+  .td-d { color:#64748b; font-size:.8rem; overflow-wrap:anywhere; }
+  .td-go { color:#94a3b8; font-size:.85rem; }
+  .td-empty { color:#047857; font-size:.9rem; padding:6px 0; }
+  .td-nums { display:grid; grid-template-columns:repeat(auto-fit,minmax(86px,1fr)); gap:14px 12px; }
+  .td-n b { display:block; font-size:1.15rem; font-weight:750; color:#0f172a; font-variant-numeric:tabular-nums; line-height:1.2; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .td-n b small { font-size:.7rem; font-weight:600; color:#64748b; margin-right:3px; }
+  .td-n span { font-size:.72rem; color:#64748b; text-transform:uppercase; letter-spacing:.04em; }
+  .td-sep { border:0; border-top:1px solid #f1f5f9; margin:14px 0; }
+  .td-foot { font-size:.72rem; color:#94a3b8; margin-top:10px; }
+</style>
+<section class="td" aria-label="Today" data-testid="hq-today">
+  <div class="td-card">
+    <div class="td-h"><h2>What needs you today</h2><small>Most urgent first</small></div>
+    {% if cc.actions %}
+    <ul class="td-acts">
+      {% for a in cc.actions %}
+      <li><a href="{{ a.url }}"><span class="td-lv {{ a.level }}" title="{{ a.level|capfirst }}"></span>
+        <span><span class="td-t">{{ a.title }}</span><br><span class="td-d">{{ a.detail }}</span></span>
+        <i class="bi bi-chevron-right td-go" aria-hidden="true"></i></a></li>
+      {% endfor %}
+    </ul>
+    {% else %}
+    <p class="td-empty"><i class="bi bi-check2-circle"></i> Nothing needs action right now.</p>
+    {% endif %}
+  </div>
+
+  <div class="td-card">
+    <div class="td-h"><h2>Emajinet revenue</h2><small>Subscriptions only</small></div>
+    <div class="td-nums">
+      <div class="td-n"><b><small>MWK</small>{{ cc.revenue.mrr|floatformat:0|intcomma }}</b><span>MRR</span></div>
+      <div class="td-n"><b><small>MWK</small>{{ cc.revenue.collected_30d|floatformat:0|intcomma }}</b><span>Collected 30d</span></div>
+      <div class="td-n"><b><small>MWK</small>{{ cc.revenue.outstanding_total|floatformat:0|intcomma }}</b><span>Outstanding ({{ cc.revenue.outstanding_count }})</span></div>
+      <div class="td-n"><b>{{ cc.subs.paying }}</b><span>Paying</span></div>
+      <div class="td-n"><b>{{ cc.subs.trial }}</b><span>On trial</span></div>
+      <div class="td-n"><b>{{ cc.subs.at_risk }}</b><span>At risk</span></div>
+    </div>
+    <hr class="td-sep">
+    <div class="td-h"><h2>Businesses trading</h2><small>of {{ cc.activity.total }} active workspaces</small></div>
+    <div class="td-nums">
+      <div class="td-n"><b>{{ cc.activity.active_1d }}</b><span>Today</span></div>
+      <div class="td-n"><b>{{ cc.activity.active_7d }}</b><span>7 days</span></div>
+      <div class="td-n"><b>{{ cc.activity.active_30d }}</b><span>30 days</span></div>
+    </div>
+    <p class="td-foot">Trading = {{ cc.activity.definition }} MRR counts paying plans only (yearly plans ÷ 12); merchant takings are not Emajinet revenue.</p>
+  </div>
+</section>

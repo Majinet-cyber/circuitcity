@@ -15,15 +15,7 @@ from django.utils import timezone
 
 User = settings.AUTH_USER_MODEL
 
-
-def q2(x: Optional[Decimal]) -> Decimal:
-    """Quantize to 2 dp (HALF_UP)."""
-    from decimal import ROUND_HALF_UP
-    if x is None:
-        return Decimal("0.00")
-    if not isinstance(x, Decimal):
-        x = Decimal(str(x))
-    return x.quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
+from .money import q2
 
 
 # ----------------------------------------------------------------------
@@ -168,23 +160,34 @@ class AgentWalletTransaction(models.Model):
             from django.core.exceptions import ValidationError
             raise ValidationError("Transaction amount must be non-negative. Use is_debit for direction.")
         
-        # If this is a new transaction, update the wallet balance
+        # New transaction: move the wallet balance and write this row in ONE
+        # atomic block, reading the balance from a locked row (never from a
+        # possibly stale in-memory wallet), so concurrent postings can't be
+        # lost and a failed insert never leaves the balance changed.
         if not self.pk:
-            # Get the wallet and update balance
-            wallet = self.wallet
-            if self.is_debit:
-                new_balance = wallet.balance - self.amount
-                if new_balance < Decimal("0.00"):
-                    from django.core.exceptions import ValidationError
-                    raise ValidationError(
-                        f"Insufficient balance. Current: {wallet.balance}, Deduction: {self.amount}"
-                    )
+            from django.db import transaction
+
+            with transaction.atomic():
+                wallet = AgentWallet.objects.select_for_update().get(pk=self.wallet_id)
+                if self.is_debit:
+                    new_balance = wallet.balance - self.amount
+                    if new_balance < Decimal("0.00"):
+                        from django.core.exceptions import ValidationError
+                        raise ValidationError(
+                            f"Insufficient balance. Current: {wallet.balance}, Deduction: {self.amount}"
+                        )
+                else:
+                    new_balance = wallet.balance + self.amount
                 wallet.balance = new_balance
-            else:
-                wallet.balance += self.amount
-            
-            wallet.save(update_fields=["balance", "updated_at"])
-        
+                wallet.save(update_fields=["balance", "updated_at"])
+                super().save(*args, **kwargs)
+            # Keep the caller's wallet object in step with the database.
+            try:
+                self.wallet.balance = wallet.balance
+            except Exception:
+                pass
+            return
+
         super().save(*args, **kwargs)
 
     def delete(self, *args, **kwargs):

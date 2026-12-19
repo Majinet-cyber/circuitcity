@@ -1,0 +1,172 @@
+{% load humanize static marketplace_media tenga %}<!DOCTYPE html>
+<html lang="en">
+<head>
+{% include "marketplace/_head.html" %}
+<title>{% if vertical_label %}{{ vertical_label }} · {% endif %}Emajinet Marketplace · Buy from local businesses</title>
+<meta name="description" content="Buy from real local businesses on Emajinet Marketplace: phones, fashion, farm produce, cars, solar and more, listed by businesses that run on Emajinet.">
+<link rel="canonical" href="{{ request.scheme }}://{{ request.get_host }}{% url 'marketplace:home' %}">
+</head>
+<body class="mp">
+
+{% include "marketplace/_header.html" %}
+
+<main id="main">
+
+  {# ── Hero: one job — help people find something. ───────────────────── #}
+  <section class="mp-hero" aria-labelledby="mp-title">
+    <div class="mp-wrap">
+      <p class="mp-eyebrow">Emajinet Marketplace</p>
+      <h1 id="mp-title">Buy from real local businesses.</h1>
+      <p class="mp-lead">Every listing belongs to a business that runs its shop on Emajinet. Contact the seller directly, or pay online where checkout is offered.</p>
+
+      <form class="mp-search" method="get" action="{% url 'marketplace:home' %}" role="search">
+        {% if vertical_filter %}<input type="hidden" name="vertical" value="{{ vertical_filter }}">{% endif %}
+        <label>
+          <span class="mp-sr">Search listings and businesses</span>
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
+          <input type="search" name="q" value="{{ search_q }}" placeholder="What are you looking for?" autocomplete="off" maxlength="100">
+        </label>
+        <label class="mp-area">
+          <span class="mp-sr">Area</span>
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 21s-7-5.6-7-11a7 7 0 0 1 14 0c0 5.4-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/></svg>
+          <input type="text" name="location" value="{{ location_q }}" placeholder="Area, e.g. Lilongwe" autocomplete="off" maxlength="60">
+        </label>
+        <button class="mp-btn mp-btn--orange" type="submit">Search</button>
+      </form>
+
+      {# Real numbers only; nothing is shown when there is nothing to count. #}
+      <p class="mp-stats" data-testid="trust-band">{% if total_listings %}<b>{{ total_listings|intcomma }}</b> listing{{ total_listings|pluralize }} from <b>{{ total_businesses|intcomma }}</b> local business{{ total_businesses|pluralize:"es" }}{% else %}Listings appear here as businesses publish them.{% endif %}</p>
+    </div>
+  </section>
+
+  {# ── Categories that customers can actually open, with real counts. ── #}
+  {% if categories %}
+  <nav class="mp-cats" aria-label="Categories" data-testid="categories-section">
+    <div class="mp-wrap mp-cats-in">
+      <a class="mp-chip" href="{% url 'marketplace:home' %}" {% if not vertical_filter %}aria-current="page"{% endif %}>All <small>{{ total_listings|intcomma }}</small></a>
+      {% for c in categories %}
+      <a class="mp-chip" href="{% url 'marketplace:home' %}?vertical={{ c.key|urlencode }}" {% if vertical_filter == c.key %}aria-current="page"{% endif %}>{{ c.label }} <small>{{ c.count|intcomma }}</small></a>
+      {% endfor %}
+    </div>
+  </nav>
+  {% endif %}
+
+  <div class="mp-wrap mp-main">
+
+    {# Tenga financing: one row, outside the results (not counted, ranked or paginated). #}
+    {% if tenga_variant and page_obj.number == 1 %}{% tenga_financing tenga_variant "row" "marketplace-financing" %}{% endif %}
+
+    {# ── Businesses (unfiltered first page only) ─────────────────────── #}
+    {% if featured_businesses and not has_filters and page_obj.number == 1 %}
+    <section class="mp-section" aria-labelledby="mp-biz-title">
+      <div class="mp-section-head"><h2 id="mp-biz-title">Businesses on the Marketplace</h2></div>
+      <div class="mp-biz-rail">
+        {% for biz in featured_businesses %}
+        {% with storefront=biz.safe_storefront %}
+        <a class="mp-biz" href="{% url 'marketplace:business' biz.slug %}">
+          {% with store_logo=storefront.logo|safe_media_url business_logo=biz.logo|safe_media_url %}
+          {% if store_logo %}<img class="mp-biz-logo" src="{{ store_logo }}" alt="" loading="lazy">
+          {% elif business_logo %}<img class="mp-biz-logo" src="{{ business_logo }}" alt="" loading="lazy">
+          {% else %}<span class="mp-mono" aria-hidden="true">{{ storefront.display_name|default:biz.name|mp_initials }}</span>{% endif %}
+          {% endwith %}
+          <span class="mp-biz-txt">
+            <b>{{ storefront.display_name|default:biz.name }}</b>
+            <span>{% with cat=biz.business_kind|mp_category %}{% if cat %}{{ cat }} &middot; {% endif %}{% endwith %}{{ biz.listing_count }} listing{{ biz.listing_count|pluralize }}</span>
+          </span>
+        </a>
+        {% endwith %}
+        {% endfor %}
+      </div>
+    </section>
+    {% endif %}
+
+    {# ── Results ──────────────────────────────────────────────────────── #}
+    <section class="mp-section" aria-labelledby="mp-results-title">
+      <div class="mp-section-head">
+        <h2 id="mp-results-title">
+          {% if search_q %}Results for &ldquo;{{ search_q }}&rdquo;{% elif vertical_filter %}{{ vertical_label }}{% else %}Latest listings{% endif %}<span class="mp-count">{{ page_obj.paginator.count|intcomma }}</span>
+        </h2>
+        {% if has_filters %}<a class="mp-link" href="{% url 'marketplace:home' %}">Clear filters</a>{% endif %}
+      </div>
+
+      <form class="mp-filters" method="get" data-testid="mp-filters" aria-label="Filter listings">
+        {% if search_q %}<input type="hidden" name="q" value="{{ search_q }}">{% endif %}
+        {% if vertical_filter %}<input type="hidden" name="vertical" value="{{ vertical_filter }}">{% endif %}
+        {% if location_q %}<input type="hidden" name="location" value="{{ location_q }}">{% endif %}
+        <label>Min price<input type="number" name="min_price" min="0" step="any" inputmode="numeric" value="{{ min_price|default_if_none:'' }}" placeholder="0"></label>
+        <label>Max price<input type="number" name="max_price" min="0" step="any" inputmode="numeric" value="{{ max_price|default_if_none:'' }}" placeholder="Any"></label>
+        <label>Sort<select name="sort">
+          <option value="new"{% if sort == "new" %} selected{% endif %}>Newest</option>
+          <option value="price_low"{% if sort == "price_low" %} selected{% endif %}>Price: low to high</option>
+          <option value="price_high"{% if sort == "price_high" %} selected{% endif %}>Price: high to low</option>
+        </select></label>
+        <button class="mp-btn" type="submit">Apply</button>
+      </form>
+
+      {% if page_obj.object_list %}
+      <div class="mp-grid">
+        {% for listing in page_obj %}
+          {% include "marketplace/_card.html" with listing=listing show_seller=True %}
+        {% endfor %}
+      </div>
+
+      {% if page_obj.has_other_pages %}
+      <nav class="mp-pager" aria-label="Pages">
+        {% if page_obj.has_previous %}<a class="mp-btn mp-btn--ghost" href="?page={{ page_obj.previous_page_number }}{% if filter_qs %}&amp;{{ filter_qs }}{% endif %}">Previous</a>{% endif %}
+        <span>Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }}</span>
+        {% if page_obj.has_next %}<a class="mp-btn mp-btn--ghost" href="?page={{ page_obj.next_page_number }}{% if filter_qs %}&amp;{{ filter_qs }}{% endif %}">Next</a>{% endif %}
+      </nav>
+      {% endif %}
+
+      {% else %}
+      <div class="mp-empty" data-testid="empty-state">
+        {% if search_q %}
+          <h3>No results for &ldquo;{{ search_q }}&rdquo;</h3>
+          <p>Try fewer words or a different spelling, or browse everything.</p>
+        {% elif min_price is not None or max_price is not None or location_q %}
+          <h3>Nothing matches those filters</h3>
+          <p>Try a wider price range or another area.</p>
+        {% elif vertical_filter %}
+          <h3>No listings in {{ vertical_label|default:"this category" }} yet</h3>
+          <p>Sellers in this category haven't published anything yet.</p>
+        {% else %}
+          <h3>Be the first to list here</h3>
+          <p>Businesses on Emajinet publish their products here from their own dashboard, and customers contact them directly.</p>
+        {% endif %}
+        <div class="mp-empty-actions">
+          {% if has_filters %}<a class="mp-btn mp-btn--ghost" href="{% url 'marketplace:home' %}">Browse everything</a>{% endif %}
+          <a class="mp-btn" href="{% url 'accounts:signup_manager' %}?source=marketplace">Sell on Emajinet</a>
+        </div>
+      </div>
+      {% endif %}
+    </section>
+  </div>
+
+  {# ── For sellers (first page, not during a search) ─────────────────── #}
+  {% if not search_q and page_obj.number == 1 %}
+  <section class="mp-sell" aria-labelledby="mp-sell-title">
+    <div class="mp-wrap mp-sell-in">
+      <div>
+        <h2 id="mp-sell-title">Sell on Emajinet Marketplace</h2>
+        <p>List products from the same app you use to run your shop. A listing linked to your stock comes down by itself when the item sells.</p>
+        <small>Free 30-day trial.</small>
+      </div>
+      <a class="mp-btn mp-btn--orange" href="{% url 'accounts:signup_manager' %}?source=marketplace">List your business</a>
+    </div>
+  </section>
+  {% endif %}
+
+</main>
+
+{% include "marketplace/_footer.html" %}
+
+<script>
+/* Pause card videos until they are visible; nothing else needs scripts. */
+(function(){
+  if(!('IntersectionObserver' in window)) return;
+  var io=new IntersectionObserver(function(es){es.forEach(function(e){var v=e.target;if(e.isIntersecting){v.play&&v.play().catch(function(){});}else{v.pause&&v.pause();}});},{threshold:.4});
+  document.querySelectorAll('.mp-media video').forEach(function(v){io.observe(v);});
+})();
+</script>
+</body>
+</html>

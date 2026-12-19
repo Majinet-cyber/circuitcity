@@ -1,0 +1,180 @@
+{% extends "base.html" %}
+{% load humanize %}
+
+{% block title %}Cash & Bank - Emajinet{% endblock %}
+{% block header_title %}Cash & Bank{% endblock %}
+
+{% block extra_css %}
+<style>
+  .cb{max-width:880px;margin:0 auto;padding:12px 0 24px;color:#0f172a;font-variant-numeric:tabular-nums;display:flex;flex-direction:column;gap:12px}
+  .cb *{box-sizing:border-box}
+  .cb-card{background:rgba(255,255,255,.94);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);border-radius:18px;box-shadow:0 1px 2px rgba(15,23,42,.04),0 8px 24px rgba(15,23,42,.06);padding:16px 18px!important}
+  .cb-k{color:#64748b;font-size:.85rem;margin:0}
+  /* balance: the one solid card */
+  .cb-bal{background:#064e3b;color:#fff;border-radius:20px;padding:20px!important;box-shadow:0 14px 30px rgba(6,78,59,.25)}
+  .cb-bal .cb-k{color:rgba(255,255,255,.75)}
+  .cb-total{font-size:clamp(1.5rem,8vw,2.1rem);font-weight:800;letter-spacing:-.01em;margin:4px 0 14px;line-height:1.1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .cb-accts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+  .cb-acct{background:rgba(255,255,255,.10);border-radius:14px;padding:10px 12px;min-width:0}
+  .cb-acct span{display:block;font-size:.75rem;color:rgba(255,255,255,.75)}
+  .cb-acct b{display:block;font-size:clamp(.78rem,3.6vw,1rem);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .cb-actions{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .cb-btn{display:flex;align-items:center;justify-content:center;gap:8px;border:0;border-radius:14px;padding:14px;font-weight:700;font-size:.98rem;cursor:pointer;text-decoration:none;transition:transform .12s}
+  .cb-btn:active{transform:scale(.98)}
+  .cb-in{background:#ecfdf5;color:#047857} .cb-out{background:#fff7ed;color:#c2410c}
+  .cb-chips{display:flex;gap:8px;overflow-x:auto;scroll-snap-type:x proximity;padding:2px 0 4px;scrollbar-width:none}
+  .cb-chips::-webkit-scrollbar{display:none}
+  .cb-chip{flex:0 0 auto;scroll-snap-align:start;border-radius:999px;padding:8px 14px;font-weight:650;font-size:.88rem;background:#f1f5f9;color:#334155;text-decoration:none;white-space:nowrap;border:0;cursor:pointer}
+  .cb-chip.on{background:#0f172a;color:#fff}
+  .cb-move{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+  .cb-move b{display:block;font-size:clamp(.82rem,3.9vw,1.15rem);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .cb-move .up{color:#047857} .cb-move .down{color:#c2410c}
+  .cb-ratio{display:flex;height:8px;border-radius:99px;overflow:hidden;background:#f1f5f9;margin-top:12px}
+  .cb-ratio i{display:block;height:100%} .cb-ratio .a{background:#10b981} .cb-ratio .b{background:#f97316}
+  .cb-chart{position:relative;height:190px;margin-top:8px}
+  .cb-row{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:12px 0;border-top:1px solid #eef2f7;text-decoration:none;color:inherit}
+  .cb-row:first-child{border-top:0}
+  .cb-ic{width:38px;height:38px;border-radius:12px;display:grid;place-items:center;flex:0 0 38px;background:#ecfdf5;color:#047857}
+  .cb-row.out .cb-ic{background:#fff7ed;color:#c2410c}
+  .cb-tx{flex:1;min-width:0} .cb-tx b{display:block;font-size:.95rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .cb-tx small{color:#64748b;font-size:.8rem;display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .cb-amt{font-weight:750;white-space:nowrap} .cb-row .cb-amt{color:#047857} .cb-row.out .cb-amt{color:#c2410c}
+  .cb-sheet:not(.open){display:none!important}
+  .cb-form{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .cb-form label{display:block;font-size:.75rem;font-weight:700;color:#64748b;margin:0 0 4px}
+  .cb-form input,.cb-form select{width:100%;border:1px solid #e2e8f0;border-radius:12px;padding:10px 12px;background:#fff;font:inherit;color:#0f172a}
+  .cb-form .full{grid-column:1/-1}
+  .cb-empty{color:#64748b;text-align:center;padding:22px 8px}
+  .cb-foot{display:flex;gap:14px;justify-content:center;font-size:.85rem}
+  .cb-foot a{color:#64748b}
+  @media(max-width:640px){.cb-accts{grid-template-columns:1fr;gap:6px}.cb-acct{display:flex;justify-content:space-between;align-items:center;padding:9px 12px}.cb-acct span{font-size:.85rem}.cb-acct b{font-size:.98rem;overflow:visible}.cb{padding:8px 0 24px;gap:10px}.cb-total{font-size:clamp(1.4rem,8vw,1.8rem)}.cb-form{grid-template-columns:1fr}.cb-card{padding:14px!important}.cb-bal{padding:18px!important}}
+</style>
+{% endblock %}
+
+{% block body %}
+<div class="cb">
+  {% for m in messages %}<div class="cb-card" role="status" style="padding:12px 16px;{% if m.tags == 'error' %}color:#b91c1c{% else %}color:#047857{% endif %}">{{ m }}</div>{% endfor %}
+
+  <section class="cb-bal" aria-label="Money available">
+    <p class="cb-k">Money available now</p>
+    <div class="cb-total">MWK {{ summary.total_available_cash|floatformat:0|intcomma }}</div>
+    <div class="cb-accts">
+      <div class="cb-acct"><span><i class="bi bi-cash"></i> Cash</span><b>{{ summary.cash_on_hand|floatformat:0|intcomma }}</b></div>
+      <div class="cb-acct"><span><i class="bi bi-bank"></i> Bank</span><b>{{ summary.bank_balance|floatformat:0|intcomma }}</b></div>
+      <div class="cb-acct"><span><i class="bi bi-phone"></i> Mobile</span><b>{{ summary.mobile_money_balance|floatformat:0|intcomma }}</b></div>
+    </div>
+  </section>
+
+  {% if can_manage_cash %}
+  <div class="cb-actions">
+    <button type="button" class="cb-btn cb-in" data-open="cash_in"><i class="bi bi-arrow-down-left"></i> Money in</button>
+    <button type="button" class="cb-btn cb-out" data-open="cash_out"><i class="bi bi-arrow-up-right"></i> Expense</button>
+  </div>
+  <section class="cb-card cb-sheet" id="cb-sheet" aria-label="Record money">
+    <form method="post" class="cb-form">
+      {% csrf_token %}
+      <input type="hidden" name="direction" id="cb-dir" value="cash_in">
+      <div class="full"><b id="cb-sheet-title">Record money in</b></div>
+      <div><label for="cb-amount">Amount (MWK)</label><input id="cb-amount" type="number" min="0.01" step="0.01" name="amount" inputmode="decimal" required></div>
+      <div><label for="cb-pm">Paid by</label><select id="cb-pm" name="payment_method">{% for val,label in payment_methods %}<option value="{{ val }}">{{ label }}</option>{% endfor %}</select></div>
+      <div><label for="cb-cat">Category</label>
+        <select id="cb-cat" name="category">
+          <optgroup label="Money in" data-dir="cash_in">{% for cat in cash_in_categories %}<option value="{{ cat }}">{{ cat }}</option>{% endfor %}</optgroup>
+          <optgroup label="Money out" data-dir="cash_out">{% for cat in cash_out_categories %}<option value="{{ cat }}">{{ cat }}</option>{% endfor %}</optgroup>
+        </select></div>
+      <div><label for="cb-date">Date</label><input id="cb-date" type="date" name="date" value="{{ period_end|date:'Y-m-d' }}"></div>
+      <div class="full"><label for="cb-desc">Note</label><input id="cb-desc" type="text" name="description" placeholder="Supplier, reason or reference"></div>
+      <div class="full" style="display:flex;gap:10px"><button class="cb-btn cb-in" type="submit" id="cb-save" style="flex:1">Save</button><button class="cb-btn" type="button" id="cb-cancel" style="background:#f1f5f9;color:#334155">Cancel</button></div>
+    </form>
+  </section>
+  {% endif %}
+
+  <div class="cb-chips" role="tablist" aria-label="Period">
+    <a class="cb-chip {% if preset == 'today' %}on{% endif %}" href="?range=today">Today</a>
+    <a class="cb-chip {% if preset == 'week' %}on{% endif %}" href="?range=week">This week</a>
+    <a class="cb-chip {% if preset == 'month' %}on{% endif %}" href="?range=month">This month</a>
+    <a class="cb-chip {% if request.GET.direction == 'cash_in' %}on{% endif %}" href="?range={{ preset }}&direction=cash_in">Money in</a>
+    <a class="cb-chip {% if request.GET.direction == 'cash_out' %}on{% endif %}" href="?range={{ preset }}&direction=cash_out">Money out</a>
+    <button type="button" class="cb-chip {% if preset == 'custom' %}on{% endif %}" onclick="document.getElementById('cb-range').classList.toggle('open')">Pick dates</button>
+  </div>
+  <form method="get" class="cb-card cb-sheet cb-form {% if preset == 'custom' %}open{% endif %}" id="cb-range">
+    <input type="hidden" name="range" value="custom">
+    <div><label for="cb-s">From</label><input id="cb-s" type="date" name="start" value="{{ period_start|date:'Y-m-d' }}"></div>
+    <div><label for="cb-e">To</label><input id="cb-e" type="date" name="end" value="{{ period_end|date:'Y-m-d' }}"></div>
+    <div class="full"><button class="cb-btn" type="submit" style="background:#0f172a;color:#fff;width:100%">Show</button></div>
+  </form>
+
+  <section class="cb-card" aria-label="Money movement">
+    <div class="cb-move">
+      <div><p class="cb-k">In</p><b class="up">{{ summary.total_cash_in|floatformat:0|intcomma }}</b></div>
+      <div><p class="cb-k">Out</p><b class="down">{{ summary.total_cash_out|floatformat:0|intcomma }}</b></div>
+      <div><p class="cb-k">Net</p><b class="{% if net_movement >= 0 %}up{% else %}down{% endif %}">{% if net_movement > 0 %}+{% endif %}{{ net_movement|floatformat:0|intcomma }}</b></div>
+    </div>
+    {% with tin=summary.total_cash_in tout=summary.total_cash_out %}
+    <div class="cb-ratio" role="img" aria-label="Money in against money out">{% if tin or tout %}<i class="a" style="width:{% widthratio tin tin|add:tout 100 %}%"></i><i class="b" style="width:{% widthratio tout tin|add:tout 100 %}%"></i>{% endif %}</div>
+    {% endwith %}
+    <p class="cb-k" style="margin-top:10px">Opening {{ summary.opening_balance|floatformat:0|intcomma }} → closing {{ summary.closing_balance|floatformat:0|intcomma }}</p>
+    {% if flow|length > 1 %}<div class="cb-chart"><canvas id="cb-flow" aria-label="Daily money in and out"></canvas></div>{% endif %}
+  </section>
+
+  {% if summary.expected_receivables %}
+  <a class="cb-card cb-row" href="{% url 'dashboard:home' %}" style="border:0;padding:14px 18px" aria-label="Owed to you">
+    <span class="cb-ic" style="background:#fffbeb;color:#b45309"><i class="bi bi-hourglass-split"></i></span>
+    <span class="cb-tx"><b>Owed to you</b><small>Credit and layby still to collect — not in the balance above</small></span>
+    <span class="cb-amt" style="color:#b45309">MWK {{ summary.expected_receivables|floatformat:0|intcomma }}</span>
+  </a>
+  {% endif %}
+
+  <section class="cb-card" aria-label="Transactions">
+    <p class="cb-k" style="margin-bottom:4px">Transactions</p>
+    {% for row in rows %}
+    <div class="cb-row {% if row.direction == 'cash_out' %}out{% endif %}">
+      <span class="cb-ic"><i class="bi {% if row.direction == 'cash_in' %}bi-arrow-down-left{% else %}bi-arrow-up-right{% endif %}"></i></span>
+      <span class="cb-tx"><b>{{ row.category }}</b><small>{{ row.date|date:"j M" }} · {{ row.get_payment_method_display }}{% if row.description %} · {{ row.description }}{% endif %}</small></span>
+      <span class="cb-amt">{% if row.direction == 'cash_in' %}+{% else %}−{% endif %}{{ row.amount|floatformat:0|intcomma }}</span>
+    </div>
+    {% empty %}
+    <div class="cb-empty">No money in or out for this period yet.</div>
+    {% endfor %}
+  </section>
+
+  <div class="cb-foot">
+    <a href="{% url 'wallet:cash_statement_pdf' %}?{{ request.GET.urlencode }}"><i class="bi bi-file-pdf"></i> PDF</a>
+    <a href="{% url 'wallet:cash_statement_csv' %}?{{ request.GET.urlencode }}"><i class="bi bi-download"></i> CSV</a>
+  </div>
+</div>
+
+{{ flow|json_script:"cb-flow-data" }}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<script>
+(function () {
+  var sheet = document.getElementById('cb-sheet');
+  if (sheet) {
+    var dir = document.getElementById('cb-dir'), cat = document.getElementById('cb-cat'), save = document.getElementById('cb-save');
+    function open(d) {
+      dir.value = d; sheet.classList.add('open');
+      document.getElementById('cb-sheet-title').textContent = d === 'cash_in' ? 'Record money in' : 'Record an expense';
+      save.className = 'cb-btn ' + (d === 'cash_in' ? 'cb-in' : 'cb-out');
+      cat.querySelectorAll('optgroup').forEach(function (g) { g.disabled = g.dataset.dir !== d; g.hidden = g.dataset.dir !== d; });
+      var first = cat.querySelector('optgroup[data-dir="' + d + '"] option'); if (first) cat.value = first.value;
+      document.getElementById('cb-amount').focus();
+    }
+    document.querySelectorAll('[data-open]').forEach(function (b) { b.addEventListener('click', function () { open(b.dataset.open); }); });
+    document.getElementById('cb-cancel').addEventListener('click', function () { sheet.classList.remove('open'); });
+  }
+  var el = document.getElementById('cb-flow');
+  if (el && window.Chart) {
+    var data = JSON.parse(document.getElementById('cb-flow-data').textContent);
+    new Chart(el, {
+      type: 'bar',
+      data: { labels: data.map(function (r) { return r.d; }),
+              datasets: [{ label: 'In', data: data.map(function (r) { return r['in']; }), backgroundColor: '#10b981', borderRadius: 4, maxBarThickness: 18 },
+                         { label: 'Out', data: data.map(function (r) { return r.out; }), backgroundColor: '#f97316', borderRadius: 4, maxBarThickness: 18 }] },
+      options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'bottom', labels: { boxWidth: 10 } } },
+                 scales: { x: { grid: { display: false }, ticks: { maxRotation: 0, autoSkip: true, maxTicksLimit: 8 } },
+                           y: { beginAtZero: true, ticks: { callback: function (v) { return Number(v).toLocaleString('en-US'); } } } } }
+    });
+  }
+})();
+</script>
+{% endblock %}

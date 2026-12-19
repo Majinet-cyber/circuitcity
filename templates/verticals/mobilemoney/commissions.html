@@ -1,0 +1,203 @@
+{% extends "verticals/mobilemoney/base.html" %}
+{% load static mm_display l10n %}
+{% block mm_title %}Commissions{% endblock %}{% block ledger %}<header class="em-head">
+  <div>
+    <h1>Commissions</h1>
+    <p class="muted">Recorded earnings. Provider payouts have no confirmation feed.</p>
+  </div>
+  {% if can_manage %}
+    <a href="{% url 'mobilemoney:setup' %}" class="mm-link">Set goals</a>{% endif %}
+  </header>
+  <div class="mm-earnings">
+    {% for item in periods %}
+      <article>
+        <small>{{ item.label }}</small>
+        <strong>{{ item.value|kwacha }}</strong>{% if item.goal %}<progress aria-label="{{ item.label }} commission goal"
+                                                                            value="{{ item.value|unlocalize }}"
+                                                                            max="{{ item.goal|unlocalize }}">
+        </progress>
+        <small>Goal {{ item.goal|kwacha }}</small>{% endif %}
+    </article>
+{% endfor %}
+</div>
+<section class="mm-section">
+  <div class="mm-heading">
+    <h2>Commission trend</h2>
+    <span class="em-help">Last 30 days</span>
+  </div>
+  {% if has_trend %}
+    <div class="mm-chart">
+      <canvas id="mm-trend"
+              aria-label="Daily recorded commission over the last 30 days"
+              role="img">
+      </canvas>
+    </div>
+    {{ trend|json_script:"mm-chart-data" }}
+    <details class="mm-more">
+      <summary>Daily figures</summary>
+      <dl class="mm-dl">
+        {% for day, amount in trend_rows %}
+          <div>
+            <dt>{{ day|date:"j M" }}</dt>
+            <dd>
+              {{ amount|kwacha }}
+            </dd>
+          </div>
+        {% endfor %}
+      </dl>
+    </details>
+  {% else %}
+    <p class="mm-empty">Record a transaction to start your commission history.</p>{% endif %}
+</section>
+<div class="mm-columns">
+  <section class="mm-section">
+    <h2>By provider this month</h2>
+    <dl class="mm-dl">
+      {% for label, amount in providers %}
+        <div>
+          <dt>{{ label }}</dt>
+          <dd>
+            {{ amount|kwacha }}
+          </dd>
+        </div>
+      {% empty %}
+        <p class="mm-empty">No provider earnings recorded.</p>
+      {% endfor %}
+    </dl>
+  </section>
+  <section class="mm-section">
+    <h2>By transaction this month</h2>
+    <dl class="mm-dl">
+      {% for row in tx_breakdown %}
+        <div>
+          <dt>
+            {{ row.tx_label }} <small>× {{ row.count }}</small>
+          </dt>
+          <dd>
+            {{ row.total_comm|kwacha }}
+          </dd>
+        </div>
+      {% empty %}
+        <p class="mm-empty">No transactions recorded.</p>
+      {% endfor %}
+    </dl>
+  </section>
+</div>
+<details class="mm-section">
+  <summary>Commission sources</summary>
+  <dl class="mm-dl">
+    {% for label, amount in sources %}
+      <div>
+        <dt>{{ label }}</dt>
+        <dd>
+          {{ amount|kwacha }}
+        </dd>
+      </div>
+    {% empty %}
+      <p class="mm-empty">No commission entries this month.</p>
+    {% endfor %}
+  </dl>
+</details>
+<section class="mm-section">
+  <h2>Commission rules</h2>
+  {% for rule in commission_rules %}
+    <div class="mm-entry">
+      <div class="mm-line">
+        <span>
+          <strong>{{ rule.get_network_display }} · {{ rule.get_tx_type_display }}</strong>
+          <small>{{ rule.get_rule_type_display }} · {% if rule.rule_type == "percentage" %}{{ rule.percentage_display }}%{% else %}{{ rule.fixed_amount|kwacha }}{% endif %} · From {{ rule.min_amount|kwacha }}{% if rule.max_amount != None %} to {{ rule.max_amount|kwacha }}{% endif %}
+          </small>
+        </span>{% if not rule.is_active %}<small>Inactive</small>{% endif %}
+      </div>
+      {% if can_manage and rule.is_active %}
+        <form class="mm-inline" method="post">
+          {% csrf_token %}
+          <a class="mm-link" href="?edit={{ rule.pk }}#mm-rule">Edit rule</a>
+          <input type="hidden" name="action" value="deactivate_rule">
+          <input type="hidden" name="rule_id" value="{{ rule.pk }}">
+          <button class="em-btn">Deactivate</button>
+        </form>
+      {% endif %}
+    </div>
+  {% empty %}
+    <p class="mm-empty">No rules configured. You can enter the commission on each transaction.</p>
+  {% endfor %}
+  {% if can_manage %}
+    <details class="mm-more" id="mm-rule" {% if edit_rule %}open{% endif %}>
+      <summary>{% if edit_rule %}Edit commission rule{% else %}Add commission rule{% endif %}</summary>
+      <form method="post" class="mm-form">
+        {% csrf_token %}
+        <input type="hidden"
+               name="action"
+               value="{% if edit_rule %}edit_rule{% else %}add_rule{% endif %}">
+        <input type="hidden" name="rule_id" value="{{ edit_rule.pk }}">
+        <div class="em-row">
+          <label class="em-field">
+            Provider<select name="network" class="em-select">
+            {% for k,v in networks %}
+              <option value="{{ k }}" {% if edit_rule.network == k %}selected{% endif %}>{{ v }}</option>
+            {% endfor %}
+            </select>
+          </label>
+          <label class="em-field">
+            Transaction<select name="tx_type" class="em-select">
+            {% for k,v in tx_types %}
+              <option value="{{ k }}" {% if edit_rule.tx_type == k %}selected{% endif %}>{{ v }}</option>
+            {% endfor %}
+            </select>
+          </label>
+          <label class="em-field">
+            Calculation<select name="rule_type" class="em-select">
+            {% for k,v in rule_types %}
+              <option value="{{ k }}" {% if edit_rule.rule_type == k %}selected{% endif %}>{{ v }}</option>
+            {% endfor %}
+            </select>
+          </label>
+        </div>
+        <div class="em-row">
+          <label class="em-field" data-rule-field="fixed slab">
+            Fixed commission (MWK)<input class="em-input"
+                                         name="fixed_amount"
+                                         type="number"
+                                         inputmode="decimal"
+                                         min="0"
+                                         step="0.01"
+                                         value="{{ edit_rule.fixed_amount|unlocalize }}">
+          </label>
+          <label class="em-field" data-rule-field="percentage">
+            Rate as fraction (0.0150 = 1.5%)<input class="em-input"
+                                                   name="percentage_rate"
+                                                   type="number"
+                                                   inputmode="decimal"
+                                                   min="0"
+                                                   max="1"
+                                                   step="0.0001"
+                                                   value="{{ edit_rule.percentage_rate|unlocalize }}">
+          </label>
+          <label class="em-field">
+            Minimum principal<input class="em-input"
+                                    name="min_amount"
+                                    type="number"
+                                    inputmode="decimal"
+                                    step="0.01"
+                                    min="0"
+                                    value="{{ edit_rule.min_amount|unlocalize }}">
+          </label>
+          <label class="em-field">
+            Maximum principal<input class="em-input"
+                                    name="max_amount"
+                                    type="number"
+                                    inputmode="decimal"
+                                    step="0.01"
+                                    min="0"
+                                    value="{{ edit_rule.max_amount|default_if_none:''|unlocalize }}">
+          </label>
+        </div>
+        <button class="em-btn em-btn-primary">Save rule</button>
+      </form>
+    </details>
+  {% endif %}
+</section>
+{% endblock %}
+{% block extra_js %}
+  <script defer src="{% static 'vendor/chartjs/chart.umd.min.js' %}"></script>{{ block.super }}{% endblock %}

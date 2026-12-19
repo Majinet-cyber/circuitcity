@@ -1,8 +1,9 @@
-{% extends "base.html" %}
+{% extends "hq/base_hq.html" %}
 {% load static %}
 
 {% block title %}{{ ticket.reference }} - HQ - Emajinet{% endblock %}
 
+{% block topbar_title %}Ticket{% endblock %}
 {% block content %}
 <div class="container-fluid py-4" style="max-width: 1000px;">
   <div class="mb-4">

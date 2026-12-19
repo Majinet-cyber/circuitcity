@@ -37,7 +37,7 @@ class PharmacyBatchTests(TestCase):
             business=self.business,
             merch_product=self.product,
             batch_number="BATCH001",
-            expiry_date=date.today() + timedelta(days=365),
+            expiry_date=timezone.localdate() + timedelta(days=365),
             quantity=100,
             cost_price=Decimal("50.00"),
             selling_price=Decimal("80.00"),
@@ -56,7 +56,7 @@ class PharmacyBatchTests(TestCase):
             business=self.business,
             merch_product=self.product,
             batch_number="EXPIRED001",
-            expiry_date=date.today() - timedelta(days=1),
+            expiry_date=timezone.localdate() - timedelta(days=1),
             quantity=50,
             cost_price=Decimal("50.00"),
             selling_price=Decimal("80.00")
@@ -71,7 +71,7 @@ class PharmacyBatchTests(TestCase):
             business=self.business,
             merch_product=self.product,
             batch_number="NEAR001",
-            expiry_date=date.today() + timedelta(days=15),
+            expiry_date=timezone.localdate() + timedelta(days=15),
             quantity=50,
             cost_price=Decimal("50.00"),
             selling_price=Decimal("80.00")
@@ -86,7 +86,7 @@ class PharmacyBatchTests(TestCase):
             business=self.business,
             merch_product=self.product,
             batch_number="LOW001",
-            expiry_date=date.today() + timedelta(days=365),
+            expiry_date=timezone.localdate() + timedelta(days=365),
             quantity=5,
             reorder_level=10,
             cost_price=Decimal("50.00"),
@@ -101,7 +101,7 @@ class PharmacyBatchTests(TestCase):
             business=self.business,
             merch_product=self.product,
             batch_number="STOCK001",
-            expiry_date=date.today() + timedelta(days=365),
+            expiry_date=timezone.localdate() + timedelta(days=365),
             quantity=100,
             cost_price=Decimal("50.00"),
             selling_price=Decimal("80.00")
@@ -117,7 +117,7 @@ class PharmacyBatchTests(TestCase):
             business=self.business,
             merch_product=self.product,
             batch_number="INSUF001",
-            expiry_date=date.today() + timedelta(days=365),
+            expiry_date=timezone.localdate() + timedelta(days=365),
             quantity=10,
             cost_price=Decimal("50.00"),
             selling_price=Decimal("80.00")
@@ -133,7 +133,7 @@ class PharmacyBatchTests(TestCase):
                 business=self.business,
                 merch_product=self.product,
                 batch_number="NEG001",
-                expiry_date=date.today() + timedelta(days=365),
+                expiry_date=timezone.localdate() + timedelta(days=365),
                 quantity=-10,
                 cost_price=Decimal("50.00"),
                 selling_price=Decimal("80.00")
@@ -147,7 +147,7 @@ class PharmacyBatchTests(TestCase):
                 business=self.business,
                 merch_product=self.product,
                 batch_number="NEGPRICE001",
-                expiry_date=date.today() + timedelta(days=365),
+                expiry_date=timezone.localdate() + timedelta(days=365),
                 quantity=100,
                 cost_price=Decimal("-50.00"),
                 selling_price=Decimal("80.00")
@@ -160,7 +160,7 @@ class PharmacyBatchTests(TestCase):
             business=self.business,
             merch_product=self.product,
             batch_number="VALUE001",
-            expiry_date=date.today() + timedelta(days=365),
+            expiry_date=timezone.localdate() + timedelta(days=365),
             quantity=100,
             cost_price=Decimal("50.00"),
             selling_price=Decimal("80.00")
@@ -189,7 +189,7 @@ class PharmacySaleTests(TestCase):
             business=self.business,
             merch_product=self.product,
             batch_number="BATCH001",
-            expiry_date=date.today() + timedelta(days=365),
+            expiry_date=timezone.localdate() + timedelta(days=365),
             quantity=100,
             cost_price=Decimal("40.00"),
             selling_price=Decimal("70.00")
@@ -255,7 +255,7 @@ class PharmacyFIFOTests:
             business=business,
             merch_product=product,
             batch_number="NEAR",
-            expiry_date=date.today() + timedelta(days=60),
+            expiry_date=timezone.localdate() + timedelta(days=60),
             quantity=20,
             cost_price=Decimal("50.00"),
             selling_price=Decimal("80.00")
@@ -265,7 +265,7 @@ class PharmacyFIFOTests:
             business=business,
             merch_product=product,
             batch_number="FAR",
-            expiry_date=date.today() + timedelta(days=365),
+            expiry_date=timezone.localdate() + timedelta(days=365),
             quantity=50,
             cost_price=Decimal("50.00"),
             selling_price=Decimal("80.00")
@@ -276,7 +276,7 @@ class PharmacyFIFOTests:
             business=business,
             merch_product=product,
             quantity__gt=0,
-            expiry_date__gte=date.today()
+            expiry_date__gte=timezone.localdate()
         ).order_by("expiry_date")
         
         # First batch should be the one expiring soonest
@@ -296,7 +296,7 @@ class PharmacyFIFOTests:
             business=business,
             merch_product=product,
             batch_number="EXPIRED",
-            expiry_date=date.today() - timedelta(days=1),
+            expiry_date=timezone.localdate() - timedelta(days=1),
             quantity=100,
             cost_price=Decimal("50.00"),
             selling_price=Decimal("80.00")
@@ -330,7 +330,7 @@ class PharmacyDashboardTests:
             business=business,
             merch_product=product,
             batch_number="EXPIRED",
-            expiry_date=date.today() - timedelta(days=1),
+            expiry_date=timezone.localdate() - timedelta(days=1),
             quantity=10,
             cost_price=Decimal("50.00"),
             selling_price=Decimal("80.00")
@@ -340,7 +340,7 @@ class PharmacyDashboardTests:
             business=business,
             merch_product=product,
             batch_number="NEAR",
-            expiry_date=date.today() + timedelta(days=15),
+            expiry_date=timezone.localdate() + timedelta(days=15),
             quantity=20,
             cost_price=Decimal("50.00"),
             selling_price=Decimal("80.00")
@@ -350,7 +350,7 @@ class PharmacyDashboardTests:
             business=business,
             merch_product=product,
             batch_number="SAFE",
-            expiry_date=date.today() + timedelta(days=90),
+            expiry_date=timezone.localdate() + timedelta(days=90),
             quantity=50,
             cost_price=Decimal("50.00"),
             selling_price=Decimal("80.00")
@@ -359,8 +359,8 @@ class PharmacyDashboardTests:
         # Query for near-expiry batches (not expired, but expiring within 30 days)
         near_expiry_batches = PharmacyBatch.objects.filter(
             business=business,
-            expiry_date__gte=date.today(),
-            expiry_date__lte=date.today() + timedelta(days=30),
+            expiry_date__gte=timezone.localdate(),
+            expiry_date__lte=timezone.localdate() + timedelta(days=30),
             quantity__gt=0
         )
         
@@ -382,7 +382,7 @@ class PharmacyDashboardTests:
             business=business,
             merch_product=product,
             batch_number="LOW",
-            expiry_date=date.today() + timedelta(days=365),
+            expiry_date=timezone.localdate() + timedelta(days=365),
             quantity=5,
             reorder_level=10,
             cost_price=Decimal("50.00"),
@@ -393,7 +393,7 @@ class PharmacyDashboardTests:
             business=business,
             merch_product=product,
             batch_number="OK",
-            expiry_date=date.today() + timedelta(days=365),
+            expiry_date=timezone.localdate() + timedelta(days=365),
             quantity=50,
             reorder_level=10,
             cost_price=Decimal("50.00"),
@@ -433,7 +433,7 @@ class PharmacyWorkflowTest:
             business=business,
             merch_product=product,
             batch_number="BATCH001",
-            expiry_date=date.today() + timedelta(days=180),
+            expiry_date=timezone.localdate() + timedelta(days=180),
             quantity=50,
             cost_price=Decimal("100.00"),
             selling_price=Decimal("150.00"),
@@ -483,7 +483,7 @@ class PharmacyWorkflowTest:
             business=business,
             merch_product=product,
             batch_number="BATCH1",
-            expiry_date=date.today() + timedelta(days=30),
+            expiry_date=timezone.localdate() + timedelta(days=30),
             quantity=10,
             cost_price=Decimal("50.00"),
             selling_price=Decimal("80.00")
@@ -493,7 +493,7 @@ class PharmacyWorkflowTest:
             business=business,
             merch_product=product,
             batch_number="BATCH2",
-            expiry_date=date.today() + timedelta(days=90),
+            expiry_date=timezone.localdate() + timedelta(days=90),
             quantity=20,
             cost_price=Decimal("50.00"),
             selling_price=Decimal("80.00")

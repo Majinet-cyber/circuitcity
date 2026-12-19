@@ -116,7 +116,7 @@ class TestPhoneBusinessNav:
         client.force_login(manager_user)
         set_active_business(client, phone_business)
 
-        response = client.get(reverse("dashboard:home"))
+        response = client.get(reverse("dashboard:home"), follow=True)
         content = response.content.decode()
 
         # Should have phones-specific nav items
@@ -130,7 +130,7 @@ class TestPhoneBusinessNav:
         client.force_login(manager_user)
         set_active_business(client, phone_business)
 
-        response = client.get(reverse("dashboard:home"))
+        response = client.get(reverse("dashboard:home"), follow=True)
         content = response.content.decode()
 
         # Should have Stock link
@@ -144,7 +144,7 @@ class TestPhoneBusinessNav:
         client.force_login(manager_user)
         set_active_business(client, phone_business)
 
-        response = client.get(reverse("dashboard:home"))
+        response = client.get(reverse("dashboard:home"), follow=True)
         content = response.content.decode()
 
         # Should have Scan IN link
@@ -158,7 +158,7 @@ class TestPhoneBusinessNav:
         client.force_login(manager_user)
         set_active_business(client, phone_business)
 
-        response = client.get(reverse("dashboard:home"))
+        response = client.get(reverse("dashboard:home"), follow=True)
         content = response.content.decode()
 
         # Should have Sell link

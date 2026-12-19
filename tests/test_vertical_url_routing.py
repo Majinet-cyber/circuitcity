@@ -23,7 +23,7 @@ class TestPhonesInventoryRouting(TestCase):
     def setUp(self):
         """Create a phones business with manager and agent."""
         from tenants.models import Business
-        from core.models import Profile
+        from accounts.models import Profile
         
         # Create business
         self.business = Business.objects.create(
@@ -89,9 +89,10 @@ class TestPhonesInventoryRouting(TestCase):
         labels = [item["label"] for item in sidebar_items]
         
         # Should have phones-specific items
-        self.assertIn("Inventory Dashboard", labels)
+        # Note: "Inventory Dashboard" removed for phones - replaced by "Analytics"
+        self.assertIn("Analytics", labels)
         self.assertIn("Stock", labels)
-        self.assertIn("Scan IN", labels)
+        self.assertIn("Stock In", labels)
         
         # Should NOT have gym-specific items
         self.assertNotIn("Gym Hub", labels)
@@ -115,7 +116,7 @@ class TestGymVerticalRouting(TestCase):
     def setUp(self):
         """Create a gym business with manager."""
         from tenants.models import Business
-        from core.models import Profile
+        from accounts.models import Profile
         
         # Create business
         self.business = Business.objects.create(
@@ -167,7 +168,7 @@ class TestGymVerticalRouting(TestCase):
         
         # Should contain gym-related text
         # (Exact text depends on template, but should have gym indicator)
-        self.assertIn("Gym", content.lower())
+        self.assertIn("gym", content.lower())
     
     def test_gym_sidebar_has_vertical_items(self):
         """Gym sidebar should show gym-specific menu items, not phones items."""
@@ -179,7 +180,7 @@ class TestGymVerticalRouting(TestCase):
         labels = [item["label"] for item in sidebar_items]
         
         # Should have gym-specific items
-        self.assertIn("Gym Hub", labels)
+        self.assertIn("Members", labels)
         self.assertIn("Trainers", labels)  # Agents labeled as Trainers for gym
         
         # Should NOT have phones-only items
@@ -217,7 +218,7 @@ class TestClothingVerticalRouting(TestCase):
     def setUp(self):
         """Create a clothing business with manager."""
         from tenants.models import Business
-        from core.models import Profile
+        from accounts.models import Profile
         
         # Create business
         self.business = Business.objects.create(
@@ -266,10 +267,11 @@ class TestClothingVerticalRouting(TestCase):
         
         # Should have clothing-specific items
         self.assertIn("Clothing Hub", labels)
-        
-        # Should NOT have phones-only items
+
+        # Should NOT have phones-only items; its Scan IN is the clothing scanner
         self.assertNotIn("Inventory Dashboard", labels)
-        self.assertNotIn("Scan IN", labels)
+        scan = [i for i in sidebar_items if i["label"] == "Scan IN"]
+        assert all(i["url"] == "verticals:clothing_scan_in" for i in scan)
     
     def test_clothing_legacy_url_redirects(self):
         """Legacy /inventory/verticals/clothing/ should redirect."""
@@ -299,7 +301,7 @@ class TestLiquorVerticalRouting(TestCase):
     def setUp(self):
         """Create a liquor business with manager."""
         from tenants.models import Business
-        from core.models import Profile
+        from accounts.models import Profile
         
         # Create business
         self.business = Business.objects.create(
@@ -381,7 +383,7 @@ class TestPharmacyVerticalRouting(TestCase):
     def setUp(self):
         """Create a pharmacy business with manager."""
         from tenants.models import Business
-        from core.models import Profile
+        from accounts.models import Profile
         
         # Create business
         self.business = Business.objects.create(
@@ -429,7 +431,7 @@ class TestPharmacyVerticalRouting(TestCase):
         labels = [item["label"] for item in sidebar_items]
         
         # Should have pharmacy-specific items
-        self.assertIn("Pharmacy Hub", labels)
+        self.assertIn("Pharmacy & Cosmetics Hub", labels)
         
         # Should NOT have phones-only items
         self.assertNotIn("Inventory Dashboard", labels)

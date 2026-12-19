@@ -1,0 +1,285 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}Stock in · Clothing{% endblock %}
+{% block header_title %}Stock in{% endblock %}
+
+{% block content %}
+<style>
+.cs{max-width:880px;margin:0 auto;padding:12px 14px 120px;color:#0f172a}
+.cs-steps{display:flex;gap:6px;margin:4px 0 16px}
+.cs-steps span{flex:1;height:5px;border-radius:9px;background:#e2e8f0;transition:background .25s}
+.cs-steps span.on{background:#0ea5e9}
+.cs-kicker{font-size:.78rem;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:#0284c7;margin:0}
+.cs h1{font-size:clamp(1.35rem,4.5vw,1.8rem);font-weight:800;margin:2px 0 14px;line-height:1.2}
+.cs-step{display:none;animation:csIn .22s ease-out}
+.cs-step.active{display:block}
+@keyframes csIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+.cs-search{width:100%;border:1.5px solid #cbd5e1;border-radius:14px;padding:12px 14px 12px 40px;font-size:1rem;
+  background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='18' height='18' fill='%2394a3b8' viewBox='0 0 16 16'%3E%3Cpath d='M11.7 10.3a6.5 6.5 0 1 0-1.4 1.4l3.7 3.7 1.4-1.4zM6.5 11a4.5 4.5 0 1 1 0-9 4.5 4.5 0 0 1 0 9z'/%3E%3C/svg%3E") 13px center no-repeat;margin-bottom:14px}
+.cs-group h2{font-size:.95rem;font-weight:700;color:#475569;margin:14px 0 8px}
+.cs-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:10px}
+.cs-tile{display:flex;flex-direction:column;align-items:center;gap:6px;padding:12px 6px 10px;border:2px solid #e2e8f0;
+  border-radius:16px;background:#fff;color:#0f172a;text-decoration:none;font-weight:600;font-size:.86rem;text-align:center;
+  cursor:pointer;transition:transform .12s,border-color .12s,box-shadow .12s;min-width:0}
+.cs-tile img{width:56px;height:56px}
+.cs-tile:hover,.cs-tile:focus-visible{border-color:#7dd3fc;transform:translateY(-2px);box-shadow:0 6px 16px rgba(14,165,233,.14);outline:none}
+.cs-tile.sel{border-color:#0ea5e9;background:#f0f9ff;box-shadow:0 0 0 3px rgba(14,165,233,.18)}
+.cs-tile span{overflow-wrap:anywhere;line-height:1.2}
+.cs-chosen{display:flex;align-items:center;gap:12px;padding:10px 12px;border-radius:16px;background:#f8fafc;border:1px solid #e2e8f0;margin-bottom:14px}
+.cs-chosen img{width:52px;height:52px;flex:none}
+.cs-chosen b{display:block;font-size:1.05rem}
+.cs-chosen small{color:#64748b}
+.cs-link{margin-left:auto;background:none;border:0;color:#0284c7;font-weight:700;padding:8px;cursor:pointer;white-space:nowrap}
+.cs-label{display:block;font-weight:700;font-size:.92rem;margin:16px 0 8px}
+.cs-label em{font-style:normal;font-weight:500;color:#64748b}
+.cs-styles{display:flex;gap:10px;overflow-x:auto;padding:2px 2px 8px;scroll-snap-type:x proximity}
+.cs-styles .cs-tile{flex:0 0 104px;scroll-snap-align:start}
+.cs-team-tools{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,.65fr);gap:8px;margin-bottom:8px}
+.cs-team-tools .cs-search{margin:0;min-width:0}
+.cs-team-tools select{min-width:0}
+.cs-styles.cs-team-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:8px;max-height:340px;overflow:auto;scroll-snap-type:none}
+.cs-team-grid .cs-tile{min-width:0;min-height:105px}
+.cs-team-grid .cs-tile img{object-fit:contain}
+.cs-team-grid .cs-tile.sel{border-color:#15803d;background:#f0fdf4;box-shadow:0 0 0 2px #bbf7d0}
+.cs-team-grid .cs-tile[hidden],.cs-team-tools[hidden]{display:none!important}
+@media(max-width:480px){.cs-team-tools{grid-template-columns:minmax(0,1fr)}.cs-styles.cs-team-grid{grid-template-columns:repeat(auto-fill,minmax(92px,1fr))}}
+.cs-chips{display:flex;flex-wrap:wrap;gap:8px}
+.cs-chip{display:inline-flex;align-items:center;gap:6px;border:1.5px solid #cbd5e1;border-radius:999px;padding:8px 12px;min-height:40px;background:#fff;
+  font-size:.86rem;font-weight:600;color:#334155;cursor:pointer}
+.cs-chip i{width:14px;height:14px;border-radius:50%;border:1px solid rgba(15,23,42,.2);display:inline-block}
+.cs-chip.sel{border-color:#0ea5e9;background:#e0f2fe;color:#075985}
+.cs-input{width:100%;border:1.5px solid #cbd5e1;border-radius:12px;padding:11px 12px;font-size:1rem;background:#fff;color:#0f172a}
+.cs-input:focus,.cs-search:focus{border-color:#0ea5e9;outline:3px solid rgba(14,165,233,.18)}
+.cs-sizes{display:grid;grid-template-columns:repeat(auto-fill,minmax(132px,1fr));gap:8px}
+.cs-size{display:flex;align-items:center;justify-content:space-between;gap:4px;border:1.5px solid #e2e8f0;border-radius:14px;padding:6px;background:#fff}
+.cs-size.has{border-color:#0ea5e9;background:#f0f9ff}
+.cs-size b{min-width:26px;text-align:center;font-size:.92rem}
+.cs-size .lbl{display:flex;flex-direction:column;align-items:center;min-width:26px}
+.cs-size .has-now{display:block;font-size:.66rem;color:#64748b;font-weight:600;text-align:center;line-height:1;white-space:nowrap}
+.cs-size input{width:36px;min-width:0;padding:0;border:0;background:transparent;text-align:center;font-size:1.05rem;font-weight:800;color:#0f172a;-moz-appearance:textfield}
+.cs-size input::-webkit-inner-spin-button{display:none}
+.cs-pm{flex:none;width:32px;height:34px;border-radius:10px;border:0;background:#e2e8f0;color:#0f172a;font-size:1.2rem;font-weight:700;line-height:1;cursor:pointer}
+.cs-size.has .cs-pm{background:#bae6fd}
+.cs-row{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.cs-hint{font-size:.82rem;color:#64748b;margin:6px 0 0}
+.cs-summary{display:flex;gap:12px;align-items:center;padding:12px;border-radius:16px;background:linear-gradient(135deg,#f0f9ff,#fff);border:1px solid #bae6fd;margin-bottom:6px}
+.cs-summary img{width:64px;height:64px;flex:none}
+.cs-summary b{font-size:1.1rem;display:block}
+.cs-summary small{color:#475569;display:block;margin-top:2px;overflow-wrap:anywhere}
+.cs-money{margin-top:14px;padding:12px 14px;border-radius:14px;background:#f8fafc;border:1px dashed #cbd5e1;font-size:.92rem;color:#334155}
+.cs-money strong{color:#0f172a}
+.cs-money .warn{color:#b45309}
+.cs-bar{position:fixed;left:0;right:0;bottom:0;z-index:30;background:rgba(255,255,255,.96);backdrop-filter:blur(6px);
+  border-top:1px solid #e2e8f0;padding:10px 14px calc(10px + env(safe-area-inset-bottom))}
+.cs-bar .in{max-width:880px;margin:0 auto;display:flex;align-items:center;gap:10px}
+.cs-total{flex:1;font-weight:700;color:#334155;font-size:.88rem;min-width:0;line-height:1.25}
+.cs-btn{flex:none;margin-left:auto;border:0;border-radius:14px;padding:13px 20px;font-weight:800;font-size:1rem;background:#0ea5e9;color:#fff;cursor:pointer;white-space:nowrap}
+.cs-btn[disabled]{background:#cbd5e1;color:#64748b;cursor:not-allowed}
+.cs-back{border:1.5px solid #cbd5e1;background:#fff;color:#334155;border-radius:14px;padding:12px 14px;font-weight:700;cursor:pointer}
+.cs-empty{display:none;color:#64748b;padding:12px 0}
+/* restock + scan */
+.cs-restock{display:flex;gap:8px;align-items:stretch;margin:0 0 6px}
+.cs-restock .cs-search{margin:0;flex:1;min-width:0}
+.cs-scan{flex:none;display:inline-flex;align-items:center;justify-content:center;gap:6px;border:0;border-radius:14px;padding:0 16px;min-height:48px;font-weight:800;
+  background:#16a34a;color:#fff;cursor:pointer;box-shadow:0 4px 12px rgba(22,163,74,.25)}
+.cs-scan i{font-size:1.15rem}
+.cs-scan.sm{min-height:40px;padding:0 12px;font-size:.86rem;box-shadow:none}
+.cs-found{display:grid;gap:8px;margin:8px 0 4px}
+.cs-found button{display:flex;align-items:center;gap:10px;text-align:left;border:1.5px solid #e2e8f0;border-radius:14px;background:#fff;padding:10px 12px;min-height:48px;cursor:pointer;font-weight:700;color:#0f172a}
+.cs-found button small{display:block;font-weight:500;color:#64748b}
+.cs-found button i{color:#16a34a;font-size:1.2rem}
+.cs-or{display:flex;align-items:center;gap:10px;color:#94a3b8;font-size:.78rem;font-weight:700;text-transform:uppercase;letter-spacing:.06em;margin:16px 0 8px}
+.cs-or:before,.cs-or:after{content:"";flex:1;height:1px;background:#e2e8f0}
+.cs-note{display:none;margin:8px 0;padding:10px 12px;border-radius:12px;background:#f0fdf4;border:1px solid #bbf7d0;color:#166534;font-size:.88rem}
+.cs-note.on{display:block}
+.cs-note.bad{background:#fff7ed;border-color:#fed7aa;color:#9a3412}
+.cs-tabs{display:flex;gap:8px;overflow-x:auto;padding:2px 2px 8px;margin-top:10px}
+.cs-tab{flex:none;display:inline-flex;align-items:center;gap:6px;border:1.5px solid #cbd5e1;border-radius:12px;padding:8px 12px;min-height:40px;background:#fff;font-weight:700;font-size:.86rem;cursor:pointer;color:#334155}
+.cs-tab i{width:14px;height:14px;border-radius:50%;border:1px solid rgba(15,23,42,.2)}
+.cs-tab b{min-width:18px;padding:1px 6px;border-radius:999px;background:#e2e8f0;font-size:.78rem;text-align:center}
+.cs-tab.on{border-color:#0ea5e9;background:#e0f2fe;color:#075985}
+.cs-tab.on b{background:#0ea5e9;color:#fff}
+.cs-tools{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-top:8px}
+.cs-copy{background:none;border:0;color:#0284c7;font-weight:700;font-size:.86rem;padding:8px 0;cursor:pointer}
+.cs-more{margin-top:14px;border:1px solid #e2e8f0;border-radius:14px;background:#fff}
+.cs-more summary{padding:12px 14px;font-weight:700;cursor:pointer;list-style:none;display:flex;align-items:center;gap:8px}
+.cs-more summary::-webkit-details-marker{display:none}
+.cs-more summary i{color:#16a34a}
+.cs-more summary em{font-style:normal;font-weight:500;color:#64748b}
+.cs-more summary:after{content:"+";margin-left:auto;font-size:1.2rem;color:#64748b}
+.cs-more[open] summary:after{content:"−"}
+.cs-more .body{padding:0 14px 14px}
+.cs-line{display:flex;align-items:center;gap:8px;padding:6px 0;border-top:1px solid #f1f5f9}
+.cs-line span{flex:1;min-width:0;font-size:.88rem;font-weight:600;overflow-wrap:anywhere}
+.cs-line .cs-input{width:46%;padding:9px 10px;font-size:.92rem}
+.cs-line .cs-swatch{width:14px;height:14px;border-radius:50%;flex:none;border:1px solid rgba(15,23,42,.2)}
+.cs-kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:12px}
+.cs-kpis div{background:#f8fafc;border:1px solid #e2e8f0;border-radius:12px;padding:8px 10px;min-width:0}
+.cs-kpis small{display:block;color:#64748b;font-size:.7rem;font-weight:700;text-transform:uppercase;letter-spacing:.03em}
+.cs-kpis b{display:block;font-size:.98rem;overflow-wrap:anywhere}
+.cs-kpis .pos{color:#15803d}.cs-kpis .neg{color:#b91c1c}
+@media (max-width:560px){.cs-kpis{grid-template-columns:repeat(2,1fr)}}
+@media (max-width:420px){.cs-row{grid-template-columns:1fr}.cs-grid{grid-template-columns:repeat(auto-fill,minmax(88px,1fr))}.cs-btn{padding:13px 16px}.cs-scan span{display:none}}
+@media (max-width:767.98px){.cs-bar{bottom:calc(64px + env(safe-area-inset-bottom));padding-bottom:10px}.cs{padding-bottom:180px}}
+/* keep the offline status pill above the Next bar */
+body:has(.cs-bar) button.emo-pill{bottom:calc(150px + env(safe-area-inset-bottom,0px))!important}
+@media (min-width:992px){body:has(.cs-bar) button.emo-pill{bottom:90px!important}}
+@media (prefers-reduced-motion:reduce){.cs-step{animation:none}.cs-tile{transition:none}}
+</style>
+
+<div class="cs" data-testid="clothing-stock-steps">
+  <div class="cs-steps" aria-hidden="true"><span class="on"></span><span></span><span></span></div>
+
+  <noscript>
+    <p class="cs-hint">This page needs JavaScript. You can still add stock with the
+      <a href="{% url 'verticals:clothing_quick_add_step2' 'other' %}">classic form</a>.</p>
+  </noscript>
+
+  <form method="post" id="csForm" novalidate>
+    {% csrf_token %}
+    <input type="hidden" name="category" id="csCategory" value="{{ form.category|default:'' }}">
+    <input type="hidden" name="style" id="csStyle" value="{{ form.style|default:'' }}">
+    <input type="hidden" name="product_id" id="csProduct" value="{{ form.product_id|default:'' }}">
+    <input type="hidden" name="rows_json" id="csRows" value="{{ form.rows_json|default:'' }}">
+    <input type="hidden" name="batch_id" value="{{ batch_id }}">
+
+    {# ---------------------------------------------------------- 1. what #}
+    <section class="cs-step active" data-step="1" aria-labelledby="csT1">
+      <p class="cs-kicker">Step 1 of 3</p>
+      <h1 id="csT1">What came in?</h1>
+      <p class="cs-hint"><a href="{% url 'verticals:clothing_scan_in' %}?classic=1">Stock individual barcode-labelled items</a></p>
+
+      <span class="cs-label">Restock something you already sell</span>
+      <div class="cs-restock">
+        <input type="search" class="cs-search" id="csHave" placeholder="Search your products, or type a barcode" aria-label="Search your products or type a barcode" autocomplete="off">
+        <button type="button" class="cs-scan" data-scan="1" aria-label="Scan barcodes"><i class="bi bi-upc-scan"></i><span>Scan</span></button>
+      </div>
+      <div class="cs-found" id="csFound" aria-live="polite"></div>
+      <div class="cs-note" id="csNote1" role="status"></div>
+
+      <div class="cs-or">or add something new</div>
+      <input type="search" class="cs-search" id="csFind" placeholder="Search: jeans, dress, sneakers…" aria-label="Search items" autocomplete="off">
+      {% for g in groups %}
+      <div class="cs-group">
+        <h2>{{ g.label }}</h2>
+        <div class="cs-grid">
+          {% for it in g.items %}
+          <a class="cs-tile" href="?item={{ it.value }}" data-item="{{ it.value }}" data-find="{{ it.name|lower }} {{ it.value }}">
+            <img src="{{ it.art }}" alt="" loading="lazy" width="56" height="56"><span>{{ it.name }}</span>
+          </a>
+          {% endfor %}
+        </div>
+      </div>
+      {% endfor %}
+      <p class="cs-empty" id="csNone">Nothing matches. Try another word, or pick <a href="?item=other" data-item="other">Other</a>.</p>
+    </section>
+
+    {# ---------------------------------------------------------- 2. which + how many #}
+    <section class="cs-step" data-step="2" aria-labelledby="csT2">
+      <p class="cs-kicker">Step 2 of 3</p>
+      <h1 id="csT2" data-fill="title">How many?</h1>
+      <div class="cs-chosen">
+        <img data-fill-src="art" alt="">
+        <div><b data-fill="style">Item</b><small data-fill="itemName"></small></div>
+        <button type="button" class="cs-link" data-go="1">Change</button>
+      </div>
+      <div class="cs-note" id="csNote2" role="status"></div>
+
+      <div id="csStyleBox">
+        <span class="cs-label" id="csStyleLabel">Type</span>
+        <div class="cs-team-tools" id="csTeamTools" hidden>
+          <input type="search" class="cs-search" id="csTeamSearch" aria-label="Search teams" placeholder="Search teams, e.g. Arsenal">
+          <select class="cs-input" id="csTeamGroup" aria-label="Team group"><option value="">All teams</option></select>
+        </div>
+        <p class="cs-hint" id="csTeamHint" hidden>Team-colour SVG illustrations; not official kit designs. Confirm the actual colours when counting.</p>
+        <div class="cs-styles" id="csStyles" role="listbox" aria-label="Type"></div>
+        <p class="cs-hint" id="csTeamEmpty" hidden>No matching team. Try another name or choose Other type.</p>
+        <input type="text" class="cs-input" name="style_custom" id="csCustom" maxlength="80" placeholder="Type the name, e.g. Mom jeans"
+               value="{{ form.style_custom|default:'' }}" hidden>
+      </div>
+
+      <span class="cs-label">Colours <em>(pick one or more, or none)</em></span>
+      <div class="cs-chips" id="csColors">
+        {% for c in colors %}<button type="button" class="cs-chip" data-color="{{ c }}" aria-pressed="false"><i data-swatch="{{ c|lower }}"></i>{{ c }}</button>{% endfor %}
+      </div>
+      <div class="cs-tabs" id="csTabs" role="tablist" aria-label="Counting for colour" hidden></div>
+
+      <span class="cs-label" id="csSizeLabel"><span id="csSizeText">Sizes and quantity</span> <em>(tap +)</em></span>
+      <div class="cs-sizes" id="csSizes"></div>
+      <div class="cs-tools">
+        <button type="button" class="cs-copy" id="csCopy" hidden>Same sizes for every colour</button>
+        <button type="button" class="cs-scan sm" data-scan="1"><i class="bi bi-upc-scan"></i> Scan items</button>
+      </div>
+
+      <div id="csBrandBox">
+        <label class="cs-label" for="csBrand">Brand <em>(optional)</em></label>
+        <input type="text" class="cs-input" name="brand" id="csBrand" maxlength="60" placeholder="e.g. Levi's" value="{{ form.brand|default:'' }}">
+      </div>
+    </section>
+
+    {# ---------------------------------------------------------- 3. price #}
+    <section class="cs-step" data-step="3" aria-labelledby="csT3">
+      <p class="cs-kicker">Step 3 of 3</p>
+      <h1 id="csT3">What do they cost?</h1>
+      <div class="cs-summary">
+        <img data-fill-src="art" alt="">
+        <div><b data-fill="fullName">Item</b><small data-fill="sizeLine"></small></div>
+      </div>
+      <div class="cs-row">
+        <div>
+          <label class="cs-label" for="csSell">Selling price each (MWK)</label>
+          <input class="cs-input" type="text" inputmode="decimal" name="selling_price" id="csSell" placeholder="e.g. 15,000" value="{{ form.selling_price|default:'' }}" required>
+        </div>
+        <div>
+          <label class="cs-label" for="csCost">You paid each (MWK) <em>(optional)</em></label>
+          <input class="cs-input" type="text" inputmode="decimal" name="cost_price" id="csCost" placeholder="Leave blank if unsure" value="{{ form.cost_price|default:'' }}">
+        </div>
+      </div>
+      <div class="cs-kpis" aria-live="polite">
+        <div><small>Pieces</small><b data-kpi="units">0</b></div>
+        <div><small>Stock cost</small><b data-kpi="cost">—</b></div>
+        <div><small>If all sell</small><b data-kpi="revenue">—</b></div>
+        <div><small>Gross profit</small><b data-kpi="profit">—</b></div>
+      </div>
+      <div class="cs-money" id="csMoney" aria-live="polite">Enter the selling price.</div>
+
+      <details class="cs-more" id="csPricesBox" hidden>
+        <summary><i class="bi bi-palette"></i> A different price for a colour?</summary>
+        <div class="body" id="csPrices"></div>
+      </details>
+      <details class="cs-more" id="csCodesBox">
+        <summary><i class="bi bi-upc"></i> Barcodes <em>(optional)</em></summary>
+        <div class="body"><p class="cs-hint">Type or scan the code on each label. Leading zeros are kept.</p><div id="csCodes"></div></div>
+      </details>
+      <details class="cs-more" {% if form.supplier_name or form.invoice_ref or form.extra_costs %}open{% endif %}>
+        <summary><i class="bi bi-truck"></i> Delivery details <em>(optional)</em></summary>
+        <div class="body">
+          <label class="cs-label" for="csSupplier">Supplier</label>
+          <input class="cs-input" type="text" name="supplier_name" id="csSupplier" maxlength="150" value="{{ form.supplier_name|default:'' }}" placeholder="Who you bought from">
+          <div class="cs-row">
+            <div><label class="cs-label" for="csInv">Invoice / receipt no.</label>
+              <input class="cs-input" type="text" name="invoice_ref" id="csInv" maxlength="80" value="{{ form.invoice_ref|default:'' }}"></div>
+            <div><label class="cs-label" for="csExtra">Transport &amp; other costs (MWK)</label>
+              <input class="cs-input" type="text" inputmode="decimal" name="extra_costs" id="csExtra" value="{{ form.extra_costs|default:'' }}" placeholder="0"></div>
+          </div>
+        </div>
+      </details>
+    </section>
+
+    <div class="cs-bar">
+      <div class="in">
+        <button type="button" class="cs-back" id="csBack" hidden>Back</button>
+        <span class="cs-total" id="csTotal" aria-live="polite">Pick an item</span>
+        <button type="button" class="cs-btn" id="csNext" hidden disabled>Next</button>
+        <button type="submit" class="cs-btn" id="csSave" hidden disabled>Save stock</button>
+      </div>
+    </div>
+  </form>
+</div>
+
+{{ items|json_script:"cs-items" }}
+{{ existing|json_script:"cs-existing" }}
+<script src="{% static 'js/em-scan.js' %}"></script>
+<script src="{% static 'js/clothing-stock-steps.js' %}" data-lookup="{% url 'verticals:clothing_stock_lookup_api' %}" id="csScript"></script>
+{% endblock %}

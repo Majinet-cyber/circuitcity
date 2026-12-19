@@ -1,0 +1,32 @@
+{% load humanize marketplace_media %}{% comment %}
+One listing card: the whole card is a single link (no links or buttons inside).
+Photos when the seller has them; otherwise a quiet typographic tile, never clip-art.
+Inputs: listing, currency (optional), show_seller (bool), href (optional).
+{% endcomment %}
+<a class="mp-card" href="{% if href %}{{ href }}{% else %}{% url 'marketplace:listing' listing.business.slug listing.listing_slug %}{% endif %}" data-testid="listing-card">
+  <div class="mp-media">
+    {% with media=listing|listing_card_media %}
+    {% if media.kind == "image" %}
+      <img src="{{ media.url }}" alt="{{ media.alt }}" loading="lazy" decoding="async" onerror="this.parentElement.classList.add('media-failed');this.remove();">
+      <div class="mp-tile mp-tile--fallback" aria-hidden="true"><b>{{ listing.title|mp_initials }}</b></div>
+    {% elif media.kind == "video" %}
+      <video muted playsinline preload="metadata" aria-label="{{ media.alt }}"><source src="{{ media.url }}"></video>
+    {% else %}
+      <div class="mp-tile" aria-hidden="true"><b>{{ listing.title|mp_initials }}</b></div>
+    {% endif %}
+    {% endwith %}
+    {% if listing.verification_status == 'verified' %}<span class="mp-flag">Verified</span>{% endif %}
+  </div>
+  <div class="mp-card-body">
+    {% with cat=listing.vertical|mp_category %}{% if cat or listing.location_text %}
+    <div class="mp-card-meta">{{ cat }}{% if cat and listing.location_text %} &middot; {% endif %}{{ listing.location_text }}</div>
+    {% endif %}{% endwith %}
+    <div class="mp-card-title">{{ listing.title }}</div>
+    {% if show_seller %}<div class="mp-card-seller">{{ listing.business.name }}</div>{% endif %}
+    {% if listing.price %}
+      <div class="mp-price">{% firstof currency listing.business.currency %} {{ listing.price|floatformat:0|intcomma }}</div>
+    {% else %}
+      <div class="mp-price mp-price--ask">Price on request</div>
+    {% endif %}
+  </div>
+</a>

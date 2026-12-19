@@ -1,0 +1,66 @@
+{% extends "base.html" %}
+{% load humanize %}
+{% block title %}Compare designs · Welding{% endblock %}
+{% block header_title %}Compare designs{% endblock %}
+{% block content %}
+<style>
+.cmp{max-width:1240px;margin:0 auto;padding:10px 14px 48px;color:#0f172a}
+.cmp-top{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px}
+.cmp-top a{color:#64748b;text-decoration:none;font-size:.88rem}
+.cmp-form{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.cmp-form input{border:1px solid #cbd5e1;border-radius:10px;padding:7px 10px;width:130px;min-height:40px}
+.cmp-form button{border:0;border-radius:10px;background:#0f172a;color:#fff;font-weight:700;padding:8px 12px;min-height:40px}
+.cmp-grid{display:grid;grid-template-columns:repeat(var(--n),minmax(240px,1fr));gap:12px;overflow-x:auto;padding-bottom:6px}
+.cmp-col{background:#fff;border:1px solid #e8edf3;border-radius:16px;padding:12px;display:flex;flex-direction:column;gap:8px}
+.cmp-col.best{border:2px solid #16a34a}
+.cmp-col h2{font-size:1rem;font-weight:800;margin:0}
+.cmp-col .fam{color:#64748b;font-size:.8rem}
+.cmp-pic{background:#f8fafc;border-radius:12px;height:190px;display:flex;align-items:center;justify-content:center;padding:6px}
+.cmp-pic svg{max-width:100%;max-height:100%}
+.cmp-price{font-size:1.4rem;font-weight:800}
+.cmp-row{display:flex;justify-content:space-between;border-bottom:1px solid #f1f5f9;padding:4px 0;font-size:.86rem;gap:8px}
+.cmp-row span{color:#64748b}
+.cmp-badge{display:inline-block;background:#dcfce7;color:#166534;border-radius:999px;padding:2px 10px;font-size:.74rem;font-weight:800}
+.cmp-warn{background:#fffbeb;color:#92400e;border-radius:10px;padding:6px 10px;font-size:.8rem}
+.cmp-open{display:block;text-align:center;border:1.5px solid #16a34a;color:#14532d;border-radius:10px;padding:9px;font-weight:800;text-decoration:none;margin-top:auto}
+</style>
+<div class="cmp" data-testid="welding-design-compare">
+  <div class="cmp-top">
+    <a href="{% url 'verticals:welding_simulations' %}#dsSaved"><i class="bi bi-arrow-left"></i> Design studio</a>
+    <form class="cmp-form" method="get">
+      {% for c in cols %}<input type="hidden" name="id" value="{{ c.d.id }}">{% endfor %}
+      <input name="labour_rate" value="{{ rate }}" inputmode="decimal" placeholder="Labour MWK/h" aria-label="Labour rate per hour">
+      <input name="margin_pct" value="{{ margin }}" inputmode="decimal" placeholder="Markup %" aria-label="Markup percent">
+      <button type="submit">Update</button>
+    </form>
+  </div>
+  {% if cols|length < 2 %}
+  <div class="cmp-col"><p class="mb-0">Pick two to four saved designs in the studio to compare them.</p></div>
+  {% else %}
+  <div class="cmp-grid" style="--n:{{ cols|length }}">
+    {% for c in cols %}
+    <article class="cmp-col{% if c.cheapest %} best{% endif %}">
+      {% if c.cheapest %}<span class="cmp-badge">Lowest price</span>{% endif %}
+      <h2>{{ c.d.name }}</h2>
+      <div class="fam">{{ c.r.design_name }}{% if c.d.qty > 1 %} · ×{{ c.d.qty }}{% endif %}</div>
+      <div class="cmp-pic">{{ c.r.svg_render|safe }}</div>
+      <div class="cmp-price">{% if c.r.complete %}MWK {{ c.r.price|floatformat:0|intcomma }}{% else %}MWK {{ c.r.price|floatformat:0|intcomma }}+{% endif %}</div>
+      {% if not c.r.complete %}<div class="cmp-warn">{% if c.r.unknown_lines %}{{ c.r.unknown_lines|length }} item{{ c.r.unknown_lines|length|pluralize }} without a price{% endif %}{% if c.r.labour_cost is None %}{% if c.r.unknown_lines %} · {% endif %}no labour rate{% endif %}: the real price is higher.</div>{% endif %}
+      {% for k, v in c.r.values.items %}{% if k == "width" or k == "height" or k == "length" or k == "depth" %}<div class="cmp-row"><span>{{ k|capfirst }}</span><b>{{ v|intcomma }} mm</b></div>{% endif %}{% endfor %}
+      <div class="cmp-row"><span>Materials</span><b>MWK {{ c.r.materials_cost|floatformat:0|intcomma }}</b></div>
+      <div class="cmp-row"><span>Labour</span><b>{% if c.r.labour_cost is not None %}MWK {{ c.r.labour_cost|floatformat:0|intcomma }}{% else %}—{% endif %}</b></div>
+      <div class="cmp-row"><span>Work</span><b>{{ c.r.counts.labour_hours }} h</b></div>
+      <div class="cmp-row"><span>Steel lengths</span><b>{{ c.steel }}</b></div>
+      <div class="cmp-row"><span>Most offcut</span><b>{{ c.waste }}%</b></div>
+      <div class="cmp-row"><span>Weld joints</span><b>{{ c.r.counts.joints }}</b></div>
+      <div class="cmp-row"><span>Paint area</span><b>{{ c.r.counts.paint_area }} m²</b></div>
+      <div class="cmp-row"><span>Finish</span><b>{{ c.r.finish }}</b></div>
+      {% for label, val in c.r.fact_list %}<div class="cmp-row"><span>{{ label }}</span><b>{{ val }}</b></div>{% endfor %}
+      {% if c.r.structural %}<div class="cmp-warn">{{ c.r.structural_note }}</div>{% endif %}
+      <a class="cmp-open" href="{% url 'verticals:welding_simulations' %}?design={{ c.d.design }}&qty={{ c.d.qty }}{% for k, v in c.d.params.items %}&{{ k }}={{ v|urlencode }}{% endfor %}">Open in studio</a>
+    </article>
+    {% endfor %}
+  </div>
+  {% endif %}
+</div>
+{% endblock %}

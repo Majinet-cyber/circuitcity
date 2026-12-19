@@ -70,11 +70,13 @@ class TestHQDashboardAccess:
             assert any("hq/dashboard" in name for name in template_names)
 
     def test_hq_dashboard_accessible_for_staff(self, client: Client, staff_user):
-        """Staff user can access HQ dashboard."""
+        """is_staff alone does not open HQ; the platform_admin group does."""
+        from django.contrib.auth.models import Group
         client.force_login(staff_user)
-        
-        response = client.get(reverse("hq:dashboard"))
-        assert response.status_code == 200
+        assert client.get(reverse("hq:dashboard")).status_code == 403
+
+        staff_user.groups.add(Group.objects.get_or_create(name="platform_admin")[0])
+        assert client.get(reverse("hq:dashboard")).status_code == 200
 
     def test_hq_home_accessible(self, client: Client, hq_user):
         """HQ home URL is accessible."""
@@ -317,12 +319,12 @@ class TestHQPermissions:
     def test_hq_businesses_list_requires_auth(self, client: Client, hq_user):
         """HQ businesses list requires authentication."""
         # Try without login
-        response = client.get(reverse("hq:businesses"))
+        response = client.get(reverse("hq:business_directory"))
         assert response.status_code == 302  # Redirect to login
         
         # With login
         client.force_login(hq_user)
-        response = client.get(reverse("hq:businesses"))
+        response = client.get(reverse("hq:business_directory"))
         assert response.status_code == 200
 
 

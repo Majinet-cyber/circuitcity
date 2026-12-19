@@ -1,0 +1,279 @@
+{% extends "base.html" %}
+{% load static %}
+{% block title %}Add product · {{ business.name }}{% endblock %}
+{% block header_title %}Products{% endblock %}
+
+{% block extra_css %}
+<style>
+.pa{--pa-ink:#16130f;--pa-ink2:#57524b;--pa-ink3:#8a847b;--pa-line:#e7e3dc;--pa-paper:#faf8f5;--pa-card:#fff;
+  --pa-accent:#ea580c;--pa-accent-ink:#9a3412;--pa-accent-soft:#fff3eb;--pa-ok:#15803d;--pa-ok-soft:#ecfdf3;--pa-warn:#b45309;--pa-warn-soft:#fffbeb;
+  --pa-r:14px;max-width:760px;margin:0 auto;padding:18px 16px 32px;color:var(--pa-ink);font-family:var(--font-sans);}
+.pa *{box-sizing:border-box}
+.pa [hidden]{display:none!important}
+.pa h1{font-size:1.45rem;font-weight:850;letter-spacing:-.02em;margin:0}
+.pa-top{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;margin-bottom:14px}
+.pa-top a{color:var(--pa-ink2);text-decoration:none;font-weight:600;font-size:.88rem;min-height:44px;display:inline-flex;align-items:center;gap:6px;flex-shrink:0}
+.pa-sub{color:var(--pa-ink3);font-size:.85rem;margin:3px 0 0;overflow-wrap:anywhere}
+/* progress */
+.pa-prog{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:0 0 14px;padding:0;list-style:none}
+.pa-prog li{font-size:.74rem;font-weight:700;color:var(--pa-ink3);display:flex;flex-direction:column;gap:6px}
+.pa-prog li::before{content:"";height:4px;border-radius:4px;background:var(--pa-line);transition:background .25s}
+.pa-prog li.on{color:var(--pa-ink)} .pa-prog li.on::before{background:var(--pa-accent)}
+.pa-prog li.done::before{background:var(--pa-ink)}
+/* summary */
+.pa-sum{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}
+.pa-sum:empty{display:none}
+.pa-pill{display:inline-flex;align-items:center;gap:8px;max-width:100%;min-height:44px;padding:6px 6px 6px 12px;border:1px solid var(--pa-line);border-radius:999px;background:var(--pa-card);font-size:.86rem;font-weight:650}
+.pa-pill span{overflow-wrap:anywhere}
+.pa-pill img{width:26px;height:26px;object-fit:contain}
+.pa-pill button{border:0;background:var(--pa-paper);color:var(--pa-accent-ink);font-weight:700;font-size:.8rem;border-radius:999px;padding:0 12px;min-height:34px;cursor:pointer}
+/* panels */
+.pa-panel{background:var(--pa-card);border:1px solid var(--pa-line);border-radius:var(--pa-r);padding:16px;animation:paIn .22s ease-out}
+.pa-panel[hidden]{display:none}
+@keyframes paIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+.pa-h{font-size:1.05rem;font-weight:800;margin:0 0 4px;display:flex;justify-content:space-between;gap:10px;align-items:center;flex-wrap:wrap}
+.pa-h small{font-weight:600;color:var(--pa-ink3);font-size:.8rem}
+.pa-link{background:none;border:0;color:var(--pa-accent-ink);font-weight:700;font-size:.85rem;cursor:pointer;min-height:44px;padding:0 4px;text-decoration:underline;text-underline-offset:3px}
+/* department tiles */
+.pa-depts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:10px}
+@media(min-width:600px){.pa-depts{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.pa-dept{display:flex;align-items:center;gap:10px;min-height:56px;padding:10px 12px;border:1px solid var(--pa-line);border-radius:12px;background:var(--pa-card);text-align:left;font-weight:700;font-size:.9rem;color:var(--pa-ink);cursor:pointer;transition:border-color .15s,transform .1s}
+.pa-dept i{font-size:1.15rem;color:var(--pa-accent);flex-shrink:0}
+.pa-dept span{overflow-wrap:anywhere;min-width:0}
+.pa-dept:hover{border-color:var(--pa-ink3)} .pa-dept:active{transform:scale(.98)}
+.pa-dept--add{border-style:solid;color:var(--pa-ink2);background:var(--pa-paper)}
+.pa-more-depts{margin-top:12px}
+.pa-more-depts summary{cursor:pointer;font-weight:700;font-size:.88rem;min-height:44px;display:flex;align-items:center;color:var(--pa-ink2)}
+/* search + filters */
+.pa-search{position:relative;margin:10px 0}
+.pa-search input{width:100%;min-height:48px;border:1px solid var(--pa-line);border-radius:12px;padding:0 14px 0 40px;font-size:1rem;background:var(--pa-paper)}
+.pa-search input:focus{outline:2px solid var(--pa-accent);outline-offset:1px;background:#fff}
+.pa-search svg{position:absolute;left:13px;top:50%;transform:translateY(-50%);color:var(--pa-ink3)}
+.pa-filters{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 10px}
+.pa-chip{min-height:44px;padding:0 14px;border:1px solid var(--pa-line);border-radius:999px;background:var(--pa-card);font-weight:650;font-size:.86rem;color:var(--pa-ink);cursor:pointer;transition:background .15s,border-color .15s,color .15s}
+.pa-chip[aria-pressed="true"]{background:var(--pa-ink);border-color:var(--pa-ink);color:#fff}
+.pa-chip:active{transform:scale(.97)}
+/* item grid */
+.pa-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+@media(min-width:600px){.pa-grid{grid-template-columns:repeat(4,minmax(0,1fr))}}
+.pa-item{position:relative;display:flex;flex-direction:column;align-items:center;gap:6px;min-height:118px;padding:12px 8px 10px;border:1px solid var(--pa-line);border-radius:12px;background:var(--pa-card);cursor:pointer;text-align:center;font-weight:700;font-size:.86rem;color:var(--pa-ink);transition:border-color .15s,box-shadow .15s,transform .1s}
+.pa-item img{width:56px;height:56px;object-fit:contain}
+.pa-item .spec{font-size:.74rem;line-height:1.4;color:#515d71;font-weight:550;overflow-wrap:anywhere}
+.pa-item:not(:has(img)){justify-content:center}
+.pa-item[data-key^="collection:"]{background:#fff3e9;color:#9a3412;border-color:#fed7aa}
+#paBrands{flex-wrap:nowrap;overflow-x:auto;padding:3px 2px 8px;scrollbar-width:thin;scrollbar-color:#e0dbd3 transparent}
+#paBrands .pa-chip{flex:none;white-space:nowrap}
+#paBrands[hidden]{display:none}
+.pa-item span{overflow-wrap:anywhere;line-height:1.25}
+.pa-item small{position:absolute;top:6px;left:6px;font-size:.66rem;font-weight:700;color:var(--pa-ok);background:var(--pa-ok-soft);border-radius:999px;padding:2px 7px}
+.pa-item:hover{border-color:var(--pa-ink3);box-shadow:0 2px 10px rgba(22,19,15,.06)}
+.pa-item:active{transform:scale(.97)}
+.pa-item.is-picked{border-color:var(--pa-accent);box-shadow:0 0 0 2px var(--pa-accent)}
+.pa-item--own{background:var(--pa-paper);color:var(--pa-ink2);justify-content:center}
+.pa-item--own b{font-size:1.5rem;line-height:1;color:var(--pa-accent)}
+.pa-more{display:flex;justify-content:center;margin-top:10px}
+.pa-btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:48px;padding:0 18px;border-radius:12px;border:1px solid var(--pa-line);background:var(--pa-card);color:var(--pa-ink);font-weight:750;font-size:.95rem;cursor:pointer;text-decoration:none}
+.pa-btn--primary{background:var(--pa-accent);border-color:var(--pa-accent);color:#fff}
+.pa-btn--dark{background:var(--pa-ink);border-color:var(--pa-ink);color:#fff}
+.pa-btn:disabled{opacity:.55;cursor:default}
+.pa-note{font-size:.84rem;color:var(--pa-ink2);margin:8px 0 0}
+.pa-alert{border-radius:12px;padding:10px 12px;font-size:.88rem;margin:10px 0;display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+.pa-alert--err{background:#fef2f2;color:#991b1b}
+.pa-alert--warn{background:var(--pa-warn-soft);color:var(--pa-warn)}
+.pa-alert--info{background:var(--pa-accent-soft);color:var(--pa-accent-ink)}
+.pa-skel{min-height:118px;border-radius:12px;background:linear-gradient(90deg,#f4f1ec 25%,#ece8e1 50%,#f4f1ec 75%);background-size:200% 100%;animation:paSk 1.1s infinite}
+@keyframes paSk{to{background-position:-200% 0}}
+/* price step */
+.pa-itemcard{display:flex;align-items:center;gap:12px;padding:10px;border-radius:12px;background:var(--pa-paper);margin-bottom:12px}
+.pa-itemcard img{width:52px;height:52px;object-fit:contain;flex-shrink:0}
+.pa-itemcard b{display:block;font-size:1.02rem;overflow-wrap:anywhere}
+.pa-itemcard small{color:var(--pa-ink3);font-size:.8rem}
+.pa-itemcard > div{flex:1;min-width:0}
+.pa-opt{margin:10px 0}
+.pa-opt > span{display:block;font-size:.8rem;font-weight:750;color:var(--pa-ink2);margin-bottom:6px}
+.pa-prices{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:14px 0 6px}
+@media(max-width:340px){.pa-prices{grid-template-columns:1fr}}
+.pa-price label{display:block;font-size:.82rem;font-weight:750;color:var(--pa-ink2);margin-bottom:5px}
+.pa-money{display:flex;align-items:center;border:1.5px solid var(--pa-line);border-radius:12px;background:#fff;min-height:58px;padding:0 12px;transition:border-color .15s}
+.pa-money:focus-within{border-color:var(--pa-accent);box-shadow:0 0 0 3px var(--pa-accent-soft)}
+.pa-money span{color:var(--pa-ink3);font-weight:700;font-size:.9rem;margin-right:6px}
+.pa-money input{border:0;outline:0;width:100%;min-width:0;font-size:1.35rem;font-weight:800;font-variant-numeric:tabular-nums;background:transparent;color:var(--pa-ink)}
+.pa-price.has-err .pa-money{border-color:#dc2626}
+.pa-err{color:#b91c1c;font-size:.78rem;font-weight:600;margin-top:4px;min-height:1em}
+.pa-profit{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;padding:12px;border-radius:12px;background:var(--pa-ok-soft);color:var(--pa-ok);font-weight:750;margin:6px 0 4px}
+.pa-profit[hidden]{display:none}
+.pa-profit b{font-size:1.15rem;font-variant-numeric:tabular-nums}
+.pa-profit.is-neg{background:var(--pa-warn-soft);color:var(--pa-warn)}
+.pa-fold{border-top:1px solid var(--pa-line);margin-top:10px}
+.pa-fold summary{cursor:pointer;list-style:none;min-height:48px;display:flex;align-items:center;justify-content:space-between;font-weight:700;font-size:.9rem;color:var(--pa-ink2)}
+.pa-fold summary::after{content:"+";font-size:1.2rem;color:var(--pa-ink3)}
+.pa-fold[open] summary::after{content:"\2212"}
+.pa-fold summary::-webkit-details-marker{display:none}
+.pa-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;padding-bottom:10px}
+@media(max-width:480px){.pa-fields{grid-template-columns:1fr}}
+.pa-fields label{font-size:.8rem;font-weight:700;color:var(--pa-ink2);display:flex;flex-direction:column;gap:4px}
+.pa-fields input,.pa-fields textarea{min-height:44px;border:1px solid var(--pa-line);border-radius:10px;padding:8px 12px;font-size:.95rem;width:100%}
+.pa-fields .wide{grid-column:1/-1}
+.pa-savebar{position:sticky;bottom:12px;z-index:5;margin-top:14px;display:flex;gap:8px}
+.pa-savebar .pa-btn{flex:1;min-height:54px;font-size:1.02rem;box-shadow:0 6px 18px rgba(234,88,12,.25)}
+@media(max-width:767px){.pa-savebar{bottom:calc(var(--dock-h,64px) + var(--safe-bottom,0px) + 8px)}}
+/* done */
+.pa-done{text-align:center;padding:26px 16px}
+.pa-check{width:72px;height:72px;margin:0 auto 12px;border-radius:50%;background:var(--pa-ok-soft);display:grid;place-items:center}
+.pa-check svg{width:40px;height:40px}
+.pa-check circle{stroke-dasharray:120;stroke-dashoffset:120;animation:paDraw .45s ease-out forwards}
+.pa-check path{stroke-dasharray:40;stroke-dashoffset:40;animation:paDraw .3s .35s ease-out forwards}
+@keyframes paDraw{to{stroke-dashoffset:0}}
+.pa-done h2{font-size:1.2rem;font-weight:850;margin:0 0 4px;overflow-wrap:anywhere}
+.pa-done p{color:var(--pa-ink2);margin:0 0 14px;font-size:.9rem}
+.pa-done-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;max-width:440px;margin:0 auto}
+.pa-sizes{margin:18px auto 0;max-width:520px;text-align:left;border-top:1px solid var(--pa-line);padding-top:14px}
+.pa-sizes .pa-filters{margin-top:8px}
+.pa-count{display:inline-block;margin-top:14px;font-size:.82rem;font-weight:700;color:var(--pa-ink2);background:var(--pa-paper);border-radius:999px;padding:6px 12px}
+/* The app shell styles every button and input; keep these quiet. */
+.pa .pa-link{background:none!important;box-shadow:none!important;border:0!important}
+.pa .pa-money input,.pa .pa-money input:focus{outline:none!important;box-shadow:none!important;border:0!important;padding:0!important;background:transparent!important}
+.pa .pa-search input{box-shadow:none}
+.pa .pa-money input{min-height:54px!important}
+.pa-pill{padding:0 0 0 12px} .pa-pill button{min-height:44px;padding:0 14px}
+@media (prefers-reduced-motion: reduce){.pa *{animation:none!important;transition:none!important}.pa-check circle,.pa-check path{stroke-dashoffset:0}}
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="pa" id="pa" data-testid="add-product"
+     data-items-url="{% url 'mixed_retail:pick_items' %}" data-match-url="{% url 'mixed_retail:pick_match' %}"
+     data-save-url="{% url 'mixed_retail:pick_save' %}" data-sizes-url="{% url 'mixed_retail:pick_sizes' %}"
+     data-enable-url="{% url 'mixed_retail:api_department_enable' %}" data-currency="{{ currency }}"
+     data-start-dept="{{ start_dept.pk|default:'' }}" data-start-dept-name="{{ start_dept.name|default:'' }}"
+     data-start-dept-icon="{{ start_dept.icon|default:'' }}" data-start-enabled="{{ start_dept_enabled|yesno:'1,0' }}"
+     data-jersey-first="{{ jersey_first|yesno:'1,0' }}" data-single="{% if departments|length == 1 %}1{% else %}0{% endif %}"
+     data-from-stock-in="{{ from_stock_in|yesno:'1,0' }}" data-saved="{{ saved_count }}">
+  {% csrf_token %}
+  <div class="pa-top">
+    <div>
+      <h1>Add product</h1>
+      <p class="pa-sub">{{ business.name }}</p>
+    </div>
+    <a href="{% if from_stock_in %}{% url 'mixed_retail:stock_in' %}{% else %}{% url 'mixed_retail:products' %}{% endif %}">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg>
+      {% if from_stock_in %}Stock in{% else %}Products{% endif %}</a>
+  </div>
+
+  <ol class="pa-prog" aria-label="Progress">
+    <li data-step="pick" class="on">Pick item</li><li data-step="price">Set prices</li><li data-step="done">Done</li>
+  </ol>
+
+  <div class="pa-sum" id="paSum" aria-live="polite"></div>
+  <div class="pa-alert pa-alert--err" id="paNetErr" hidden role="alert"><span>Couldn't reach Emajinet. Check your connection.</span><button type="button" class="pa-btn" id="paRetry">Retry</button></div>
+
+  {# ── Department ─────────────────────────────────────────────────────── #}
+  <section class="pa-panel" id="paDept" data-testid="dept-step" hidden aria-labelledby="paDeptH">
+    <h2 class="pa-h" id="paDeptH">What are you adding?</h2>
+    {% if departments %}
+    <div class="pa-depts">
+      {% for d in departments %}
+      <button type="button" class="pa-dept" data-dept="{{ d.pk }}" data-name="{{ d.name }}" data-icon="{{ d.icon }}" data-enabled="1"><i class="bi {{ d.icon|default:'bi-bag' }}" aria-hidden="true"></i><span>{{ d.name }}</span></button>
+      {% endfor %}
+    </div>
+    {% else %}
+    <p class="pa-note">Choose a department to start. You can add more later.</p>
+    {% endif %}
+    {% if available_departments %}
+    <details class="pa-more-depts" {% if not departments %}open{% endif %}>
+      <summary>{% if departments %}More departments{% else %}Departments{% endif %}</summary>
+      <div class="pa-depts">
+        {% for d in available_departments %}
+        <button type="button" class="pa-dept" data-dept="{{ d.pk }}" data-name="{{ d.name }}" data-icon="{{ d.icon }}" data-enabled="0"><i class="bi {{ d.icon|default:'bi-bag' }}" aria-hidden="true"></i><span>{{ d.name }}</span></button>
+        {% endfor %}
+      </div>
+    </details>
+    {% endif %}
+  </section>
+
+  {# ── Pick item ──────────────────────────────────────────────────────── #}
+  <section class="pa-panel" id="paPick" data-testid="pick-step" hidden aria-labelledby="paPickH">
+    <h2 class="pa-h" id="paPickH"><span id="paPickTitle">Pick an item</span><button type="button" class="pa-link" id="paBackAll" hidden>All items</button></h2>
+    <div class="pa-search">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
+      <input type="search" id="paQ" placeholder="Search" autocomplete="off" aria-label="Search items" maxlength="60">
+    </div>
+    <div class="pa-filters" id="paGroups" hidden role="group" aria-label="Team type">
+      <button type="button" class="pa-chip" data-group="" aria-pressed="true">All</button>
+      {% for key, label in jersey_groups %}<button type="button" class="pa-chip" data-group="{{ key }}" aria-pressed="false">{{ label }}</button>{% endfor %}
+    </div>
+    <div class="pa-filters" id="paBrands" hidden role="group" aria-label="Filter by brand"></div>
+    <div class="pa-grid" id="paGrid" data-testid="item-grid" aria-live="polite"></div>
+    <div class="pa-more"><button type="button" class="pa-btn" id="paMore" hidden>Show more</button></div>
+  </section>
+
+  {# ── Set prices ─────────────────────────────────────────────────────── #}
+  <section class="pa-panel" id="paPrice" data-testid="price-step" hidden aria-labelledby="paItemName">
+    <div class="pa-itemcard">
+      <img id="paItemImg" hidden alt="">
+      <div><b id="paItemName" data-testid="item-name"></b><small id="paItemDept"></small></div>
+      <button type="button" class="pa-link" id="paChange">Change</button>
+    </div>
+    <div id="paCustom" hidden>
+      <div class="pa-fields"><label class="wide"><span id="paCustomLabel">Item name</span><input type="text" id="paCustomName" maxlength="200" autocomplete="off"></label></div>
+      <div class="pa-err" id="paErrName"></div>
+    </div>
+    <div id="paQuick"></div>
+    <div id="paUnits"></div>
+    <div class="pa-alert pa-alert--info" id="paMatch" hidden data-testid="exact-match">
+      <span>You already have <b id="paMatchName"></b>.</span>
+      <span style="display:flex;gap:8px;flex-wrap:wrap"><a class="pa-btn" id="paMatchStock" href="#">Stock in</a></span>
+    </div>
+    <div class="pa-prices">
+      <div class="pa-price" id="paCostBox"><label for="paCost">Buying price</label>
+        <div class="pa-money"><span>{{ currency }}</span><input id="paCost" inputmode="decimal" autocomplete="off" placeholder="0" data-testid="cost"></div>
+        <div class="pa-err" id="paErrCost"></div></div>
+      <div class="pa-price" id="paSellBox"><label for="paSell" id="paSellLabel">Selling price</label>
+        <div class="pa-money"><span>{{ currency }}</span><input id="paSell" inputmode="decimal" autocomplete="off" placeholder="0" data-testid="sell"></div>
+        <div class="pa-err" id="paErrSell"></div></div>
+    </div>
+    <div class="pa-profit" id="paProfit" hidden data-testid="profit"><span id="paProfitLabel">Gross profit per item</span><b id="paProfitVal"></b></div>
+    <div class="pa-alert pa-alert--warn" id="paBelow" hidden>Selling below the buying price loses money on every sale.</div>
+
+    <details class="pa-fold" id="paMoreOpts" hidden><summary>More options</summary><div id="paMoreBox"></div></details>
+    <details class="pa-fold" id="paOpening"><summary>Add opening stock</summary>
+      <div class="pa-fields"><label>Quantity in stock now<input id="paOpenQty" inputmode="decimal" placeholder="0"></label></div>
+      <div class="pa-err" id="paErrOpening"></div>
+    </details>
+    <details class="pa-fold"><summary>More details</summary>
+      <div class="pa-fields">
+        <label>Brand<input id="paBrand" maxlength="100" autocomplete="off"></label>
+        <label>SKU / code<input id="paSku" maxlength="100" autocomplete="off"></label>
+        <label>Supplier<input id="paSupplier" maxlength="255" autocomplete="off"></label>
+        <label>Reorder level<input id="paReorder" inputmode="decimal" placeholder="5"></label>
+        <label class="wide">Notes<textarea id="paNotes" rows="2"></textarea></label>
+      </div>
+    </details>
+    <div class="pa-alert pa-alert--err" id="paSaveErr" hidden role="alert"></div>
+    <div class="pa-savebar"><button type="button" class="pa-btn pa-btn--primary" id="paSave" data-testid="save">Save product</button></div>
+  </section>
+
+  {# ── Done ───────────────────────────────────────────────────────────── #}
+  <section class="pa-panel pa-done" id="paDone" data-testid="done-step" hidden aria-live="polite">
+    <div class="pa-check" aria-hidden="true"><svg viewBox="0 0 44 44" fill="none" stroke="#15803d" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="22" cy="22" r="19" stroke-opacity=".25"/><path d="M13 22.5l6 6 12-13"/></svg></div>
+    <h2 id="paDoneTitle" data-testid="done-title"></h2>
+    <p id="paDoneSub"></p>
+    <div class="pa-done-actions">
+      <button type="button" class="pa-btn" id="paAnother" data-testid="add-another">Add another</button>
+      <a class="pa-btn pa-btn--dark" id="paStockIn" href="#" data-testid="stock-in">Stock in</a>
+    </div>
+    <div class="pa-sizes" id="paSizes" hidden>
+      <b style="font-size:.92rem">Same prices for other sizes?</b>
+      <p class="pa-note" style="margin-top:2px">Tap the sizes you also sell. Only the sizes you tick are added.</p>
+      <div class="pa-filters" id="paSizeChips" role="group" aria-label="More sizes"></div>
+      <button type="button" class="pa-btn" id="paSizeSave" disabled>Add sizes</button>
+      <p class="pa-note" id="paSizeMsg" hidden></p>
+    </div>
+    <span class="pa-count" id="paCount" hidden data-testid="session-count"></span>
+  </section>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="{% static 'js/product_pick.js' %}" defer></script>
+{% endblock %}

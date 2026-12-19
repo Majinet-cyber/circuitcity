@@ -15,6 +15,21 @@ from sales.models import Sale
 from wallet.models import WalletTransaction, Ledger
 from tenants.services.leaderboard import get_agent_leaderboard, get_current_agent_rank
 
+
+_imei_seq = [356700000000000]
+
+
+def _phone_at(location, name="Test Phone"):
+    """A real stock unit for a test sale (sales record the phone they sold)."""
+    from inventory.models import InventoryItem, Product
+
+    _imei_seq[0] += 1
+    product, _ = Product.objects.get_or_create(brand="TECNO", model=name)
+    return InventoryItem.objects.create(
+        business=location.business, product=product, current_location=location,
+        imei=str(_imei_seq[0]), order_price=0, selling_price=0, status="SOLD",
+    )
+
 User = get_user_model()
 
 
@@ -92,6 +107,7 @@ class TestAgentLeaderboard(TestCase):
         # Agent1: 5 sales
         for i in range(5):
             sale = Sale.objects.create(
+                item=_phone_at(self.location),
                 agent=self.agent1,
                 location=self.location,
                 sold_at=today,
@@ -110,6 +126,7 @@ class TestAgentLeaderboard(TestCase):
         # Agent2: 3 sales
         for i in range(3):
             sale = Sale.objects.create(
+                item=_phone_at(self.location),
                 agent=self.agent2,
                 location=self.location,
                 sold_at=today,
@@ -127,6 +144,7 @@ class TestAgentLeaderboard(TestCase):
         
         # Agent3: 1 sale
         sale = Sale.objects.create(
+            item=_phone_at(self.location),
             agent=self.agent3,
             location=self.location,
             sold_at=today,
@@ -194,6 +212,7 @@ class TestAgentLeaderboard(TestCase):
         
         # Create sale for other agent
         Sale.objects.create(
+            item=_phone_at(other_location),
             agent=other_agent,
             location=other_location,
             sold_at=self.end_date,

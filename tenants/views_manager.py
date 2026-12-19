@@ -1,12 +1,12 @@
-﻿from __future__ import annotations
+from __future__ import annotations
 
-from typing import Optional, List, Iterable, Any, Dict, Callable
-import inspect
-import uuid
+from typing import List, Iterable, Any
 from datetime import timedelta
 from urllib.parse import quote
 
 from django.contrib import messages
+from django.core.exceptions import PermissionDenied, ValidationError
+from django.core.validators import validate_email
 from django.contrib.auth.decorators import login_required
 from django.http import HttpRequest, HttpResponse
 from django.shortcuts import redirect
@@ -17,99 +17,33 @@ from django.db import transaction
 from django.template.loader import select_template
 from django.utils import timezone
 
-from tenants.models import Business, Membership
-from tenants.utils import redirect_manager_safe_choose
+from inventory.models import Location
+from tenants.models import AgentInvite, Business, Membership
 
-# Optional: AgentInvite & Location for local fallback
-try:
-    from tenants.models import AgentInvite  # type: ignore
-except Exception:  # pragma: no cover
-    AgentInvite = None  # type: ignore
-try:
-    from tenants.models import Location  # type: ignore
-except Exception:  # pragma: no cover
-    Location = None  # type: ignore
-
-# Optional services (we'll call them defensively)
-try:
-    from tenants.services.invites import (  # type: ignore
-        create_agent_invite as create_agent_invite_service,
-        invites_for_business,
-        pending_invites_for_business,
-        annotate_shares,
-    )
-except Exception:  # pragma: no cover
-    # Soft fallbacks if services module or names are missing
-    def create_agent_invite_service(*args, **kwargs):  # type: ignore
-        raise RuntimeError("create_agent_invite service is unavailable")
-
-    def invites_for_business(_biz):  # type: ignore
-        return []
-
-    def pending_invites_for_business(_biz):  # type: ignore
-        return []
-
-    def annotate_shares(items, _request=None):  # type: ignore
-        return list(items)
+from tenants.services.invites import (
+    annotate_shares, create_agent_invite as create_agent_invite_service,
+    invites_for_business, pending_invites_for_business,
+)
+from tenants.utils import get_active_business, redirect_manager_safe_choose, set_active_business
 
 
-# ---------------------------------------------------------------------------
-# Active business helpers
-# ---------------------------------------------------------------------------
-
-ACTIVE_BIZ_KEYS = ("active_business_id", "biz_id")  # session keys we accept
-
-
-def _set_active_on_request_and_session(request: HttpRequest, biz: Business) -> None:
-    try:
-        request.business = biz
-        request.active_business = biz
-        bid = getattr(biz, "id", None)
-        request.active_business_id = bid
-        request.session["active_business_id"] = bid
-        request.session["biz_id"] = bid  # legacy
-        request.session.modified = True
-    except Exception:
-        pass
-
-
-def _active_business_from_request(request: HttpRequest) -> Optional[Business]:
-    biz = getattr(request, "business", None) or getattr(request, "active_business", None)
-    if isinstance(biz, Business):
+def _manager_business(request):
+    biz = get_active_business(request)
+    active = Membership.objects.filter(user=request.user, status="ACTIVE", business__status="ACTIVE")
+    if not biz:
+        choices = list(active.select_related("business")[:2])
+        if len(choices) != 1:
+            return None
+        biz = choices[0].business
+        set_active_business(request, biz)
+    if request.user.is_superuser:
         return biz
-    bid = None
-    try:
-        for k in ACTIVE_BIZ_KEYS:
-            bid = request.session.get(k)
-            if bid:
-                break
-    except Exception:
-        bid = None
-    if not bid:
-        return None
-    try:
-        return Business.objects.get(pk=bid)
-    except Business.DoesNotExist:
-        return None
-
-
-def _force_pick_any_membership(request: HttpRequest) -> Optional[Business]:
-    user = getattr(request, "user", None)
-    if not user or not user.is_authenticated:
-        return None
-    try:
-        m = (
-            Membership.objects.filter(user=user)
-            .select_related("business")
-            .order_by("id")
-            .first()
-        )
-        if m and m.business:
-            _set_active_on_request_and_session(request, m.business)
-            return m.business
-    except Exception:
-        pass
-    return None
+    allowed = ["MANAGER", "OWNER", "ADMIN", "BAR_MANAGER"]
+    if request.method == "GET":
+        allowed.append("AUDITOR")
+    if not active.filter(business=biz, role__in=allowed).exists():
+        raise PermissionDenied
+    return biz
 
 
 def _active_agents_for_business(biz: Business) -> List[Membership]:
@@ -215,140 +149,40 @@ def _latest_share_text(latest_link: str, biz_name: str) -> str:
 # Invite creation – service call with safe fallback
 # ---------------------------------------------------------------------------
 
-def _local_fallback_create_invite(
-    *,
-    business: Business,
-    requested_by,
-    invited_name: str,
-    email: str,
-    phone: str,
-    ttl_days: int,
-    message: str,
-    location_id: Optional[int] = None,
-) -> Any:
-    """
-    Minimal local creator using AgentInvite model if available.
-    annotate_shares() later adds share_url/copy strings for display.
-    """
-    if AgentInvite is None:  # type: ignore[truthy-bool]
-        raise RuntimeError(
-            "Invite service signature invalid and AgentInvite model is unavailable for fallback."
-        )
-
-    mdl_fields = {f.name for f in AgentInvite._meta.fields}  # type: ignore[attr-defined]
-    data: Dict[str, Any] = {}
-
-    def put(field: str, value: Any) -> None:
-        if field in mdl_fields:
-            data[field] = value
-
-    put("business", business)
-    put("invited_name", invited_name or "")
-    put("name", invited_name or "")
-    put("email", email or "")
-    put("phone", phone or "")
-    put("message", message or "")
-    put("status", "UNATTENDED")
-    put("created_by", requested_by)
-    put("created_at", timezone.now())
-    if "token" in mdl_fields:
-        data["token"] = uuid.uuid4().hex
-    if "code" in mdl_fields and "token" not in mdl_fields:
-        data["code"] = uuid.uuid4().hex[:12]
-    if "expires_at" in mdl_fields:
-        data["expires_at"] = timezone.now() + timedelta(days=max(1, ttl_days))
-    # Optional: location for later membership.location
-    if location_id and ("location_id" in mdl_fields or "location" in mdl_fields):
-        data["location_id"] = location_id
-
-    inv = AgentInvite.objects.create(**data)  # type: ignore[attr-defined]
-    return inv
-
-
-def _safe_service_create_invite(
-    *,
-    business: Business,
-    requested_by,
-    invited_name: str,
-    email: str,
-    phone: str,
-    ttl_days: int,
-    message: str,
-    location_id: Optional[int] = None,
-) -> tuple:
-    """
-    Call tenants.services.invites.create_agent_invite if compatible.
-    If its signature is 0-arg or mismatched, fall back to a local creator.
-    Returns: (invite, temp_password_plaintext or None)
-    """
-    fn: Callable[..., Any] = create_agent_invite_service
-
+def _invite_from_form(request, biz):
+    name = request.POST.get("invited_name", "").strip()
+    email = request.POST.get("email", "").strip().lower()
+    role = (request.POST.get("role") or "AGENT").strip().upper()
+    location_id = request.POST.get("location_id")
     try:
-        sig = inspect.signature(fn)
-        if len(sig.parameters) == 0:
-            result = _local_fallback_create_invite(
-                business=business,
-                requested_by=requested_by,
-                invited_name=invited_name,
-                email=email,
-                phone=phone,
-                ttl_days=ttl_days,
-                message=message,
-                location_id=location_id,
-            )
-            # Ensure it's a tuple
-            return (result, None) if not isinstance(result, tuple) else result
-    except Exception:
-        pass
-
-    # Try the rich service call; include location if supported.
-    try:
-        kwargs = dict(
-            tenant=business,
-            created_by=requested_by,
-            invited_name=invited_name,
-            email=email,
-            phone=phone,
-            ttl_days=ttl_days,
-            message=message,
-            mark_sent=True,
-            generate_temp_password=True,  # ✅ Enable password generation
+        if not (name or email) or len(name) > 120 or len(email) > 254:
+            raise ValueError("Enter the agent’s name or sign-in email.")
+        if email:
+            validate_email(email)
+        if role == "BAR_MANAGER" and not request.user.is_superuser and not Membership.objects.filter(
+            user=request.user, business=biz, status="ACTIVE", role__in=["OWNER", "MANAGER"],
+        ).exists():
+            raise PermissionDenied
+        if email and Membership.objects.filter(user__email__iexact=email, business=biz,
+                                                status__in=["ACTIVE", "SUSPENDED"]).exists():
+            messages.info(request, "This agent already belongs to the store. Check their access in the members list.")
+            return redirect("tenants:manager_review_agents")
+        location = Location.objects.get(pk=location_id, business=biz) if location_id else None
+        inv, _ = create_agent_invite_service(
+            tenant=biz, created_by=request.user, invited_name=name, email=email,
+            phone=request.POST.get("phone", "").strip()[:32], role=role, location=location,
+            ttl_days=min(30, max(1, int(request.POST.get("ttl_days") or 7))),
+            message=request.POST.get("message", "").strip()[:240], generate_temp_password=False,
         )
-        if location_id is not None:
-            # Location model needs to be loaded
-            try:
-                from inventory.models import Location
-                location = Location.objects.get(pk=location_id, business=business)
-                kwargs["location"] = location
-            except Exception:
-                pass
-        result = fn(**kwargs)
-        # Service returns (invite, temp_password)
-        return result if isinstance(result, tuple) else (result, None)
-    except TypeError as te:
-        msg = str(te)
-        if (
-            "positional arguments" in msg
-            or "unexpected keyword" in msg
-            or "takes 0 positional arguments" in msg
-        ):
-            result = _local_fallback_create_invite(
-                business=business,
-                requested_by=requested_by,
-                invited_name=invited_name,
-                email=email,
-                phone=phone,
-                ttl_days=ttl_days,
-                message=message,
-                location_id=location_id,
-            )
-            return (result, None) if not isinstance(result, tuple) else result
-        raise
+    except ValidationError:
+        messages.error(request, "Enter a valid email address.")
+    except (ValueError, Location.DoesNotExist):
+        messages.error(request, "Check the name, email, role and location for this invitation.")
+    else:
+        request.session["latest_agent_invite"] = inv.pk
+        messages.success(request, "Invitation created.")
+    return redirect("tenants:manager_review_agents")
 
-
-# ---------------------------------------------------------------------------
-# Views
-# ---------------------------------------------------------------------------
 
 @never_cache
 @login_required
@@ -359,51 +193,62 @@ def manager_agents(request: HttpRequest) -> HttpResponse:
     Agents dashboard:
       - GET: show members + invites
       - POST: create an invite (posting here works too)
+    
+    Requires MANAGER, OWNER, BAR_MANAGER, or higher role. Agents get 403 Forbidden.
     """
-    biz = _active_business_from_request(request) or _force_pick_any_membership(request)
+    biz = _manager_business(request)
     if not biz:
         messages.warning(request, "Please choose a business first.")
         return redirect_manager_safe_choose(request)
 
     # Handle POST creation here too (inline create)
     if request.method == "POST":
-        invited_name = (request.POST.get("invited_name") or "").strip()
-        email = (request.POST.get("email") or "").strip()
-        phone = (request.POST.get("phone") or "").strip()
-        ttl_days = (request.POST.get("ttl_days") or "").strip()
-        message_text = (request.POST.get("message") or "").strip()
-        loc_id = (request.POST.get("location_id") or "").strip()
-        try:
-            ttl_val = int(ttl_days) if ttl_days else 7
-        except Exception:
-            ttl_val = 7
-        try:
-            location_id = int(loc_id) if loc_id else None
-        except Exception:
-            location_id = None
-
-        try:
-            inv, temp_password = _safe_service_create_invite(
-                business=biz,
-                requested_by=getattr(request, "user", None),
-                invited_name=invited_name,
-                email=email,
-                phone=phone,
-                ttl_days=ttl_val,
-                message=message_text,
-                location_id=location_id,
-            )
-            latest_link = _invite_accept_absolute_url(request, inv)
-            messages.success(request, "Invitation created.")
-            url = reverse("tenants:manager_review_agents")
-            # Pass both link and password via URL params (one-time display)
-            if latest_link:
-                url = f"{url}?latest_link={quote(latest_link)}"
-            if temp_password:
-                url = f"{url}&temp_password={quote(temp_password)}"
-            return redirect(url)  # PRG
-        except Exception as e:
-            messages.error(request, f"Could not create invite: {e}")
+        action = request.POST.get("action", "")
+        
+        # Handle commission settings update
+        if action == "update_commission_settings":
+            try:
+                from decimal import Decimal
+                from sales.models import CommissionConfig
+                
+                config = CommissionConfig.ensure_config(biz)
+                
+                commissions_enabled = request.POST.get('commissions_enabled') == 'on'
+                commission_mode = request.POST.get('commission_mode', 'PERCENT')
+                
+                # Validate mode
+                if commission_mode not in ['PERCENT', 'FIXED']:
+                    commission_mode = 'PERCENT'
+                
+                # Get values
+                base_commission_pct = Decimal(request.POST.get('base_commission_pct', '12.00'))
+                fixed_commission_amount = Decimal(request.POST.get('fixed_commission_amount', '2000.00'))
+                
+                # Validate ranges
+                if base_commission_pct < 0 or base_commission_pct > 100:
+                    messages.error(request, "Commission percentage must be between 0 and 100.")
+                    return redirect(request.path)
+                
+                if fixed_commission_amount < 0:
+                    messages.error(request, "Fixed commission amount must be non-negative.")
+                    return redirect(request.path)
+                
+                # Update config
+                config.commissions_enabled = commissions_enabled
+                config.commission_mode = commission_mode
+                config.base_commission_pct = base_commission_pct
+                config.fixed_commission_amount = fixed_commission_amount
+                config.save()
+                
+                messages.success(request, "Commission settings updated successfully.")
+                return redirect(reverse("tenants:manager_review_agents"))
+                
+            except ValueError as e:
+                messages.error(request, f"Invalid number format: {e}")
+            except Exception as e:
+                messages.error(request, f"Failed to update settings: {e}")
+        else:
+            return _invite_from_form(request, biz)
 
     # ----- Read-only data for display -----
     active_members: List[Membership] = _active_agents_for_business(biz)
@@ -454,12 +299,22 @@ def manager_agents(request: HttpRequest) -> HttpResponse:
     except Exception:
         locations = []
 
-    latest_link = (request.GET.get("latest_link") or "").strip()
-    temp_password = (request.GET.get("temp_password") or "").strip()  # ✅ One-time password display
+    latest = request.session.pop("latest_agent_invite", None)
+    invite = AgentInvite.all_objects.filter(pk=latest, business=biz, created_by=request.user).first() if latest else None
+    latest_link = _invite_accept_absolute_url(request, invite) if invite and invite.can_use() else ""
     latest_share = _latest_share_text(latest_link, getattr(biz, "name", "") or "your shop") if latest_link else ""
+
+    # Get commission config
+    commission_config = None
+    try:
+        from sales.models import CommissionConfig
+        commission_config = CommissionConfig.ensure_config(biz)
+    except Exception:
+        pass
 
     ctx = {
         "tenant": biz,
+        "config": commission_config,     # Commission settings
         "active_members": active_members,
         "invites_all": invites_all,
         "invites_pending": invites_pending,
@@ -471,9 +326,99 @@ def manager_agents(request: HttpRequest) -> HttpResponse:
         "has_any_invites": bool(invites_all),
         "locations": locations,          # for optional location dropdown
         "latest_link": latest_link,      # makes share box show the latest link
-        "temp_password": temp_password,  # ✅ Temporary password (one-time display)
         "latest_share": latest_share,    # small helper text shown under share box
     }
+    return _render_agents_template(request, ctx)
+
+
+@login_required
+@never_cache
+@require_http_methods(["GET", "POST"])
+def manager_commission_settings(request: HttpRequest) -> HttpResponse:
+    """
+    Manager-only: Configure commission settings (PERCENT or FIXED, and ON/OFF toggle).
+    
+    GET: Show current settings
+    POST: Update settings
+    """
+    from decimal import Decimal
+    from sales.models import CommissionConfig
+    
+    biz = _manager_business(request)
+    if not biz:
+        messages.warning(request, "Please choose a business first.")
+        return redirect_manager_safe_choose(request)
+    
+    # Check manager permission
+    user = getattr(request, "user", None)
+    is_manager = False
+    if user and user.is_authenticated:
+        if user.is_staff or user.is_superuser:
+            is_manager = True
+        else:
+            # Check membership
+            try:
+                membership = Membership.objects.filter(
+                    user=user,
+                    business=biz,
+                    status='ACTIVE'
+                ).first()
+                if membership and membership.role in ['MANAGER', 'OWNER']:
+                    is_manager = True
+            except Exception:
+                pass
+    
+    if not is_manager:
+        from django.http import HttpResponseForbidden
+        return HttpResponseForbidden("Manager access required")
+    
+    # Get or create commission config
+    config = CommissionConfig.ensure_config(biz)
+    
+    if request.method == "POST":
+        # Update commission settings
+        try:
+            commissions_enabled = request.POST.get('commissions_enabled') == 'on'
+            commission_mode = request.POST.get('commission_mode', 'PERCENT')
+            
+            # Validate mode
+            if commission_mode not in ['PERCENT', 'FIXED']:
+                commission_mode = 'PERCENT'
+            
+            # Get values
+            base_commission_pct = Decimal(request.POST.get('base_commission_pct', '12.00'))
+            fixed_commission_amount = Decimal(request.POST.get('fixed_commission_amount', '2000.00'))
+            
+            # Validate ranges
+            if base_commission_pct < 0 or base_commission_pct > 100:
+                messages.error(request, "Commission percentage must be between 0 and 100.")
+                return redirect(request.path)
+            
+            if fixed_commission_amount < 0:
+                messages.error(request, "Fixed commission amount must be non-negative.")
+                return redirect(request.path)
+            
+            # Update config
+            config.commissions_enabled = commissions_enabled
+            config.commission_mode = commission_mode
+            config.base_commission_pct = base_commission_pct
+            config.fixed_commission_amount = fixed_commission_amount
+            config.save()
+            
+            messages.success(request, "Commission settings updated successfully.")
+            return redirect(reverse("tenants:manager_review_agents"))
+            
+        except ValueError as e:
+            messages.error(request, f"Invalid number format: {e}")
+        except Exception as e:
+            messages.error(request, f"Failed to update settings: {e}")
+    
+    # Render settings form
+    ctx = {
+        "tenant": biz,
+        "config": config,
+    }
+    
     return _render_agents_template(request, ctx)
 
 
@@ -486,7 +431,7 @@ def suspend_agent(request: HttpRequest, membership_id: int) -> HttpResponse:
     Suspend an agent (set their membership and user to inactive).
     Manager can only suspend agents in their own business.
     """
-    biz = _active_business_from_request(request) or _force_pick_any_membership(request)
+    biz = _manager_business(request)
     if not biz:
         messages.error(request, "Please select a business first.")
         return redirect("tenants:manager_review_agents")
@@ -499,8 +444,12 @@ def suspend_agent(request: HttpRequest, membership_id: int) -> HttpResponse:
         membership.status = "SUSPENDED"
         membership.save(update_fields=["status"])
         
-        # Also set user inactive so they can't log in
-        if user and user.is_active:
+        if user.email:
+            AgentInvite.all_objects.filter(
+                business=biz, email__iexact=user.email, status__in=["SENT", "PENDING"],
+            ).update(status="EXPIRED", expires_at=timezone.now())
+        # A manager can suspend access here only. Other stores keep the same login.
+        if user.is_active and not Membership.objects.filter(user=user, status="ACTIVE").exists():
             user.is_active = False
             user.save(update_fields=["is_active"])
         
@@ -522,7 +471,7 @@ def restore_agent(request: HttpRequest, membership_id: int) -> HttpResponse:
     Restore a suspended agent (set their membership and user back to active).
     Manager can only restore agents in their own business.
     """
-    biz = _active_business_from_request(request) or _force_pick_any_membership(request)
+    biz = _manager_business(request)
     if not biz:
         messages.error(request, "Please select a business first.")
         return redirect("tenants:manager_review_agents")
@@ -557,7 +506,7 @@ def edit_agent_location(request: HttpRequest, membership_id: int) -> HttpRespons
     """
     Edit an agent's location assignment.
     """
-    biz = _active_business_from_request(request) or _force_pick_any_membership(request)
+    biz = _manager_business(request)
     if not biz:
         messages.error(request, "Please select a business first.")
         return redirect("tenants:manager_review_agents")
@@ -600,48 +549,118 @@ def create_agent_invite(request: HttpRequest) -> HttpResponse:
     """
     Dedicated POST view so {% url 'tenants:create_agent_invite' %} works.
     It uses the same safe invite creation as the inline POST above,
-    then redirects back to the agents page (PRG) with ?latest_link=...
+    then redirects to the agents page without credentials in the URL.
     """
-    biz = _active_business_from_request(request) or _force_pick_any_membership(request)
+    biz = _manager_business(request)
     if not biz:
         messages.error(request, "Please select a business first.")
         return redirect("tenants:manager_review_agents")
 
-    invited_name = (request.POST.get("invited_name") or "").strip()
-    email = (request.POST.get("email") or "").strip()
-    phone = (request.POST.get("phone") or "").strip()
-    ttl_days = (request.POST.get("ttl_days") or "").strip()
-    message_text = (request.POST.get("message") or "").strip()
-    loc_id = (request.POST.get("location_id") or "").strip()
-    try:
-        ttl_val = int(ttl_days) if ttl_days else 7
-    except Exception:
-        ttl_val = 7
-    try:
-        location_id = int(loc_id) if loc_id else None
-    except Exception:
-        location_id = None
+    return _invite_from_form(request, biz)
 
+
+@never_cache
+@login_required
+@require_http_methods(["GET"])
+def manager_agents_earnings(request: HttpRequest) -> HttpResponse:
+    """
+    Manager Agent Earnings view: show agent performance rankings.
+    
+    Filters:
+    - ?range=today
+    - ?range=7d (last 7 days)
+    - ?range=month (this month, default)
+    - ?range=custom&start=YYYY-MM-DD&end=YYYY-MM-DD
+    """
+    biz = _manager_business(request)
+    if not biz:
+        messages.warning(request, "Please choose a business first.")
+        return redirect_manager_safe_choose(request)
+    
+    # Parse date range from query params
+    from datetime import datetime
+    
+    now = timezone.localtime()
+    today_start = now.replace(hour=0, minute=0, second=0, microsecond=0)
+    
+    range_param = request.GET.get('range', 'month').lower()
+    
+    if range_param == 'today':
+        start_date = today_start
+        end_date = now
+        range_label = 'Today'
+    elif range_param == '7d':
+        start_date = today_start - timedelta(days=7)
+        end_date = now
+        range_label = 'Last 7 Days'
+    elif range_param == 'custom':
+        start_str = request.GET.get('start', '')
+        end_str = request.GET.get('end', '')
+        try:
+            start_d = datetime.strptime(start_str, '%Y-%m-%d').date()
+            end_d = datetime.strptime(end_str, '%Y-%m-%d').date()
+            start_date = timezone.make_aware(datetime.combine(start_d, datetime.min.time()))
+            end_date = timezone.make_aware(datetime.combine(end_d, datetime.max.time()))
+            range_label = f"{start_d.strftime('%b %d')} – {end_d.strftime('%b %d, %Y')}"
+        except (ValueError, TypeError):
+            # Fallback to this month
+            month_start = today_start.replace(day=1)
+            start_date = month_start
+            end_date = now
+            range_label = 'This Month'
+    else:
+        # Default: this month
+        month_start = today_start.replace(day=1)
+        start_date = month_start
+        end_date = now
+        range_label = 'This Month'
+    
+    # Get agent earnings data
     try:
-        inv, temp_password = _safe_service_create_invite(
+        from inventory.services.agent_earnings import get_agent_earnings
+        
+        location = getattr(request, 'active_location', None) or getattr(request, 'location', None)
+        
+        earnings_data = get_agent_earnings(
             business=biz,
-            requested_by=getattr(request, "user", None),
-            invited_name=invited_name,
-            email=email,
-            phone=phone,
-            ttl_days=ttl_val,
-            message=message_text,
-            location_id=location_id,
+            start_date=start_date.date() if hasattr(start_date, 'date') else start_date,
+            end_date=end_date.date() if hasattr(end_date, 'date') else end_date,
+            location=location,
         )
-        latest_link = _invite_accept_absolute_url(request, inv)
-        messages.success(request, "Invitation created.")
-        url = reverse("tenants:manager_review_agents")
-        # Pass both link and password via URL params (one-time display)
-        if latest_link:
-            url = f"{url}?latest_link={quote(latest_link)}"
-        if temp_password:
-            url = f"{url}&temp_password={quote(temp_password)}"
-        return redirect(url)
+        
     except Exception as e:
-        messages.error(request, f"Could not create invite: {e}")
-        return redirect("tenants:manager_review_agents")
+        import logging
+        logger = logging.getLogger(__name__)
+        logger.exception("Failed to fetch agent earnings: %s", e)
+        earnings_data = []
+        messages.error(request, f"Error loading earnings data: {e}")
+    
+    # Calculate totals
+    from decimal import Decimal
+    total_revenue = sum((row.total_revenue for row in earnings_data), Decimal('0.00'))
+    total_commission = sum((row.total_commission for row in earnings_data), Decimal('0.00'))
+    total_units = sum((row.units_sold for row in earnings_data), 0)
+    
+    ctx = {
+        "tenant": biz,
+        "business": biz,
+        "earnings_data": earnings_data,
+        "range_key": range_param,
+        "range_label": range_label,
+        "start_date": start_date.date() if hasattr(start_date, 'date') else start_date,
+        "end_date": end_date.date() if hasattr(end_date, 'date') else end_date,
+        "total_revenue": total_revenue,
+        "total_commission": total_commission,
+        "total_units": total_units,
+        "agent_count": len(earnings_data),
+    }
+    
+    # Render template
+    from django.template.loader import select_template
+    from django.http import HttpResponse
+    
+    tpl = select_template([
+        "tenants/manager_agents_earnings.html",
+        "tenants/manager/agents_earnings.html",
+    ])
+    return HttpResponse(tpl.render(ctx, request))

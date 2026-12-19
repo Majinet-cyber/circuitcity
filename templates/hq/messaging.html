@@ -1,0 +1,96 @@
+{% extends "hq/base_hq.html" %}
+{% block title %}Messaging - Emajinet HQ{% endblock %}
+{% block topbar_title %}Messaging{% endblock %}
+{% block extra_css %}
+<style>
+  .mx { max-width: 1000px; }
+  .mx-tabs { display: flex; gap: .4rem; flex-wrap: wrap; margin-bottom: 1rem; }
+  .mx-tabs a { padding: .4rem .9rem; border-radius: 999px; border: 1px solid #e2e8f0; text-decoration: none; color: #334155; font-weight: 600; font-size: .86rem; background: #fff; }
+  .mx-tabs a.on { background: #0f172a; color: #fff; border-color: #0f172a; }
+  .mx-card { background: #fff; border: 1px solid #e2e8f0; border-radius: 14px; padding: 1.1rem; margin-bottom: 1rem; }
+  .mx-card label { display: block; font-weight: 600; font-size: .84rem; margin: .7rem 0 .25rem; }
+  .mx-card textarea, .mx-card input, .mx-card select { width: 100%; padding: .55rem .7rem; border: 1px solid #cbd5e1; border-radius: 10px; font: inherit; }
+  .mx-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: .6rem; }
+  .mx-note { font-size: .8rem; color: #64748b; }
+  .mx-warn { background: #fffbeb; border: 1px solid #fde68a; color: #78350f; border-radius: 10px; padding: .6rem .8rem; font-size: .84rem; margin-bottom: 1rem; }
+  .mx-confirm { display: flex !important; gap: .5rem; align-items: center; font-weight: 600; }
+  .mx-confirm input { width: auto; }
+  .mx-send { margin-top: .9rem; background: #0f172a; color: #fff; border: 0; border-radius: 10px; padding: .6rem 1.2rem; font-weight: 700; }
+  .mx-log { width: 100%; border-collapse: collapse; font-size: .82rem; }
+  .mx-log th, .mx-log td { text-align: left; padding: .45rem .5rem; border-bottom: 1px solid #f1f5f9; vertical-align: top; }
+  .mx-log td.sum { max-width: 320px; overflow-wrap: anywhere; }
+  .mx-st { font-weight: 700; } .mx-st.sent { color: #15803d; } .mx-st.failed { color: #b91c1c; } .mx-st.partial { color: #b45309; }
+  .mx-count { font-size: .78rem; color: #64748b; text-align: right; }
+</style>
+{% endblock %}
+{% block page_content %}
+<div class="mx" data-testid="hq-messaging">
+  {% if messages %}{% for m in messages %}<div class="mx-warn" role="status">{{ m }}</div>{% endfor %}{% endif %}
+  {% if tab != "email" and not enabled %}
+    <div class="mx-warn">Africa's Talking is off. Set <code>EMAJINET_AFRICASTALKING=1</code>, <code>AFRICASTALKING_USERNAME</code> and <code>AFRICASTALKING_API_KEY</code> on the server to send.</div>
+  {% elif tab != "email" and not configured %}
+    <div class="mx-warn">Africa's Talking username or API key is missing.</div>
+  {% elif tab != "email" and sandbox %}
+    <div class="mx-warn">Sandbox mode: nothing reaches real phones. Watch the Africa's Talking simulator.</div>
+  {% endif %}
+
+  <nav class="mx-tabs" aria-label="Channel">
+    <a href="?tab=sms" class="{% if tab == 'sms' %}on{% endif %}">Bulk SMS</a>
+    <a href="?tab=airtime" class="{% if tab == 'airtime' %}on{% endif %}">Airtime</a>
+    <a href="?tab=data" class="{% if tab == 'data' %}on{% endif %}">Data bundles</a>
+    <a href="?tab=email" class="{% if tab == 'email' %}on{% endif %}">Bulk email</a>
+  </nav>
+
+  <form method="post" class="mx-card">
+    {% csrf_token %}<input type="hidden" name="tab" value="{{ tab }}"><input type="hidden" name="key" value="{{ key }}">
+    {% if tab == "sms" %}
+      <label for="mx-n">Phone numbers</label>
+      <textarea id="mx-n" name="numbers" rows="4" placeholder="0991234567, 0888123456 or one per line" required></textarea>
+      <p class="mx-note">Malawi numbers can start with 0; other countries need +code.</p>
+      <label for="mx-m">Message</label>
+      <textarea id="mx-m" name="message" rows="4" maxlength="918" required oninput="document.getElementById('mx-c').textContent=this.value.length+' characters, '+Math.max(1,Math.ceil(this.value.length/153))+' SMS each'"></textarea>
+      <div class="mx-count" id="mx-c">0 characters</div>
+      <button class="mx-send" type="submit">Send SMS</button>
+    {% elif tab == "airtime" %}
+      <label for="mx-r">One recipient per line: phone, amount (MWK)</label>
+      <textarea id="mx-r" name="rows" rows="5" placeholder="0991234567, 500&#10;0888123456, 1000" required></textarea>
+      <p class="mx-note">Sent today: MWK {{ airtime_today }}. Per-person and daily limits apply.</p>
+      <label class="mx-confirm"><input type="checkbox" name="confirm" value="yes" required> I confirm this sends real airtime paid from the Emajinet Africa's Talking wallet.</label>
+      <button class="mx-send" type="submit">Send airtime</button>
+    {% elif tab == "data" %}
+      <label for="mx-dn">Phone numbers</label>
+      <textarea id="mx-dn" name="numbers" rows="4" required></textarea>
+      <div class="mx-row">
+        <div><label for="mx-q">Quantity</label><input id="mx-q" name="quantity" type="number" min="1" step="1" value="50" required></div>
+        <div><label for="mx-u">Unit</label><select id="mx-u" name="unit">{% for u in units %}<option>{{ u }}</option>{% endfor %}</select></div>
+        <div><label for="mx-v">Validity</label><select id="mx-v" name="validity">{% for v in validities %}<option>{{ v }}</option>{% endfor %}</select></div>
+      </div>
+      <label class="mx-confirm"><input type="checkbox" name="confirm" value="yes" required> I confirm this sends real data bundles paid from the Emajinet Africa's Talking wallet.</label>
+      <button class="mx-send" type="submit">Send data</button>
+    {% else %}
+      <p class="mx-note">Sent through Emajinet's email provider (Africa's Talking has no email service). Each person gets their own copy. For marketing to all merchants, use <a href="{% url 'hq:comms_home' %}">Email campaigns</a>, which handles unsubscribes.</p>
+      <label for="mx-e">Email addresses</label>
+      <textarea id="mx-e" name="emails" rows="4" required></textarea>
+      <label for="mx-s">Subject</label><input id="mx-s" name="subject" maxlength="150" required>
+      <label for="mx-em">Message</label><textarea id="mx-em" name="message" rows="6" required></textarea>
+      <button class="mx-send" type="submit">Send email</button>
+    {% endif %}
+  </form>
+
+  <div class="mx-card">
+    <h2 style="font-size:1rem;font-weight:700;margin:0 0 .5rem">Recent sends</h2>
+    <div style="overflow-x:auto">
+    <table class="mx-log">
+      <thead><tr><th>When</th><th>Channel</th><th>To</th><th>Summary</th><th>Status</th><th>By</th></tr></thead>
+      <tbody>
+      {% for m in log %}
+        <tr><td>{{ m.created_at|date:"j M H:i" }}</td><td>{{ m.get_kind_display }}</td><td>{{ m.recipients }}</td>
+          <td class="sum">{{ m.summary }}{% if m.error %}<br><span class="mx-note">{{ m.error|truncatechars:140 }}</span>{% endif %}</td>
+          <td><span class="mx-st {{ m.status }}">{{ m.get_status_display }}</span></td><td>{{ m.created_by|default:"system" }}</td></tr>
+      {% empty %}<tr><td colspan="6" class="mx-note">Nothing sent yet.</td></tr>{% endfor %}
+      </tbody>
+    </table>
+    </div>
+  </div>
+</div>
+{% endblock %}

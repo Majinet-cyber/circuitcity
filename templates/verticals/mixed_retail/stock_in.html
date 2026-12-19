@@ -1,0 +1,69 @@
+{% extends "base.html" %}
+{% load static humanize assets l10n %}
+{% block header_title %}Stock in{% endblock %}
+{% block title %}Stock In · {{ business.name }}{% endblock %}
+{% block extra_css %}
+<link rel="stylesheet" href="{% static 'css/em-ui.css' %}">
+{% include "partials/store_workspace_style.html" %}
+{% endblock %}
+{% block content %}
+<div class="em store-ui retail-workspace shop-intake">
+  {% include "partials/store_banner.html" with intake=True heading="Stock in" detail="Receive products by quantity, serial number or IMEI." stock_route="mixed_retail:products" add_route="mixed_retail:product_add" %}
+  {% if not products %}
+  <section class="shop-panel empty-state">
+    <h2>No products added yet</h2>
+    <p>Add a product before recording its stock.</p>
+    <a href="{% url 'mixed_retail:product_add' %}" class="shop-btn primary">Add First Product</a>
+  </section>
+  {% else %}
+  <div class="store-row rt-receive">
+    <section class="shop-panel rt-picker">
+      <h2>Find a product</h2>
+      <label class="rt-search"><i class="bi bi-search"></i><input type="search" data-filter placeholder="Name, SKU or department" aria-label="Search stock"></label>
+      <div class="rt-items">
+      {% for p in products %}
+      <button type="button" class="intake-row" data-product="{{ p.pk }}" data-search="{{ p.name }} {{ p.sku }} {{ p.brand }} {{ p.department.name }} {{ p.category.name }}">
+        {% matched_product_url p.name p.brand as art %}{% if art %}<span class="item-art"><img src="{{ art }}" alt="" loading="lazy"></span>{% endif %}
+        <span><b>{{ p.name }}</b><small>{{ p.department.name }}{% if p.category %} › {{ p.category.name }}{% endif %}</small></span>
+        <span><span class="stock-pill {% if p.is_out_of_stock %}out{% elif p.is_low_stock %}low{% endif %}">{{ p.stock_quantity|floatformat:"-3" }} {{ p.unit }}</span>
+          <small>MWK {{ p.cost_price|floatformat:0|intcomma }}</small></span>
+      </button>
+      {% endfor %}
+      </div>
+      <p class="rt-note" data-no-match hidden>No matching products.</p>
+    </section>
+    <form class="shop-panel rt-form" method="post" data-delivery>
+      <h2>Delivery details</h2>
+      {% csrf_token %}
+      <div class="em-field">
+        <label class="em-label" for="si-product">Product</label>
+        <select name="product_id" id="si-product" class="em-select" required>
+          <option value="">Select product</option>
+          {% for p in products %}
+          <option value="{{ p.id }}" data-serial="{{ p.track_serials|yesno:'1,0' }}"{% if p.id == preselect_id %} selected{% endif %} data-stock="{{ p.stock_quantity|unlocalize }}" data-cost="{{ p.cost_price|default_if_none:''|unlocalize }}" data-unit="{{ p.unit }}">{{ p.name }} {% if p.department %}({{ p.department.name }}{% if p.category %} › {{ p.category.name }}{% endif %}){% endif %} — Stock: {{ p.stock_quantity|floatformat:"-3" }} {{ p.unit }}{% if p.track_serials %} (serial){% endif %}</option>
+          {% endfor %}
+        </select>
+        <small id="si-selection" aria-live="polite"></small>
+      </div>
+      <div class="em-field" id="si-serials" hidden>
+        <label class="em-label" for="si-serials-input">Serial / IMEI numbers (one per line)</label>
+        <textarea class="em-textarea" id="si-serials-input" name="serials" rows="4" placeholder="One per line"></textarea>
+        <small>Quantity is the number of serials entered.</small>
+      </div>
+      <div class="em-field" id="si-qty">
+        <label class="em-label" for="si-quantity">Quantity to add</label>
+        <input type="text" inputmode="decimal" class="em-input" name="quantity" id="si-quantity" placeholder="e.g. 10">
+      </div>
+      <div class="em-field">
+        <label class="em-label" for="si-cost">Cost per unit for this delivery (optional)</label>
+        <input type="text" class="em-input" inputmode="decimal" name="new_cost_price" id="si-cost" placeholder="Keep current average">
+      </div>
+      {% include "partials/delivery_preview.html" %}
+      <button type="submit" class="shop-btn primary"><i class="bi bi-box-arrow-in-down"></i> Add Stock</button>
+    </form>
+
+  </div>
+  {% endif %}
+</div>
+<script src="{% static 'js/retail-workspace.js' %}?v={{ BUILD_ID }}" defer></script>
+{% endblock %}

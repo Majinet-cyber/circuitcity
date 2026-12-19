@@ -15,10 +15,10 @@ app.config_from_object("django.conf:settings", namespace="CELERY")
 
 # Auto-discover tasks.py in installed apps
 app.autodiscover_tasks()
+# Month-end attendance: only files named tasks.py are found by the line above.
+app.autodiscover_tasks(["inventory"], related_name="tasks_attendance")
 
 
 @app.task(bind=True)
 def debug_task(self):
     print(f"Request: {self.request!r}")
-
-

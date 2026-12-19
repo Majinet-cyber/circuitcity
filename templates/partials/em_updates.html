@@ -1,0 +1,8 @@
+{% load static %}{% comment %}
+Emajinet release updates (core/release.py, static/js/emajinet-updates.js).
+Signed-in pages only, behind EMAJINET_UPDATES. Include once per layout, before </body>.
+{% endcomment %}{% if EMAJINET_UPDATES_ON %}
+<link rel="stylesheet" href="{% static 'css/emajinet-updates.css' %}?v={{ BUILD_ID }}">
+<script type="application/json" id="em-release">{"version": "{{ APP_VERSION|escapejs }}", "build": "{{ BUILD_ID|escapejs }}", "endpoint": "{% url 'api_version' %}", "staff": {% if request.user.is_staff %}true{% else %}false{% endif %}}</script>
+<script src="{% static 'js/emajinet-updates.js' %}?v={{ BUILD_ID }}" defer></script>
+{% endif %}

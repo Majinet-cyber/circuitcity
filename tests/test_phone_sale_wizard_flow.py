@@ -1,10 +1,11 @@
 """
+(Catalogue model names are upper case, as the wholesale lists write them: "POP 10".)
 Tests for Phone Sale Wizard - Model/Variant Flow
 
 Ensures that:
 1. Step 2: Model selection properly stores the selected model
 2. Step 3: Variant selection uses the CORRECT model from Step 2
-3. Title on Step 3 shows the model actually selected (e.g., "Pop 10" not "Spark 40")
+3. Title on Step 3 shows the model actually selected (e.g., "POP 10" not "SPARK 40")
 4. "Start Over" properly clears wizard state
 """
 import pytest
@@ -30,7 +31,7 @@ def phone_business():
         status="ACTIVE",
         kind=BusinessKind.PHONES
     )
-    # Seed catalog with TECNO Pop 10 and Spark 40
+    # Seed catalog with TECNO POP 10 and SPARK 40
     seed_phone_catalog(business)
     return business
 
@@ -89,8 +90,8 @@ class TestPhoneSaleWizardModelVariantFlow:
         assert "TECNO" in content
         
         # Should show TECNO models
-        assert "Pop 10" in content
-        assert "Spark 40" in content
+        assert "POP 10" in content
+        assert "SPARK 40" in content
     
     def test_wizard_step2_post_saves_correct_model(self, client, manager_user, phone_business):
         """Test Step 2: POSTing a model selection saves the correct model name."""
@@ -101,13 +102,13 @@ class TestPhoneSaleWizardModelVariantFlow:
         session["sale_wizard_step"] = 2
         session.save()
         
-        # Find a Pop 10 variant
+        # Find a POP 10 variant
         pop10 = PhoneProductCatalog.objects.filter(
             business=phone_business,
             brand="TECNO",
-            model_name="Pop 10"
+            model_name="POP 10"
         ).first()
-        assert pop10 is not None, "Pop 10 should exist in catalog"
+        assert pop10 is not None, "POP 10 should exist in catalog"
         
         url = reverse("inventory:phone_sale_wizard") + "?step=2"
         response = client.post(url, {
@@ -120,27 +121,27 @@ class TestPhoneSaleWizardModelVariantFlow:
         
         # Session should have correct model name
         session = client.session
-        assert session.get("sale_wizard_model") == "Pop 10"
+        assert session.get("sale_wizard_model") == "POP 10"
         assert session.get("sale_wizard_product_id") == str(pop10.id)
     
     def test_wizard_step3_uses_selected_model_in_title(self, client, manager_user, phone_business):
         """
         CRITICAL TEST: Step 3 title must use the model selected in Step 2.
-        If user chose Pop 10 in Step 2, Step 3 should say "Choose TECNO Pop 10 Variant",
-        NOT "Choose TECNO Spark 40 Variant".
+        If user chose POP 10 in Step 2, Step 3 should say "Choose TECNO POP 10 Variant",
+        NOT "Choose TECNO SPARK 40 Variant".
         """
         client.force_login(manager_user)
         session = client.session
         session["active_business_id"] = phone_business.id
         session["sale_wizard_brand"] = "TECNO"
-        session["sale_wizard_model"] = "Pop 10"  # User chose Pop 10
+        session["sale_wizard_model"] = "POP 10"  # User chose POP 10
         session["sale_wizard_step"] = 3
         
-        # Store a Pop 10 product_id
+        # Store a POP 10 product_id
         pop10 = PhoneProductCatalog.objects.filter(
             business=phone_business,
             brand="TECNO",
-            model_name="Pop 10"
+            model_name="POP 10"
         ).first()
         session["sale_wizard_product_id"] = pop10.id
         session.save()
@@ -151,13 +152,13 @@ class TestPhoneSaleWizardModelVariantFlow:
         assert response.status_code == 200
         content = response.content.decode()
         
-        # Must show "TECNO Pop 10 Variant" in title
+        # Must show "TECNO POP 10 Variant" in title
         assert "Step 3" in content
-        assert "Pop 10" in content
+        assert "POP 10" in content
         
-        # Must NOT show "Spark 40" in the title
-        # (It's OK if Spark 40 appears elsewhere, but not in the Step 3 title)
-        assert "Choose TECNO Pop 10 Variant" in content or "Pop 10 Variant" in content
+        # Must NOT show "SPARK 40" in the title
+        # (It's OK if SPARK 40 appears elsewhere, but not in the Step 3 title)
+        assert "Choose TECNO POP 10 Variant" in content or "POP 10 Variant" in content
     
     def test_wizard_step3_shows_only_selected_model_variants(self, client, manager_user, phone_business):
         """Test Step 3: Variants shown are only for the selected model."""
@@ -165,13 +166,13 @@ class TestPhoneSaleWizardModelVariantFlow:
         session = client.session
         session["active_business_id"] = phone_business.id
         session["sale_wizard_brand"] = "TECNO"
-        session["sale_wizard_model"] = "Pop 10"
+        session["sale_wizard_model"] = "POP 10"
         session["sale_wizard_step"] = 3
         
         pop10 = PhoneProductCatalog.objects.filter(
             business=phone_business,
             brand="TECNO",
-            model_name="Pop 10"
+            model_name="POP 10"
         ).first()
         session["sale_wizard_product_id"] = pop10.id
         session.save()
@@ -182,19 +183,19 @@ class TestPhoneSaleWizardModelVariantFlow:
         assert response.status_code == 200
         content = response.content.decode()
         
-        # Get all Pop 10 variants
+        # Get all POP 10 variants
         pop10_variants = PhoneProductCatalog.objects.filter(
             business=phone_business,
             brand="TECNO",
-            model_name="Pop 10"
+            model_name="POP 10"
         )
         
-        # All Pop 10 variants should be present
+        # All POP 10 variants should be present
         for variant in pop10_variants:
             assert variant.variant_label in content
         
         # Context should have correct model
-        assert response.context["model"] == "Pop 10"
+        assert response.context["model"] == "POP 10"
         assert response.context["brand"] == "TECNO"
     
     def test_wizard_step3_without_session_redirects(self, client, manager_user, phone_business):
@@ -217,7 +218,7 @@ class TestPhoneSaleWizardModelVariantFlow:
         session = client.session
         session["active_business_id"] = phone_business.id
         session["sale_wizard_brand"] = "TECNO"
-        session["sale_wizard_model"] = "Pop 10"
+        session["sale_wizard_model"] = "POP 10"
         session["sale_wizard_variant"] = "2+64"
         session["sale_wizard_step"] = 3
         session.save()
@@ -236,7 +237,7 @@ class TestPhoneSaleWizardModelVariantFlow:
         assert "sale_wizard_step" not in session
     
     def test_full_wizard_flow_pop10(self, client, manager_user, phone_business):
-        """Test full wizard flow: TECNO → Pop 10 → variant → confirm."""
+        """Test full wizard flow: TECNO → POP 10 → variant → confirm."""
         client.force_login(manager_user)
         session = client.session
         session["active_business_id"] = phone_business.id
@@ -252,11 +253,11 @@ class TestPhoneSaleWizardModelVariantFlow:
         session = client.session
         assert session.get("sale_wizard_brand") == "TECNO"
         
-        # Step 2: Choose Pop 10
+        # Step 2: Choose POP 10
         pop10 = PhoneProductCatalog.objects.filter(
             business=phone_business,
             brand="TECNO",
-            model_name="Pop 10"
+            model_name="POP 10"
         ).first()
         
         url2 = reverse("inventory:phone_sale_wizard") + "?step=2"
@@ -266,23 +267,23 @@ class TestPhoneSaleWizardModelVariantFlow:
         assert response2.status_code == 302
         assert "step=3" in response2.url
         
-        # Session should have model = "Pop 10"
+        # Session should have model = "POP 10"
         session = client.session
-        assert session.get("sale_wizard_model") == "Pop 10"
+        assert session.get("sale_wizard_model") == "POP 10"
         
-        # Step 3: Verify title shows Pop 10
+        # Step 3: Verify title shows POP 10
         url3 = reverse("inventory:phone_sale_wizard") + "?step=3"
         response3 = client.get(url3)
         assert response3.status_code == 200
         content3 = response3.content.decode()
         
-        # CRITICAL: Title must say "Pop 10", not "Spark 40"
-        assert "Pop 10" in content3
-        assert response3.context["model"] == "Pop 10"
-        assert response3.context["step_title"] == "Step 3: Choose TECNO Pop 10 Variant"
+        # CRITICAL: Title must say "POP 10", not "SPARK 40"
+        assert "POP 10" in content3
+        assert response3.context["model"] == "POP 10"
+        assert response3.context["step_title"] == "Step 3: Choose TECNO POP 10 Variant"
     
     def test_full_wizard_flow_spark40(self, client, manager_user, phone_business):
-        """Test full wizard flow: TECNO → Spark 40 → variant → confirm."""
+        """Test full wizard flow: TECNO → SPARK 40 → variant → confirm."""
         client.force_login(manager_user)
         session = client.session
         session["active_business_id"] = phone_business.id
@@ -293,11 +294,11 @@ class TestPhoneSaleWizardModelVariantFlow:
         response1 = client.post(url1, {"brand": "TECNO"})
         assert response1.status_code == 302
         
-        # Step 2: Choose Spark 40
+        # Step 2: Choose SPARK 40
         spark40 = PhoneProductCatalog.objects.filter(
             business=phone_business,
             brand="TECNO",
-            model_name="Spark 40"
+            model_name="SPARK 40"
         ).first()
         
         url2 = reverse("inventory:phone_sale_wizard") + "?step=2"
@@ -307,16 +308,16 @@ class TestPhoneSaleWizardModelVariantFlow:
         assert response2.status_code == 302
         assert "step=3" in response2.url
         
-        # Session should have model = "Spark 40"
+        # Session should have model = "SPARK 40"
         session = client.session
-        assert session.get("sale_wizard_model") == "Spark 40"
+        assert session.get("sale_wizard_model") == "SPARK 40"
         
-        # Step 3: Verify title shows Spark 40
+        # Step 3: SPARK 40 has a single variant, so the variant step is skipped
+        # and that variant is carried to step 4 (POP 10, with two, shows step 3).
         url3 = reverse("inventory:phone_sale_wizard") + "?step=3"
         response3 = client.get(url3)
-        assert response3.status_code == 200
-        
-        # CRITICAL: Title must say "Spark 40", not "Pop 10"
-        assert response3.context["model"] == "Spark 40"
-        assert response3.context["step_title"] == "Step 3: Choose TECNO Spark 40 Variant"
+        assert response3.status_code == 302
+        assert "step=4" in response3.url
+        session = client.session
+        assert session.get("sale_wizard_model") == "SPARK 40"  # never switched to POP 10
 

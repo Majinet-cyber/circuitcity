@@ -57,8 +57,8 @@ class AgentInviteFlowTestCase(TestCase):
         else:
             self.location = None
 
-    def test_manager_can_invite_agent_and_get_link_and_password(self):
-        """Manager invites an agent and receives both invite link and temp password."""
+    def test_manager_gets_link_without_password_or_token_in_redirect(self):
+        """New agents choose their own password. A one-time link appears after redirect."""
         # Login as manager
         self.client.login(username="manager1", password="testpass123")
         
@@ -88,13 +88,9 @@ class AgentInviteFlowTestCase(TestCase):
         self.assertEqual(invite.invited_name, 'Test Agent')
         self.assertEqual(invite.email, 'agent@test.com')
         
-        # Check that temp password was generated (hash exists)
-        self.assertTrue(invite.temp_password_hash)
-        
-        # Check redirect URL contains latest_link and temp_password params
-        redirect_url = response.url
-        self.assertIn('latest_link=', redirect_url)
-        self.assertIn('temp_password=', redirect_url)
+        self.assertFalse(invite.temp_password_hash)
+        self.assertEqual(response.url, reverse("tenants:manager_review_agents"))
+        self.assertContains(self.client.get(response.url), invite.token)
 
     def test_agent_can_login_with_default_password(self):
         """Agent can log in using the temporary password."""
@@ -247,8 +243,8 @@ class AgentInviteFlowTestCase(TestCase):
             invite_url,
             {
                 'username': 'newagent',
-                'password1': 'newpass123',
-                'password2': 'newpass123',
+                'password1': 'NewPass123!Zq',
+                'password2': 'NewPass123!Zq',
             }
         )
         
@@ -588,8 +584,8 @@ class AgentDefaultLocationTestCase(TestCase):
             invite_url,
             {
                 'email': 'newagent@test.com',
-                'password1': 'NewPass123!',
-                'password2': 'NewPass123!',
+                'password1': 'NewPass123!Zq',
+                'password2': 'NewPass123!Zq',
             },
             follow=True
         )
@@ -654,8 +650,8 @@ class AgentDefaultLocationTestCase(TestCase):
             invite_url,
             {
                 'email': 'newagent2@test.com',
-                'password1': 'NewPass123!',
-                'password2': 'NewPass123!',
+                'password1': 'NewPass123!Zq',
+                'password2': 'NewPass123!Zq',
             },
             follow=True
         )
@@ -690,7 +686,8 @@ class AgentDefaultLocationTestCase(TestCase):
         
         # Create locations, one matching the business name
         loc1 = Location.objects.create(business=self.business, name="Store A")
-        loc_matching = Location.objects.create(business=self.business, name="Test Shop")  # Matches business.name
+        # The shop's automatic default location may already carry the business name.
+        loc_matching, _ = Location.objects.get_or_create(business=self.business, name="Test Shop")
         loc3 = Location.objects.create(business=self.business, name="Store C")
         
         # Create an invite without a location
@@ -709,8 +706,8 @@ class AgentDefaultLocationTestCase(TestCase):
             invite_url,
             {
                 'email': 'newagent3@test.com',
-                'password1': 'NewPass123!',
-                'password2': 'NewPass123!',
+                'password1': 'NewPass123!Zq',
+                'password2': 'NewPass123!Zq',
             },
             follow=True
         )
@@ -807,34 +804,21 @@ class AgentDefaultLocationTestCase(TestCase):
         self.assertIsNotNone(membership.pk)
         self.assertEqual(membership.location, location)
 
-    def test_membership_validation_fails_without_location(self):
+    def test_membership_without_location_gets_default_location(self):
         """
-        Ensure that AGENT memberships WITHOUT a location fail validation.
-        This confirms the validation rule is still enforced.
+        An AGENT membership saved without a location is given the shop's default
+        location (Membership.clean); it no longer fails validation.
         """
         if not Location:
             self.skipTest("Location model not available")
-        
-        # Create an agent user
+
         agent = User.objects.create_user(
             username="agent_test2",
             password="testpass123",
             email="agent_test2@test.com"
         )
-        
-        # Create membership without location
-        membership = Membership(
-            user=agent,
-            business=self.business,
-            role="AGENT",
-            status="ACTIVE",
-            location=None  # Missing location
-        )
-        
-        # Should raise ValidationError
-        with self.assertRaises(ValidationError) as cm:
-            membership.full_clean()
-        
-        # Check that the error is about location
-        self.assertIn('location', cm.exception.message_dict,
-            "ValidationError should mention location field")
+        loc = Location.objects.filter(business=self.business).order_by("id").first() or Location.objects.create(business=self.business, name="Main")
+        membership = Membership(user=agent, business=self.business, role="AGENT", status="ACTIVE", location=None)
+        membership.full_clean()
+        self.assertIsNotNone(membership.location_id)
+        self.assertEqual(membership.location.business_id, self.business.id)

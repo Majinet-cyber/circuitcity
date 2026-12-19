@@ -1,0 +1,87 @@
+{% extends "base.html" %}
+{% load static humanize %}
+{% block title %}Sync · {{ business.name }}{% endblock %}
+{% block header_title %}Sync{% endblock %}
+{% block extra_head %}<link rel="stylesheet" href="{% static 'css/em-ui.css' %}">
+<style>
+  .os-grid{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));margin-bottom:16px}
+  .os-stat{padding:14px 16px;border:1px solid var(--em-border);border-radius:14px;background:var(--em-surface)}
+  .os-stat b{display:block;font-size:24px;font-variant-numeric:tabular-nums;margin-top:4px}
+  .os-stat span{font-size:12.5px;color:var(--em-muted)}
+  .os-item{padding:12px 0;border-bottom:1px solid var(--em-border)}
+  .os-item:last-child{border-bottom:0}
+  .os-item .why{color:#b45309;font-size:13.5px;margin:4px 0 8px}
+  .os-actions{display:flex;flex-wrap:wrap;gap:8px}
+  .os-actions input{min-width:200px}
+  .os-muted{color:var(--em-muted);font-size:13px}
+</style>{% endblock %}
+{% block content %}
+<div class="em">
+  <div class="em-head">
+    <div><h1>Sync</h1><p class="muted">Records made without internet are saved on the phone first, then sent here exactly once.</p></div>
+  </div>
+
+  <div class="os-grid" aria-live="polite">
+    <div class="os-stat"><span>Connection</span><b id="osConn">Checking…</b></div>
+    <div class="os-stat"><span>Waiting on this phone</span><b id="osPending">–</b></div>
+    <div class="os-stat"><span>Last successful sync</span><b id="osLast" style="font-size:16px">–</b></div>
+    <div class="os-stat"><span>Need attention</span><b>{{ conflicts|length }}</b></div>
+  </div>
+  <p><button type="button" class="em-btn em-btn-primary" id="osSync">Sync now</button></p>
+
+  <section class="em-card">
+    <h2>Need attention</h2>
+    {% if conflicts %}
+      <p class="os-muted">These records were kept, not lost. They could not be applied as they were, usually because stock was sold elsewhere first. {% if is_manager %}Stock in the missing items and retry, or dismiss with a reason.{% else %}A manager can retry or dismiss them.{% endif %}</p>
+      {% for op in conflicts %}
+      <div class="os-item">
+        <strong>{% if op.op_type == "retail.sale" %}Sale{% elif op.op_type == "retail.expense" %}Expense{% else %}{{ op.op_type }}{% endif %} {{ op.client_op_id|truncatechars:14 }}</strong>
+        <span class="os-muted"> · {{ op.user.get_full_name|default:op.user.username|default:"Unknown" }} · made {{ op.client_created_at|default:op.received_at|date:"d M H:i" }}{% if op.made_offline %} offline{% endif %}</span>
+        <p class="why">{{ op.message }}</p>
+        {% if is_manager %}
+        <div class="os-actions">
+          <form method="post" action="{% url 'offline:resolve' op.pk %}">{% csrf_token %}<input type="hidden" name="action" value="retry"><button class="em-btn" type="submit">Retry</button></form>
+          <form method="post" action="{% url 'offline:resolve' op.pk %}" class="os-actions">{% csrf_token %}<input type="hidden" name="action" value="dismiss"><input class="em-input" name="note" required placeholder="Reason (kept in history)" maxlength="255"><button class="em-btn em-btn-ghost" type="submit">Dismiss</button></form>
+        </div>
+        {% endif %}
+      </div>
+      {% endfor %}
+    {% else %}
+      <p class="os-muted">Nothing needs attention.</p>
+    {% endif %}
+  </section>
+
+  {% if rejected %}
+  <section class="em-card">
+    <h2>Not accepted</h2>
+    {% for op in rejected %}<div class="os-item"><strong>{{ op.client_op_id|truncatechars:14 }}</strong><p class="why">{{ op.message }}</p></div>{% endfor %}
+  </section>
+  {% endif %}
+
+  {% if is_manager and devices %}
+  <section class="em-card">
+    <h2>Devices</h2>
+    <p class="os-muted">Last reported by each phone. A phone that is offline now cannot report until it reconnects.</p>
+    {% for d in devices %}
+    <div class="os-item"><strong>{{ d.user.get_full_name|default:d.user.username }}</strong>
+      <span class="os-muted"> · last seen {{ d.last_seen|naturaltime }} · {{ d.reported_pending }} waiting when last reported{% if d.app_version %} · v{{ d.app_version }}{% endif %}</span></div>
+    {% endfor %}
+  </section>
+  {% endif %}
+</div>
+<script>
+(function () {
+  function paint(s) {
+    document.getElementById('osConn').textContent = s.reachable === false ? 'Offline' : (s.reachable ? 'Online' : 'Checking…');
+    document.getElementById('osPending').textContent = s.pending;
+    document.getElementById('osLast').textContent = s.lastSync ? new Date(s.lastSync).toLocaleString() : 'Not yet';
+  }
+  function ready() {
+    if (!window.EmOffline) return setTimeout(ready, 150);
+    EmOffline.onChange(paint); paint(EmOffline.state);
+    document.getElementById('osSync').addEventListener('click', function () { EmOffline.sync('manual'); });
+  }
+  ready();
+})();
+</script>
+{% endblock %}

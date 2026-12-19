@@ -1,0 +1,60 @@
+{% extends "base.html" %}
+{% load humanize assets %}
+{% block title %}Sales History · {{ business.name }}{% endblock %}
+{% block extra_css %}{% include "verticals/mixed_retail/_style.html" %}{% endblock %}
+{% block content %}
+<div class="store-ui history" data-testid="store-history">
+  <header class="store-heading">
+    <div>
+      <a class="shop-link" href="{% url 'mixed_retail:dashboard' %}"><i class="bi bi-chevron-left"></i> Dashboard</a>
+      <h1>Sales history</h1>
+    </div>
+    <a href="{% url 'mixed_retail:sell' %}" class="shop-btn primary"><i class="bi bi-plus-lg"></i> New sale</a>
+  </header>
+  <form method="get" class="history-filter">
+    <label>From<input type="date" name="from" value="{{ date_from|date:'Y-m-d' }}"></label>
+    <label>To<input type="date" name="to" value="{{ date_to|date:'Y-m-d' }}"></label>
+    <button type="submit" class="shop-btn">Filter</button>
+  </form>
+  <section class="store-metrics" aria-label="Selected period">
+    <div class="metric lilac"><span><i class="bi bi-bar-chart-fill"></i> Revenue</span><strong>MWK {{ total_revenue|floatformat:0|intcomma }}</strong><small>{{ count }} sale line{{ count|pluralize }}</small></div>
+    <div class="metric {% if total_profit < 0 %}rose{% else %}mint{% endif %}"><span><i class="bi bi-cash-coin"></i> Gross profit</span><strong>MWK {{ total_profit|floatformat:0|intcomma }}</strong></div>
+  </section>
+  <div class="shop-panel">
+    {% if count > 200 %}<small>Showing the latest 200 lines. Narrow the date range to find older sales.</small>{% endif %}
+    {% for sale in sales %}
+    <article class="history-line">
+      <div class="history-name">
+        {% matched_product_url sale.product.name sale.product.brand as art %}{% if art %}<span class="item-art"><img src="{{ art }}" alt="" loading="lazy"></span>{% endif %}
+        <div>
+          <small>{{ sale.sold_at|date:"d M Y · H:i" }}{% if sale.receipt_ref %} · #{{ sale.receipt_ref }}{% endif %}</small>
+          <h2>{{ sale.product.name }}</h2>
+          {% if sale.product.department %}<small>{{ sale.product.department.name }}</small>{% endif %}
+          {% if sale.serials %}<small>Serial · {{ sale.serials }}</small>{% endif %}
+        </div>
+      </div>
+      <div class="history-amount">
+        <small>{{ sale.quantity|floatformat:"-3" }} {{ sale.product.unit }} × MWK {{ sale.unit_price|floatformat:0|intcomma }}</small>
+        <b>MWK {{ sale.total_amount|floatformat:0|intcomma }}</b>
+        <small class="{% if sale.profit < 0 %}loss{% else %}gain{% endif %}">MWK {{ sale.profit|floatformat:0|intcomma }} profit</small>
+      </div>
+      <div class="history-pay">
+        {% for method, label in sale.receipt_methods %}
+        <span data-pay="{{ method }}">{% include "partials/payment_mark.html" with method=method only %} {{ label }}</span>
+        {% endfor %}
+        {% if sale.customer_name %}<small>{{ sale.customer_name }}</small>{% endif %}
+        {% if sale.balance_due %}<small class="loss">Owes MWK {{ sale.balance_due|floatformat:0|intcomma }}</small>{% endif %}
+      </div>
+      {% if can_reverse and sale.receipt_ref %}{% ifchanged sale.receipt_ref %}
+      <form method="post" action="{% url 'mixed_retail:reverse_sale' sale.receipt_ref %}" onsubmit="return confirm('Reverse every item on receipt {{ sale.receipt_ref|escapejs }}? Stock and payments will be returned.');">
+        {% csrf_token %}<input type="hidden" name="reason" value="Reversed from sales history">
+        <button type="submit" class="shop-btn" aria-label="Reverse receipt {{ sale.receipt_ref }}">Reverse</button>
+      </form>
+      {% endifchanged %}{% endif %}
+    </article>
+    {% empty %}
+    <div class="empty-state">No sales in this period</div>
+    {% endfor %}
+  </div>
+</div>
+{% endblock %}

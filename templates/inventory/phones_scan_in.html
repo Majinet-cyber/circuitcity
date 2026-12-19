@@ -1,5 +1,6 @@
 {% extends "base.html" %}
 {% load static %}
+{% load brand_icons %}
 
 {% block title %}Scan In Phones · Inventory{% endblock %}
 {% block header_title %}📱 Scan In Phones{% endblock %}
@@ -22,9 +23,12 @@
     --cc-accent:#1f6feb;
     --cc-accent-600:#1a5fd4;
     --cc-shadow:0 6px 18px rgba(2,6,23,.08);
-    --brand-itel:#f59e0b;
     --brand-tecno:#3b82f6;
-    --brand-samsung:#1e3a8a;
+    --brand-itel:#ef4444;
+    --brand-samsung:#f97316;
+    --brand-pixel:#10b981;
+    --brand-redmi:#8b5cf6;
+    --brand-iphone:#111827;
   }
   body{background:var(--cc-bg);color:var(--cc-text)}
 
@@ -67,7 +71,7 @@
   /* ===== Brand Cards ===== */
   .brand-cards{
     display:grid;
-    grid-template-columns:repeat(auto-fit,minmax(280px,1fr));
+    grid-template-columns:repeat(auto-fit,minmax(min(280px, 100%),1fr));
     gap:16px;
     margin:24px 0;
   }
@@ -138,44 +142,47 @@
       grid-template-columns:1fr;
     }
   }
+  /* Stacked fields: label above, input with its own border, help text below.
+     (The old floating label sat on top of the input border and the help text
+     shared the input's flex row, hiding labels and squeezing the price input.) */
   .field{
-    position:relative;
-    background:var(--cc-panel-2);
-    border:1px solid var(--cc-border);
-    border-radius:12px;
-    display:flex;
-    align-items:center;
-    box-shadow:0 2px 8px rgba(2,6,23,.04);
+    display:block;
     margin-bottom:16px;
+    min-width:0;
   }
   .field > label{
-    position:absolute;
-    top:-8px;
-    left:12px;
-    background:var(--cc-panel);
-    padding:0 6px;
-    font-size:12px;
+    display:block;
+    position:static;
+    margin:0 0 6px;
+    padding:0;
+    background:none;
+    font-size:13px;
     font-weight:700;
-    color:var(--cc-muted);
+    color:var(--cc-text);
   }
   .field > input,.field > select{
-    flex:1;
-    background:transparent;
+    display:block;
+    width:100%;
+    box-sizing:border-box;
+    background:var(--cc-panel-2);
     color:var(--cc-text);
-    border:0;
-    padding:14px 14px;
+    border:1px solid var(--cc-border);
+    border-radius:12px;
+    padding:12px 14px;
     outline:none;
     font-size:16px;
-    width:100%;
     min-height:48px;
+    box-shadow:0 2px 8px rgba(2,6,23,.04);
   }
+  .field > small{display:block;margin-top:6px;color:var(--cc-muted);font-size:.8rem}
   input:focus,select:focus{
     outline:none;
   }
-  .field:focus-within{
+  .field > input:focus,.field > select:focus{
     border-color:var(--cc-accent);
-    box-shadow:0 0 0 3px rgba(31,111,235,.18);
+    box-shadow:0 0 0 3px rgba(16,185,129,.18);
   }
+
 
   /* ===== Buttons ===== */
   .btn{
@@ -210,6 +217,23 @@
   }
 
   /* ===== IMEI Picker Panel ===== */
+  .batch-box{border:1px solid #e5e5e5;border-radius:10px;padding:12px 14px;margin:4px 0 16px;background:#fafafa}
+  .stock-pill{display:inline-block;margin:6px 0 0;padding:3px 10px;border-radius:999px;background:#ecfdf5;color:#047857;font-size:12px;font-weight:700}
+  .stock-pill.none{background:#f1f5f9;color:#64748b}
+  .model-stock{display:inline-block;margin-top:6px;padding:2px 9px;border-radius:999px;background:#eff6ff;color:#1d4ed8;font-size:12px;font-weight:700}
+  .model-stock.low{background:#fff7ed;color:#c2410c}
+  .model-stock.none{background:#f1f5f9;color:#64748b}
+  .qty-switch{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:4px 0 16px}
+  .qty-switch button{border:2px solid #e2e8f0;background:#fff;border-radius:14px;padding:12px 10px;font-weight:800;font-size:15px;cursor:pointer;color:#334155}
+  .qty-switch button small{display:block;font-weight:600;font-size:11px;color:#64748b}
+  .qty-switch button[aria-checked="true"]{border-color:#2563eb;background:#eff6ff;color:#1d4ed8;box-shadow:0 0 0 4px rgba(37,99,235,.12)}
+  .batch-summary{font-size:15px !important;font-weight:800 !important;color:#047857 !important}
+  .batch-toggle{display:flex;gap:8px;align-items:flex-start;font-weight:600;cursor:pointer;line-height:1.35}
+  .batch-toggle input{margin-top:3px}
+  #batch-input{white-space:pre;overflow-x:auto;width:100%;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:15px;padding:10px;border:1px solid #d4d4d8;border-radius:8px;box-sizing:border-box}
+  .batch-summary{font-size:13px;color:#525252;font-weight:600}
+  .batch-issues{margin:8px 0 0;padding-left:18px;color:#b91c1c;font-size:13px}
+  .batch-issues li.warn{color:#b45309}
   .imei-picker{
     background:var(--cc-panel-2);
     border:1px solid var(--cc-border);
@@ -261,51 +285,303 @@
     padding:20px;
   }
 
+  /* ===== Counter Badge ===== */
+  .imei-counter{
+    font-size:11px;
+    color:var(--cc-muted);
+    margin-top:8px;
+    font-weight:600;
+  }
+  .imei-counter.valid{
+    color:#10b981;
+  }
+  .imei-counter.invalid{
+    color:#ef4444;
+  }
+
+  /* ===== IMEI Scan Button (Below Input) ===== */
+  .btn-scan-below{
+    appearance:none;
+    background:var(--cc-accent);
+    color:#fff;
+    border:none;
+    border-radius:10px;
+    padding:12px 18px;
+    display:inline-flex;
+    align-items:center;
+    justify-content:center;
+    gap:8px;
+    cursor:pointer;
+    transition:all 0.2s ease;
+    font-size:15px;
+    font-weight:600;
+    min-height:44px;
+    touch-action:manipulation;
+  }
+  .btn-scan-below:hover{
+    background:var(--cc-accent-600);
+    transform:translateY(-2px);
+    box-shadow:0 4px 12px rgba(31,111,235,.25);
+  }
+  .btn-scan-below:active{
+    transform:translateY(0);
+  }
+
+  /* ===== Model Cards ===== */
+  .model-card{
+    background:var(--cc-panel);
+    border:2px solid var(--cc-border);
+    border-radius:12px;
+    padding:16px;
+    cursor:pointer;
+    transition:all 0.2s ease;
+    text-align:left;
+    min-height:120px;
+    display:flex;
+    flex-direction:column;
+    justify-content:space-between;
+  }
+  .model-card:hover{
+    transform:translateY(-3px);
+    box-shadow:0 8px 20px rgba(2,6,23,0.12);
+    border-color:var(--cc-accent);
+  }
+  .model-card.selected{
+    border-color:var(--cc-accent);
+    background:linear-gradient(135deg,rgba(31,111,235,0.08),rgba(31,111,235,0.03));
+    box-shadow:0 0 0 3px rgba(31,111,235,.15);
+  }
+  .model-card-name{
+    font-size:16px;
+    font-weight:700;
+    color:var(--cc-text);
+    margin:0 0 6px;
+  }
+  .model-card-variant{
+    font-size:13px;
+    color:var(--cc-muted);
+    margin:0;
+  }
+  .model-card-price{
+    font-size:12px;
+    color:#10b981;
+    font-weight:600;
+    margin:8px 0 0;
+  }
+  .add-model-card{cursor:default}
+  .add-model-card .model-card-name{cursor:pointer;color:var(--cc-accent)}
+  .add-model-form{display:grid;gap:8px;margin-top:10px}
+  .add-model-form input{width:100%;box-sizing:border-box;border:1px solid var(--cc-border);border-radius:10px;padding:10px 12px;font-size:16px;background:#fff}
+  .add-model-form .am-row{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  .add-model-form .am-err{color:#b91c1c}
+  #model-cards-container:empty::before{
+    content:'Loading models...';
+    display:block;
+    text-align:center;
+    padding:32px;
+    color:var(--cc-muted);
+    font-style:italic;
+  }
+
   /* ===== Mobile Responsive ===== */
-  @media (max-width:640px){
+  @media (max-width:430px){
+    .page{
+      padding:12px;
+    }
     .brand-cards{
       grid-template-columns:1fr;
+      gap:12px;
+    }
+    .brand-card{
+      padding:16px;
+    }
+    .brand-card h3{
+      font-size:18px;
     }
     .stats-row{
       flex-direction:column;
       gap:8px;
       text-align:center;
     }
+    .form-with-sidebar{
+      grid-template-columns:1fr;
+    }
+    .field > input, .field > select{
+      font-size:16px; /* Prevents zoom on iOS */
+    }
+    #model-cards-container{
+      grid-template-columns:1fr;
+      gap:10px;
+    }
   }
+  @media (max-width:640px){
+    .brand-cards{
+      grid-template-columns:repeat(auto-fit,minmax(min(160px, 100%),1fr));
+    }
+    #model-cards-container{
+      grid-template-columns:repeat(auto-fill,minmax(min(160px, 100%),1fr));
+    }
+  }
+
+  /* ===== Refinement: Emajinet orange, tighter rhythm, phone-first ===== */
+  :root{
+    --cc-accent:#ff6a1a; --cc-accent-600:#d94f04; --cc-accent-soft:#fff4ec; --cc-accent-line:#ffd1b5;
+    --cc-ok:#047857; --cc-ok-soft:#ecfdf5; --cc-warn:#b45309; --cc-err:#b91c1c;
+  }
+  .page{padding:clamp(10px,3vw,20px) clamp(10px,3vw,20px) 110px}
+  .gamification-bar{padding:12px 16px;margin-bottom:14px;border-radius:14px;box-shadow:none;background:linear-gradient(135deg,#fff4ec,#fff);border-color:var(--cc-accent-line)}
+  .stats-row{flex-direction:row !important;text-align:left !important;gap:8px}
+  .brand-cards{grid-template-columns:repeat(auto-fill,minmax(min(150px,100%),1fr));gap:10px;margin:0 0 16px}
+  .brand-card{padding:12px;border-radius:14px;box-shadow:none;min-height:44px}
+  .brand-card:hover{transform:none;box-shadow:0 6px 16px rgba(2,6,23,.08)}
+  .brand-card img{max-height:30px;margin-bottom:6px}
+  .brand-card h3{font-size:16px !important;margin:2px 0}
+  .brand-card .tagline{display:none}
+  .brand-card .tap-hint{display:none}
+  .brand-card .stock-pill{margin-top:4px}
+  .brand-card.selected{border-color:var(--cc-accent);background:var(--cc-accent-soft);box-shadow:0 0 0 3px rgba(255,106,26,.18)}
+  .form-section{padding:16px;border-radius:16px;margin-bottom:16px}
+  .form-with-sidebar{gap:16px}
+  .si-step{display:flex;align-items:center;gap:8px;margin:0 0 10px;font-size:13px;font-weight:800;color:var(--cc-text);text-transform:uppercase;letter-spacing:.06em}
+  .si-step b{display:inline-grid;place-items:center;width:22px;height:22px;border-radius:50%;background:var(--cc-accent);color:#fff;font-size:12px;letter-spacing:0}
+  .si-step span{color:var(--cc-muted);font-weight:600;text-transform:none;letter-spacing:0}
+  .si-block{padding:0 0 14px;margin:0 0 14px;border-bottom:1px solid var(--cc-border)}
+  #model-cards-container{grid-template-columns:repeat(auto-fill,minmax(min(150px,100%),1fr)) !important;gap:8px !important;margin-bottom:0 !important}
+  .model-card{min-height:0;padding:10px 12px;border-radius:12px;gap:2px;justify-content:flex-start}
+  .model-card:hover{transform:none;box-shadow:none}
+  .model-card-name{font-size:15px;margin:0}
+  .model-card-variant{font-size:12px}
+  .model-card-price{margin-top:4px}
+  .model-stock{margin-top:4px;align-self:flex-start;font-size:11px}
+  .model-card.selected{border-color:var(--cc-accent);background:var(--cc-accent-soft);box-shadow:0 0 0 3px rgba(255,106,26,.18)}
+  .model-card.selected .model-card-name::after{content:" ✓";color:var(--cc-accent-600)}
+  .add-model-card{border-style:dashed;background:#fff;padding:0}
+  .add-model-card .model-card-name{display:flex;align-items:center;justify-content:center;min-height:44px;font-size:14px;color:var(--cc-accent-600)}
+  .add-model-form{margin:0;padding:0 12px 12px}
+  .add-model-form .btn{min-height:44px;padding:10px 16px}
+  /* One phone / Many phones: segmented control */
+  .qty-switch{display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:4px;margin:0 0 14px;background:#f1f5f9;border-radius:14px}
+  .qty-switch button{border:0;background:transparent;border-radius:11px;padding:9px 8px;min-height:44px;font-size:14px;color:#475569;box-shadow:none;transition:background .15s,color .15s}
+  .qty-switch button small{display:inline;margin-left:4px;font-size:11px}
+  .qty-switch button[aria-checked="true"]{background:#fff;color:var(--cc-accent-600);box-shadow:0 1px 3px rgba(2,6,23,.12)}
+  .qty-switch button:focus-visible{outline:2px solid var(--cc-accent);outline-offset:2px}
+  /* IMEI: input + prominent scan button on one line, progress below */
+  .imei-row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:stretch}
+  .imei-row > input{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:18px !important;letter-spacing:.06em}
+  .imei-row .btn-scan-below{min-height:48px;padding:0 16px;font-size:15px;border-radius:12px}
+  .btn-scan-below{background:var(--cc-accent)}
+  .btn-scan-below:hover{background:var(--cc-accent-600);box-shadow:0 4px 12px rgba(255,106,26,.25);transform:none}
+  .imei-meter{height:4px;border-radius:999px;background:#e2e8f0;margin-top:8px;overflow:hidden}
+  .imei-meter i{display:block;height:100%;width:0;background:var(--cc-accent);transition:width .15s,background .15s}
+  .imei-meter.ok i{background:#10b981}
+  .imei-meter.warn i{background:#f59e0b}
+  .imei-meter.err i{background:#ef4444}
+  .imei-counter{margin-top:6px !important;font-size:12px !important}
+  .imei-counter.dup{color:var(--cc-err) !important}
+  /* IMEI 2: secondary, tucked away until needed */
+  .imei2-toggle{display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:0;margin:0 0 6px;border:0;background:none;color:var(--cc-accent-600);font-weight:700;font-size:14px;cursor:pointer}
+  #imei2-field{margin-bottom:12px}
+  #imei2-field > label{font-weight:600;color:var(--cc-muted)}
+  #imei2-field > input{background:#fff;min-height:44px;font-family:ui-monospace,Menlo,Consolas,monospace}
+  /* Barcode: Yes / No pills */
+  .yn{display:inline-grid;grid-template-columns:1fr 1fr;gap:4px;padding:4px;background:#f1f5f9;border-radius:12px;min-width:160px}
+  .yn label{position:relative;display:flex !important;align-items:center;justify-content:center;min-height:40px;padding:0 16px;margin:0 !important;border-radius:9px;font-weight:700;color:#475569;cursor:pointer}
+  .yn input{position:absolute;opacity:0;inset:0;margin:0;cursor:pointer}
+  .yn label:has(input:checked){background:#fff;color:var(--cc-accent-600);box-shadow:0 1px 3px rgba(2,6,23,.12)}
+  .yn label:has(input:focus-visible){outline:2px solid var(--cc-accent);outline-offset:1px}
+  .bc-line{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+  .bc-line > div:first-child b{display:block;font-size:14px}
+  .bc-line > div:first-child small{color:var(--cc-muted);font-size:12px}
+  .price-row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .price-row .field{margin-bottom:12px}
+  .field{margin-bottom:12px}
+  .batch-box{border:0;background:none;padding:0;margin:0}
+  #batch-area{border:1px solid var(--cc-border);border-radius:12px;padding:12px;background:var(--cc-panel-2);margin-bottom:14px}
+  .batch-issues:empty{display:none}
+  /* Submit stays reachable above the keyboard and the bottom nav */
+  .si-submit{position:sticky;bottom:calc(8px + env(safe-area-inset-bottom));z-index:5;margin-top:6px;padding-top:6px;background:linear-gradient(to top,#fff 70%,rgba(255,255,255,0))}
+  .si-submit .btn{width:100%;min-height:52px;font-size:16px;border-radius:14px;box-shadow:0 8px 20px rgba(255,106,26,.28)}
+  .si-submit .btn[disabled]{box-shadow:none}
+  .btn-primary{background:linear-gradient(135deg,var(--cc-accent),var(--cc-accent-600));border-color:var(--cc-accent-600)}
+  .btn-primary:hover{background:var(--cc-accent-600);transform:none}
+  .si-hint{margin:6px 0 0;font-size:12px;color:var(--cc-muted);text-align:center}
+  .imei-picker{max-height:320px;padding:12px}
+  .imei-picker h4{font-size:12px;margin-bottom:8px}
+  .imei-item:hover{border-color:var(--cc-accent);background:var(--cc-accent-soft);transform:none}
+  .field > input:focus,.field > select:focus,.add-model-form input:focus{border-color:var(--cc-accent);box-shadow:0 0 0 3px rgba(255,106,26,.18);outline:none}
+  @media (max-width:430px){
+    .page{padding:10px 10px 110px}
+    .form-section{padding:12px;border-radius:14px}
+    .brand-cards{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+    .brand-card{padding:10px}
+    #model-cards-container{grid-template-columns:repeat(2,minmax(0,1fr)) !important}
+    .add-model-form .am-row{grid-template-columns:1fr 1fr}
+    .imei-row .btn-scan-below{padding:0 12px}
+    .price-row{gap:8px}
+  }
+  @media (max-width:340px){
+    .imei-row{grid-template-columns:1fr}
+    .price-row{grid-template-columns:1fr}
+  }
+  @media (prefers-reduced-motion:reduce){ .imei-meter i,.qty-switch button{transition:none} }
 </style>
+
+<link rel="stylesheet" href="{% static 'css/imei-scanner-modal.css' %}?v={% firstof BUILD_ID STATIC_VERSION "1" %}">
 {% endblock %}
 
 {% block content %}
 <div class="page">
-  <!-- Gamification Bar -->
+  {% if show_category_selector %}
+  {% url "verticals:phones_accessories_stock_in" as acc_url %}{% include "partials/electronics_cat_switch.html" with base_url=scan_in_url active="phones" counts=cat_counts acc_url=acc_url %}
+  {% endif %}
+  <!-- Today's real activity (no invented target) -->
   <div class="gamification-bar">
     <div class="stats-row">
-      <div>
-        <strong style="font-size:18px;">🎯 Today's Target: {{ daily_target }} phones</strong>
-      </div>
-      <div>
-        <span style="color:var(--cc-muted);">Scanned today:</span>
-        <strong style="color:#10b981;font-size:18px;">{{ scanned_today }}</strong>
-      </div>
-    </div>
-    <div class="progress-container">
-      <div class="progress-bar" style="width:{{ progress_pct }}%">
-        {% if progress_pct > 0 %}{{ progress_pct }}%{% endif %}
-      </div>
+      <div><strong style="font-size:16px;">Scanned in today</strong></div>
+      <div><strong style="color:#10b981;font-size:18px;">{{ scanned_today }}</strong> phone{{ scanned_today|pluralize }}</div>
     </div>
   </div>
 
+  <!-- Empty State (when no catalog products) -->
+  {% if not has_catalog %}
+  <div class="form-section" style="text-align:center;padding:48px 24px;">
+    <h2 style="margin:0 0 12px;color:var(--cc-muted);">📦 No phone models yet</h2>
+    <p style="color:var(--cc-muted);margin:0 0 24px;">
+      You haven't added any phone models to your catalog yet.
+      {% if request.user.is_staff or request.user.is_superuser %}
+        <br>Managers can seed the catalog from Admin or use the phone catalog seeder.
+      {% else %}
+        <br>Contact your manager to add phone models.
+      {% endif %}
+    </p>
+    {% if request.user.is_staff or request.user.is_superuser %}
+    <a href="/admin/inventory/phoneproductcatalog/add/" class="btn btn-primary" style="display:inline-block;">
+      ➕ Add Phone Model
+    </a>
+    {% endif %}
+  </div>
+  {% endif %}
+
   <!-- Brand Selection Cards -->
+  {% if has_catalog %}
   <div class="brand-cards">
     {% for brand in brands %}
     <div class="brand-card" data-brand="{{ brand.key }}" onclick="selectBrand('{{ brand.key }}', '{{ brand.name }}')">
-      <img src="{% static brand.logo %}" alt="{{ brand.name }}" onerror="this.style.display='none'">
+      <div class="brand-img-wrap">
+        {% if brand.logo %}
+        <img src="{% brand_icon_path brand.logo %}" alt="{{ brand.name }}" onerror="this.style.display='none'; this.parentElement.style.display='none';">
+        {% else %}
+        <div style="width:100%;height:100%;background:linear-gradient(135deg,#e2e8f0,#cbd5e1);border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:24px;color:#64748b;">{{ brand.name|slice:":2" }}</div>
+        {% endif %}
+      </div>
       <h3>{{ brand.name }}</h3>
       <p class="tagline">{{ brand.tagline }}</p>
+      <p class="stock-pill{% if not brand.in_stock %} none{% endif %}" data-testid="brand-stock">{% if brand.in_stock %}📦 {{ brand.in_stock }} in stock{% else %}None in stock{% endif %}</p>
       <p class="tap-hint">👆 Tap to select</p>
     </div>
     {% endfor %}
   </div>
+  {% endif %}
 
   <!-- Scan Form with IMEI Picker Sidebar -->
   <div id="scan-form-wrapper" style="display:none;">
@@ -315,30 +591,95 @@
         {% csrf_token %}
         <input type="hidden" name="brand" id="brand-input">
         
-        <h3 style="margin-top:0;margin-bottom:20px;color:var(--cc-accent);">
-          <span id="selected-brand-name"></span> Models
-        </h3>
-
-        <div class="field">
-          <label>Model & Variant</label>
-          <select name="catalog_product_id" id="model-select" required>
-            <option value="">Loading models...</option>
-          </select>
+        <div class="si-block">
+          <p class="si-step"><b>1</b> <span id="selected-brand-name"></span>&nbsp;model</p>
+          <div id="model-cards-container" style="display:grid;">
+            <!-- Model cards will be dynamically inserted here -->
+          </div>
         </div>
 
-        <div class="field">
-          <label>IMEI (15 digits)</label>
-          <input type="text" name="imei" id="imei-input" maxlength="15" pattern="\d{15}" placeholder="Enter 15-digit IMEI" required>
+        <input type="hidden" name="catalog_product_id" id="catalog-product-id-input" required>
+
+        <p class="si-step"><b>2</b> IMEI</p>
+        <div class="qty-switch" role="radiogroup" aria-label="How many phones of this model?">
+          <button type="button" role="radio" aria-checked="true" data-many="0">📱 One phone</button>
+          <button type="button" role="radio" aria-checked="false" data-many="1">📦 Many phones <small>same model</small></button>
+        </div>
+        <div class="field" style="min-width:0;">
+          <label for="imei-input">IMEI <span style="font-weight:400;color:var(--cc-muted);">(15 digits, dial *#06#)</span></label>
+          <div class="imei-row">
+            <input type="text" name="imei" id="imei-input" maxlength="15" pattern="\d{15}" placeholder="15-digit IMEI" inputmode="numeric" autocomplete="off" enterkeyhint="done" aria-describedby="imei-counter" required>
+            <span><button type="button" class="btn-scan-below" data-imei-scan-trigger="imei-input" title="Scan IMEI with camera">
+              <i class="bi bi-upc-scan" aria-hidden="true"></i> Scan
+            </button></span>
+          </div>
+          <div class="imei-meter" id="imei-meter" aria-hidden="true"><i></i></div>
+          <div class="imei-counter" id="imei-counter" aria-live="polite">0 / 15 digits</div>
+        </div>
+        <button type="button" class="imei2-toggle" id="imei2-toggle" aria-controls="imei2-field" aria-expanded="false">+ Dual-SIM? Add the second IMEI</button>
+        <div class="field" id="imei2-field" style="min-width:0;" hidden>
+          <label for="imei2-input">IMEI 2 <span style="font-weight:400;">(optional)</span></label>
+          <input type="text" name="imei2" id="imei2-input" maxlength="15" inputmode="numeric" autocomplete="off" placeholder="Second IMEI on the box" aria-describedby="imei2-help">
+          <small id="imei2-help" style="color:var(--cc-muted);">Same phone, second SIM slot. Not counted as another phone.</small>
         </div>
 
-        <button type="submit" class="btn btn-primary" style="width:100%;">
-          ✅ Scan In Phone
-        </button>
+        <!-- Several phones of the same model: pick the model once, scan each phone -->
+        <div class="batch-box" id="batch-box">
+          <label class="batch-toggle" hidden><input type="checkbox" id="batch-toggle"> Receiving several phones of this model</label>
+          <div id="batch-area" hidden>
+            <label for="batch-input" style="display:block;font-weight:600;margin:10px 0 4px;">IMEIs, one phone per line</label>
+            <textarea name="imeis" id="batch-input" rows="6" wrap="off" inputmode="numeric" autocomplete="off" spellcheck="false"
+              placeholder="Scan or type one phone per line. For dual-SIM phones put both IMEIs on the same line."></textarea>
+            <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:8px;">
+              <button type="button" class="btn-scan-below" id="batch-scan"><i class="bi bi-upc-scan"></i> Scan phones</button>
+              <span id="batch-summary" class="batch-summary" aria-live="polite"></span>
+            </div>
+            <ul id="batch-issues" class="batch-issues"></ul>
+            <label class="batch-toggle" id="bad-ck-wrap" hidden><input type="checkbox" name="allow_bad_checksum" value="1" id="bad-ck">
+              These numbers are printed this way on the phones. Record them anyway.</label>
+          </div>
+        </div>
+
+        <!-- Barcode Workflow -->
+        <p class="si-step" style="margin-top:4px"><b>3</b> Details</p>
+        <div class="field bc-line" role="group" aria-labelledby="bc-q">
+          <div><b id="bc-q">Printed barcode on the box?</b><small>Choose Yes to scan or type it.</small></div>
+          <div class="yn">
+            <label><input type="radio" name="has_barcode" value="no" checked><span>No</span></label>
+            <label><input type="radio" name="has_barcode" value="yes"><span>Yes</span></label>
+          </div>
+        </div>
+
+        <div class="field" id="barcode-field" style="display:none;">
+          <label for="barcode-input">Barcode <span style="color:#dc2626;">*</span></label>
+          <input type="text" name="barcode" id="barcode-input" placeholder="Scan or type barcode" maxlength="100" autocomplete="off">
+          <small style="color:var(--cc-muted);">Required when the box has a barcode.</small>
+        </div>
+
+        <div class="price-row">
+          <div class="field">
+            <label for="order-price-input">Purchase cost (MK)</label>
+            <input type="text" name="order_price" id="order-price-input" inputmode="decimal" autocomplete="off" placeholder="What you paid">
+            <small>Remembered for this model next time.</small>
+          </div>
+          <div class="field">
+            <label for="sell-price-input">Selling price (MK)</label>
+            <input type="text" name="selling_price" id="sell-price-input" inputmode="decimal" autocomplete="off" placeholder="Your usual price">
+            <small id="margin-hint"></small>
+          </div>
+        </div>
+
+        <div class="si-submit">
+          <button type="submit" class="btn btn-primary" id="submit-button" data-cy="scan-phone-btn" style="width:100%;" disabled>
+            Add phone to stock
+          </button>
+          <p class="si-hint" id="si-hint" aria-live="polite">Pick a model, then enter or scan the IMEI.</p>
+        </div>
       </form>
 
       <!-- IMEI Picker Sidebar -->
       <div class="imei-picker" id="imei-picker">
-        <h4>📱 Available IMEIs</h4>
+        <h4>📱 Already in stock (this model)</h4>
         <div id="imei-list-container">
           <div class="imei-empty">Select a model to see available IMEIs</div>
         </div>
@@ -376,66 +717,223 @@
     document.getElementById('scan-form-wrapper').scrollIntoView({ behavior: 'smooth', block: 'start' });
   }
 
+  // Barcode workflow: show/hide barcode field based on radio selection
+  function toggleBarcodeField() {
+    const hasBarcodeYes = document.querySelector('input[name="has_barcode"][value="yes"]');
+    const barcodeField = document.getElementById('barcode-field');
+    const barcodeInput = document.getElementById('barcode-input');
+    
+    if (hasBarcodeYes && hasBarcodeYes.checked) {
+      barcodeField.style.display = 'block';
+      barcodeInput.required = true;
+    } else {
+      barcodeField.style.display = 'none';
+      barcodeInput.required = false;
+      barcodeInput.value = '';
+    }
+  }
+
+  // Initialize barcode workflow on page load and bfcache restore
+  document.addEventListener('DOMContentLoaded', function() {
+    const barcodeRadios = document.querySelectorAll('input[name="has_barcode"]');
+    barcodeRadios.forEach(radio => {
+      radio.addEventListener('change', toggleBarcodeField);
+    });
+    toggleBarcodeField();
+  });
+
+  window.addEventListener('pageshow', function(event) {
+    if (event.persisted) {
+      toggleBarcodeField();
+    }
+  });
+
+  // Add any model the shop sells: name, RAM and storage are the merchant's own.
+  function addModelCard(container, brandKey) {
+    var wrap = document.createElement('div'); wrap.className = 'model-card add-model-card'; wrap.style.gridColumn = '1/-1';
+    wrap.innerHTML = '<div class="model-card-name">+ Add a model</div><div class="add-model-form" hidden>' +
+      '<input class="am-name" placeholder="Model name, e.g. Spark 40" autocomplete="off">' +
+      '<div class="am-row"><input class="am-ram" inputmode="numeric" placeholder="RAM GB"><input class="am-rom" inputmode="numeric" placeholder="Storage GB"></div>' +
+      '<button type="button" class="btn btn-primary am-save">Add model</button><small class="am-err"></small></div>';
+    var form = wrap.querySelector('.add-model-form');
+    wrap.querySelector('.model-card-name').addEventListener('click', function () { form.hidden = !form.hidden; if (!form.hidden) wrap.querySelector('.am-name').focus(); });
+    form.addEventListener('click', function (e) { e.stopPropagation(); });
+    wrap.querySelector('.am-save').addEventListener('click', async function () {
+      var err = wrap.querySelector('.am-err'); err.textContent = '';
+      var fd = new FormData(); fd.append('brand', brandKey); fd.append('model_name', wrap.querySelector('.am-name').value);
+      fd.append('ram_gb', wrap.querySelector('.am-ram').value); fd.append('rom_gb', wrap.querySelector('.am-rom').value);
+      try {
+        var r = await fetch('{% url "inventory:api_phone_model_add" %}', { method: 'POST', body: fd });
+        var d = await r.json();
+        if (!d.ok) { err.textContent = d.error || 'Could not add the model.'; return; }
+        await fetchModels(brandKey);
+        var c = document.querySelector('.model-card[data-model-id="' + d.model.id + '"]'); if (c) selectModel(d.model.id, c);
+      } catch (e) { err.textContent = e.message || 'Could not add the model.'; }
+    });
+    container.appendChild(wrap);
+  }
+  window.updateMarginHint = function () {
+    var oc = parseFloat((document.getElementById('order-price-input') || {}).value || ''), sp = parseFloat((document.getElementById('sell-price-input') || {}).value || '');
+    var h = document.getElementById('margin-hint'); if (!h) return;
+    if (oc > 0 && sp > 0) { var m = sp - oc; h.textContent = (m < 0 ? 'Loss of MK ' : 'Profit MK ') + Math.abs(m).toLocaleString() + ' per phone'; h.style.color = m < 0 ? '#b45309' : '#15803d'; }
+    else { h.textContent = ''; }
+  };
+  ['order-price-input', 'sell-price-input'].forEach(function (id) { var el = document.getElementById(id); if (el) el.addEventListener('input', window.updateMarginHint); });
+
   async function fetchModels(brandKey) {
-    const select = document.getElementById('model-select');
-    select.innerHTML = '<option value="">Loading...</option>';
+    const container = document.getElementById('model-cards-container');
+    container.innerHTML = ''; // Shows "Loading models..." via CSS
     
     try {
       const response = await fetch(`/inventory/api/phone-models/?brand=${encodeURIComponent(brandKey.toUpperCase())}`);
       const data = await response.json();
       
       if (data.models && data.models.length > 0) {
-        select.innerHTML = '<option value="">-- Select a model --</option>';
         data.models.forEach(model => {
-          const option = document.createElement('option');
-          option.value = model.id;
-          option.textContent = model.display_name;
+          const card = document.createElement('div');
+          card.className = 'model-card';
+          card.setAttribute('data-model-id', model.id);
+          card.setAttribute('data-cy', 'model-card');
           
-          // Store cost price as data attribute for potential auto-fill
-          if (model.default_cost_price) {
-            option.dataset.cost = model.default_cost_price;
+          // Parse display name to show model and variant separately
+          const displayParts = model.display_name.split('(');
+          const modelName = displayParts[0].trim();
+          const variantInfo = displayParts[1] ? displayParts[1].replace(')', '').trim() : '';
+          
+          const esc = (t) => String(t).replace(/[&<>"']/g, (c) => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+          let cardHTML = `
+            <div class="model-card-name">${esc(modelName)}</div>
+          `;
+          
+          if (variantInfo) {
+            cardHTML += `<div class="model-card-variant">${esc(variantInfo)}</div>`;
           }
           
-          select.appendChild(option);
+          const n = model.in_stock || 0;
+          cardHTML += `<div class="model-stock${n ? '' : ' none'}${n && n <= 2 ? ' low' : ''}">${n ? '📦 ' + n + ' in stock' : 'None in stock'}</div>`;
+
+          if (model.default_cost_price) {
+            cardHTML += `<div class="model-card-price">Cost: MWK ${parseFloat(model.default_cost_price).toFixed(2)}</div>`;
+          }
+          
+          card.innerHTML = cardHTML;
+          card.dataset.cost = model.default_cost_price || '';
+          card.dataset.sell = model.default_selling_price || '';
+          
+          // Add click handler
+          card.addEventListener('click', function() {
+            selectModel(model.id, this);
+          });
+          
+          container.appendChild(card);
         });
       } else {
-        select.innerHTML = '<option value="">No models found for this brand</option>';
+        container.innerHTML = '<div style="grid-column:1/-1;text-align:center;padding:12px;color:var(--cc-muted);">No models yet for this brand. Add yours below.</div>';
       }
+      addModelCard(container, brandKey);
     } catch (error) {
       console.error('Failed to fetch models:', error);
-      select.innerHTML = '<option value="">Error loading models</option>';
+      container.innerHTML = '<div style="grid-column:1/-1;text-align:center;padding:32px;color:#ef4444;">Error loading models</div>';
     }
   }
+  
+  function selectModel(modelId, cardElement) {
+    // Remove selected class from all model cards
+    document.querySelectorAll('.model-card').forEach(card => {
+      card.classList.remove('selected');
+    });
+    
+    // Add selected class to clicked card
+    cardElement.classList.add('selected');
+    
+    // Update hidden input
+    document.getElementById('catalog-product-id-input').value = modelId;
+    // Suggest this model's last cost and selling price (always editable)
+    var oc = document.getElementById('order-price-input'), sp = document.getElementById('sell-price-input');
+    if (oc) oc.value = cardElement.dataset.cost ? Math.round(parseFloat(cardElement.dataset.cost)) : '';
+    if (sp) sp.value = cardElement.dataset.sell ? Math.round(parseFloat(cardElement.dataset.sell)) : '';
+    if (window.updateMarginHint) window.updateMarginHint();
+    
+    // Fetch available IMEIs for this model
+    fetchAvailableImeis(modelId);
+    if (window.validateImei) window.validateImei();
+    if (window.__batchCheck && document.getElementById('batch-toggle').checked) window.__batchCheck();
 
-  // IMEI input: auto-format as digits only
+    // Scroll to IMEI input
+    var target = document.getElementById('imei-input');
+    if (target.closest('.field').hidden) target = document.getElementById('batch-input');
+    target.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  }
+
+  // IMEI input: auto-format as digits only + live counter
   const imeiInput = document.getElementById('imei-input');
+  const imeiCounter = document.getElementById('imei-counter');
+  const submitButton = document.querySelector('#scan-form button[type="submit"]');
+  
+  // IMEIs of this model already in stock (from the picker API). The server
+  // refuses them too; this only tells the user before they press Add.
+  window.__inStockImeis = new Set();
+  const imeiMeter = document.getElementById('imei-meter');
+  const imei2In = document.getElementById('imei2-input');
+  const siHint = document.getElementById('si-hint');
+  function imeiLuhnOk(d) { var sum = 0; for (var i = 0; i < 15; i++) { var n = +d[i]; if (i % 2 === 1) { n *= 2; if (n > 9) n -= 9; } sum += n; } return sum % 10 === 0; }
+
+  function validateImei() {
+    if (document.getElementById('batch-toggle') && document.getElementById('batch-toggle').checked) return;
+    const value = imeiInput.value;
+    const len = value.length;
+    const v2 = (imei2In.value || '').replace(/\D/g, '');
+    const hasModel = !!document.getElementById('catalog-product-id-input').value;
+    let state = '', text = `${len} / 15 digits`, ok = false;
+    if (len === 15) {
+      if (window.__inStockImeis.has(value)) { state = 'err'; text = '⛔ This IMEI is already in your stock.'; }
+      else if (v2 && v2 === value) { state = 'err'; text = '⛔ IMEI 2 is the same as IMEI 1.'; }
+      else if (v2 && v2.length !== 15) { state = 'warn'; text = '✅ IMEI 1 ready. IMEI 2 needs 15 digits.'; }
+      else if (!imeiLuhnOk(value)) { state = 'warn'; text = '⚠️ 15 digits, but the check digit does not match. Re-check the IMEI.'; ok = true; }
+      else { state = 'ok'; text = '✅ 15 / 15 digits'; ok = true; }
+    } else if (len > 0) { text = `${len} / 15 digits · ${15 - len} to go`; }
+    imeiCounter.textContent = text;
+    imeiCounter.classList.toggle('valid', state === 'ok');
+    imeiCounter.classList.toggle('invalid', len > 0 && len < 15);
+    imeiCounter.classList.toggle('dup', state === 'err');
+    imeiCounter.style.color = state === 'warn' ? '#b45309' : '';
+    imeiMeter.className = 'imei-meter' + (state ? ' ' + state : '');
+    imeiMeter.firstElementChild.style.width = Math.round(len / 15 * 100) + '%';
+    submitButton.disabled = !(ok && hasModel);
+    if (siHint) siHint.textContent = !hasModel ? 'Pick a model first.' : (ok ? 'Ready to add.' : (state === 'err' ? 'Fix the IMEI to continue.' : 'Enter or scan the 15-digit IMEI.'));
+  }
+  window.validateImei = validateImei;
+
   imeiInput.addEventListener('input', function(e) {
     let value = e.target.value.replace(/\D/g, '');  // digits only
-    if (value.length > 15) {
-      value = value.slice(-15);  // last 15 digits
-    }
+    if (value.length > 15) value = value.slice(0, 15);  // block beyond 15 digits
     e.target.value = value;
+    validateImei();
   });
-
-  // Model select: fetch available IMEIs when model changes
-  const modelSelect = document.getElementById('model-select');
-  modelSelect.addEventListener('change', function() {
-    const productId = this.value;
-    if (!productId) {
-      document.getElementById('imei-list-container').innerHTML = '<div class="imei-empty">Select a model to see available IMEIs</div>';
-      return;
-    }
-    fetchAvailableImeis(productId);
+  imei2In.addEventListener('input', function (e) {
+    e.target.value = e.target.value.replace(/\D/g, '').slice(0, 15);
+    validateImei();
   });
+  // Dual-SIM: the second IMEI stays tucked away until it is needed.
+  (function () {
+    const t = document.getElementById('imei2-toggle'), f = document.getElementById('imei2-field');
+    function open(show) { f.hidden = !show; t.setAttribute('aria-expanded', String(show)); t.textContent = show ? '− Hide the second IMEI' : '+ Dual-SIM? Add the second IMEI'; }
+    window.__imei2Open = function () { return t.getAttribute('aria-expanded') === 'true'; };
+    window.__imei2Show = open;
+    t.addEventListener('click', function () { const show = f.hidden; open(show); if (show) imei2In.focus(); });
+  })();
 
   async function fetchAvailableImeis(productId) {
     const container = document.getElementById('imei-list-container');
     container.innerHTML = '<div class="imei-loading">Loading IMEIs...</div>';
-    
+    window.__inStockImeis = new Set();
+
     try {
       const response = await fetch(`/inventory/phones/available-imeis/${productId}/`);
       const data = await response.json();
-      
+      if (data.ok && data.imeis) window.__inStockImeis = new Set(data.imeis.map(String));
+      if (window.validateImei) window.validateImei();
+
       if (data.ok && data.imeis && data.imeis.length > 0) {
         let html = '<div class="imei-list">';
         data.imeis.forEach(imei => {
@@ -455,6 +953,7 @@
   function selectImei(imei) {
     document.getElementById('imei-input').value = imei;
     document.getElementById('imei-input').focus();
+    if (window.validateImei) window.validateImei();
     
     // Visual feedback
     document.querySelectorAll('.imei-item').forEach(item => {
@@ -468,5 +967,116 @@
     });
   }
 </script>
+
+{{ draft|json_script:"scan-in-draft" }}
+<script src="{% static 'js/em-scan.js' %}?v={% firstof BUILD_ID STATIC_VERSION "1" %}"></script>
+<script>
+(function () {
+  var toggle = document.getElementById('batch-toggle'); if (!toggle) return;
+  var area = document.getElementById('batch-area'), box = document.getElementById('batch-input');
+  var single = document.getElementById('imei-input'), imei2 = document.getElementById('imei2-field');
+  var submit = document.querySelector('#scan-form button[type="submit"]');
+  var summary = document.getElementById('batch-summary'), issues = document.getElementById('batch-issues');
+  var badWrap = document.getElementById('bad-ck-wrap'), badCk = document.getElementById('bad-ck');
+
+  function luhn(d) { var s = 0; for (var i = 0; i < 15; i++) { var n = +d[i]; if (i % 2) { n *= 2; if (n > 9) n -= 9; } s += n; } return s % 10 === 0; }
+  // Same rules as the server (inventory/imei.py): 15-digit runs; 30 digits = two IMEIs.
+  function parseLine(raw) {
+    var runs = raw.match(/\d+/g) || [], out = [];
+    runs.forEach(function (r) {
+      if (r.length === 15) out.push(r);
+      else if (r.length > 15 && r.length % 15 === 0) {
+        var ch = r.match(/\d{15}/g); if (ch.every(luhn)) out = out.concat(ch);
+      }
+    });
+    return {raw: raw, imeis: out.filter(function (v, i) { return out.indexOf(v) === i; }), digits: runs.join('')};
+  }
+  function check() {
+    var lines = box.value.split(/\n/).filter(function (l) { return l.trim(); });
+    var seen = {}, errs = [], warns = [], phones = 0;
+    lines.forEach(function (l, i) {
+      var p = parseLine(l), n = i + 1;
+      if (!p.imeis.length) { errs.push('Line ' + n + ': ' + (p.digits ? p.digits.length + ' digits, an IMEI has 15.' : 'no IMEI found.')); return; }
+      if (p.imeis.length > 2) { errs.push('Line ' + n + ': more than two IMEIs. Put each phone on its own line.'); return; }
+      var dup = false;
+      p.imeis.forEach(function (v) { if (window.__inStockImeis && window.__inStockImeis.has(v)) { errs.push('Line ' + n + ': ' + v + ' is already in your stock.'); dup = true; return; } if (seen[v]) { errs.push('Line ' + n + ': ' + v + ' is already on line ' + seen[v] + '.'); dup = true; } else seen[v] = n; if (!luhn(v)) warns.push('Line ' + n + ': ' + v + ' fails the IMEI check digit.'); });
+      if (!dup) phones++;
+    });
+    summary.textContent = lines.length ? (phones >= 5 ? '🔥 ' : '✅ ') + phones + (phones === 1 ? ' phone' : ' phones') + ' ready' : '';
+    issues.innerHTML = '';
+    errs.concat(warns).forEach(function (t, i) { var li = document.createElement('li'); li.textContent = t; if (i >= errs.length) li.className = 'warn'; issues.appendChild(li); });
+    badWrap.hidden = !warns.length; if (!warns.length) badCk.checked = false;
+    var ok = phones > 0 && !errs.length && (!warns.length || badCk.checked) && document.getElementById('catalog-product-id-input').value;
+    submit.disabled = !ok;
+    submit.textContent = phones > 1 ? 'Add ' + phones + ' phones to stock' : 'Add phone to stock';
+    return ok;
+  }
+  function setMode(on) {
+    area.hidden = !on; toggle.checked = on;
+    single.disabled = on; single.required = !on; imei2.hidden = on || !(window.__imei2Open && window.__imei2Open());
+    var i2t = document.getElementById('imei2-toggle'); if (i2t) i2t.hidden = on;
+    single.closest('.field').hidden = on;
+    var trig = document.querySelector('[data-imei-scan-trigger="imei-input"]'); if (trig) trig.parentElement.hidden = on;
+    if (on) { if (single.value && !box.value) box.value = single.value; check(); box.focus(); }
+    else { submit.textContent = 'Add phone to stock'; if (window.validateImei) window.validateImei(); else submit.disabled = single.value.replace(/\D/g, '').length !== 15; }
+  }
+  toggle.addEventListener('change', function () { setMode(toggle.checked); syncSwitch(); });
+  var sw = document.querySelectorAll('.qty-switch [data-many]');
+  function syncSwitch() { sw.forEach(function (b) { b.setAttribute('aria-checked', String((b.dataset.many === '1') === toggle.checked)); }); }
+  sw.forEach(function (b) { b.addEventListener('click', function () { setMode(b.dataset.many === '1'); syncSwitch(); }); });
+  window.__batchCheck = check;
+  box.addEventListener('input', check); badCk.addEventListener('change', check);
+  document.getElementById('scan-form').addEventListener('submit', function (e) {
+    if (toggle.checked && !check()) { e.preventDefault(); return; }
+    submit.disabled = true; submit.textContent = 'Saving…';
+  });
+
+  // Continuous scanning: each phone becomes one line; both IMEIs of a label stay on one line.
+  document.getElementById('batch-scan').addEventListener('click', function () {
+    if (!window.EmScan) return;
+    EmScan.open({
+      mode: 'imei', continuous: true, title: 'Scan phones',
+      hint: 'Point at the IMEI barcode on each box. Both IMEIs of one phone count as one phone.',
+      onResult: function (r) {
+        var nums = r.imeis && r.imeis.length ? r.imeis : [r.value];
+        var existing = box.value;
+        var dup = nums.filter(function (n) { return existing.indexOf(n) >= 0; });
+        if (dup.length === nums.length) return {duplicate: true, message: nums[0] + ' is already on the list'};
+        nums = nums.filter(function (n) { return dup.indexOf(n) < 0; });
+        // A second IMEI scanned right after the first, from the same box, joins its line.
+        var lines = box.value.replace(/\s+$/, '').split('\n');
+        var last = lines[lines.length - 1] || '';
+        if (r.pairWithPrevious && nums.length === 1 && parseLine(last).imeis.length === 1) lines[lines.length - 1] = last + ' ' + nums[0];
+        else lines.push(nums.join(' '));
+        box.value = lines.filter(function (l) { return l.trim(); }).join('\n') + '\n';
+        check();
+        return {message: nums.length === 2 ? 'Dual-SIM phone added' : 'Phone added'};
+      }
+    });
+  });
+
+  // Restore what was entered before an error (nothing is ever lost).
+  var draft = {}; try { draft = JSON.parse(document.getElementById('scan-in-draft').textContent) || {}; } catch (e) {}
+  if (draft.imeis) {
+    var many = draft.imeis.split(/\n/).filter(function (l) { return l.trim(); }).length > 1;
+    if (many) { box.value = draft.imeis; setMode(true); syncSwitch(); } else { single.value = draft.imeis.replace(/\D/g, '').slice(-15); single.dispatchEvent(new Event('input')); }
+    if (draft.imei2) { document.getElementById('imei2-input').value = draft.imei2; if (window.__imei2Show && !toggle.checked) window.__imei2Show(true); }
+    if (draft.order_price) document.getElementById('order-price-input').value = draft.order_price;
+    if (draft.selling_price) document.getElementById('sell-price-input').value = draft.selling_price;
+    if (draft.brand && typeof selectBrand === 'function') {
+      var card = document.querySelector('.brand-card[data-brand="' + draft.brand + '"]');
+      if (card) card.click();
+      var want = String(draft.catalog_product_id || ''), tries = 0;
+      (function pick() {
+        var m = want && document.querySelector('.model-card[data-model-id="' + want + '"]');
+        if (m) { m.click(); if (draft.order_price) document.getElementById('order-price-input').value = draft.order_price; if (draft.selling_price) document.getElementById('sell-price-input').value = draft.selling_price; if (toggle.checked) check(); }
+        else if (tries++ < 30) setTimeout(pick, 150);
+      })();
+    }
+  }
+})();
+</script>
+<link rel="stylesheet" href="{% static 'css/imei-scanner-modal.css' %}?v={% firstof BUILD_ID STATIC_VERSION "1" %}">
+<script src="{% static 'js/phones-imei-scanner.js' %}?v={% firstof BUILD_ID STATIC_VERSION "1" %}"></script>
 {% endblock %}
 

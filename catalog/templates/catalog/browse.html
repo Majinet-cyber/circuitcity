@@ -1,0 +1,114 @@
+{% extends "base.html" %}
+{% load static %}
+{% block title %}Catalog - {{ business.name }}{% endblock %}
+{% block header_title %}Catalog{% endblock %}
+{% block extra_head %}
+<style>
+  .cx { max-width: 1150px; margin: 0 auto; padding: 1rem; }
+  .cx h1 { font-size: 1.4rem; font-weight: 700; margin: 0 0 .2rem; }
+  .cx-lead { color: #475569; margin: 0 0 1rem; }
+  .cx-bar { display: flex; gap: .5rem; flex-wrap: wrap; margin-bottom: .8rem; }
+  .cx-bar input[type=search] { flex: 1 1 240px; padding: .6rem .8rem; border: 1px solid #cbd5e1; border-radius: 10px; }
+  .cx-tabs a { margin-right: .8rem; font-weight: 600; color: #475569; text-decoration: none; }
+  .cx-tabs a.on { color: #0f172a; border-bottom: 2px solid #f97316; }
+  .cx-depts { display: grid; grid-template-columns: repeat(auto-fill, minmax(132px, 1fr)); gap: .5rem; margin: .8rem 0 1rem; }
+  .cx-dept { display: flex; gap: .5rem; align-items: center; padding: .55rem .6rem; border: 1px solid #e2e8f0; border-radius: 12px;
+    background: #fff; text-decoration: none; color: #0f172a; font-size: .82rem; font-weight: 600; }
+  .cx-dept img { width: 30px; height: 30px; }
+  .cx-dept.on { border-color: #f97316; background: #fff7ed; }
+  .cx-dept small { display: block; font-weight: 500; color: #16a34a; font-size: .68rem; }
+  .cx-cats { display: flex; flex-wrap: wrap; gap: .35rem; margin-bottom: 1rem; }
+  .cx-cats a { padding: .28rem .65rem; border-radius: 999px; border: 1px solid #e2e8f0; text-decoration: none; color: #334155; font-size: .8rem; background: #fff; }
+  .cx-cats a.on { background: #0f172a; color: #fff; border-color: #0f172a; }
+  .cx-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: .6rem; }
+  .cx-card { display: flex; gap: .6rem; background: #fff; border: 1px solid #e2e8f0; border-radius: 12px; padding: .65rem; }
+  .cx-card img { width: 44px; height: 44px; object-fit: contain; flex: none; }
+  .cx-card b { display: block; font-size: .86rem; color: #0f172a; }
+  .cx-card small { color: #64748b; font-size: .72rem; display: block; }
+  .cx-chip { display: inline-block; font-size: .66rem; padding: 0 .4rem; border-radius: 6px; background: #f1f5f9; color: #475569; margin: .15rem .15rem 0 0; }
+  .cx-sec { background: #fff; border: 1px solid #e2e8f0; border-radius: 14px; padding: 1rem; margin: 1.2rem 0; }
+  .cx-sec h2 { font-size: 1.05rem; font-weight: 700; margin: 0 0 .3rem; }
+  .cx-checks { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: .25rem .8rem; max-height: 280px; overflow: auto; padding: .4rem 0; }
+  .cx-checks label { font-size: .84rem; display: flex; gap: .4rem; align-items: center; }
+  .cx-note { font-size: .8rem; color: #64748b; }
+  details summary { cursor: pointer; font-weight: 600; margin: .5rem 0; }
+</style>
+{% endblock %}
+{% block content %}
+<div class="cx" data-testid="catalog-browse">
+  <h1>Catalog</h1>
+  <p class="cx-lead">Common products, services and vehicles, ready to stock. Pick one, add your own quantity and price, and you're trading.</p>
+
+  <form method="get" class="cx-bar" role="search">
+    <input type="search" name="q" value="{{ q }}" placeholder="Search: A4 paper, 15W-40, brake pads, Arsenal jersey, solar panel..." aria-label="Search the catalog">
+    {% if department %}<input type="hidden" name="department" value="{{ department }}">{% endif %}
+    {% if scope == "all" %}<input type="hidden" name="all" value="1">{% endif %}
+    <button class="btn btn-dark" type="submit">Search</button>
+  </form>
+  <div class="cx-tabs">
+    <a href="?q={{ q|urlencode }}" class="{% if scope == 'mine' %}on{% endif %}">My catalog</a>
+    <a href="?all=1&q={{ q|urlencode }}" class="{% if scope == 'all' %}on{% endif %}">Browse everything</a>
+  </div>
+
+  <div class="cx-depts">
+    {% for d, url in dept_tiles %}
+      <a class="cx-dept {% if department == d.slug %}on{% endif %}" href="?department={{ d.slug }}">
+        <img src="{{ url }}" alt="" loading="lazy" width="30" height="30">
+        <span>{{ d.name }}{% if d.slug in focus.departments %}<small>yours</small>{% endif %}</span>
+      </a>
+    {% endfor %}
+  </div>
+  {% if department %}
+    <div class="cx-cats">
+      {% for d, cats in tree %}{% if d.slug == department %}
+        <a href="?department={{ department }}" class="{% if not category %}on{% endif %}">All {{ d.name }}</a>
+        {% for c in cats %}<a href="?department={{ department }}&category={{ c.slug }}" class="{% if category == c.slug %}on{% endif %}">{{ c.name }}</a>{% endfor %}
+      {% endif %}{% endfor %}
+    </div>
+  {% endif %}
+
+  <div class="cx-grid">
+    {% for t in items %}
+      <div class="cx-card">
+        <img src="{{ t.picture }}" alt="" loading="lazy" width="44" height="44">
+        <div>
+          <b>{{ t.name }}</b>
+          <small>{{ t.path|join:" › " }}{% if t.brand %} · {{ t.brand }}{% endif %}</small>
+          {% for k, a in t.attributes.items %}<span class="cx-chip">{{ a.label }}</span>{% endfor %}
+          {% for u in t.units %}<span class="cx-chip">{{ u.label }}{% if u.contains %} ({{ u.contains }} {{ u.of }}){% endif %}</span>{% endfor %}
+          {% if t.kind == "service" %}<span class="cx-chip">service</span>{% endif %}
+        </div>
+      </div>
+    {% empty %}
+      <p>Nothing here yet{% if q %} for "{{ q }}"{% endif %}. {% if scope == "mine" %}<a href="?all=1&q={{ q|urlencode }}">Search everything</a>, or add it yourself when you stock in.{% endif %}</p>
+    {% endfor %}
+  </div>
+  {% if has_more %}<p style="margin-top:1rem"><a class="btn btn-outline-dark" href="?q={{ q|urlencode }}&department={{ department }}&category={{ category }}{% if scope == 'all' %}&all=1{% endif %}&offset={{ next_offset }}">More</a></p>{% endif %}
+
+  {% if can_edit %}
+  <section class="cx-sec" aria-labelledby="cx-focus-h">
+    <h2 id="cx-focus-h">What does {{ business.name }} deal in?</h2>
+    <p class="cx-note">{% if focus.explicit %}You chose these.{% else %}Suggested from your business type. Change them any time.{% endif %}
+      Stock-in and sales show these first; everything else stays one search away. Your products, stock and prices are not changed.</p>
+    <form method="post">
+      {% csrf_token %}
+      <details open><summary>Departments</summary>
+        <div class="cx-checks">{% for d, cats in tree %}<label><input type="checkbox" name="departments" value="{{ d.slug }}" {% if d.slug in focus.departments %}checked{% endif %}> {{ d.name }}</label>{% endfor %}</div>
+      </details>
+      <details><summary>Only some categories (e.g. only football jerseys, only paper and pens)</summary>
+        {% for d, cats in tree %}<p class="cx-note" style="margin:.4rem 0 0"><b>{{ d.name }}</b></p>
+          <div class="cx-checks">{% for c in cats %}<label><input type="checkbox" name="categories" value="{{ c.slug }}" {% if c.slug in focus.categories %}checked{% endif %}> {{ c.name }}</label>{% endfor %}</div>
+        {% endfor %}
+      </details>
+      <details><summary>Brands you sell (e.g. only Castrol and Shell)</summary>
+        <div class="cx-checks">{% for b in brands %}<label><input type="checkbox" name="brands" value="{{ b.slug }}" {% if b.slug in focus.brands %}checked{% endif %}> {{ b.name }}</label>{% endfor %}</div>
+      </details>
+      <details><summary>Vehicle makes you deal in (e.g. only Honda and Mazda)</summary>
+        <div class="cx-checks">{% for m in makes %}<label><input type="checkbox" name="vehicle_makes" value="{{ m.slug }}" {% if m.slug in focus.vehicle_makes %}checked{% endif %}> {{ m.name }}</label>{% endfor %}</div>
+      </details>
+      <button class="btn btn-dark" type="submit" style="margin-top:.6rem">Save</button>
+    </form>
+  </section>
+  {% endif %}
+</div>
+{% endblock %}

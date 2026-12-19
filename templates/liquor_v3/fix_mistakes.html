@@ -1,0 +1,137 @@
+{% extends "base.html" %}
+{% load humanize %}
+{% block title %}Fix a mistake · {{ business.name }}{% endblock %}
+{% block header_title %}Liquor{% endblock %}
+{% block extra_head %}
+<style>
+.fx{max-width:980px;margin:0 auto;padding:1rem 1rem 3rem;color:#0f172a;font-variant-numeric:tabular-nums}
+.fx-hero{background:linear-gradient(135deg,#db2777 0%,#a21caf 55%,#7c3aed 100%);color:#fff;border-radius:22px;padding:1.3rem 1.4rem}
+.fx-hero h1{color:#fff;font-size:1.6rem;font-weight:800;margin:0 0 .3rem}
+.fx-hero p{margin:0;opacity:.9;max-width:620px}
+.fx-tabs{display:flex;gap:8px;margin-top:1rem;flex-wrap:wrap}
+.fx-tabs a{background:rgba(255,255,255,.18);color:#fff;border-radius:999px;padding:7px 14px;font-weight:650;text-decoration:none;font-size:.9rem}
+.fx-tabs a b{background:#fff;color:#a21caf;border-radius:999px;padding:0 8px;margin-left:6px}
+.fx-sec{margin-top:1.4rem}
+.fx-sec h2{font-size:1.05rem;font-weight:800;display:flex;gap:8px;align-items:center;margin:0 0 .2rem}
+.fx-sec h2 i{color:#a21caf}
+.fx-hint{color:#64748b;font-size:.88rem;margin:0 0 .8rem}
+.fx-list{display:flex;flex-direction:column;gap:10px}
+.fx-row{background:#fff;border:1px solid #e8edf3;border-radius:16px;padding:12px 14px;box-shadow:0 6px 16px rgba(15,23,42,.04)}
+.fx-row.done{opacity:.6;background:#f8fafc}
+.fx-top{display:flex;justify-content:space-between;gap:10px;align-items:flex-start}
+.fx-top b{font-size:1.05rem}
+.fx-meta{color:#64748b;font-size:.82rem;margin-top:2px}
+.fx-lines{margin:.5rem 0 0;padding:0;list-style:none;font-size:.88rem;color:#334155}
+.fx-lines li{display:flex;justify-content:space-between;gap:8px;padding:2px 0}
+.fx-pill{font-size:.72rem;font-weight:700;border-radius:999px;padding:2px 8px;margin-left:6px;vertical-align:2px}
+.p-credit{background:#fef3c7;color:#92400e}.p-undone{background:#e2e8f0;color:#475569}
+.fx-undo{border:1px solid #fecaca;background:#fff;color:#b91c1c;border-radius:10px;padding:7px 12px;font-weight:700;cursor:pointer;white-space:nowrap}
+.fx-undo:hover{background:#fef2f2}
+.fx-form{display:none;margin-top:.7rem;gap:8px;flex-wrap:wrap;align-items:center;background:#fef2f2;border-radius:12px;padding:10px}
+.fx-form.open{display:flex}
+.fx-form input{flex:1;min-width:200px;border:1px solid #fca5a5;border-radius:10px;padding:9px 12px;font-size:.95rem}
+.fx-form button{border:0;background:#dc2626;color:#fff;border-radius:10px;padding:9px 14px;font-weight:700}
+.fx-form .cancel{background:transparent;color:#64748b}
+.fx-form small{flex-basis:100%;color:#7f1d1d}
+.fx-empty{color:#64748b;background:#fff;border:1px dashed #cbd5e1;border-radius:16px;padding:1.4rem;text-align:center}
+.fx-other{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px}
+.fx-other a{display:flex;gap:10px;align-items:center;background:#fff;border:1px solid #e8edf3;border-radius:14px;padding:12px;text-decoration:none;color:#0f172a;font-weight:650}
+.fx-other a i{color:#a21caf;font-size:1.2rem}
+.fx-other small{display:block;color:#64748b;font-weight:500}
+</style>
+{% endblock %}
+{% block content %}
+<div class="fx" data-testid="liquor-fix-mistakes">
+  <section class="fx-hero">
+    <h1><i class="bi bi-arrow-counterclockwise"></i> Fix a mistake</h1>
+    <p>Rang up the wrong drink or entered a delivery twice? Undo it here. Stock, cash and credit are put right automatically, and the original record is kept with your reason.</p>
+    <nav class="fx-tabs">
+      <a href="#sales">Sales<b>{{ open_sales }}</b></a>
+      <a href="#deliveries">Deliveries<b>{{ open_deliveries }}</b></a>
+      <a href="#other">Something else</a>
+    </nav>
+  </section>
+
+  <section class="fx-sec" id="sales">
+    <h2><i class="bi bi-receipt"></i> Sales from the last {{ sale_days }} days</h2>
+    <p class="fx-hint">Undoing a sale puts the drinks back in stock, records the refund and cancels any credit on it.</p>
+    {% if sales %}
+    <div class="fx-list">
+      {% for g in sales %}
+      <div class="fx-row {% if g.voided %}done{% endif %}">
+        <div class="fx-top">
+          <div>
+            <b>MK {{ g.total|floatformat:0|intcomma }}</b>
+            {% if g.credit %}<span class="fx-pill p-credit">Credit</span>{% endif %}
+            {% if g.voided %}<span class="fx-pill p-undone">Undone</span>{% endif %}
+            <div class="fx-meta">{{ g.at|date:"D j M, H:i" }} · {{ g.by.get_full_name|default:g.by.username|default:"Staff" }} · {{ g.method|default:""|title }}</div>
+          </div>
+          {% if not g.voided %}<button type="button" class="fx-undo" data-open="f-{{ forloop.counter }}">Undo sale</button>{% endif %}
+        </div>
+        <ul class="fx-lines">
+          {% for l in g.lines %}<li><span>{{ l.quantity }} × {{ l.product.name }}{% if l.unit and l.unit != "bottle" %} ({{ l.get_unit_display|lower }}){% endif %}</span><span>MK {{ l.total_price|floatformat:0|intcomma }}</span></li>{% endfor %}
+        </ul>
+        {% if g.voided %}<div class="fx-meta">Undone by {{ g.voided_by.get_full_name|default:g.voided_by.username|default:"a manager" }}: {{ g.void_reason }}</div>
+        {% else %}
+        <form method="post" action="{% url 'liquor:fix_undo_sale' %}" class="fx-form" id="f-{{ forloop.counter }}">
+          {% csrf_token %}
+          <input type="hidden" name="cart_ref" value="{{ g.cart_ref }}"><input type="hidden" name="sale_id" value="{{ g.sale_id }}">
+          <input name="reason" required maxlength="200" placeholder="Why? e.g. rang up the wrong drink">
+          <button type="submit">Undo this sale</button><button type="button" class="cancel" data-close>Cancel</button>
+          <small>This cannot be redone. If the customer still bought something, ring up the right sale after.</small>
+        </form>
+        {% endif %}
+      </div>
+      {% endfor %}
+    </div>
+    {% else %}<div class="fx-empty">No sales in the last {{ sale_days }} days.</div>{% endif %}
+  </section>
+
+  <section class="fx-sec" id="deliveries">
+    <h2><i class="bi bi-truck"></i> Deliveries from the last {{ delivery_days }} days</h2>
+    <p class="fx-hint">Undoing a delivery takes those bottles off stock and removes the purchase. It only works while the bottles are still on the shelf.</p>
+    {% if deliveries %}
+    <div class="fx-list">
+      {% for d in deliveries %}
+      <div class="fx-row {% if d.undone %}done{% endif %}">
+        <div class="fx-top">
+          <div>
+            <b>{{ d.quantity }} {{ d.unit|default:"units" }} · {{ d.product.name }}</b>
+            {% if d.undone %}<span class="fx-pill p-undone">Undone</span>{% endif %}
+            <div class="fx-meta">{{ d.created_at|date:"D j M, H:i" }} · {{ d.units_delta }} on shelf · cost MK {{ d.value|floatformat:0|intcomma }}{% if d.created_by %} · {{ d.created_by.get_full_name|default:d.created_by.username }}{% endif %}</div>
+          </div>
+          {% if not d.undone %}<button type="button" class="fx-undo" data-open="d-{{ d.pk }}">Undo delivery</button>{% endif %}
+        </div>
+        {% if not d.undone %}
+        <form method="post" action="{% url 'liquor:fix_undo_delivery' d.pk %}" class="fx-form" id="d-{{ d.pk }}">
+          {% csrf_token %}
+          <input name="reason" required maxlength="200" placeholder="Why? e.g. entered twice, wrong product">
+          <button type="submit">Undo this delivery</button><button type="button" class="cancel" data-close>Cancel</button>
+        </form>
+        {% endif %}
+      </div>
+      {% endfor %}
+    </div>
+    {% else %}<div class="fx-empty">No deliveries in the last {{ delivery_days }} days.</div>{% endif %}
+  </section>
+
+  <section class="fx-sec" id="other">
+    <h2><i class="bi bi-tools"></i> Something else</h2>
+    <p class="fx-hint">Other mistakes are fixed where they were entered.</p>
+    <div class="fx-other">
+      <a href="{% url 'liquor:credits_list' %}"><i class="bi bi-person-lines-fill"></i><span>Wrong credit payment<small>Open the customer and tap Undo on the payment</small></span></a>
+      <a href="{% url 'wallet:admin_cost_list' %}"><i class="bi bi-receipt"></i><span>Wrong cost or expense<small>Edit, stop or delete it on Costs</small></span></a>
+      <a href="{% url 'liquor:v3_products' %}"><i class="bi bi-tag"></i><span>Wrong price or product name<small>Edit the product</small></span></a>
+      <a href="{% url 'liquor:stock_overview' %}"><i class="bi bi-clipboard-check"></i><span>Stock count is off<small>Record a stock count correction</small></span></a>
+    </div>
+  </section>
+</div>
+<script>
+document.addEventListener('click', function (e) {
+  var o = e.target.closest('[data-open]');
+  if (o) { var f = document.getElementById(o.dataset.open); f.classList.add('open'); f.querySelector('input[name=reason]').focus(); }
+  var c = e.target.closest('[data-close]');
+  if (c) c.closest('.fx-form').classList.remove('open');
+});
+</script>
+{% endblock %}

@@ -103,7 +103,7 @@ class TestPhoneProductCatalog(TestCase):
         spark40_4_128 = PhoneProductCatalog.objects.filter(
             business=self.business,
             brand="TECNO",
-            model_name="Spark 40",
+            model_name__iexact="Spark 40",  # stored as "SPARK 40"
             ram_gb=4,
             rom_gb=128
         ).first()
@@ -113,7 +113,7 @@ class TestPhoneProductCatalog(TestCase):
         spark40_8_256 = PhoneProductCatalog.objects.filter(
             business=self.business,
             brand="TECNO",
-            model_name="Spark 40",
+            model_name__iexact="Spark 40 Pro",  # the 8+256 Spark 40 in the wholesale list
             ram_gb=8,
             rom_gb=256
         ).first()
@@ -228,112 +228,86 @@ class TestPhoneProductsViews(TestCase):
         
         self.client = Client()
     
+    # The products page is brand-first (inventory/add_product_phones_v2.html):
+    # one panel per supported brand with the business's recent models and the
+    # built-in flagship suggestions; products are added by brand + model +
+    # "storage+RAM" specs. It does not seed the catalogue on first visit.
+
+    def _login(self):
+        self.client.login(username="manager@test.com", password="testpass123")
+        session = self.client.session
+        session['active_business_id'] = self.business.id
+        session.save()
+
+    def _panels(self, response):
+        return {p["config"]["display"].upper(): p for p in response.context["brands_with_models"]}
+
     def test_phone_products_list_auto_seeds(self):
-        """Test phone_products_list auto-seeds catalog for empty business"""
-        self.client.login(username="manager@test.com", password="testpass123")
-        
-        session = self.client.session
-        session['active_business_id'] = self.business.id
-        session.save()
-        
-        # Catalog should be empty initially
+        """An empty business still gets flagship suggestions to pick from."""
+        self._login()
         self.assertEqual(PhoneProductCatalog.objects.filter(business=self.business).count(), 0)
-        
-        # Access products list
         response = self.client.get(reverse('inventory:phone_products'))
-        
-        # Should return 200
         self.assertEqual(response.status_code, 200)
-        
-        # Catalog should now be seeded
-        self.assertGreater(PhoneProductCatalog.objects.filter(business=self.business).count(), 0)
-    
+        self.assertTrue(self._panels(response)["TECNO"]["flagship_models"])
+
     def test_phone_products_list_shows_products(self):
-        """Test phone_products_list shows products correctly"""
-        # Seed catalog
         seed_phone_catalog(self.business, created_by=self.manager)
-        
-        self.client.login(username="manager@test.com", password="testpass123")
-        session = self.client.session
-        session['active_business_id'] = self.business.id
-        session.save()
-        
+        self._login()
         response = self.client.get(reverse('inventory:phone_products'))
-        
         self.assertEqual(response.status_code, 200)
-        self.assertIn('products_by_brand', response.context)
-        self.assertIn('all_brands', response.context)
-        
-        # Should have brands
-        brands = response.context['all_brands']
-        self.assertIn("TECNO", brands)
-        self.assertIn("ITEL", brands)
-    
+        panels = self._panels(response)
+        self.assertIn("TECNO", panels)
+        self.assertIn("ITEL", panels)
+        self.assertTrue(panels["TECNO"]["recent_models"])
+
     def test_phone_products_list_filters_by_brand(self):
-        """Test phone_products_list filters by brand correctly"""
+        """Each brand panel only lists that brand's models."""
         seed_phone_catalog(self.business, created_by=self.manager)
-        
-        self.client.login(username="manager@test.com", password="testpass123")
-        session = self.client.session
-        session['active_business_id'] = self.business.id
-        session.save()
-        
-        # Filter by TECNO
-        response = self.client.get(reverse('inventory:phone_products') + '?brand=TECNO')
-        
-        self.assertEqual(response.status_code, 200)
-        
-        products_by_brand = response.context['products_by_brand']
-        
-        # Should only have TECNO products
-        self.assertIn("TECNO", products_by_brand)
-        self.assertNotIn("ITEL", products_by_brand)
-    
+        self._login()
+        panels = self._panels(self.client.get(reverse('inventory:phone_products')))
+        self.assertTrue(all(m.brand.upper() == "TECNO" for m in panels["TECNO"]["recent_models"]))
+        self.assertTrue(all(m.brand.upper() == "ITEL" for m in panels["ITEL"]["recent_models"]))
+
     def test_phone_product_create_success(self):
-        """Test creating a new phone product"""
-        self.client.login(username="manager@test.com", password="testpass123")
-        session = self.client.session
-        session['active_business_id'] = self.business.id
-        session.save()
-        
-        # Create product
-        response = self.client.post(reverse('inventory:phone_product_create'), {
-            'brand': 'INFINIX',
-            'model_name': 'Hot 40',
-            'ram_gb': '8',
-            'rom_gb': '256',
-            'model_number': 'X6871',
-            'default_cost_price': '480000.00',
-            'default_selling_price': '580000.00',
+        self._login()
+        # The add-product form on the products page posts back to that page
+        response = self.client.post(reverse('inventory:phone_products'), {
+            'brand': 'tecno',
+            'model_name': 'Camon 50',
+            'model_number': 'CM50',
+            'specs': '256+8',            # storage + RAM
+            'order_price': '480000.00',
         })
-        
-        # Should redirect to products list
         self.assertEqual(response.status_code, 302)
-        
-        # Product should exist
         product = PhoneProductCatalog.objects.filter(
-            business=self.business,
-            brand="INFINIX",
-            model_name="Hot 40",
-            ram_gb=8,
-            rom_gb=256
-        ).first()
-        
+            business=self.business, brand__iexact="TECNO", model_name__iexact="Camon 50",
+            ram_gb=8, rom_gb=256).first()
         self.assertIsNotNone(product)
-        self.assertEqual(product.model_number, "X6871")
+        self.assertEqual(product.model_number, "CM50")
         self.assertEqual(product.default_cost_price, Decimal("480000.00"))
-        self.assertEqual(product.default_selling_price, Decimal("580000.00"))
-    
+
     def test_phone_product_edit_success(self):
-        """Test editing an existing phone product"""
-        # Create product
+        """Editing happens inline on the products page; the edit URL leads there."""
+        seed_phone_catalog(self.business, created_by=self.manager)
+        product = PhoneProductCatalog.objects.filter(business=self.business).first()
+        self._login()
+        response = self.client.get(reverse('inventory:phone_product_edit', args=[product.id]))
+        self.assertEqual(response.status_code, 302)
+        self.assertEqual(response.url, reverse('inventory:phone_products'))
+
+    def test_update_phone_product_prices_manager_success(self):
+        """Test manager can update product prices"""
+        # Create a product
         product = PhoneProductCatalog.objects.create(
             business=self.business,
             brand="TECNO",
             model_name="Spark 40",
             ram_gb=4,
             rom_gb=128,
-            created_by=self.manager
+            variant_label="4+128",
+            default_cost_price=Decimal("350000.00"),
+            default_selling_price=Decimal("450000.00"),
+            is_active=True
         )
         
         self.client.login(username="manager@test.com", password="testpass123")
@@ -341,27 +315,189 @@ class TestPhoneProductsViews(TestCase):
         session['active_business_id'] = self.business.id
         session.save()
         
-        # Edit product
+        # Update prices
         response = self.client.post(
-            reverse('inventory:phone_product_edit', args=[product.id]),
+            reverse('inventory:phone_product_update_prices', args=[product.id]),
             {
-                'model_number': 'KJ7',
-                'default_cost_price': '450000.00',
-                'default_selling_price': '550000.00',
-                'is_active': 'on',
+                'order_price': '360000',
+                'selling_price': '460000'
             }
         )
         
-        # Should redirect
-        self.assertEqual(response.status_code, 302)
+        self.assertEqual(response.status_code, 200)
+        data = response.json()
+        self.assertTrue(data['ok'])
         
-        # Product should be updated
+        # Verify prices updated
         product.refresh_from_db()
-        self.assertEqual(product.model_number, "KJ7")
-        self.assertEqual(product.default_cost_price, Decimal("450000.00"))
-        self.assertEqual(product.default_selling_price, Decimal("550000.00"))
-        self.assertTrue(product.is_active)
+        self.assertEqual(product.default_cost_price, Decimal("360000.00"))
+        self.assertEqual(product.default_selling_price, Decimal("460000.00"))
     
+    def test_update_phone_product_prices_non_manager_forbidden(self):
+        """Test non-manager cannot update prices (403)"""
+        # Create agent user
+        agent = User.objects.create_user(
+            username="agent@test.com",
+            email="agent@test.com",
+            password="testpass123"
+        )
+        Membership.objects.create(
+            user=agent,
+            business=self.business,
+            role="agent"
+        )
+        
+        # Create a product
+        product = PhoneProductCatalog.objects.create(
+            business=self.business,
+            brand="TECNO",
+            model_name="Spark 40",
+            ram_gb=4,
+            rom_gb=128,
+            variant_label="4+128",
+            default_cost_price=Decimal("350000.00"),
+            default_selling_price=Decimal("450000.00"),
+            is_active=True
+        )
+        
+        self.client.login(username="agent@test.com", password="testpass123")
+        session = self.client.session
+        session['active_business_id'] = self.business.id
+        session.save()
+        
+        # Try to update prices
+        response = self.client.post(
+            reverse('inventory:phone_product_update_prices', args=[product.id]),
+            {
+                'order_price': '360000',
+                'selling_price': '460000'
+            }
+        )
+        
+        self.assertEqual(response.status_code, 403)
+        data = response.json()
+        self.assertFalse(data['ok'])
+        self.assertIn('Manager access required', data['error'])
+        
+        # Verify prices NOT updated
+        product.refresh_from_db()
+        self.assertEqual(product.default_cost_price, Decimal("350000.00"))
+        self.assertEqual(product.default_selling_price, Decimal("450000.00"))
+    
+    def test_update_phone_product_prices_parses_commas(self):
+        """Test price parsing handles commas and spaces"""
+        product = PhoneProductCatalog.objects.create(
+            business=self.business,
+            brand="TECNO",
+            model_name="Spark 40",
+            ram_gb=4,
+            rom_gb=128,
+            variant_label="4+128",
+            default_cost_price=Decimal("350000.00"),
+            default_selling_price=Decimal("450000.00"),
+            is_active=True
+        )
+        
+        self.client.login(username="manager@test.com", password="testpass123")
+        session = self.client.session
+        session['active_business_id'] = self.business.id
+        session.save()
+        
+        # Update with comma-separated price
+        response = self.client.post(
+            reverse('inventory:phone_product_update_prices', args=[product.id]),
+            {
+                'order_price': '3,500',
+                'selling_price': '4,500'
+            }
+        )
+        
+        self.assertEqual(response.status_code, 200)
+        data = response.json()
+        self.assertTrue(data['ok'])
+        
+        # Verify prices parsed correctly
+        product.refresh_from_db()
+        self.assertEqual(product.default_cost_price, Decimal("3500.00"))
+        self.assertEqual(product.default_selling_price, Decimal("4500.00"))
+    
+    def test_update_phone_product_prices_rejects_negative(self):
+        """Test negative prices are rejected"""
+        product = PhoneProductCatalog.objects.create(
+            business=self.business,
+            brand="TECNO",
+            model_name="Spark 40",
+            ram_gb=4,
+            rom_gb=128,
+            variant_label="4+128",
+            default_cost_price=Decimal("350000.00"),
+            default_selling_price=Decimal("450000.00"),
+            is_active=True
+        )
+        
+        self.client.login(username="manager@test.com", password="testpass123")
+        session = self.client.session
+        session['active_business_id'] = self.business.id
+        session.save()
+        
+        # Try to update with negative price
+        response = self.client.post(
+            reverse('inventory:phone_product_update_prices', args=[product.id]),
+            {
+                'order_price': '-1000',
+                'selling_price': '450000'
+            }
+        )
+        
+        self.assertEqual(response.status_code, 400)
+        data = response.json()
+        self.assertFalse(data['ok'])
+        self.assertIn('negative', data['error'].lower())
+        
+        # Verify prices NOT updated
+        product.refresh_from_db()
+        self.assertEqual(product.default_cost_price, Decimal("350000.00"))
+        self.assertEqual(product.default_selling_price, Decimal("450000.00"))
+    
+    def test_update_phone_product_prices_allows_below_cost(self):
+        """Test selling price below order price is allowed (with warning)"""
+        product = PhoneProductCatalog.objects.create(
+            business=self.business,
+            brand="TECNO",
+            model_name="Spark 40",
+            ram_gb=4,
+            rom_gb=128,
+            variant_label="4+128",
+            default_cost_price=Decimal("350000.00"),
+            default_selling_price=Decimal("450000.00"),
+            is_active=True
+        )
+        
+        self.client.login(username="manager@test.com", password="testpass123")
+        session = self.client.session
+        session['active_business_id'] = self.business.id
+        session.save()
+        
+        # Update with selling price below cost (clearance sale)
+        response = self.client.post(
+            reverse('inventory:phone_product_update_prices', args=[product.id]),
+            {
+                'order_price': '350000',
+                'selling_price': '300000'  # Below cost
+            }
+        )
+        
+        self.assertEqual(response.status_code, 200)
+        data = response.json()
+        self.assertTrue(data['ok'])
+        self.assertIn('warning', data)  # Should have warning
+        
+        # Verify prices updated (even though selling < cost)
+        product.refresh_from_db()
+        self.assertEqual(product.default_cost_price, Decimal("350000.00"))
+        self.assertEqual(product.default_selling_price, Decimal("300000.00"))
+
+
     def test_phone_product_delete_deactivates(self):
         """Test deleting a phone product deactivates it"""
         # Create product

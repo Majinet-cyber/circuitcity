@@ -42,7 +42,7 @@ class TestBackupViews:
         response = client.get(url)
         
         assert response.status_code == 200
-        assert 'Data Backup & Export' in str(response.content)
+        assert 'Business Data Vault' in response.content.decode()
 
     def test_agent_cannot_access_backup_list(self, client, agent_user, business):
         """Regular agents cannot access manager backup pages."""
@@ -122,13 +122,13 @@ class TestBackupHelpers:
         assert zip_path.suffix == '.zip'
         
         # Verify record counts
-        assert 'business' in records_count
+        assert 'business_settings' in records_count
         assert 'locations' in records_count
-        assert 'merch_products' in records_count
+        assert 'products' in records_count
         
-        assert records_count['business'] == 1
-        assert records_count['locations'] == 1
-        assert records_count['merch_products'] == 1
+        assert records_count['business_settings'] == 1
+        assert records_count['locations'] == Location.objects.filter(business=business).count()  # includes the auto-created default
+        assert records_count['products'] == 1
         
         # Clean up
         import shutil
@@ -143,15 +143,15 @@ class TestBackupHelpers:
         )
         
         # Inventory
+        from inventory.models import Product
+        Membership.objects.create(user=manager_user, business=business, role="MANAGER", status="ACTIVE")
+        product = Product.objects.create(code="BK-1", brand="TestBrand", model="TestModel",
+                                         cost_price=100, sale_price=150, business=business)
         item = InventoryItem.objects.create(
             business=business,
+            product=product,
             imei="123456789012345",
-            brand="TestBrand",
-            model="TestModel",
-            cost=100,
-            sell_price=150,
-            status="in_stock",
-            location=location
+            current_location=location,
         )
         
         # Sale
@@ -159,13 +159,14 @@ class TestBackupHelpers:
             item=item,
             agent=manager_user,
             location=location,
-            sold_at="2025-01-01",
+            sold_at=__import__("django.utils.timezone").utils.timezone.localdate(),
             price=150
         )
         
         # Wallet transaction
         WalletTransaction.objects.create(
             ledger=Ledger.AGENT,
+            business=business,
             agent=manager_user,
             type=TxnType.COMMISSION,
             amount=10,

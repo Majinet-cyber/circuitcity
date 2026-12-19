@@ -1,0 +1,95 @@
+{% extends "base.html" %}
+{% load humanize %}
+
+{% block title %}Jobs - Welding Workshop{% endblock %}
+{% block header_title %}Jobs{% endblock %}
+
+{% block content %}
+<div class="container-fluid py-3">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h1 class="h3 mb-0"><i class="bi bi-hammer" aria-hidden="true"></i> Jobs</h1>
+    </div>
+
+    <!-- Status Filter -->
+    <div class="mb-4">
+        <div class="d-flex flex-wrap gap-2" role="group" aria-label="Filter jobs by stage">
+            <a href="/verticals/welding/jobs/" class="btn btn-sm {% if not filter_status %}btn-primary{% else %}btn-outline-secondary{% endif %}">All</a>
+            {% for value, label in status_choices %}
+            <a href="/verticals/welding/jobs/?status={{ value }}" 
+               class="btn btn-sm {% if filter_status == value %}btn-primary{% else %}btn-outline-secondary{% endif %}">
+                {{ label }}
+            </a>
+            {% endfor %}
+        </div>
+        <p class="text-muted small mt-2 mb-0" data-testid="welding-jobs-count">
+            {% if filter_status %}{% for key, label in group_labels.items %}{% if key == filter_status %}{{ label }} · {% endif %}{% endfor %}{% endif %}
+            {{ jobs_total }} job{{ jobs_total|pluralize }}{% if jobs_total > 200 %} (newest 200 shown){% endif %}
+        </p>
+    </div>
+
+    <!-- Jobs Table -->
+    <div class="card border-0 shadow-sm">
+        <div class="card-body p-0">
+            {% if jobs %}
+            <div class="table-responsive">
+                <style>
+                  .wj-pay{display:inline-block;font-size:.78rem;font-weight:600;padding:2px 8px;border-radius:999px;white-space:nowrap}
+                  .wj-pay.none{background:#f1f5f9;color:#64748b}.wj-pay.paid{background:#dcfce7;color:#166534}
+                  .wj-pay.part{background:#fef3c7;color:#92400e}.wj-pay.due{background:#fee2e2;color:#991b1b}
+                  @media (max-width:640px){
+                    .wj-table thead{display:none}
+                    .wj-table tr{display:grid;grid-template-columns:1fr auto;gap:4px 10px;padding:12px 14px;border-bottom:1px solid #e2e8f0}
+                    .wj-table td{border:0;padding:0;min-width:0;overflow-wrap:anywhere}
+                    .wj-table td:nth-child(3),.wj-table td:nth-child(4){grid-column:1;color:#64748b;font-size:.85rem}
+                    .wj-table td:last-child{grid-column:1 / -1}
+                    .wj-table td:last-child .btn{width:100%}
+                  }
+                </style>
+                <table class="table table-hover mb-0 wj-table">
+                    <thead class="table-light">
+                        <tr>
+                            <th>Job #</th>
+                            <th>Customer</th>
+                            <th>Product</th>
+                            <th>Created</th>
+                            <th class="text-end">Price</th>
+                            <th>Stage</th>
+                            <th>Payment</th>
+                            <th></th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for job in jobs %}
+                        <tr>
+                            <td><strong>{{ job.job_number }}</strong></td>
+                            <td>{{ job.customer_name }}</td>
+                            <td>{% if job.product_description %}{{ job.product_description }}{% elif job.template %}{{ job.template.name }}{% else %}-{% endif %}</td>
+                            <td>{{ job.created_at|date:"M d" }}</td>
+                            <td class="text-end fw-bold">MWK {{ job.quoted_price|floatformat:0|intcomma }}</td>
+                            <td>
+                                <span class="badge bg-{% if job.status == 'delivered' %}success{% elif job.status == 'ready' %}info{% elif job.status == 'in_progress' %}warning{% else %}secondary{% endif %}">
+                                    {{ job.get_status_display }}
+                                </span>
+                            </td>
+                            <td data-label="Payment"><span class="wj-pay {{ job.payment_state }}" data-testid="welding-job-payment">{{ job.payment_label }}</span></td>
+                            <td>
+                                <a href="/verticals/welding/jobs/{{ job.id }}/" class="btn btn-sm btn-outline-primary">
+                                    View
+                                </a>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            {% else %}
+            <div class="text-center py-5 text-muted">
+                <i class="bi bi-clipboard-check h1"></i>
+                <p class="mb-0">No jobs found.</p>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}
+

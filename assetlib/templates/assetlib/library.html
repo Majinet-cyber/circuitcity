@@ -1,0 +1,120 @@
+{% extends "base.html" %}
+{% block title %}Pictures & icons - {{ business.name }}{% endblock %}
+{% block header_title %}Pictures & icons{% endblock %}
+{% block extra_head %}
+<style>
+  .al { max-width: 1100px; margin: 0 auto; padding: 1rem; }
+  .al h1 { font-size: 1.4rem; font-weight: 700; margin: 0 0 .25rem; }
+  .al-lead { color: #475569; margin: 0 0 1rem; }
+  .al-bar { display: flex; flex-wrap: wrap; gap: .5rem; margin-bottom: .75rem; }
+  .al-bar input[type=search] { flex: 1 1 220px; padding: .55rem .75rem; border: 1px solid #cbd5e1; border-radius: 10px; }
+  .al-chips { display: flex; flex-wrap: wrap; gap: .35rem; margin-bottom: 1rem; }
+  .al-chip { padding: .3rem .7rem; border-radius: 999px; border: 1px solid #e2e8f0; color: #334155; text-decoration: none; font-size: .85rem; background: #fff; }
+  .al-chip.on { background: #0f172a; color: #fff; border-color: #0f172a; }
+  .al-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: .6rem; }
+  .al-card { background: #fff; border: 1px solid #e2e8f0; border-radius: 12px; padding: .6rem .4rem; text-align: center; }
+  .al-card img { width: 56px; height: 56px; object-fit: contain; display: block; margin: 0 auto .35rem; }
+  .al-card b { display: block; font-size: .78rem; font-weight: 600; color: #0f172a; line-height: 1.2; }
+  .al-card small { color: #64748b; font-size: .7rem; }
+  .al-sec { background: #fff; border: 1px solid #e2e8f0; border-radius: 14px; padding: 1rem; margin: 1rem 0; }
+  .al-sec h2 { font-size: 1.05rem; font-weight: 700; margin: 0 0 .6rem; }
+  .al-jb { display: grid; grid-template-columns: 160px 1fr; gap: 1rem; align-items: start; }
+  .al-jb img { width: 160px; height: 160px; background: #f8fafc; border-radius: 14px; }
+  .al-jb label { display: block; font-size: .8rem; color: #475569; margin: .3rem 0 .15rem; }
+  .al-jb select, .al-jb input { padding: .35rem .5rem; border: 1px solid #cbd5e1; border-radius: 8px; }
+  .al-note { font-size: .8rem; color: #64748b; }
+  @media (max-width: 560px) { .al-jb { grid-template-columns: 1fr; } }
+  @media (prefers-reduced-motion: no-preference) { .al-card { transition: transform .12s; } .al-card:hover { transform: translateY(-2px); } }
+</style>
+{% endblock %}
+{% block content %}
+<div class="al" data-testid="asset-library">
+  <h1>Pictures & icons</h1>
+  <p class="al-lead">One library of pictures for your products, payments and business. Pick one, or upload your own.</p>
+
+  <form method="get" class="al-bar" role="search">
+    <input type="search" name="q" value="{{ q }}" placeholder="Search: jersey, Samsung, cement, Airtel..." aria-label="Search pictures">
+    {% if cat %}<input type="hidden" name="cat" value="{{ cat }}">{% endif %}
+    <button class="btn btn-dark" type="submit">Search</button>
+  </form>
+  <nav class="al-chips" aria-label="Categories">
+    <a class="al-chip {% if not cat %}on{% endif %}" href="?q={{ q|urlencode }}">All</a>
+    {% for c, label, n in categories %}
+      <a class="al-chip {% if cat == c %}on{% endif %}" href="?cat={{ c }}&q={{ q|urlencode }}">{{ label }} <small>{{ n }}</small></a>
+    {% endfor %}
+  </nav>
+
+  <div class="al-grid">
+    {% for a in items %}
+      <div class="al-card" title="{{ a.source }}">
+        <img src="{{ a.url }}" alt="{{ a.name }}" loading="lazy" decoding="async" width="56" height="56">
+        <b>{{ a.name }}</b>
+        {% if a.meta.colours_verified is False %}<small>pick kit colours</small>{% else %}<small>{{ a.kind }}</small>{% endif %}
+      </div>
+    {% empty %}
+      <p>No pictures match "{{ q }}". You can upload your own below.</p>
+    {% endfor %}
+  </div>
+
+  <section class="al-sec" aria-labelledby="al-jb-h">
+    <h2 id="al-jb-h">Jersey maker</h2>
+    <div class="al-jb">
+      <img id="al-jersey" src="{% url 'assetlib:jersey' %}?team=arsenal" alt="Jersey preview">
+      <div>
+        <label for="al-team">Team</label>
+        <select id="al-team">
+          <option value="">Your own colours</option>
+          {% for glabel, teams in teams_by_group %}
+            <optgroup label="{{ glabel }}">
+              {% for t in teams %}<option value="{{ t.slug }}" data-p="{{ t.primary }}" data-s="{{ t.secondary }}" data-pattern="{{ t.pattern }}" data-t="{{ t.trim }}" data-ok="{{ t.colours_verified|yesno:'1,0' }}" {% if t.slug == 'arsenal' %}selected{% endif %}>{{ t.name }}</option>{% endfor %}
+            </optgroup>
+          {% endfor %}
+        </select>
+        <label>Kit colours</label>
+        <input type="color" id="al-p" value="#db0007" aria-label="Main colour">
+        <input type="color" id="al-s" value="#ffffff" aria-label="Second colour">
+        <input type="color" id="al-t" value="#ffffff" aria-label="Collar and trim">
+        <select id="al-pattern" aria-label="Pattern">{% for p in patterns %}<option>{{ p }}</option>{% endfor %}</select>
+        <p class="al-note">Kits: {{ kit_types|join:", " }}. Sizes: {{ sizes|join:", " }}. Plain shirts in team colours; no club badges are copied. Pick your own colours for away and third kits.</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="al-sec" aria-labelledby="al-up-h">
+    <h2 id="al-up-h">Your pictures</h2>
+    <form method="post" enctype="multipart/form-data" class="al-bar">
+      {% csrf_token %}
+      <input type="text" name="name" placeholder="Name, e.g. Shop logo" required maxlength="120" aria-label="Picture name">
+      <input type="file" name="file" accept="image/png,image/jpeg,image/webp,image/svg+xml" required aria-label="Picture file">
+      <button class="btn btn-dark" type="submit">Upload</button>
+    </form>
+    <p class="al-note">Photos are shrunk to 1024px and saved as WebP. SVG files are cleaned: scripts and outside links are removed.</p>
+    <div class="al-grid">
+      {% for m in own %}
+        <div class="al-card"><img src="{{ m.file.url }}" alt="{{ m.name }}" loading="lazy" width="56" height="56"><b>{{ m.name }}</b></div>
+      {% empty %}<p class="al-note">Nothing uploaded yet.</p>{% endfor %}
+    </div>
+  </section>
+</div>
+<script>
+(function () {
+  var base = "{% url 'assetlib:jersey' %}";
+  var team = document.getElementById("al-team"), img = document.getElementById("al-jersey");
+  var p = document.getElementById("al-p"), s = document.getElementById("al-s"), t = document.getElementById("al-t");
+  var pat = document.getElementById("al-pattern");
+  function draw(custom) {
+    var o = team.options[team.selectedIndex];
+    if (!custom && o && o.value) {
+      if (o.dataset.ok === "1") { p.value = o.dataset.p; s.value = o.dataset.s; t.value = o.dataset.t; pat.value = o.dataset.pattern; }
+      img.src = base + "?team=" + encodeURIComponent(o.value);
+      return;
+    }
+    var q = new URLSearchParams({ p: p.value, s: s.value, t: t.value, pattern: pat.value });
+    if (o && o.value) q.set("team", o.value);
+    img.src = base + "?" + q.toString();
+  }
+  team.addEventListener("change", function () { draw(false); });
+  [p, s, t, pat].forEach(function (el) { el.addEventListener("input", function () { draw(true); }); el.addEventListener("change", function () { draw(true); }); });
+})();
+</script>
+{% endblock %}

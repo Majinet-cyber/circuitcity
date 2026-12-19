@@ -1,0 +1,14 @@
+{% load static %}
+<header class="mp-header" role="banner">
+  <div class="mp-wrap mp-header-in">
+    <a class="mp-brand" href="{% url 'marketplace:home' %}" aria-label="Emajinet Marketplace home">
+      <img src="{% static 'img/majn.png' %}" alt="" width="28" height="28"><b>Emajinet</b><span>Marketplace</span>
+    </a>
+    {% if crumb_url %}<a class="mp-crumb" href="{{ crumb_url }}">{{ crumb_label }}</a>{% endif %}
+    <div class="mp-header-sp"></div>
+    <nav class="mp-header-actions" aria-label="Account">
+      <a class="mp-signin" href="{% url 'accounts:login' %}">Sign in</a>
+      <a class="mp-btn" href="{% url 'accounts:signup_manager' %}?source=marketplace"><span class="mp-long">Sell on Emajinet</span><span class="mp-short">Sell</span></a>
+    </nav>
+  </div>
+</header>

@@ -68,6 +68,12 @@ class TestWalletCostsViews(TestCase):
         
         self.client = Client()
         self.client.login(username="manager", password="testpass123")
+        # The active business comes from membership + session (not the subdomain).
+        from tenants.models import Membership
+        Membership.objects.create(user=self.manager, business=self.business, role="MANAGER", status="ACTIVE")
+        session = self.client.session
+        session["active_business_id"] = self.business.pk
+        session.save()
     
     def test_admin_costs_list_loads_without_error(self):
         """Test that admin costs list page loads successfully."""
@@ -152,6 +158,12 @@ class TestDashboardCostsIntegration(TestCase):
         
         self.client = Client()
         self.client.login(username="manager", password="testpass123")
+        # The active business comes from membership + session (not the subdomain).
+        from tenants.models import Membership
+        Membership.objects.create(user=self.manager, business=self.business, role="MANAGER", status="ACTIVE")
+        session = self.client.session
+        session["active_business_id"] = self.business.pk
+        session.save()
     
     def test_dashboard_includes_costs_and_profit(self):
         """Test that dashboard context includes costs and net profit."""
@@ -207,6 +219,11 @@ class TestChartAPIs(TestCase):
         
         self.client = Client()
         self.client.login(username="user", password="testpass123")
+        from tenants.models import Membership
+        Membership.objects.create(user=self.user, business=self.business, role="MANAGER", status="ACTIVE")
+        session = self.client.session
+        session["active_business_id"] = self.business.pk
+        session.save()
     
     def test_sales_trend_api_returns_empty_gracefully(self):
         """Test that sales trend API returns 200 with empty data when no sales exist."""
@@ -334,8 +351,10 @@ def test_cost_breakdown_by_category(business, manager_user):
         created_by=manager_user
     )
     
-    # Get breakdown
-    month_end = today + timedelta(days=30)
+    # Get breakdown for the rest of this month (a monthly cost is charged once
+    # per month, so a 30-day window crossing into next month would hold two).
+    import calendar
+    month_end = today.replace(day=calendar.monthrange(today.year, today.month)[1])
     breakdown = get_cost_breakdown_by_category(business, today, month_end)
     
     assert breakdown['fixed_total'] == Decimal("100000.00")

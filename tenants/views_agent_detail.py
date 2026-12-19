@@ -50,7 +50,7 @@ def agent_detail(request: HttpRequest, agent_id: int) -> HttpResponse:
     
     # Parse date filters
     filter_type = request.GET.get("filter", "last_30_days")
-    today = timezone.now().date()
+    today = timezone.localdate()
     
     if filter_type == "today":
         start_date = today

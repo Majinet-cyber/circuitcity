@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Email preferences · Emajinet</title>
+<style>
+body{margin:0;background:#F7F7F5;color:#171717;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif}
+.card{max-width:440px;margin:12vh auto;background:#fff;border:1px solid #E5E5E5;border-radius:12px;padding:28px}
+h1{font-size:20px;margin:0 0 8px}p{color:#626262;line-height:1.5;margin:0 0 18px}
+button{background:#171717;color:#fff;border:0;border-radius:10px;padding:12px 18px;font-size:15px;cursor:pointer;width:100%}
+a{color:#E8590C}
+</style></head><body>
+<div class="card">
+{% if not valid %}
+  <h1>This link has expired</h1>
+  <p>Sign in to Emajinet and change your email choices under <a href="{% url 'notifications:marketing_preferences' %}">Email preferences</a>.</p>
+{% elif done %}
+  <h1>You're unsubscribed</h1>
+  <p>You will no longer get news and announcements from Emajinet. Receipts, security messages and the reports you set up still arrive as normal.</p>
+  <p><a href="https://emajinet.africa">Back to Emajinet</a></p>
+{% else %}
+  <h1>Stop Emajinet news emails?</h1>
+  <p>You will still get receipts, security messages and the reports you set up.</p>
+  <form method="post">{% csrf_token %}<button type="submit">Unsubscribe</button></form>
+{% endif %}
+</div></body></html>

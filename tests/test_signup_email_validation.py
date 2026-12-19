@@ -8,6 +8,7 @@ from django.test import TestCase, Client
 from django.urls import reverse
 
 from tenants.models import Business
+from tests.signup_flow import complete_signup, post_step1
 
 User = get_user_model()
 
@@ -53,24 +54,11 @@ class TestSignupEmailValidation(TestCase):
         self.assertEqual(user_count, 1)  # Only the original user
         
     def test_signup_accepts_new_email(self):
-        """Test that signup accepts new emails."""
-        response = self.client.post(reverse('accounts:signup_manager'), {
-            'email': 'newuser@test.com',
-            'full_name': 'New User',
-            'business_name': 'New Business',
-            'business_kind': 'PHONES',
-            'password1': 'testpass123',
-            'password2': 'testpass123',
-        })
-        
-        # Should redirect (success)
-        self.assertEqual(response.status_code, 302)
-        
-        # Check user was created
-        user = User.objects.filter(email='newuser@test.com').first()
-        self.assertIsNotNone(user)
-        self.assertEqual(user.username, 'newuser@test.com')
-        
+        """A new email can sign up (through today's 3-step signup)."""
+        _, _, final = complete_signup(self.client, "newuser@test.com", "New Business", "phones")
+        self.assertEqual(final.status_code, 302)
+        self.assertTrue(User.objects.filter(email="newuser@test.com").exists())
+
     def test_signup_email_case_insensitive(self):
         """Test that email validation is case-insensitive."""
         # Try to signup with different case of existing email
@@ -108,23 +96,16 @@ class TestSignupEmailValidation(TestCase):
         # Django's MinimumLengthValidator should trigger
         
     def test_password_8_characters_accepted(self):
-        """Test that 8-character passwords are accepted."""
-        response = self.client.post(reverse('accounts:signup_manager'), {
-            'email': 'validpass@test.com',
-            'full_name': 'Valid Password User',
-            'business_name': 'Valid Pass Business',
-            'business_kind': 'PHONES',
-            'password1': 'testpass',  # Exactly 8 characters
-            'password2': 'testpass',
-        })
-        
-        # Should redirect (success)
-        self.assertEqual(response.status_code, 302)
-        
-        # Check user was created
-        user = User.objects.filter(email='validpass@test.com').first()
-        self.assertIsNotNone(user)
-        
+        """Minimum length is 10 with a letter, number and symbol (raised from 8).
+        An 8-character password is refused with that explanation; a 10-character
+        one that is not common is accepted."""
+        short = post_step1(self.client, "shortpass@test.com", password="Mw4!kz9q")
+        self.assertEqual(short.status_code, 200)
+        self.assertContains(short, "at least 10 characters")
+        ok = post_step1(Client(), "validpass@test.com", password="Kalulu-Shop-7319!")
+        self.assertEqual(ok.status_code, 302)
+        self.assertIn("step=2", ok.url)
+
     def test_password_mismatch_rejected(self):
         """Test that mismatched passwords are rejected."""
         response = self.client.post(reverse('accounts:signup_manager'), {
@@ -140,59 +121,24 @@ class TestSignupEmailValidation(TestCase):
         self.assertEqual(response.status_code, 200)
         
     def test_same_user_multiple_businesses(self):
-        """Test that same user can own/join multiple businesses."""
-        # First signup
-        response1 = self.client.post(reverse('accounts:signup_manager'), {
-            'email': 'multibiz@test.com',
-            'full_name': 'Multi Business User',
-            'business_name': 'First Business',
-            'business_kind': 'PHONES',
-            'password1': 'testpass123',
-            'password2': 'testpass123',
-        })
-        
-        self.assertEqual(response1.status_code, 302)
-        
-        # Get the user
-        user = User.objects.get(email='multibiz@test.com')
-        
-        # User should have one business
-        businesses_count = Business.objects.filter(
-            memberships__user=user
-        ).distinct().count()
-        
-        self.assertGreaterEqual(businesses_count, 1)
-        
-        # If they try to signup again, should be rejected
-        response2 = self.client.post(reverse('accounts:signup_manager'), {
-            'email': 'multibiz@test.com',
-            'full_name': 'Multi Business User',
-            'business_name': 'Second Business',
-            'business_kind': 'CLOTHING',
-            'password1': 'testpass123',
-            'password2': 'testpass123',
-        })
-        
-        # Should reject (email exists)
-        self.assertEqual(response2.status_code, 200)
-        
+        """A signed-up email cannot create a second account; it adds businesses
+        from inside the app instead."""
+        _, _, final = complete_signup(self.client, "multibiz@test.com", "First Business", "phones")
+        self.assertEqual(final.status_code, 302)
+        user = User.objects.get(email="multibiz@test.com")
+        self.assertEqual(Business.objects.filter(memberships__user=user).distinct().count(), 1)
+        other = Client()
+        response = post_step1(other, "multibiz@test.com")
+        self.assertEqual(response.status_code, 200)  # stays on step 1 with an error
+        self.assertEqual(User.objects.filter(email="multibiz@test.com").count(), 1)
+
     def test_signup_template_has_gamification(self):
-        """Test that signup template has gamification elements."""
-        response = self.client.get(reverse('accounts:signup_manager'))
-        
-        # Check for gamification text
-        self.assertContains(
-            response,
-            "Create your smart shop in 60 seconds",
-            status_code=200
-        )
-        
-        self.assertContains(
-            response,
-            "Use one account for all your businesses",
-            status_code=200
-        )
-        
+        """The signup shows progress (step x of 3). The old marketing copy
+        ("Create your smart shop in 60 seconds") was replaced by the redesign."""
+        response = self.client.get(reverse("accounts:signup_manager"))
+        self.assertContains(response, "Step 1 of 3", status_code=200)
+        self.assertContains(response, "Create your store")
+
     def test_empty_email_rejected(self):
         """Test that empty email is rejected."""
         response = self.client.post(reverse('accounts:signup_manager'), {

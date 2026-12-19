@@ -1,0 +1,265 @@
+{% extends "base.html" %}
+{% block title %}Design studio · Welding{% endblock %}
+{% block header_title %}Design studio{% endblock %}
+
+{% block content %}
+<style>
+.ds{max-width:1240px;margin:0 auto;padding:10px 14px 48px;color:#0f172a}
+.ds-top{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;margin-bottom:10px}
+.ds-top p{margin:0;color:#64748b;font-size:.92rem;max-width:640px}
+.ds-listbtn{display:inline-flex;gap:8px;align-items:center;border-radius:999px;padding:8px 14px;background:#14532d;color:#fff;font-weight:800;text-decoration:none;font-size:.88rem}
+.ds-listbtn b{background:#22c55e;color:#052e16;border-radius:999px;padding:0 8px}
+/* catalogue */
+.ds-cat{background:#fff;border:1px solid #e2e8f0;border-radius:18px;padding:12px 12px 6px;margin-bottom:14px}
+.ds-cathead{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:10px}
+.ds-chip{display:inline-flex;align-items:center;gap:6px;padding:7px 13px;border-radius:999px;border:1.5px solid #cbd5e1;background:#fff;color:#334155;font-weight:700;font-size:.86rem;cursor:pointer}
+.ds-chip .bi{color:#16a34a}
+.ds-chip.on{border-color:#16a34a;background:#f0fdf4;color:#14532d}
+.ds-search{flex:1 1 180px;min-width:150px;border:1.5px solid #cbd5e1;border-radius:999px;padding:7px 14px;font-size:.9rem}
+.ds-strip{display:flex;gap:10px;overflow-x:auto;padding:2px 2px 10px;scroll-snap-type:x proximity}
+.ds-strip[hidden]{display:none}
+.ds-item{flex:0 0 132px;scroll-snap-align:start;border:1.5px solid #e2e8f0;border-radius:14px;background:linear-gradient(#f8fafc,#eef2f7);
+  text-decoration:none;color:#0f172a;padding:8px;display:flex;flex-direction:column;gap:6px;transition:border-color .15s,transform .15s}
+.ds-item[hidden]{display:none}
+.ds-item:hover{border-color:#86efac;transform:translateY(-1px)}
+.ds-item.on{border-color:#16a34a;box-shadow:0 0 0 3px #dcfce7}
+.ds-item .pic{height:92px;display:flex;align-items:center;justify-content:center}
+.ds-item .pic svg{max-width:100%;max-height:92px;width:auto;height:92px}
+.ds-item span{font-size:.78rem;font-weight:800;line-height:1.15;text-align:center}
+.ds-soon{font-size:.76rem;color:#94a3b8;margin:0 0 6px}
+/* form */
+.ds-grid{display:grid;grid-template-columns:minmax(280px,360px) 1fr;gap:16px;align-items:start}
+.ds-card{background:#fff;border:1px solid #e2e8f0;border-radius:18px;padding:16px;box-shadow:0 1px 2px rgba(15,23,42,.04)}
+.ds-card h2{font-size:1rem;font-weight:800;margin:0 0 12px;display:flex;gap:8px;align-items:center}
+.ds-card h2 .bi{color:#16a34a}
+.ds-f{margin-bottom:11px}
+.ds-f>label,.ds-f>.lbl{display:flex;justify-content:space-between;gap:8px;font-size:.82rem;font-weight:700;color:#475569;margin-bottom:4px}
+.ds-f label em{font-style:normal;font-weight:600;color:#0f172a}
+.ds-f input[type=range]{width:100%;accent-color:#16a34a}
+.ds-f .row2{display:flex;gap:8px;align-items:center}
+.ds-f input[type=number],.ds-f select,.ds-in{width:100%;border:1.5px solid #cbd5e1;border-radius:10px;padding:8px 10px;font-size:.95rem;background:#fff}
+.ds-f input[type=number]{max-width:110px}
+.ds-f small{display:block;color:#94a3b8;font-size:.75rem;margin-top:2px}
+.ds-seg{display:flex;flex-wrap:wrap;gap:6px}
+.ds-seg label{position:relative}
+.ds-seg input{position:absolute;opacity:0;inset:0}
+.ds-seg span{display:inline-block;padding:6px 11px;border-radius:9px;border:1.5px solid #cbd5e1;font-size:.82rem;font-weight:700;color:#334155;background:#fff;text-transform:capitalize;cursor:pointer}
+.ds-seg input:checked+span{border-color:#16a34a;background:#f0fdf4;color:#14532d}
+.ds-seg input:focus-visible+span{outline:2px solid #16a34a;outline-offset:2px}
+.ds-sw span{display:inline-flex;align-items:center;gap:6px;text-transform:none}
+.ds-sw i{width:16px;height:16px;border-radius:50%;border:1px solid rgba(0,0,0,.2);display:inline-block}
+.ds-units{display:flex;gap:2px;background:#f1f5f9;border-radius:10px;padding:3px;margin-left:auto;flex-wrap:nowrap}
+.ds-units label span{padding:4px 10px;border:0;background:transparent;text-transform:none}
+.ds-units input:checked+span{background:#fff;box-shadow:0 1px 2px rgba(0,0,0,.1)}
+.ds-sticky{position:sticky;top:84px}
+@media (max-width:900px){.ds-grid{grid-template-columns:1fr}.ds-sticky{position:static}#dsResult{order:-1}}
+.ds-btn{border:0;border-radius:12px;padding:11px 18px;font-weight:800;background:#16a34a;color:#fff;cursor:pointer;width:100%}
+.ds-loading{opacity:.55;transition:opacity .15s}
+.ds-saved{background:#fff;border:1px solid #e8edf3;border-radius:16px;padding:12px;margin-bottom:14px}
+.ds-savedhead{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}
+.ds-cmp{border:0;border-radius:10px;background:#0f172a;color:#fff;font-weight:700;padding:7px 12px;min-height:40px}
+.ds-cmp:disabled{opacity:.35}
+.ds-savedlist{display:flex;flex-direction:column;gap:6px;max-height:320px;overflow:auto}
+.ds-sv{display:grid;grid-template-columns:36px minmax(0,1fr) auto;align-items:center;gap:6px;border:1px solid #eef2f7;border-radius:12px;padding:4px 6px}
+.ds-sv.fav{border-color:#fde68a;background:#fffbeb}
+.ds-svpick{display:flex;align-items:center;justify-content:center;min-height:40px}
+.ds-svpick input{width:20px;height:20px}
+.ds-svname{text-decoration:none;color:#0f172a;min-width:0}.ds-svname b{display:block;font-size:.9rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ds-svname small{color:#64748b;font-size:.76rem}
+.ds-svbtn{border:0;background:none;min-width:40px;min-height:40px;color:#64748b;font-size:1.05rem}
+.ds-sv.fav .bi-star-fill{color:#d97706}
+</style>
+
+<div class="ds" data-testid="welding-design-studio">
+  <div class="ds-top">
+    <p>Pick a design, then type the real sizes. The studio draws it, plans every cut from your 5.8 m and 6 m lengths, and prices it from <b>your</b> costs.</p>
+    {% if basket %}<a class="ds-listbtn" href="#dsBasket"><i class="bi bi-list-check"></i> Quote list <b>{{ basket_count }}</b></a>{% endif %}
+  </div>
+
+  <section class="ds-cat" aria-label="Design catalogue" data-testid="welding-design-catalogue">
+    <div class="ds-cathead">
+      {% for g in catalogue %}
+      <button type="button" class="ds-chip{% for i in g.items %}{% if i.key == preset %} on{% endif %}{% endfor %}" data-cat="{{ g.code }}"><i class="bi {{ g.icon }}"></i> {{ g.label }}</button>
+      {% endfor %}
+      <input class="ds-search" type="search" placeholder="Search: 9-pane, desk, gate…" aria-label="Search designs" data-cat-search>
+    </div>
+    {% for g in catalogue %}
+    <div class="ds-strip" data-strip="{{ g.code }}">
+      {% for i in g.items %}
+      <a class="ds-item{% if i.key == preset %} on{% endif %}" href="?preset={{ i.key }}" data-name="{{ i.label|lower }} {{ g.label|lower }}" {% if i.key == preset %}aria-current="true"{% endif %}>
+        <div class="pic">{{ i.svg|safe }}</div><span>{{ i.label }}</span>
+      </a>
+      {% endfor %}
+    </div>
+    {% endfor %}
+    {% if not_yet %}<p class="ds-soon">Coming next (not modelled yet, so no price is guessed): {{ not_yet|join:", " }}.</p>{% endif %}
+  </section>
+
+  {% if saved %}
+  <section class="ds-saved" id="dsSaved" data-testid="welding-saved-designs">
+    <form method="get" action="{% url 'verticals:welding_design_compare' %}" id="dsCompare">
+      <div class="ds-savedhead"><b><i class="bi bi-bookmark-star"></i> My designs</b>
+        <button type="submit" class="ds-cmp" disabled data-cmp-btn>Compare <span data-cmp-n>0</span></button></div>
+    </form>
+    <div class="ds-savedlist">
+      {% for x in saved %}
+      <div class="ds-sv{% if x.obj.favourite %} fav{% endif %}">
+        <label class="ds-svpick" title="Pick to compare"><input type="checkbox" form="dsCompare" name="id" value="{{ x.obj.id }}" data-cmp aria-label="Compare {{ x.obj.name }}"></label>
+        <a class="ds-svname" href="?{{ x.query }}"><b>{{ x.obj.name }}</b><small>{{ x.family }}{% if x.dims %} · {{ x.dims }} mm{% endif %}{% if x.obj.qty > 1 %} · ×{{ x.obj.qty }}{% endif %}</small></a>
+        <form method="post" action="{% url 'verticals:welding_design_saved' %}">{% csrf_token %}<input type="hidden" name="id" value="{{ x.obj.id }}"><input type="hidden" name="query" value="{{ request.GET.urlencode }}">
+          <button name="action" value="star" class="ds-svbtn" aria-label="{% if x.obj.favourite %}Remove from favourites{% else %}Add to favourites{% endif %}"><i class="bi {% if x.obj.favourite %}bi-star-fill{% else %}bi-star{% endif %}"></i></button>
+          <button name="action" value="delete" class="ds-svbtn" aria-label="Delete {{ x.obj.name }}" onclick="return confirm('Delete this saved design?')"><i class="bi bi-trash"></i></button>
+        </form>
+      </div>
+      {% endfor %}
+    </div>
+  </section>
+  {% endif %}
+
+  <div class="ds-grid">
+    <form class="ds-card ds-sticky" id="dsForm" method="get" action="" data-testid="welding-design-form" data-units="{{ units }}">
+      <input type="hidden" name="design" value="{{ design }}">
+      {% if preset %}<input type="hidden" name="preset" value="{{ preset }}">{% endif %}
+      <div class="ds-f" style="display:flex;align-items:center;gap:8px">
+        <h2 style="margin:0"><i class="bi bi-rulers"></i> {{ preset_label }}</h2>
+        <div class="ds-seg ds-units" role="radiogroup" aria-label="Units">
+          {% for u in unit_choices %}<label><input type="radio" name="units" value="{{ u }}" {% if u == units %}checked{% endif %}><span>{{ u }}</span></label>{% endfor %}
+        </div>
+      </div>
+      {% for f in fields %}{% with p=f.p %}
+      <div class="ds-f">
+        {% if p.kind == "profile" %}
+          <label for="f_{{ p.key }}">{{ p.label }}</label>
+          <select id="f_{{ p.key }}" name="{{ p.key }}">
+            {% for code, prof in profiles.items %}<option value="{{ code }}" {% if code == f.value %}selected{% endif %}>{{ prof.0 }}</option>{% endfor %}
+          </select>
+        {% elif p.kind == "choice" or p.kind == "option" %}
+          <div class="lbl">{{ p.label }}</div>
+          <div class="ds-seg{% if f.swatches %} ds-sw{% endif %}" role="radiogroup" aria-label="{{ p.label }}">
+            {% if f.swatches %}
+              {% for k, lab, col in f.swatches %}<label><input type="radio" name="{{ p.key }}" value="{{ k }}" {% if k == f.value %}checked{% endif %}><span><i style="background:{{ col }}"></i>{{ lab }}</span></label>{% endfor %}
+            {% else %}
+              {% for c in p.choices %}<label><input type="radio" name="{{ p.key }}" value="{{ c }}" {% if c == f.value %}checked{% endif %}><span>{{ c }}</span></label>{% endfor %}
+            {% endif %}
+          </div>
+        {% else %}
+          <label for="f_{{ p.key }}">{{ p.label }} <em><output data-for="f_{{ p.key }}">{{ f.value }}</output> {{ f.unit }}</em></label>
+          <div class="row2">
+            <input type="range" min="{{ f.lo }}" max="{{ f.hi }}" step="{{ f.step }}" value="{{ f.value }}" data-pair="f_{{ p.key }}" aria-label="{{ p.label }}">
+            <input type="number" id="f_{{ p.key }}" name="{{ p.key }}" min="{{ f.lo }}" max="{{ f.hi }}" step="{% if p.kind == 'mm' %}any{% else %}1{% endif %}" value="{{ f.value }}" inputmode="decimal" {% if p.kind == 'mm' %}data-length{% endif %}>
+          </div>
+        {% endif %}
+        {% if p.hint %}<small>{{ p.hint }}</small>{% endif %}
+      </div>
+      {% endwith %}{% endfor %}
+      <h2 class="mt-3"><i class="bi bi-cash-coin"></i> How many and pricing</h2>
+      <div class="ds-f"><label for="f_qty">How many</label>
+        <input class="ds-in" id="f_qty" name="qty" type="number" min="1" max="500" value="{{ qty }}" inputmode="numeric" style="max-width:120px"></div>
+      <div class="ds-f"><label for="f_labour_rate">Labour per hour (MWK)</label>
+        <input class="ds-in" id="f_labour_rate" name="labour_rate" inputmode="decimal" value="{{ q.labour_rate|default:'' }}" placeholder="Your rate, e.g. 3000"></div>
+      <div class="ds-f"><label for="f_margin_pct">Markup <em><output data-for="f_margin_pct">{{ r.margin_pct|default:25|floatformat:0 }}</output>%</em></label>
+        <div class="row2"><input type="range" min="0" max="100" step="5" value="{{ r.margin_pct|default:25|floatformat:0 }}" data-pair="f_margin_pct" aria-label="Markup">
+          <input type="number" id="f_margin_pct" name="margin_pct" min="0" max="300" value="{{ r.margin_pct|default:25|floatformat:0 }}"></div></div>
+      <noscript><button class="ds-btn" type="submit">Calculate</button></noscript>
+    </form>
+
+    <div id="dsResult">{% include "verticals/welding/_cad_result.html" %}</div>
+  </div>
+</div>
+
+<script>
+(function () {
+  var form = document.getElementById('dsForm'), box = document.getElementById('dsResult'), timer, ctrl;
+  // catalogue: one category strip at a time; search across all
+  var chips = document.querySelectorAll('[data-cat]'), strips = document.querySelectorAll('[data-strip]'), search = document.querySelector('[data-cat-search]');
+  function showCat(code) {
+    chips.forEach(function (c) { c.classList.toggle('on', c.dataset.cat === code); });
+    strips.forEach(function (s) { s.hidden = s.dataset.strip !== code; s.querySelectorAll('.ds-item').forEach(function (i) { i.hidden = false; }); });
+  }
+  var start = document.querySelector('.ds-chip.on'); showCat(start ? start.dataset.cat : chips[0].dataset.cat);
+  var cur = document.querySelector('.ds-item.on');
+  if (cur) { var st = cur.parentNode; st.scrollLeft = cur.offsetLeft - st.offsetLeft - (st.clientWidth - cur.clientWidth) / 2; }
+  chips.forEach(function (c) { c.addEventListener('click', function () { search.value = ''; showCat(c.dataset.cat); }); });
+  search.addEventListener('input', function () {
+    var t = search.value.trim().toLowerCase();
+    if (!t) { var on = document.querySelector('.ds-chip.on'); showCat(on ? on.dataset.cat : chips[0].dataset.cat); return; }
+    chips.forEach(function (c) { c.classList.remove('on'); });
+    strips.forEach(function (s) {
+      var any = false;
+      s.querySelectorAll('.ds-item').forEach(function (i) { var m = i.dataset.name.indexOf(t) >= 0; i.hidden = !m; any = any || m; });
+      s.hidden = !any;
+    });
+  });
+
+  function sync(src) {
+    var id = src.dataset.pair || src.id, num = document.getElementById(id);
+    var range = form.querySelector('[data-pair="' + id + '"]');
+    if (src !== num && num) num.value = src.value;
+    if (src === num && range) range.value = src.value;
+    var out = form.querySelector('output[data-for="' + id + '"]'); if (out) out.textContent = src.value;
+  }
+  function refresh(full) {
+    var qs = new URLSearchParams(new FormData(form));
+    if (full) { location.search = '?' + qs.toString(); return; }
+    try { history.replaceState(null, '', '?' + qs.toString()); } catch (e) {}
+    qs.set('partial', '1');
+    if (ctrl) ctrl.abort();
+    ctrl = window.AbortController ? new AbortController() : null;
+    box.classList.add('ds-loading');
+    fetch('?' + qs.toString(), {credentials: 'same-origin', signal: ctrl && ctrl.signal, headers: {'X-Requested-With': 'fetch'}})
+      .then(function (r) { if (!r.ok) throw new Error(r.status); return r.text(); })
+      .then(function (html) { box.innerHTML = html; box.classList.remove('ds-loading'); restoreView(); })
+      .catch(function (e) { if (e.name !== 'AbortError') box.classList.remove('ds-loading'); });
+  }
+  form.addEventListener('input', function (e) { if (e.target.name === 'units') return; sync(e.target); clearTimeout(timer); timer = setTimeout(refresh, 180); });
+  form.addEventListener('change', function (e) {
+    if (e.target.name === 'units') {  // convert what is typed, then redraw the fields in the new unit
+      var f = {mm: 1, cm: 10, m: 1000}, old = form.dataset.units, nu = e.target.value;
+      form.querySelectorAll('input[data-length]').forEach(function (i) { i.value = +(parseFloat(i.value) * f[old] / f[nu]).toFixed(3); });
+      refresh(true); return;
+    }
+    sync(e.target); clearTimeout(timer); timer = setTimeout(refresh, 50);
+  });
+  form.addEventListener('submit', function (e) { e.preventDefault(); refresh(); });
+
+  // result panel: view switcher, zoom, full screen; quote forms carry the current inputs
+  var view = 'render', zoom = 1;
+  function restoreView() { setView(view); setZoom(zoom); }
+  function setView(v) {
+    if (!box.querySelector('[data-view="' + v + '"]')) v = 'render';
+    view = v;
+    box.querySelectorAll('[data-view]').forEach(function (b) { b.classList.toggle('on', b.dataset.view === v); b.setAttribute('aria-pressed', b.dataset.view === v); });
+    box.querySelectorAll('[data-pane]').forEach(function (p) { p.hidden = p.dataset.pane !== v; });
+  }
+  function setZoom(z) { zoom = Math.min(Math.max(z, 1), 4); box.querySelectorAll('[data-pane] svg').forEach(function (s) { s.style.width = (zoom * 100) + '%'; s.style.maxHeight = zoom > 1 ? 'none' : ''; }); }
+  box.addEventListener('click', function (e) {
+    var b = e.target.closest('[data-view]'); if (b) { setView(b.dataset.view); return; }
+    var z = e.target.closest('[data-zoom]'); if (!z) return;
+    var a = z.dataset.zoom;
+    if (a === 'full') { var d = box.querySelector('.cr-draw'); var fn = d.requestFullscreen || d.webkitRequestFullscreen; if (fn) fn.call(d); return; }
+    setZoom(a === 'in' ? zoom * 1.4 : a === 'out' ? zoom / 1.4 : 1);
+  });
+  box.addEventListener('submit', function (e) {
+    var f = e.target.closest('[data-carry]'); if (!f) return;
+    if (f.dataset.sent) { e.preventDefault(); return; }
+    f.querySelectorAll('input[data-copied]').forEach(function (i) { i.remove(); });
+    var fd = new FormData(form);
+    fd.forEach(function (v, k) {
+      if (f.querySelector('[name="' + k + '"]')) return;  // the form's own fields win (e.g. "from_list")
+      var i = document.createElement('input'); i.type = 'hidden'; i.name = k; i.value = v; i.dataset.copied = '1'; f.appendChild(i);
+    });
+    var qi = document.createElement('input'); qi.type = 'hidden'; qi.name = 'query'; qi.value = new URLSearchParams(fd).toString(); qi.dataset.copied = '1'; f.appendChild(qi);
+    f.dataset.sent = '1';
+  });
+  restoreView();
+  var cmp = document.querySelectorAll('[data-cmp]');
+  function cmpCount() {
+    var n = Array.prototype.filter.call(cmp, function (c) { return c.checked; }).length;
+    var b = document.querySelector('[data-cmp-btn]'); if (!b) return;
+    b.disabled = n < 2 || n > 4; b.querySelector('[data-cmp-n]').textContent = n;
+    cmp.forEach(function (c) { if (!c.checked) c.disabled = n >= 4; });
+  }
+  cmp.forEach(function (c) { c.addEventListener('change', cmpCount); });
+})();
+</script>
+{% endblock %}

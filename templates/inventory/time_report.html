@@ -1,0 +1,111 @@
+{% extends "base.html" %}
+{% block title %}Attendance report{% endblock %}
+{% block content %}
+{% include "inventory/_time_style.html" %}
+<style>
+.tr-person{display:block;color:inherit;text-decoration:none}
+.tr-person dl{display:grid;grid-template-columns:repeat(auto-fit,minmax(104px,1fr));gap:8px;margin:10px 0 0}
+.tr-person dt{font-size:.74rem;color:#64748b;font-weight:600}.tr-person dd{margin:0;font-weight:800;font-variant-numeric:tabular-nums}
+.tr-shift{border-top:1px solid #eef2f7;padding:10px 0}.tr-shift:first-of-type{border-top:0}
+.tr-shift summary{cursor:pointer;display:flex;justify-content:space-between;gap:8px;min-height:44px;align-items:center;font-weight:700}
+.tr-ev{display:grid;grid-template-columns:52px 1fr;gap:4px 10px;font-size:.86rem;margin:6px 0}
+.tr-ev time{color:#64748b;font-variant-numeric:tabular-nums}
+</style>
+<div class="tr" data-testid="time-report">
+  <a class="back" href="{% url 'inventory:time_logs' %}"><i class="bi bi-arrow-left"></i> Time Logs</a>
+  <div class="hd">
+    <div><h1>{% if not manager %}My attendance{% elif one %}{{ one.name }}{% else %}Attendance report{% endif %}</h1>
+      <p class="lead">{{ label }}</p></div>
+    <div class="row-f">
+      <a class="btn2" href="{{ csv_url }}"><i class="bi bi-download"></i> CSV</a>
+      <a class="btn2" href="{{ pdf_url }}" target="_blank" rel="noopener"><i class="bi bi-file-earmark-pdf"></i> PDF</a>
+    </div>
+  </div>
+
+  <div class="row-f" style="margin-bottom:10px">
+    {% for k, t, u in ranges %}<a class="btn2 {% if k == key %}on{% endif %}" {% if k == key %}aria-current="true"{% endif %} href="{{ u }}">{{ t }}</a>{% endfor %}
+  </div>
+  <details class="box" {% if key == 'custom' or store %}open{% endif %}>
+    <summary style="cursor:pointer;font-weight:700;min-height:32px">Choose dates{% if stores|length > 1 %} or a store{% endif %}</summary>
+    <form method="get" class="row-f" style="margin-top:10px">
+      <input type="hidden" name="range" value="custom">
+      {% if one and manager %}<input type="hidden" name="person" value="{{ one.user_id }}">{% endif %}
+      <div><label class="f" for="trFrom">From</label><input id="trFrom" type="date" name="from" value="{{ first|date:'Y-m-d' }}" required></div>
+      <div><label class="f" for="trTo">To</label><input id="trTo" type="date" name="to" value="{{ last|date:'Y-m-d' }}" required></div>
+      {% if stores|length > 1 %}<div><label class="f" for="trStore">Store</label><select id="trStore" name="store">
+        <option value="">All stores</option>{% for s in stores %}<option value="{{ s.id }}" {% if store.id == s.id %}selected{% endif %}>{{ s.name }}</option>{% endfor %}</select></div>{% endif %}
+      <button class="btn2 on" type="submit">Show</button>
+    </form>
+  </details>
+
+  {% if month %}
+  <section class="box" data-testid="month-saved">
+    <div class="hd"><div><b>Saved for payroll</b>
+      <div class="mut">Version {{ month.row.version }}, {{ month.row.created_at|date:"j M Y, H:i" }}{% if month.row.created_by %} by {{ month.row.created_by.get_full_name|default:month.row.created_by.username }}{% endif %}.
+        {% if month.changed %}Records were corrected after this was saved, so the figures below are different.{% else %}It matches the figures below.{% endif %}</div></div>
+      {% if month.changed %}<form method="post" action="{% url 'inventory:time_month_again' %}">{% csrf_token %}
+        <input type="hidden" name="year" value="{{ month.year }}"><input type="hidden" name="month" value="{{ month.month }}">
+        <button class="btn2 go" type="submit">Save a new version</button></form>{% endif %}
+    </div>
+    {% if versions|length > 1 %}<details style="margin-top:8px"><summary class="mut" style="cursor:pointer">Earlier versions</summary>
+      {% for v in versions %}<div class="mut">Version {{ v.version }}, {{ v.created_at|date:"j M Y, H:i" }}: {{ v.data.total.days }} day{{ v.data.total.days|pluralize }} worked, MWK {{ v.data.total.approved }} approved deductions</div>{% endfor %}</details>{% endif %}
+  </section>
+  {% endif %}
+
+  {% if not rows %}
+  <div class="box">No attendance was recorded in this period.</div>
+  {% else %}
+  <section class="stats" style="margin-bottom:14px" data-testid="report-totals">
+    <div><b>{{ total_hm.worked }}</b><span>Total work</span></div>
+    <div><b>{{ total_hm.shop }}</b><span>At the shop</span></div>
+    <div><b>{{ total_hm.offsite }}</b><span>Off-site work</span></div>
+    <div><b>{{ total_hm.break }}</b><span>Breaks</span></div>
+    <div><b>{{ total_hm.away }}</b><span>Away</span></div>
+  </section>
+
+  {% if one %}
+  {% if manager %}<a class="back" href="{{ everyone_url }}"><i class="bi bi-arrow-left"></i> Everyone</a>{% endif %}
+  <section class="box">
+    <div class="stats">
+      <div><b>{{ one.days }}</b><span>Days worked</span></div>
+      <div><b>{{ one.late }}{% if one.scheduled_days %} min{% endif %}</b><span>Late</span></div>
+      <div><b>{{ one.hm.away_confirmed }}</b><span>Away, seen by GPS</span></div>
+      <div><b>{{ one.hm.away_unseen }}</b><span>Away, not confirmed</span></div>
+      {% if policy_on %}<div><b>{{ one.to_review }}</b><span>To review</span></div>
+      <div><b>MWK {{ one.approved|floatformat:"2g" }}</b><span>Approved deductions</span></div>{% endif %}
+    </div>
+  </section>
+  <h2>Shifts</h2>
+  <section class="box">
+    {% for s in one.shifts %}
+    <details class="tr-shift">
+      <summary><span>{{ s.start|date:"D j M" }} <span class="mut">{{ s.start|date:"H:i" }} to {% if s.end %}{{ s.end|date:"H:i" }}{% elif s.unresolved %}never clocked out{% else %}now{% endif %}</span></span>
+        <span>{{ s.hm.worked }}{% if s.unresolved %} <span class="pill warn">Needs review</span>{% endif %}</span></summary>
+      <div class="mut">{% if s.location %}{{ s.location }}. {% endif %}{% if s.verified %}Arrival confirmed by GPS.{% else %}Arrival not confirmed by GPS.{% endif %}
+        Shop {{ s.hm.shop }}, off-site {{ s.hm.offsite }}, break {{ s.hm.break }}, away {{ s.hm.away }}.{% if s.carried %} Only the part inside these dates is counted.{% endif %}</div>
+      <div class="tr-ev">{% for e in s.events %}<time>{{ e.at|date:"H:i" }}</time><span>{{ e.label }}{% if e.source == 'auto' %} <span class="mut">(automatic)</span>{% elif e.source == 'manager' %} <span class="mut">(entered by a manager)</span>{% endif %}</span>{% endfor %}</div>
+    </details>
+    {% endfor %}
+  </section>
+  {% else %}
+  {% for r in rows %}
+  <a class="box tr-person" href="{{ r.url }}" data-testid="report-person">
+    <div class="hd"><b>{{ r.name }}</b><span>
+      {% if r.unresolved %}<span class="pill warn">{{ r.unresolved }} never clocked out</span>{% endif %}
+      {% if r.to_review %}<span class="pill warn">{{ r.to_review }} to review</span>{% endif %}
+      <i class="bi bi-chevron-right" style="color:#94a3b8"></i></span></div>
+    <dl>
+      <div><dt>Days</dt><dd>{{ r.days }}</dd></div>
+      <div><dt>Total work</dt><dd>{{ r.work }}</dd></div>
+      <div><dt>Off-site</dt><dd>{{ r.hm.offsite }}</dd></div>
+      <div><dt>Breaks</dt><dd>{{ r.hm.break }}</dd></div>
+      <div><dt>Away</dt><dd>{{ r.hm.away }}</dd></div>
+      <div><dt>Late</dt><dd>{{ r.late }}{% if r.scheduled_days %} min{% endif %}</dd></div>
+    </dl>
+  </a>
+  {% endfor %}
+  {% endif %}
+  <p class="mut">Total work is time at the shop plus off-site work. Away time is "seen by GPS" only while the phone was sending readings. A shift nobody closed counts to its last recorded event.</p>
+  {% endif %}
+</div>
+{% endblock %}

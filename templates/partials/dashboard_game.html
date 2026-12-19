@@ -1,0 +1,174 @@
+{% load humanize %}
+{% comment %}
+Game panel for the vertical dashboards (see inventory.services.dashboard_game).
+Context: game (inventory.services.dashboard_game.game_summary), game_accent (optional CSS colour),
+IS_MANAGER. Every block renders something useful when there are no sales yet.
+{% endcomment %}
+{% if game %}
+<section class="gm" style="--gm-accent: {{ game_accent|default:'#4f46e5' }};" data-testid="dashboard-game" aria-label="Performance">
+<style>
+  .gm{--gm-ink:#0f172a;--gm-muted:#64748b;--gm-line:#e5e7eb;--gm-soft:#f8fafc;--gm-good:#059669;--gm-bad:#dc2626;
+      margin:0 0 20px;font-variant-numeric:tabular-nums;color:var(--gm-ink)}
+  .gm *{box-sizing:border-box}
+  .gm-grid{display:grid;gap:14px;grid-template-columns:repeat(4,minmax(0,1fr))}
+  .gm-card{background:#fff;border:1px solid var(--gm-line);border-radius:14px;padding:16px 18px;min-width:0}
+  .gm-k{font-size:.72rem;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--gm-muted);margin:0 0 8px;display:flex;align-items:center;gap:6px}
+  .gm-k svg{width:14px;height:14px;color:var(--gm-accent)}
+  .gm-v{font-size:1.55rem;font-weight:750;line-height:1.15;margin:0;letter-spacing:-.01em}
+  .gm-s{font-size:.82rem;color:var(--gm-muted);margin:6px 0 0}
+  .gm-chip{display:inline-block;font-size:.75rem;font-weight:650;padding:2px 8px;border-radius:999px;background:var(--gm-soft);color:var(--gm-muted)}
+  .gm-chip.up{background:#ecfdf5;color:var(--gm-good)} .gm-chip.down{background:#fef2f2;color:var(--gm-bad)}
+  .gm-target{grid-column:span 2;display:flex;gap:18px;align-items:center}
+  .gm-ring{flex:0 0 112px;height:112px;position:relative}
+  .gm-ring svg{width:112px;height:112px;transform:rotate(-90deg)}
+  .gm-ring .bg{stroke:var(--gm-soft);stroke-width:10;fill:none}
+  .gm-ring .fg{stroke:var(--gm-accent);stroke-width:10;fill:none;stroke-linecap:round;transition:stroke-dashoffset .8s ease}
+  .gm-ring .lbl{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center}
+  .gm-ring .lbl b{font-size:1.35rem} .gm-ring .lbl span{font-size:.7rem;color:var(--gm-muted)}
+  .gm-target form{display:flex;gap:6px;margin-top:10px;flex-wrap:wrap}
+  .gm-target input{flex:1 1 130px;min-width:0;border:1px solid var(--gm-line);border-radius:10px;padding:7px 10px;font:inherit}
+  .gm-btn{border:0;border-radius:10px;padding:7px 12px;font-weight:650;background:var(--gm-accent);color:#fff;cursor:pointer}
+  .gm-link{font-size:.8rem;color:var(--gm-accent);font-weight:600;background:none;border:0;padding:0;cursor:pointer}
+  .gm-bar{height:8px;border-radius:99px;background:var(--gm-soft);overflow:hidden;margin-top:10px}
+  .gm-bar i{display:block;height:100%;background:var(--gm-accent);border-radius:99px}
+  .gm-flame{color:#ea580c} .gm-flame.off{color:#cbd5e1}
+  .gm-row2{display:grid;gap:14px;grid-template-columns:1.4fr 1fr;margin-top:14px}
+  .gm-strip{display:flex;align-items:flex-end;gap:5px;height:96px;margin-top:6px}
+  .gm-strip div{flex:1;border-radius:5px 5px 2px 2px;background:color-mix(in srgb,var(--gm-accent) 28%,#fff);min-width:0}
+  .gm-strip div.today{background:var(--gm-accent)}
+  .gm-strip div.zero{background:var(--gm-soft)}
+  .gm-axis{display:flex;justify-content:space-between;font-size:.7rem;color:var(--gm-muted);margin-top:6px}
+  .gm-badges{display:flex;flex-wrap:wrap;gap:8px}
+  .gm-badge{display:flex;align-items:center;gap:7px;font-size:.8rem;padding:7px 10px;border-radius:10px;border:1px solid var(--gm-line);background:#fff}
+  .gm-badge svg{width:15px;height:15px;flex:0 0 15px}
+  .gm-badge.earned{border-color:color-mix(in srgb,var(--gm-accent) 35%,#fff);background:color-mix(in srgb,var(--gm-accent) 7%,#fff);font-weight:600}
+  .gm-badge.earned svg{color:var(--gm-accent)} .gm-badge.locked{color:var(--gm-muted)}
+  .gm-lb{list-style:none;margin:0;padding:0}
+  .gm-lb li{display:flex;align-items:center;gap:10px;padding:8px 0;border-top:1px solid var(--gm-line)}
+  .gm-lb li:first-child{border-top:0}
+  .gm-rank{width:22px;font-weight:700;color:var(--gm-muted);text-align:center}
+  .gm-lb li:nth-child(1) .gm-rank{color:#b45309} .gm-lb li:nth-child(2) .gm-rank{color:#64748b} .gm-lb li:nth-child(3) .gm-rank{color:#9a3412}
+  .gm-av{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;font-size:.72rem;font-weight:700;background:color-mix(in srgb,var(--gm-accent) 14%,#fff);color:var(--gm-accent);flex:0 0 30px}
+  .gm-lb .nm{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600;font-size:.88rem}
+  .gm-lb .amt{font-size:.85rem;font-weight:650;text-align:right}
+  .gm-lb .u{display:block;font-size:.72rem;color:var(--gm-muted);font-weight:500}
+  .gm-empty{font-size:.85rem;color:var(--gm-muted);margin:4px 0 0}
+  @media (max-width:1100px){.gm-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+  @media (max-width:760px){.gm-row2{grid-template-columns:1fr}}
+  @media (max-width:560px){.gm-grid{grid-template-columns:1fr}.gm-target{grid-column:auto;flex-direction:row}.gm-ring{flex-basis:92px;height:92px}.gm-ring svg{width:92px;height:92px}}
+</style>
+
+<div class="gm-grid">
+  {# ---- Month target ---- #}
+  <article class="gm-card gm-target" data-testid="game-target">
+    {% with p=game.target.progress %}
+    <div class="gm-ring" role="img" aria-label="{{ p }}% of this month's target">
+      <svg viewBox="0 0 120 120"><circle class="bg" cx="60" cy="60" r="50"/>
+        <circle class="fg" cx="60" cy="60" r="50" stroke-dasharray="314.16" stroke-dashoffset="314.16" data-p="{{ p }}"/></svg>
+      <div class="lbl"><b>{{ p }}%</b><span>of target</span></div>
+    </div>
+    {% endwith %}
+    <div style="min-width:0;flex:1">
+      <p class="gm-k"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="8" cy="8" r="6.5"/><circle cx="8" cy="8" r="3"/></svg>{{ game.month.label }} target</p>
+      {% if game.target.amount %}
+        <p class="gm-v">MK {{ game.month.revenue|floatformat:0|intcomma }}</p>
+        <p class="gm-s">of MK {{ game.target.amount|floatformat:0|intcomma }}{% if game.target.source == "auto" %} · last month + 10%{% endif %}</p>
+        {% if game.target.hit %}
+          <p class="gm-s" style="color:var(--gm-good);font-weight:650">Target reached — every sale now is extra.</p>
+        {% else %}
+          <p class="gm-s">MK {{ game.target.per_day_needed|floatformat:0|intcomma }} a day for {{ game.target.days_left }} day{{ game.target.days_left|pluralize }} to hit it</p>
+        {% endif %}
+      {% else %}
+        <p class="gm-v">MK {{ game.month.revenue|floatformat:0|intcomma }}</p>
+        <p class="gm-s">Set a target for {{ game.month.label }} to track progress.</p>
+      {% endif %}
+      {% if IS_MANAGER %}
+        <details {% if not game.target.amount %}open{% endif %}>
+          <summary class="gm-link">{% if game.target.source == "set" %}Change target{% else %}Set your target{% endif %}</summary>
+          <form method="post" action="{% url 'inventory:game_set_target' %}">
+            {% csrf_token %}<input type="hidden" name="next" value="{{ request.get_full_path }}">
+            <input name="amount" inputmode="decimal" placeholder="e.g. 1,500,000" aria-label="Monthly target (MK)" required>
+            <button class="gm-btn" type="submit">Save</button>
+          </form>
+        </details>
+      {% endif %}
+    </div>
+  </article>
+
+  {# ---- Today ---- #}
+  <article class="gm-card" data-testid="game-today">
+    <p class="gm-k"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="2" y="3" width="12" height="11" rx="2"/><path d="M2 6.5h12M5 1.5v3M11 1.5v3"/></svg>Today</p>
+    <p class="gm-v">MK {{ game.today.revenue|floatformat:0|intcomma }}</p>
+    <p class="gm-s">{{ game.today.units }} {% if game.today.units == 1 %}{{ game.unit_word|default:"item" }}{% else %}{{ game.unit_plural|default:"items" }}{% endif %}{% if game.vertical == "farm" %} recorded{% else %} sold{% endif %}
+      {% if game.today.vs_yesterday is not None %}
+        <span class="gm-chip {% if game.today.vs_yesterday >= 0 %}up{% else %}down{% endif %}">{% if game.today.vs_yesterday >= 0 %}+{% endif %}{{ game.today.vs_yesterday }}% vs yesterday</span>
+      {% elif game.today.revenue %}<span class="gm-chip up">No sales yesterday</span>{% endif %}
+    </p>
+    {% if not game.today.units %}<p class="gm-empty">Yesterday: MK {{ game.today.yesterday|floatformat:0|intcomma }}. The first sale starts today's count.</p>{% endif %}
+  </article>
+
+  {# ---- Streak + level ---- #}
+  <article class="gm-card" data-testid="game-streak">
+    <p class="gm-k"><svg class="gm-flame {% if not game.streak %}off{% endif %}" viewBox="0 0 16 16" fill="currentColor"><path d="M8 1c.5 2.4 3.5 3.6 3.5 7.2A3.5 3.5 0 0 1 4.5 8.6C4.5 6.9 5.6 6 6 5c.4 1.4 1.2 2 1.8 2.2C7.5 5 7.6 2.8 8 1Z"/></svg>Selling streak</p>
+    <p class="gm-v">{{ game.streak }} day{{ game.streak|pluralize }}</p>
+    <p class="gm-s">{% if game.streak %}in a row with sales — keep it going{% else %}Sell today to start a streak{% endif %}</p>
+    <p class="gm-k" style="margin-top:14px">Personal best · {{ game.month.label }}</p>
+    {% if game.best_day %}
+      <p class="gm-s" style="margin-top:0"><b style="font-size:1.05rem">MK {{ game.best_day.revenue|floatformat:0|intcomma }}</b> on {{ game.best_day.date|date:"D j M" }}</p>
+      {% with best=game.best_day.revenue today=game.today.revenue %}
+      <div class="gm-bar" role="img" aria-label="Today against your best day"><i style="width:{% if best %}{% widthratio today best 100 %}{% else %}0{% endif %}%"></i></div>
+      <p class="gm-s">{% if today >= best and today %}Today is your best day this month{% else %}Today against your best day{% endif %}</p>
+      {% endwith %}
+    {% else %}
+      <p class="gm-s" style="margin-top:0">Your first sale this month sets the mark to beat.</p>
+    {% endif %}
+  </article>
+</div>
+
+<div class="gm-row2">
+  {# ---- 14-day strip ---- #}
+  <article class="gm-card" data-testid="game-strip">
+    <p class="gm-k">Last 14 days{% if game.best_day %} · best day this month MK {{ game.best_day.revenue|floatformat:0|intcomma }}{% endif %}</p>
+    <div class="gm-strip">
+      {% for d in game.strip %}<div class="{% if d.is_today %}today{% elif not d.revenue %}zero{% endif %}" style="height:{{ d.height }}%" title="{{ d.date|date:'D j M' }}: MK {{ d.revenue|floatformat:0|intcomma }} · {{ d.units }} sold"></div>{% endfor %}
+    </div>
+    <div class="gm-axis"><span>{{ game.strip.0.date|date:"j M" }}</span><span>Today</span></div>
+    <div class="gm-badges" style="margin-top:14px" data-testid="game-milestones">
+      {% for m in game.milestones %}
+        <span class="gm-badge {% if m.earned %}earned{% else %}locked{% endif %}" title="{% if m.earned %}Earned{% else %}{{ m.hint }}{% endif %}">
+          {% if m.earned %}<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2"><path d="m3.5 8.5 3 3 6-7"/></svg>
+          {% else %}<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="3.5" y="7" width="9" height="7" rx="1.5"/><path d="M5.5 7V5a2.5 2.5 0 0 1 5 0v2"/></svg>{% endif %}
+          {{ m.label }}
+        </span>
+      {% endfor %}
+    </div>
+  </article>
+
+  {# ---- Leaderboard ---- #}
+  <article class="gm-card" data-testid="game-leaderboard">
+    <p class="gm-k"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M4 2h8v3a4 4 0 0 1-8 0V2ZM8 9v3M5 14h6M4 3H2v1a2 2 0 0 0 2 2M12 3h2v1a2 2 0 0 1-2 2"/></svg>{{ game.month.label }} leaderboard</p>
+    {% if game.leaderboard %}
+      <ol class="gm-lb">
+        {% for r in game.leaderboard %}
+          <li {% if r.user_id == request.user.id %}style="background:color-mix(in srgb,var(--gm-accent) 6%,#fff);border-radius:8px"{% endif %}>
+            <span class="gm-rank">{{ r.rank }}</span><span class="gm-av">{{ r.initials }}</span>
+            <span class="nm">{{ r.name }}{% if r.user_id == request.user.id %} (you){% endif %}</span>
+            <span class="amt">MK {{ r.revenue|floatformat:0|intcomma }}<span class="u">{{ r.units }} sold</span></span>
+          </li>
+        {% endfor %}
+      </ol>
+    {% else %}
+      <p class="gm-empty">No sales recorded by a team member yet this month. The first one takes the top spot.</p>
+    {% endif %}
+  </article>
+</div>
+<script>
+  (function () {
+    document.querySelectorAll('.gm-ring .fg').forEach(function (c) {
+      var p = Math.max(0, Math.min(100, parseFloat(c.dataset.p) || 0));
+      c.style.strokeDashoffset = String(314.16 * (1 - p / 100));
+    });
+  })();
+</script>
+</section>
+{% endif %}

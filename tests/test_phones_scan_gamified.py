@@ -163,8 +163,8 @@ def test_phone_scan_in_page_renders_brand_cards(client, manager_user, phones_bus
     assert "SAMSUNG" in content
     
     # Check for gamification elements
-    assert "Today's Target" in content or "daily_target" in content
-    assert "Scanned today" in content or "scanned_today" in content
+    # Real progress only: no invented daily target is shown
+    assert "Scanned in today" in content
 
 
 def test_phone_scan_in_creates_stock_entry(client, manager_user, phones_business, location, tecno_phone):

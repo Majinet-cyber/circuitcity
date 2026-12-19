@@ -129,6 +129,7 @@
 
   <form method="post" id="sellForm">
     {% csrf_token %}
+    <input type="hidden" name="receipt_ref" value="{{ receipt_ref }}">{# stops a double submit recording two sales #}
     <input type="hidden" name="batch_id" id="selectedBatchId">
     <input type="hidden" name="quantity" id="selectedQuantity" value="1">
     <input type="hidden" name="payment_method" id="selectedPaymentMethod" value="CASH">

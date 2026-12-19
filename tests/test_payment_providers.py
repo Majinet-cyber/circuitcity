@@ -31,12 +31,14 @@ class StripeServiceTests(TestCase):
     
     def setUp(self):
         self.business = Business.objects.create(name="Test Business", slug="test-biz")
-        self.plan = SubscriptionPlan.objects.create(
-            code="starter",
+        self.plan = SubscriptionPlan.objects.update_or_create(
+            code="starter",  # seeded by billing migration 0016
+            defaults=dict(
             name="Starter",
             amount=Decimal("20000"),
             currency="MWK"
-        )
+            ),
+        )[0]
     
     @patch('billing.stripe_service.stripe')
     @patch('billing.stripe_service.is_stripe_configured', return_value=True)
@@ -183,12 +185,14 @@ class StripeWebhookTests(TestCase):
     def setUp(self):
         self.factory = RequestFactory()
         self.business = Business.objects.create(name="Test Business", slug="test-biz")
-        self.plan = SubscriptionPlan.objects.create(
-            code="starter",
+        self.plan = SubscriptionPlan.objects.update_or_create(
+            code="starter",  # seeded by billing migration 0016
+            defaults=dict(
             name="Starter",
             amount=Decimal("20000"),
             currency="MWK"
-        )
+            ),
+        )[0]
         self.user = User.objects.create_user(
             username="testuser",
             email="test@example.com",
@@ -233,7 +237,9 @@ class StripeWebhookTests(TestCase):
     @patch('billing.views_providers.stripe_service.construct_webhook_event')
     def test_stripe_webhook_invalid_signature(self, mock_construct):
         """Test Stripe webhook with invalid signature returns 403."""
-        from stripe.error import SignatureVerificationError
+        # Stripe is optional (not in requirements: card payments are not live).
+        stripe_error = pytest.importorskip("stripe.error")
+        SignatureVerificationError = stripe_error.SignatureVerificationError
         mock_construct.side_effect = SignatureVerificationError("Invalid signature", "sig_header")
         
         request = self.factory.post(
@@ -295,12 +301,14 @@ class PesapalServiceTests(TestCase):
     
     def setUp(self):
         self.business = Business.objects.create(name="Test Business", slug="test-biz")
-        self.plan = SubscriptionPlan.objects.create(
-            code="starter",
+        self.plan = SubscriptionPlan.objects.update_or_create(
+            code="starter",  # seeded by billing migration 0016
+            defaults=dict(
             name="Starter",
             amount=Decimal("20000"),
             currency="MWK"
-        )
+            ),
+        )[0]
     
     @patch('billing.pesapal_service.requests')
     @patch('billing.pesapal_service.is_pesapal_configured', return_value=True)
@@ -425,12 +433,14 @@ class PesapalIPNTests(TestCase):
     def setUp(self):
         self.factory = RequestFactory()
         self.business = Business.objects.create(name="Test Business", slug="test-biz")
-        self.plan = SubscriptionPlan.objects.create(
-            code="starter",
+        self.plan = SubscriptionPlan.objects.update_or_create(
+            code="starter",  # seeded by billing migration 0016
+            defaults=dict(
             name="Starter",
             amount=Decimal("20000"),
             currency="MWK"
-        )
+            ),
+        )[0]
         self.user = User.objects.create_user(
             username="testuser",
             email="test@example.com",
@@ -496,7 +506,8 @@ class PesapalIPNTests(TestCase):
         
         # Verify subscription marked failed
         sub.refresh_from_db()
-        assert sub.status == BusinessSubscription.Status.FAILED or sub.status == BusinessSubscription.Status.CANCELLED
+        # A failed/cancelled payment attempt must not take away the customer's access.
+        assert sub.status == BusinessSubscription.Status.TRIAL
     
     @patch('billing.views_providers.pesapal_service.get_transaction_status')
     def test_pesapal_ipn_unknown_subscription(self, mock_get_status):
@@ -544,7 +555,8 @@ class PesapalIPNTests(TestCase):
         assert response.status_code == 200
         
         sub.refresh_from_db()
-        assert sub.status == BusinessSubscription.Status.CANCELLED or sub.status == BusinessSubscription.Status.FAILED
+        # A failed/cancelled payment attempt must not take away the customer's access.
+        assert sub.status == BusinessSubscription.Status.TRIAL
 
 
 # ==============================================================================
@@ -562,11 +574,13 @@ class ManualPaymentTests:
             slug="manual-test",
             status="PENDING"  # Initially pending
         )
-        plan = SubscriptionPlan.objects.create(
-            code="starter",
+        plan = SubscriptionPlan.objects.update_or_create(
+            code="starter",  # seeded by billing migration 0016
+            defaults=dict(
             name="Starter",
             amount=Decimal("20000")
-        )
+            ),
+        )[0]
         
         # Create subscription via manual payment
         sub = BusinessSubscription.objects.create(
@@ -612,7 +626,7 @@ class ManualPaymentTests:
     def test_airtel_money_requires_transaction_id(self):
         """Test Airtel Money payment stores transaction reference."""
         business = Business.objects.create(name="Airtel Test", slug="airtel-test")
-        plan = SubscriptionPlan.objects.create(code="starter", name="Starter", amount=Decimal("20000"))
+        plan = SubscriptionPlan.objects.update_or_create(code="starter", defaults=dict(name="Starter", amount=Decimal("20000")))[0]  # seeded by migration 0016
         
         sub = BusinessSubscription.objects.create(
             business=business,
@@ -636,12 +650,14 @@ class PaymentWebhookTests(TestCase):
     def setUp(self):
         self.factory = RequestFactory()
         self.business = Business.objects.create(name="Test Business", slug="test-biz")
-        self.plan = SubscriptionPlan.objects.create(
-            code="starter",
+        self.plan = SubscriptionPlan.objects.update_or_create(
+            code="starter",  # seeded by billing migration 0016
+            defaults=dict(
             name="Starter",
             amount=Decimal("20000"),
             currency="MWK"
-        )
+            ),
+        )[0]
         self.user = User.objects.create_user(
             username="testuser",
             email="test@example.com",
@@ -687,11 +703,13 @@ class StripeIntegrationTest:
         """Test complete Stripe subscription flow."""
         # 1. Create business and plan
         business = Business.objects.create(name="Test Biz", slug="test")
-        plan = SubscriptionPlan.objects.create(
-            code="starter",
+        plan = SubscriptionPlan.objects.update_or_create(
+            code="starter",  # seeded by billing migration 0016
+            defaults=dict(
             name="Starter",
             amount=Decimal("20000")
-        )
+            ),
+        )[0]
         
         # 2. Simulate checkout
         # (In real tests, mock Stripe API calls)

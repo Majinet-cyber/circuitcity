@@ -1,0 +1,16 @@
+{% load mm_display %}
+<ul class="mm-list">
+  {% for tx in rows %}
+    <li>
+      <a class="mm-line" href="{% url 'mobilemoney:receipt' tx.pk %}">
+        <span>
+          <strong>{{ tx.get_tx_type_display }}</strong>
+          <small>{{ tx.get_network_display }} · {{ tx.created_at|date:"j M, H:i" }}</small>
+        </span>
+        <b>{{ tx.amount|kwacha }}</b>
+      </a>
+    </li>
+  {% empty %}
+    <li class="mm-empty">Your first recorded transaction will appear here.</li>
+  {% endfor %}
+</ul>

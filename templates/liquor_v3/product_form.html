@@ -1,0 +1,192 @@
+{% extends "base.html" %}
+{% load static %}
+{% block title %}{% if product %}Edit {{ product.name }}{% else %}New liquor product{% endif %} · {{ business.name }}{% endblock %}
+{% block header_title %}Liquor{% endblock %}
+{% block extra_head %}<link rel="stylesheet" href="{% static 'css/em-ui.css' %}">{% endblock %}
+{% block content %}
+<div class="em">
+  {% include "liquor_v3/_nav.html" %}
+  <div class="em-head">
+    <div>
+      <h1>{% if product %}Edit product{% else %}New product{% endif %}</h1>
+      <p class="muted">Choose the category first. Only the settings that apply to it are shown.</p>
+    </div>
+  </div>
+
+  {% if errors.form %}<div class="em-alert em-alert-error" role="alert">{{ errors.form }}</div>{% endif %}
+
+  <form method="post" class="em-grid em-grid-2" novalidate id="product-form">
+    {% csrf_token %}
+    <div>
+      <section class="em-card">
+        <h2>Product</h2>
+        <div class="em-field">
+          <span class="em-label" id="cat-label">Category</span>
+          <div class="em-seg" role="radiogroup" aria-labelledby="cat-label">
+            <label><input type="radio" name="category" value="beer" {% if data.category == 'beer' %}checked{% endif %}><span>Beer</span></label>
+            <label><input type="radio" name="category" value="cider" {% if data.category == 'cider' %}checked{% endif %}><span>Cider</span></label>
+            <label><input type="radio" name="category" value="spirits" {% if data.category == 'spirits' %}checked{% endif %}><span>Spirits</span></label>
+            <label><input type="radio" name="category" value="whisky" {% if data.category == 'whisky' %}checked{% endif %}><span>Whisky</span></label>
+            <label><input type="radio" name="category" value="wine" {% if data.category == 'wine' %}checked{% endif %}><span>Wine</span></label>
+            {% for key, label in drink_groups %}<label><input type="radio" name="category" value="{{ key }}" {% if data.category == key %}checked{% endif %}><span>{{ label }}</span></label>{% endfor %}
+            <label><input type="radio" name="category" value="other" {% if data.category == 'other' %}checked{% endif %}><span>Other</span></label>
+          </div>
+          {% if errors.category %}<span class="em-error">{{ errors.category }}</span>{% endif %}
+        </div>
+        <div class="em-row">
+          <div class="em-field">
+            <label class="em-label" for="f-brand">Brand</label>
+            <input class="em-input" id="f-brand" name="brand" value="{{ data.brand }}" autocomplete="off" placeholder="e.g. Carlsberg">
+          </div>
+          <div class="em-field">
+            <label class="em-label" for="f-name">Product name</label>
+            <input class="em-input" id="f-name" name="name" value="{{ data.name }}" autocomplete="off" autocapitalize="words" required {% if errors.name %}aria-invalid="true"{% endif %} placeholder="e.g. Green 375 ml">
+            {% if errors.name %}<span class="em-error">{{ errors.name }}{% if duplicate_of %} <a href="{% url 'liquor:v3_product_edit' duplicate_of.pk %}">Open {{ duplicate_of.name }}</a>{% endif %}</span>{% endif %}
+          </div>
+        </div>
+
+        <div class="em-field" data-show="wine">
+          <span class="em-label" id="pkg-label">Packaging</span>
+          <div class="em-seg" role="radiogroup" aria-labelledby="pkg-label">
+            <label><input type="radio" name="liquor_packaging" value="bottle" {% if data.liquor_packaging != 'cask' %}checked{% endif %}><span>Bottled</span></label>
+            <label><input type="radio" name="liquor_packaging" value="cask" {% if data.liquor_packaging == 'cask' %}checked{% endif %}><span>Cask / box</span></label>
+          </div>
+          {% if errors.liquor_packaging %}<span class="em-error">{{ errors.liquor_packaging }}</span>{% endif %}
+        </div>
+      </section>
+
+      <section class="em-card" data-show="beer cider spirits whisky wine water soft_drinks energy mixers juice snacks other">
+        <h2>Size</h2>
+        <div class="em-row">
+          <div class="em-field">
+            <label class="em-label" for="f-vol"><span data-text="beer cider">Bottle volume</span><span data-text="water soft_drinks energy mixers juice snacks other">Size (optional)</span><span data-text="spirits whisky">Bottle volume</span><span data-text="wine" data-pkg="bottle">Bottle volume</span><span data-text="wine" data-pkg="cask">Cask volume</span></label>
+            <div class="em-input-affix"><input class="em-input num" id="f-vol" name="container_volume_ml" inputmode="numeric" value="{{ data.container_volume_ml }}" {% if errors.container_volume_ml %}aria-invalid="true"{% endif %}><span>ml</span></div>
+            {% if errors.container_volume_ml %}<span class="em-error">{{ errors.container_volume_ml }}</span>{% endif %}
+          </div>
+          <div class="em-field" data-show="spirits whisky wine">
+            <label class="em-label" for="f-serving"><span data-text="spirits whisky">Shot size</span><span data-text="wine">Glass size</span></label>
+            <div class="em-input-affix"><input class="em-input num" id="f-serving" name="serving_size_ml" inputmode="numeric" value="{{ data.serving_size_ml }}" {% if errors.serving_size_ml %}aria-invalid="true"{% endif %}><span>ml</span></div>
+            {% if errors.serving_size_ml %}<span class="em-error">{{ errors.serving_size_ml }}</span>{% endif %}
+          </div>
+          <div class="em-field" data-show="beer water soft_drinks energy mixers juice snacks other">
+            <label class="em-label" for="f-crate"><span data-text="beer">Bottles per crate</span><span data-text="water soft_drinks energy mixers juice snacks other">Items per case (optional)</span></label>
+            <input class="em-input num" id="f-crate" name="bottles_per_crate" inputmode="numeric" value="{{ data.bottles_per_crate }}" {% if errors.bottles_per_crate %}aria-invalid="true"{% endif %}>
+            {% if errors.bottles_per_crate %}<span class="em-error">{{ errors.bottles_per_crate }}</span>{% endif %}
+          </div>
+        </div>
+        <p class="em-help" data-show="spirits whisky wine" id="servings-note"></p>
+        <p class="em-help" data-show="cider">A six-pack is always 6 bottles.</p>
+      </section>
+
+      <section class="em-card" data-show="beer cider spirits whisky wine water soft_drinks energy mixers juice snacks other">
+        <h2>Cost and prices</h2>
+        <div class="em-row">
+          <div class="em-field" data-show="beer cider water soft_drinks energy mixers juice snacks other">
+            <label class="em-label" for="f-packcost"><span data-text="beer">Cost per crate</span><span data-text="water soft_drinks energy mixers juice snacks other">Cost per case</span><span data-text="cider">Cost per six-pack</span></label>
+            <div class="em-input-affix"><span>MK</span><input class="em-input num" id="f-packcost" name="cost_per_pack" inputmode="decimal" value="{{ data.cost_per_pack }}"></div>
+          </div>
+          <div class="em-field" data-show="cider spirits whisky wine">
+            <label class="em-label" for="f-cost"><span data-text="cider spirits whisky">Cost per bottle</span><span data-text="wine" data-pkg="bottle">Cost per bottle</span><span data-text="wine" data-pkg="cask">Cost per cask</span></label>
+            <div class="em-input-affix"><span>MK</span><input class="em-input num" id="f-cost" name="cost_per_container" inputmode="decimal" value="{{ data.cost_per_container }}"></div>
+          </div>
+        </div>
+        <div class="em-row">
+          <div class="em-field" data-show="spirits whisky wine">
+            <label class="em-label" for="f-pserv"><span data-text="spirits whisky">Price per shot</span><span data-text="wine">Price per glass</span></label>
+            <div class="em-input-affix"><span>MK</span><input class="em-input num" id="f-pserv" name="price_per_serving" inputmode="decimal" value="{{ data.price_per_serving }}" {% if errors.price_per_serving %}aria-invalid="true"{% endif %}></div>
+            {% if errors.price_per_serving %}<span class="em-error">{{ errors.price_per_serving }}</span>{% endif %}
+          </div>
+          <div class="em-field">
+            <label class="em-label" for="f-pbottle"><span data-text="beer cider">Price per bottle</span><span data-text="water soft_drinks energy mixers juice snacks other">Selling price per item</span><span data-text="spirits whisky">Price per full bottle</span><span data-text="wine" data-pkg="bottle">Price per full bottle</span><span data-text="wine" data-pkg="cask">Price per full cask</span></label>
+            <div class="em-input-affix"><span>MK</span><input class="em-input num" id="f-pbottle" name="price_per_bottle" inputmode="decimal" value="{{ data.price_per_bottle }}" {% if errors.price_per_bottle %}aria-invalid="true"{% endif %}></div>
+            {% if errors.price_per_bottle %}<span class="em-error">{{ errors.price_per_bottle }}</span>{% endif %}
+          </div>
+          <div class="em-field" data-show="cider">
+            <label class="em-label" for="f-ppack">Price per six-pack</label>
+            <div class="em-input-affix"><span>MK</span><input class="em-input num" id="f-ppack" name="price_per_pack" inputmode="decimal" value="{{ data.price_per_pack }}"></div>
+            <span class="em-help">Leave empty if you do not sell whole six-packs.</span>
+          </div>
+        </div>
+        {% if product and product.cost_per_bottle %}<p class="em-help">Cost is updated automatically from stock deliveries (weighted average). The value here is only used before the first delivery.</p>{% endif %}
+      </section>
+    </div>
+
+    <aside>
+      <section class="em-card" aria-live="polite">
+        <h2>Summary</h2>
+        <ul class="em-list" id="summary"><li class="muted">Choose a category to see unit costs and margins.</li></ul>
+      </section>
+      <div class="em-actionbar">
+        <div class="em-actionbar-inner">
+          <a class="em-btn em-btn-ghost" href="{% url 'liquor:v3_products' %}">Cancel</a>
+          <button class="em-btn em-btn-primary" type="submit">{% if product %}Save changes{% else %}Save and receive stock{% endif %}</button>
+        </div>
+      </div>
+    </aside>
+  </form>
+</div>
+<script>
+(function () {
+  var DEFAULTS = {{ defaults_json|safe }};
+  var form = document.getElementById('product-form');
+  var isEdit = {% if product %}true{% else %}false{% endif %};
+  function val(n) { var el = form.querySelector('[name="' + n + '"]:checked') || form.querySelector('[name="' + n + '"]'); return el ? el.value : ''; }
+  function num(n) { var v = parseFloat(String(val(n)).replace(/,/g, '')); return isFinite(v) ? v : 0; }
+  function mk(v) { return 'MK ' + Math.round(v).toLocaleString(); }
+  function setDefault(name, value) { var el = form.querySelector('[name="' + name + '"]'); if (el && !el.value && value) el.value = value; }
+
+  function refresh(applyDefaults) {
+    var cat = val('category'); var pkg = val('liquor_packaging') || 'bottle';
+    form.querySelectorAll('[data-show]').forEach(function (el) {
+      var show = cat && el.getAttribute('data-show').split(' ').indexOf(cat) >= 0;
+      el.hidden = !show;
+      el.querySelectorAll('input').forEach(function (i) { if (i.type !== 'radio') i.disabled = !show; });
+    });
+    form.querySelectorAll('[data-text]').forEach(function (el) {
+      var ok = el.getAttribute('data-text').split(' ').indexOf(cat) >= 0;
+      var p = el.getAttribute('data-pkg'); if (p && p !== pkg) ok = false;
+      el.hidden = !ok;
+    });
+    if (applyDefaults && !isEdit && cat) {
+      var d = DEFAULTS[cat] || {}; if (cat === 'wine') d = d[pkg] || {};
+      setDefault('container_volume_ml', d.container_volume_ml || d.bottle_volume_ml);
+      setDefault('serving_size_ml', d.serving_size_ml);
+      setDefault('bottles_per_crate', d.bottles_per_crate);
+    }
+    summarise(cat, pkg);
+  }
+
+  function summarise(cat, pkg) {
+    var out = [];
+    var vol = num('container_volume_ml'), srv = num('serving_size_ml');
+    var note = document.getElementById('servings-note');
+    if (cat === 'beer' || ['water','soft_drinks','energy','mixers','juice','snacks','other'].indexOf(cat) >= 0) {
+      var crate = num('bottles_per_crate'), cc = num('cost_per_pack'), pb = num('price_per_bottle');
+      if (crate && cc) { var cb = cc / crate; out.push(['Cost per bottle', mk(cb)]); if (pb) out.push(['Profit per bottle', mk(pb - cb) + ' (' + Math.round((pb - cb) / pb * 100) + '%)']); out.push(['Revenue per crate', mk(pb * crate)]); }
+    } else if (cat === 'cider') {
+      var cb2 = num('cost_per_container') || (num('cost_per_pack') / 6), p1 = num('price_per_bottle'), p6 = num('price_per_pack');
+      if (cb2) { out.push(['Cost per bottle', mk(cb2)]); if (p1) out.push(['Profit per bottle', mk(p1 - cb2)]); if (p6) out.push(['Profit per six-pack', mk(p6 - cb2 * 6)]); }
+    } else if (cat) {
+      var unit = cat === 'wine' ? 'glass' : 'shot', units = cat === 'wine' ? 'glasses' : 'shots';
+      var cont = cat === 'wine' && pkg === 'cask' ? 'cask' : 'bottle';
+      if (vol && srv && srv <= vol) {
+        var n = Math.floor(vol / srv), rest = vol - n * srv;
+        if (note) note.textContent = 'One ' + cont + ' gives ' + n + ' ' + units + (rest ? ' (' + rest + ' ml left over)' : '') + '.';
+        var c = num('cost_per_container'), ps = num('price_per_serving'), pf = num('price_per_bottle');
+        out.push([units.charAt(0).toUpperCase() + units.slice(1) + ' per ' + cont, String(n)]);
+        if (c) { var cs = c * srv / vol; out.push(['Cost per ' + unit, mk(cs)]); if (ps) out.push(['Profit per ' + unit, mk(ps - cs) + ' (' + Math.round((ps - cs) / ps * 100) + '%)']); if (ps) out.push(['Revenue if sold by the ' + unit, mk(ps * n) + ' per ' + cont]); if (pf) out.push(['Profit per full ' + cont, mk(pf - c)]); }
+      } else if (note) { note.textContent = ''; }
+    }
+    var ul = document.getElementById('summary'); ul.innerHTML = '';
+    var pbv = num('price_per_bottle'), cbv = num('cost_per_container') || (num('bottles_per_crate') && num('cost_per_pack') ? num('cost_per_pack') / num('bottles_per_crate') : 0);
+    if (pbv > 0 && cbv > 0 && pbv < cbv) out.unshift(['Warning', 'Selling price is below cost: loss of ' + mk(cbv - pbv) + ' per bottle']);
+    if (!out.length) { var li = document.createElement('li'); li.className = 'muted'; li.textContent = cat ? 'Enter sizes and costs to see margins.' : 'Choose a category to see unit costs and margins.'; ul.appendChild(li); return; }
+    out.forEach(function (r) { var li = document.createElement('li'); var a = document.createElement('span'); a.className = 'muted'; a.textContent = r[0]; var b = document.createElement('b'); b.className = 'num'; b.textContent = r[1]; li.appendChild(a); li.appendChild(b); ul.appendChild(li); });
+  }
+
+  form.addEventListener('change', function (e) { refresh(e.target.name === 'category' || e.target.name === 'liquor_packaging'); });
+  form.addEventListener('input', function () { summarise(val('category'), val('liquor_packaging') || 'bottle'); });
+  refresh(false);
+})();
+</script>
+{% endblock %}

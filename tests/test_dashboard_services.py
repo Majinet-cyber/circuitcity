@@ -4,6 +4,7 @@ Tests for inventory/dashboard_services.py shared dashboard helpers.
 These functions are used across multiple dashboards to provide
 consistent metrics and alerts.
 """
+from freezegun import freeze_time
 import pytest
 from decimal import Decimal
 from datetime import timedelta
@@ -83,7 +84,7 @@ class DashboardServicesTestCase(TestCase):
                 business=self.business,
                 product=self.product_high_stock,
                 current_location=self.location,
-                imei=f"11111111111111{i}",
+                imei=f"1111111111{i:05d}",
                 order_price=50000,
                 status="IN_STOCK",
             )
@@ -93,12 +94,17 @@ class DashboardServicesTestCase(TestCase):
                 business=self.business,
                 product=self.product_low_stock,
                 current_location=self.location,
-                imei=f"22222222222222{i}",
+                imei=f"2222222222{i:05d}",
                 order_price=30000,
                 status="IN_STOCK",
             )
         
-        # product_out_of_stock has 0 items (no inventory created)
+        # product_out_of_stock was stocked once and has sold out
+        InventoryItem.objects.create(
+            business=self.business, product=self.product_out_of_stock,
+            current_location=self.location, imei="333333333300000",
+            order_price=60000, status="SOLD",
+        )
         
         # Get alerts
         alerts = get_stock_alerts(self.business, self.location)
@@ -128,7 +134,7 @@ class DashboardServicesTestCase(TestCase):
                 business=self.business,
                 product=self.product_low_stock,
                 current_location=self.location,
-                imei=f"33333333333333{i}",
+                imei=f"3333333333{i:05d}",
                 order_price=30000,
                 status="IN_STOCK",
             )
@@ -140,7 +146,7 @@ class DashboardServicesTestCase(TestCase):
                 business=self.business,
                 product=self.product_low_stock,
                 current_location=self.location,
-                imei=f"44444444444444{i}",
+                imei=f"4444444444{i:05d}",
                 order_price=30000,
                 selling_price=45000,
                 status="SOLD",
@@ -171,7 +177,7 @@ class DashboardServicesTestCase(TestCase):
                 business=self.business,
                 product=self.product_high_stock,
                 current_location=self.location,
-                imei=f"55555555555555{i}",
+                imei=f"5555555555{i:05d}",
                 order_price=50000,
                 selling_price=75000,
                 status="SOLD",
@@ -184,7 +190,7 @@ class DashboardServicesTestCase(TestCase):
                 business=self.business,
                 product=self.product_low_stock,
                 current_location=self.location,
-                imei=f"66666666666666{i}",
+                imei=f"6666666666{i:05d}",
                 order_price=30000,
                 status="IN_STOCK",
             )
@@ -211,9 +217,10 @@ class DashboardServicesTestCase(TestCase):
         # Should have recommendations
         self.assertGreater(len(insights["recommendations"]), 0)
     
+    @freeze_time("2026-06-17 12:00:00", tz_offset=0)
     def test_get_revenue_profit_summary_this_month(self):
         """Test revenue/profit summary calculation for current month"""
-        now = timezone.now()
+        now = timezone.localtime()
         month_start = now.replace(day=1, hour=0, minute=0, second=0, microsecond=0)
         
         # Create sales this month
@@ -222,7 +229,7 @@ class DashboardServicesTestCase(TestCase):
                 business=self.business,
                 product=self.product_high_stock,
                 current_location=self.location,
-                imei=f"77777777777777{i}",
+                imei=f"7777777777{i:05d}",
                 order_price=50000,
                 selling_price=75000,
                 status="SOLD",
@@ -250,7 +257,7 @@ class DashboardServicesTestCase(TestCase):
                 business=self.business,
                 product=self.product_high_stock,
                 current_location=self.location,
-                imei=f"88888888888888{i}",
+                imei=f"8888888888{i:05d}",
                 order_price=50000,
                 selling_price=75000,
                 status="SOLD",
@@ -279,7 +286,7 @@ class DashboardServicesTestCase(TestCase):
                 business=self.business,
                 product=self.product_high_stock,
                 current_location=self.location,
-                imei=f"99999999999999{i}",
+                imei=f"9999999999{i:05d}",
                 order_price=50000,
                 status="IN_STOCK",
             )

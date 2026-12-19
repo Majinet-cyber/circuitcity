@@ -1,0 +1,39 @@
+{% extends "hq/base_hq.html" %}
+{% block title %}{% if campaign %}Edit email{% else %}New email{% endif %} · Control Center{% endblock %}
+{% block content %}
+{% include "hq/comms/_style.html" %}
+<div class="cm">
+  <a href="{% url 'hq:comms_home' %}" class="hint">← Communications</a>
+  <h1>{% if campaign %}Edit email{% else %}New email{% endif %}</h1>
+  <p class="sub">Write in plain text. Blank lines start new paragraphs; links starting with https:// become clickable.</p>
+  <form method="post" class="card">{% csrf_token %}
+    <input type="hidden" name="template_id" value="{{ template_id|default:'' }}">
+    <label for="f-title">Name (only HQ sees this)</label>
+    <input id="f-title" type="text" name="title" maxlength="200" required value="{{ form.title }}">
+    <label for="f-subject">Subject</label>
+    <input id="f-subject" type="text" name="subject" maxlength="200" required value="{{ form.subject }}">
+    <label for="f-pre">Preview line (shown after the subject in the inbox)</label>
+    <input id="f-pre" type="text" name="preheader" maxlength="200" value="{{ form.preheader }}">
+    <label for="f-body">Message</label>
+    <textarea id="f-body" name="body" required>{{ form.body }}</textarea>
+    <div class="hint">Personal touches: <code>{% templatetag openvariable %} first_name {% templatetag closevariable %}</code>. In bulk sends <code>{% templatetag openvariable %} business_name {% templatetag closevariable %}</code> and <code>{% templatetag openvariable %} vertical {% templatetag closevariable %}</code> read "your business".</div>
+
+    <label>Which businesses</label>
+    <div class="checks">{% for v, label in verticals %}<label><input type="checkbox" name="verticals" value="{{ v }}" {% if v in audience.verticals %}checked{% endif %}>{{ label }}</label>{% endfor %}</div>
+    <div class="hint">None ticked means every business type.</div>
+    <label>Subscription</label>
+    <div class="checks">{% for v, label in subscription_statuses %}<label><input type="checkbox" name="subscription_statuses" value="{{ v }}" {% if v in audience.subscription_statuses %}checked{% endif %}>{{ label }}</label>{% endfor %}</div>
+    <label for="f-act">Activity</label>
+    <select id="f-act" name="activity">{% for v, label in activity_options %}<option value="{{ v }}" {% if audience.activity == v %}selected{% endif %}>{{ label }}</option>{% endfor %}</select>
+    <label for="f-state">Business status</label>
+    <select id="f-state" name="business_state">{% for v, label in business_state_options %}<option value="{{ v }}" {% if audience.business_state|default:"active" == v %}selected{% endif %}>{{ label }}</option>{% endfor %}</select>
+    <label for="f-emails">Only these people (optional)</label>
+    <textarea id="f-emails" name="emails" rows="2" placeholder="name@example.com, other@example.com">{{ audience.emails|join:", " }}</textarea>
+    <div class="hint">For an individual email, enter their address. Leave empty to use the filters above.</div>
+    <div class="hint">Only people who said yes to Emajinet news are ever included.</div>
+
+    <label class="checks" style="margin-top:16px"><label><input type="checkbox" name="save_template" value="1">Also save as a reusable template</label></label>
+    <div class="row" style="margin-top:16px"><button class="btn btn-dark" type="submit">Save and preview</button></div>
+  </form>
+</div>
+{% endblock %}

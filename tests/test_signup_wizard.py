@@ -40,13 +40,13 @@ class SignupWizardTestCase(TestCase):
         self.valid_step1_data = {
             "full_name": "Test Manager",
             "email": "testmanager@example.com",
-            "password1": "TestPassword123!",
-            "password2": "TestPassword123!",
+            "password1": "Kalulu-Shop-7319!",
+            "password2": "Kalulu-Shop-7319!",
         }
         
         self.valid_step2_data = {
             "business_name": "Test Electronics Store",
-            "country": "Zambia",
+            "country": "ZM",  # ISO code (choices are codes, not names)
             "currency": "ZMW",
             "business_kind": "phones",
         }
@@ -134,8 +134,9 @@ class SignupWizardTestCase(TestCase):
     def test_step2_requires_step1_completion(self):
         """Test Step 2 redirects if Step 1 not completed"""
         response = self.client.get(self.step2_url)
-        # Should still show the page, but on POST it will redirect if no step1 data
-        self.assertEqual(response.status_code, 200)
+        # Step 2 without step 1 sends the visitor back to step 1 (it used to show
+        # the page and only complain on POST; skipping steps is now prevented).
+        self.assertRedirects(response, self.step1_url)
         
         # Try to POST without step1 data
         response = self.client.post(self.step2_url, self.valid_step2_data)
@@ -292,8 +293,9 @@ class SignupWizardTestCase(TestCase):
         response = self.client.get(reverse("accounts:signup_wizard_step", kwargs={"step": 99}))
         self.assertRedirects(response, self.step0_url)
         
-        response = self.client.get(reverse("accounts:signup_wizard_step", kwargs={"step": -1}))
-        self.assertRedirects(response, self.step0_url)
+        # Negative steps are not routable at all (the URL only matches digits).
+        response = self.client.get("/accounts/signup/wizard/-1/")
+        self.assertEqual(response.status_code, 404)
     
     def test_wizard_validates_business_name_required(self):
         """Test Step 2 validates business name is required"""
@@ -321,6 +323,107 @@ class SignupWizardTestCase(TestCase):
         response = self.client.post(self.step3_url, invalid_data)
         self.assertEqual(response.status_code, 200)
         # Should show validation error
+
+
+class SignupWizardVerticalRedirectTestCase(TestCase):
+    """Regression tests for vertical-specific redirect after wizard completion"""
+    
+    def setUp(self):
+        self.client = Client()
+        self.step1_url = reverse("accounts:signup_wizard_step", kwargs={"step": 1})
+        self.step2_url = reverse("accounts:signup_wizard_step", kwargs={"step": 2})
+        self.step3_url = reverse("accounts:signup_wizard_step", kwargs={"step": 3})
+        self.step4_url = reverse("accounts:signup_wizard_step", kwargs={"step": 4})
+    
+    def _complete_wizard_until_step4(self, business_kind="clothing"):
+        """Helper to complete wizard steps 1-3 with the given business kind"""
+        # Step 1: Account
+        self.client.post(self.step1_url, {
+            "full_name": "E2E Test User",
+            "email": f"e2e-{business_kind}-test@example.com",
+            "password1": "Mzuzu-Store-4821!",
+            "password2": "Mzuzu-Store-4821!",
+        })
+        
+        # Step 2: Business with specified vertical
+        self.client.post(self.step2_url, {
+            "business_name": f"E2E {business_kind.title()} Store",
+            "country": "ZM",  # ISO code (choices are codes, not names)
+            "currency": "ZMW",
+            "business_kind": business_kind,
+        })
+        
+        # Step 3: Location
+        self.client.post(self.step3_url, {
+            "location_name": "Main Store",
+            "city": "Lusaka",
+            "staff_count": "3",
+        })
+    
+    def test_clothing_vertical_redirects_to_clothing_dashboard(self):
+        """Test completing wizard with clothing vertical redirects to /inventory/verticals/clothing/"""
+        self._complete_wizard_until_step4("clothing")
+        
+        # Step 4: Complete
+        response = self.client.post(self.step4_url, {
+            "goal_stop_theft": True,
+        })
+        
+        # Should redirect (302)
+        self.assertEqual(response.status_code, 302)
+        
+        # The redirect URL should include the clothing vertical path
+        redirect_url = response.url
+        # Allow for potential variations in URL structure
+        self.assertTrue(
+            "/inventory/verticals/clothing" in redirect_url or
+            "/verticals/clothing" in redirect_url,
+            f"Expected clothing dashboard redirect, got: {redirect_url}"
+        )
+    
+    def test_gym_vertical_redirects_to_gym_dashboard(self):
+        """Test completing wizard with gym vertical redirects to gym dashboard"""
+        self._complete_wizard_until_step4("gym")
+        
+        response = self.client.post(self.step4_url, {
+            "goal_see_profit": True,
+        })
+        
+        self.assertEqual(response.status_code, 302)
+        redirect_url = response.url
+        self.assertTrue(
+            "/gym" in redirect_url or "/inventory/verticals/gym" in redirect_url,
+            f"Expected gym dashboard redirect, got: {redirect_url}"
+        )
+    
+    def test_phones_vertical_redirects_to_phones_dashboard(self):
+        """Test completing wizard with phones vertical redirects correctly"""
+        self._complete_wizard_until_step4("phones")
+        
+        response = self.client.post(self.step4_url, {
+            "goal_track_performance": True,
+        })
+        
+        self.assertEqual(response.status_code, 302)
+        redirect_url = response.url
+        # Phones may redirect to /inventory/ or /inventory/verticals/phones/
+        self.assertTrue(
+            "/inventory" in redirect_url,
+            f"Expected phones/inventory dashboard redirect, got: {redirect_url}"
+        )
+    
+    def test_step4_accepts_empty_goals(self):
+        """Test that step 4 accepts form submission with no goals selected (non-blocking)"""
+        self._complete_wizard_until_step4("clothing")
+        
+        # Submit with no goals selected (all False)
+        response = self.client.post(self.step4_url, {})
+        
+        # Should still redirect successfully (goals are optional)
+        self.assertEqual(response.status_code, 302)
+        # Should NOT stay on step 4
+        self.assertNotIn("/wizard/4", response.url)
+        self.assertNotIn("step=4", response.url)
 
 
 class OnboardingProfileModelTestCase(TestCase):
@@ -355,7 +458,21 @@ class OnboardingProfileModelTestCase(TestCase):
         self.assertEqual(profile.user, self.user)
         self.assertTrue(profile.goal_stop_theft)
         self.assertTrue(profile.is_complete)
-        self.assertIn("Stop theft", profile.selected_goals)
-        self.assertIn("See profit", profile.selected_goals)
+        # Goal labels are full phrases ("Stop theft and missing stock", ...)
+        self.assertTrue(any(g.startswith("Stop theft") for g in profile.selected_goals))
+        self.assertTrue(any(g.startswith("See profit") for g in profile.selected_goals))
         self.assertEqual(len(profile.selected_goals), 3)
 
+
+
+class TestSignupOffersEveryBuiltVertical(TestCase):
+    """Butchery and General Store are complete verticals; signup must offer them."""
+
+    def test_step2_lists_butchery_and_general_store(self):
+        from tests.signup_flow import post_step1, signup_url
+
+        client = Client()
+        post_step1(client, "every-vertical@example.com")
+        response = client.get(f"{signup_url()}?step=2")
+        self.assertContains(response, 'value="butchery"')
+        self.assertContains(response, 'value="mixed_retail"')

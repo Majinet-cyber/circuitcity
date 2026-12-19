@@ -1,0 +1,62 @@
+{% extends "base.html" %}
+{% block title %}Time-away policy{% endblock %}
+{% block content %}
+{% include "inventory/_time_style.html" %}
+<style>
+.tr .chk{display:flex;gap:10px;align-items:flex-start;min-height:44px;padding:8px 0;font-weight:600}
+.tr .chk input{width:20px;height:20px;flex:none;margin-top:2px}
+.tr .money{display:none}.tr form.paid .money{display:block}
+</style>
+<div class="tr" style="max-width:760px" data-testid="time-policy">
+  <a class="back" href="{% url 'inventory:time_logs' %}"><i class="bi bi-arrow-left"></i> Time Logs</a>
+  <h1>Time-away policy</h1>
+  <p class="lead">Off unless you turn it on. It notes time away beyond what you allow, for a manager to review. It never deducts anything by itself.</p>
+
+  {% for c in cards %}
+  <section class="box" data-testid="policy-{{ c.store.id }}">
+    <div class="hd"><b>{{ c.store.name }}</b>{% if c.policy.enabled %}<span class="pill ok">On</span>{% else %}<span class="pill">Off</span>{% endif %}</div>
+    {% if c.policy %}<div class="mut">Version {{ c.policy.version }}, from {{ c.policy.effective_at|date:"j M Y, H:i" }}{% if c.policy.created_by %} by {{ c.policy.created_by.get_full_name|default:c.policy.created_by.username }}{% endif %}.</div>{% endif %}
+    {% if c.error %}<div class="err" role="alert" style="margin-top:10px">{{ c.error }}</div>{% endif %}
+    <form method="post" class="{% if c.v.method == 'per_minute' %}paid{% endif %}" data-policy>{% csrf_token %}
+      <input type="hidden" name="store" value="{{ c.store.id }}">
+      <label class="chk"><input type="checkbox" name="on" value="1" {% if c.v.on %}checked{% endif %}> Note time away at this store for review</label>
+      <label class="f" for="g{{ c.store.id }}">Minutes allowed each time</label>
+      <input id="g{{ c.store.id }}" type="number" name="grace" min="0" max="240" inputmode="numeric" value="{{ c.v.grace }}" required style="width:120px">
+      <label class="f" for="m{{ c.store.id }}" style="margin-top:12px">After that</label>
+      <select id="m{{ c.store.id }}" name="method">
+        <option value="flag" {% if c.v.method == 'flag' %}selected{% endif %}>Only note it</option>
+        <option value="per_minute" {% if c.v.method == 'per_minute' %}selected{% endif %}>Note it and propose a deduction</option>
+      </select>
+      <div class="money">
+        <div class="row-f" style="margin-top:12px">
+          <div><label class="f" for="r{{ c.store.id }}">MWK for each minute</label><input id="r{{ c.store.id }}" name="rate" inputmode="decimal" value="{{ c.v.rate }}" style="width:150px"></div>
+          <div><label class="f" for="x{{ c.store.id }}">Most in one day (MWK)</label><input id="x{{ c.store.id }}" name="max_per_day" inputmode="decimal" value="{{ c.v.max_per_day }}" style="width:170px"></div>
+        </div>
+        <label class="f" for="a{{ c.store.id }}" style="margin-top:12px">What allows you to deduct pay?</label>
+        <textarea id="a{{ c.store.id }}" name="authority" maxlength="2000" placeholder="For example: signed contract, section 7">{{ c.v.authority }}</textarea>
+        <div class="mut">The law limits what an employer may deduct. Ask your labour office or lawyer before you rely on this. Staff see this text.</div>
+      </div>
+      {% if staff %}<details style="margin-top:10px" {% if c.v.exempt %}open{% endif %}><summary style="cursor:pointer;font-weight:700;min-height:32px">People this doesn't apply to</summary>
+        {% for id, name in staff %}<label class="chk"><input type="checkbox" name="exempt" value="{{ id }}" {% if id in c.v.exempt %}checked{% endif %}> {{ name }}</label>{% endfor %}</details>{% endif %}
+      <button class="btn2 go" type="submit" style="margin-top:12px">Save</button>
+    </form>
+  </section>
+  {% empty %}<div class="box">No stores yet.</div>{% endfor %}
+
+  <section class="box mut">
+    <b style="color:#0f172a">What is never counted</b>
+    <ul style="padding-left:18px;margin:6px 0 0">
+      <li>Breaks and off-site work</li>
+      <li>Any time the phone was silent, locked or without signal</li>
+      <li>Times someone tapped in by hand, or a manager corrected</li>
+      <li>Anything that happened before you saved the policy</li>
+    </ul>
+  </section>
+</div>
+<script>
+document.querySelectorAll('[data-policy]').forEach(function (f) {
+  f.method_ = f.querySelector('[name=method]');
+  f.method_.addEventListener('change', function () { f.classList.toggle('paid', f.method_.value === 'per_minute'); });
+});
+</script>
+{% endblock %}

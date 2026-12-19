@@ -1,0 +1,60 @@
+{% load humanize %}<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Sale recorded · {{ business_name }}</title>
+</head>
+<body style="margin:0;background:#f4f5fb;color:#1b203a;font:15px/1.5 Arial,sans-serif">
+  <div style="max-width:540px;margin:0 auto;padding:16px 10px">
+    <div style="background:#21234b;color:#fff;border-radius:18px 18px 0 0;padding:22px;overflow-wrap:anywhere">
+      <div style="font-size:14px;font-weight:bold;color:#ffaf75">Emajinet{% if vertical %} &nbsp;·&nbsp; {{ vertical }}{% endif %}</div>
+      <h1 style="margin:6px 0 4px;font-size:22px;line-height:1.25">{{ business_name|default:"Your business" }}</h1>
+      <div style="font-size:13px;color:#e1e4f9">{{ time_label|default:"" }}{% if location_name %} &nbsp;·&nbsp; {{ location_name }}{% endif %}</div>
+    </div>
+    <div style="border:1px solid #e2e5ef;border-top:0;border-radius:0 0 18px 18px;background:white;padding:20px;overflow-wrap:anywhere">
+      <div style="padding:15px;background:#e2f8ed;color:#075c47;border-radius:12px">
+        <strong style="font-size:14px">✓ Sale recorded</strong>
+        <div style="font-size:24px;font-weight:bold;margin:3px 0">{% if revenue %}{{ currency|default:"MWK" }} {{ revenue|floatformat:"-2"|intcomma }}{% elif total %}{{ currency|default:"MWK" }} {{ total|floatformat:"-2"|intcomma }}{% else %}Amount unavailable{% endif %}</div>
+        <div style="font-size:13px">Receipt {{ sale_ref|default:"—" }}</div>
+      </div>
+      {% if agent_name %}<p style="font-size:14px;color:#49536b">Recorded by <strong>{{ agent_name }}</strong></p>{% endif %}
+      <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="font-size:14px;border-collapse:collapse;table-layout:fixed">
+        {% for line in lines %}
+        <tr>
+          <td width="56%" style="border-top:1px solid #e7e9f3;padding:12px 6px 12px 0;vertical-align:top;word-break:break-word">
+            <b>{{ line.name }}</b>
+            {% if line.quantity %}<div style="color:#5d6781;font-size:13px">Qty {{ line.quantity_label }}{% if line.unit_price %} × {{ currency|default:"MWK" }} {{ line.unit_price|floatformat:"-2"|intcomma }}{% endif %}</div>{% endif %}
+            {% if line.stock_left is not None %}<div style="color:#285396;font-size:13px;margin-top:4px">Stock left · <strong>{{ line.stock_left }}</strong></div>{% endif %}
+            {% if line.identifier %}<div style="font-size:12px;color:#5d6781">{% if line.is_imei %}IMEI {% endif %}{{ line.identifier }}</div>{% endif %}
+          </td>
+          <td align="right" style="border-top:1px solid #e7e9f3;padding:12px 0;vertical-align:top"><b>{% if line.amount is not None %}{{ currency|default:"MWK" }} {{ line.amount|floatformat:"-2"|intcomma }}{% else %}—{% endif %}</b>
+            {% if lines|length > 1 and line.profit is not None %}<div style="color:#49536b;font-size:13px;margin-top:4px">Profit<br>{{ currency|default:"MWK" }} {{ line.profit|floatformat:"-2"|intcomma }}</div>{% endif %}
+          </td>
+        </tr>
+        {% empty %}
+        <tr><td>{{ product_name }} × {{ quantity|default:1 }}{% if imei %} · IMEI {{ imei }}{% endif %}</td></tr>
+        {% endfor %}
+      </table>
+      {% if payments or payment_method %}
+      <div style="border-top:1px solid #e7e9f3;padding-top:14px;font-size:14px">
+        <strong>Payment</strong>
+        {% for payment in payments %}
+        <div style="padding-top:5px;{% if payment.label == 'Credit' %}color:#934810{% endif %}">{% if payment.label == 'Credit' %}On credit{% else %}{{ payment.label }}{% endif %} &nbsp;·&nbsp; <b>{{ currency|default:"MWK" }} {{ payment.amount|floatformat:"-2"|intcomma }}</b></div>
+        {% empty %}<div>{{ payment_method }}</div>{% endfor %}
+      </div>
+      {% endif %}
+      {% if cost and profit %}
+      <div style="background:#f3f1ff;border-radius:12px;padding:13px;margin-top:16px;font-size:14px">
+        Cost of goods &nbsp;·&nbsp; {{ currency|default:"MWK" }} {{ cost|floatformat:"-2"|intcomma }}<br>
+        <strong>Gross profit &nbsp;·&nbsp; {{ currency|default:"MWK" }} {{ profit|floatformat:"-2"|intcomma }}</strong>{% if profit_margin %} ({{ profit_margin|floatformat:"-2" }}%){% endif %}
+      </div>
+      {% elif lines %}
+      <p style="font-size:13px;color:#5d6781">Gross profit unavailable · Cost not recorded for every item.</p>
+      {% endif %}
+      {% if sale_url %}<p><a href="{{ sale_url }}" style="color:#a93907;font-weight:bold">View sales</a></p>{% endif %}
+    </div>
+    <p style="text-align:center;color:#5d6781;font-size:12px">Emajinet · Sale notification for {{ business_name }}</p>
+  </div>
+</body>
+</html>

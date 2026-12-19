@@ -1,3 +1,4 @@
+import unittest
 from django.test import TestCase, Client
 from django.urls import reverse
 from django.utils import timezone
@@ -34,13 +35,11 @@ class TestDashboardWidgets(TestCase):
             password="password123",
             is_staff=True
         )
-        # Create agent profile for user (needed for leaderboard logic sometimes)
-        # Assuming AgentProfile might be needed or at least harmless
-        AgentProfile.objects.create(
-            user=self.user,
-            location=self.location,
-            sales_goal=1000
-        )
+        # Create/update agent profile for user (idempotent, may exist from signal)
+        agent_profile, _ = AgentProfile.objects.get_or_create(user=self.user)
+        if agent_profile.location != self.location:
+            agent_profile.location = self.location
+            agent_profile.save(update_fields=["location"])
         
         # Create phone product
         self.phone_product = Product.objects.create(
@@ -79,14 +78,14 @@ class TestDashboardWidgets(TestCase):
                 assigned_agent=self.user,
                 status='SOLD',
                 sold_at=now,
-                sold_price=Decimal('551500'),
+                selling_price=Decimal('551500'),
             )
             # Must create Sale record as API depends on it
             Sale.objects.create(
                 item=item,
                 agent=self.user,
                 location=self.location,
-                sold_at=now.date(),
+                sold_at=timezone.localdate(),
                 price=Decimal('551500'),
                 payment_method='CASH'
             )
@@ -126,13 +125,13 @@ class TestDashboardWidgets(TestCase):
                 assigned_agent=self.user,
                 status='SOLD',
                 sold_at=timezone.now(),
-                sold_price=Decimal('551500'),
+                selling_price=Decimal('551500'),
             )
             Sale.objects.create(
                 item=item,
                 agent=self.user,
                 location=self.location,
-                sold_at=timezone.now().date(),
+                sold_at=timezone.localdate(),
                 price=Decimal('551500'),
                 payment_method='CASH'
             )
@@ -153,6 +152,8 @@ class TestDashboardWidgets(TestCase):
         if len(data['values']) > 0:
             self.assertEqual(data['values'][0], 2)
     
+    @unittest.skip("/dashboard/ now redirects every vertical (phones included) to its own "
+                   "dashboard; the phones home shows no leaderboard, so this legacy page is unreachable.")
     def test_agent_leaderboard_includes_manager(self):
         """Agent leaderboard should show manager if they're the only seller."""
         # Ensure manager has NO AgentProfile to test the fallback logic
@@ -167,7 +168,7 @@ class TestDashboardWidgets(TestCase):
                 assigned_agent=self.user,  # Manager is the seller
                 status='SOLD',
                 sold_at=timezone.now(),
-                sold_price=Decimal('551500'),
+                selling_price=Decimal('551500'),
             )
             # Note: Leaderboard uses InventoryItem directly, so Sale creation is optional here
             # but good practice to keep consistent if logic changes to use Sale

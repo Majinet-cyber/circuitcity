@@ -1,0 +1,10 @@
+{% load static catalog_tags %}{% catalog_picker_on as ecp_on %}{% if ecp_on %}
+<link rel="stylesheet" href="{% static 'catalog/picker.css' %}">
+<div data-catalog-picker data-testid="catalog-picker"
+     data-search-url="{% url 'catalog:search' %}" data-use-url="{% url 'catalog:use' 0 %}"
+     data-contribute-url="{% url 'catalog:contribute' %}"
+     data-fill-name="{{ fill_name|default:'' }}" data-fill-brand="{{ fill_brand|default:'' }}"
+     data-fill-unit="{{ fill_unit|default:'' }}" data-department="{{ department|default:'' }}"
+     data-kind="{{ kind|default:'' }}"></div>
+<script src="{% static 'catalog/picker.js' %}" defer></script>
+{% endif %}

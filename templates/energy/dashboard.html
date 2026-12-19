@@ -1,0 +1,645 @@
+{% extends "base.html" %}
+{% load ui_icons %}
+{% load humanize %}
+{% load static %}
+
+{% block title %}Energy Command Center – {{ business.name }}{% endblock %}
+
+{% block content %}
+{% load identity_tags %}{% identity_card %}
+<style>
+  :root {
+    --en-green:    #059669;
+    --en-green-lt: #ecfdf5;
+    --en-amber:    #d97706;
+    --en-red:      #dc2626;
+    --en-slate:    #0f172a;
+    --en-muted:    #64748b;
+    --en-border:   #e2e8f0;
+    --en-radius:   14px;
+    --en-shadow:   0 2px 8px rgba(15,23,42,.07);
+    --en-shadow-lg:0 8px 24px rgba(15,23,42,.10);
+  }
+
+  /* ── HERO ── */
+  .en-hero {
+    background: linear-gradient(135deg, #0f172a 0%, #064e3b 50%, #059669 100%);
+    border-radius: var(--en-radius);
+    padding: 2rem 2.25rem 1.75rem;
+    position: relative; overflow: hidden;
+    margin-bottom: 1.75rem; color: #fff;
+  }
+  .en-hero::before {
+    content:''; position:absolute; top:-60px; right:-60px;
+    width:260px; height:260px;
+    background: radial-gradient(circle, rgba(16,185,129,.25) 0%, transparent 70%);
+    pointer-events:none;
+  }
+  .en-hero-inner { position:relative; z-index:1; }
+  .en-hero-eyebrow {
+    font-size:.68rem; font-weight:700; letter-spacing:.1em;
+    text-transform:uppercase; color:rgba(255,255,255,.5); margin-bottom:.35rem;
+    display:flex; align-items:center; gap:.5rem;
+  }
+  .en-hero-title {
+    font-size:1.65rem; font-weight:800; color:#fff; line-height:1.15; margin-bottom:.25rem;
+  }
+  .en-hero-sub { font-size:.85rem; color:rgba(255,255,255,.6); margin-bottom:1rem; }
+  .en-hero-actions { display:flex; gap:.6rem; flex-wrap:wrap; margin-top:1.25rem; }
+  .en-hero-btn-primary {
+    background:rgba(255,255,255,.95); color:#064e3b;
+    border:none; border-radius:999px; padding:.42rem 1rem;
+    font-size:.8rem; font-weight:700; text-decoration:none;
+    display:inline-flex; align-items:center; gap:.3rem;
+    transition:all .15s; box-shadow:0 2px 8px rgba(0,0,0,.15);
+  }
+  .en-hero-btn-primary:hover { background:#fff; color:var(--en-green); transform:translateY(-1px); }
+  .en-hero-btn-ghost {
+    background:rgba(255,255,255,.1); color:rgba(255,255,255,.9);
+    border:1px solid rgba(255,255,255,.18); border-radius:999px; padding:.42rem 1rem;
+    font-size:.8rem; font-weight:600; text-decoration:none;
+    display:inline-flex; align-items:center; gap:.3rem; transition:all .15s;
+  }
+  .en-hero-btn-ghost:hover { background:rgba(255,255,255,.18); color:#fff; }
+
+  /* ── HERO STAT ROW ── */
+  .en-hero-stats {
+    display:flex; gap:1.5rem; flex-wrap:wrap; margin-top:.75rem;
+    padding-top:.85rem; border-top:1px solid rgba(255,255,255,.1);
+  }
+  .en-hero-stat-val {
+    font-size:1.3rem; font-weight:800; color:#fff; line-height:1.1;
+  }
+  .en-hero-stat-lbl {
+    font-size:.65rem; font-weight:700; text-transform:uppercase;
+    letter-spacing:.06em; color:rgba(255,255,255,.55); margin-top:.1rem;
+  }
+
+  /* ── PRIMARY KPI GRID (3 major cards) ── */
+  .en-kpi3 {
+    display:grid; grid-template-columns:repeat(3, minmax(0, 1fr)); gap:1rem; margin-bottom:1.5rem;
+  }
+  @media(max-width:640px) { .en-kpi3 { grid-template-columns:1fr; } }
+  @media(min-width:641px) and (max-width:900px) { .en-kpi3 { grid-template-columns:repeat(3, minmax(0, 1fr)); } }
+
+  .en-kpi3-card {
+    background:#fff; border-radius:var(--en-radius); border:1px solid var(--en-border);
+    padding:1.25rem 1.1rem; box-shadow:var(--en-shadow); position:relative; overflow:hidden;
+    transition:transform .15s, box-shadow .15s;
+  }
+  .en-kpi3-card:hover { transform:translateY(-2px); box-shadow:var(--en-shadow-lg); }
+  .en-kpi3-card .kv { font-size:2rem; font-weight:800; color:var(--en-slate); line-height:1.1; }
+  .en-kpi3-card .kl {
+    font-size:.68rem; font-weight:700; text-transform:uppercase;
+    letter-spacing:.07em; color:var(--en-muted); margin-top:.3rem;
+  }
+  .en-kpi3-card .ks { font-size:.72rem; color:#94a3b8; margin-top:.15rem; }
+  .en-kpi3-card .kv.money { font-size:1.4rem; }
+  .en-kpi3-card .kv.green  { color:var(--en-green); }
+  .en-kpi3-card .kv.amber  { color:var(--en-amber); }
+  .en-kpi3-card .kv.red    { color:var(--en-red); }
+
+  /* accent bar */
+  .en-kpi3-card::before {
+    content:''; position:absolute; left:0; top:0; bottom:0; width:3px; border-radius:2px 0 0 2px;
+  }
+  .en-kpi3-card.accent-green::before { background:var(--en-green); }
+  .en-kpi3-card.accent-amber::before { background:var(--en-amber); }
+  .en-kpi3-card.accent-red::before   { background:var(--en-red); }
+
+  /* ── SECONDARY KPI ROW ── */
+  .en-kpi-row {
+    display:grid; grid-template-columns:repeat(4, minmax(0, 1fr)); gap:.75rem; margin-bottom:1.5rem;
+  }
+  @media(max-width:768px) { .en-kpi-row { grid-template-columns:repeat(2, minmax(0, 1fr)); } }
+  .en-kpi-sm {
+    background:#fff; border:1px solid var(--en-border); border-radius:12px;
+    padding:.85rem .9rem; box-shadow:0 1px 4px rgba(15,23,42,.04); text-align:center;
+  }
+  .en-kpi-sm .kv { font-size:1.4rem; font-weight:800; color:var(--en-slate); line-height:1.1; }
+  .en-kpi-sm .kl { font-size:.62rem; font-weight:700; text-transform:uppercase; letter-spacing:.06em; color:var(--en-muted); margin-top:.2rem; }
+
+  /* ── SECTION CARD ── */
+  .en-card {
+    background:#fff; border-radius:var(--en-radius); border:1px solid var(--en-border);
+    padding:1.35rem; box-shadow:var(--en-shadow);
+  }
+  .en-section-hdr {
+    display:flex; align-items:center; justify-content:space-between; margin-bottom:1rem;
+  }
+  .en-section-title {
+    font-size:.7rem; font-weight:700; text-transform:uppercase;
+    letter-spacing:.08em; color:var(--en-muted); margin:0;
+  }
+  .en-section-link { font-size:.78rem; color:var(--en-green); text-decoration:none; font-weight:600; }
+  .en-section-link:hover { text-decoration:underline; }
+
+  /* ── CHART ── */
+  .chart-container { position:relative; height:240px; }
+  .chart-container-lg { position:relative; height:280px; }
+
+  /* ── STOCK-IN CARDS ── */
+  .stock-in-grid {
+    display:grid; grid-template-columns:repeat(auto-fill,minmax(min(128px, 100%),1fr)); gap:.65rem;
+  }
+  .stock-card {
+    display:flex; flex-direction:column; align-items:center; justify-content:center;
+    text-align:center; gap:.4rem;
+    background:#fff; border-radius:12px; border:1px solid var(--en-border);
+    padding:.9rem .6rem; text-decoration:none; color:inherit;
+    transition:all .15s; box-shadow:0 1px 4px rgba(15,23,42,.04);
+    cursor:pointer; min-height:100px;
+  }
+  .stock-card:hover {
+    border-color:var(--en-green); box-shadow:0 4px 16px rgba(5,150,105,.12);
+    transform:translateY(-2px); color:inherit;
+  }
+  .stock-card-icon { font-size:1.7rem; line-height:1; }
+  .stock-card-label { font-size:.77rem; font-weight:700; color:var(--en-slate); line-height:1.3; }
+  .stock-card-sub { font-size:.66rem; color:var(--en-muted); }
+  .stock-card.primary { border-color:rgba(5,150,105,.25); background:linear-gradient(135deg,#f0fdf4,#fff); }
+
+  /* ── INSIGHT PILLS ── */
+  .insight-pill {
+    padding:.5rem .85rem; border-radius:8px; margin-bottom:.35rem;
+    font-size:.82rem; display:flex; align-items:center; gap:.5rem;
+  }
+  .insight-warning { background:#fff7ed; border:1px solid #fed7aa; color:#9a3412; }
+  .insight-info    { background:#eff6ff; border:1px solid #bfdbfe; color:#1e40af; }
+  .insight-success { background:#f0fdf4; border:1px solid #bbf7d0; color:#166534; }
+
+  /* ── SYSTEM HEALTH ROWS ── */
+  .health-row {
+    display:flex; align-items:center; gap:.75rem;
+    padding:.6rem .75rem; border-bottom:1px solid #f1f5f9;
+    transition:background .1s ease;
+  }
+  .health-row:last-child { border-bottom:none; }
+  .health-row:hover { background:#f8fafc; }
+  .health-name { flex:1; font-size:.84rem; font-weight:600; color:var(--en-slate); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .health-pct  { font-size:.82rem; font-weight:700; width:3rem; text-align:right; flex-shrink:0; }
+  .health-bar  { width:70px; height:5px; border-radius:3px; background:#e2e8f0; overflow:hidden; flex-shrink:0; }
+  .health-bar-fill { height:100%; border-radius:3px; transition:width .4s ease; }
+  .health-badge {
+    display:inline-block; padding:.15rem .5rem; border-radius:999px;
+    font-size:.63rem; font-weight:700; letter-spacing:.04em; text-transform:uppercase; flex-shrink:0;
+  }
+  .hb-healthy { background:#f0fdf4; color:#059669; border:1px solid #bbf7d0; }
+  .hb-warning { background:#fffbeb; color:#d97706; border:1px solid #fde68a; }
+  .hb-offline { background:#fef2f2; color:#dc2626; border:1px solid #fca5a5; }
+
+  /* ── ALERT LIST ── */
+  .al-row {
+    display:flex; align-items:center; gap:.65rem;
+    padding:.55rem .65rem; border-bottom:1px solid #f1f5f9;
+    transition:background .1s ease;
+  }
+  .al-row:last-child { border-bottom:none; }
+  .al-row:hover { background:#f8fafc; }
+  .al-sev {
+    width:6px; height:6px; border-radius:50%; flex-shrink:0; margin-top:1px;
+  }
+  .al-sev.critical { background:#dc2626; }
+  .al-sev.high     { background:#d97706; }
+  .al-sev.medium   { background:#ca8a04; }
+  .al-sev.low      { background:#059669; }
+  .al-icon {
+    width:26px; height:26px; border-radius:6px; display:flex; align-items:center;
+    justify-content:center; font-size:.85rem; flex-shrink:0;
+  }
+  .al-icon.critical { background:#fef2f2; }
+  .al-icon.high     { background:#fff7ed; }
+  .al-icon.medium   { background:#fffbeb; }
+  .al-icon.low      { background:#f0fdf4; }
+  .al-msg { flex:1; font-size:.82rem; font-weight:600; color:var(--en-slate); min-width:0; }
+  .al-sub { font-size:.7rem; color:var(--en-muted); }
+  .al-time { font-size:.67rem; color:#94a3b8; white-space:nowrap; flex-shrink:0; }
+
+  /* ── ASSET RISK ROW ── */
+  .risk-row {
+    display:flex; align-items:center; gap:.65rem;
+    padding:.55rem .65rem; border-bottom:1px solid #f1f5f9;
+  }
+  .risk-row:last-child { border-bottom:none; }
+  .risk-icon {
+    width:32px; height:32px; border-radius:8px; background:#fef2f2;
+    display:flex; align-items:center; justify-content:center; font-size:.95rem; flex-shrink:0;
+  }
+  .risk-bar  { flex:1; height:5px; border-radius:3px; background:#e2e8f0; overflow:hidden; }
+  .risk-fill { height:100%; border-radius:3px; }
+
+  /* ── SIMULATION PANEL ── */
+  .sim-panel {
+    background:linear-gradient(135deg, #faf5ff 0%, #ede9fe 100%);
+    border:1px solid #ddd6fe; border-radius:var(--en-radius); padding:1.35rem;
+  }
+  .sim-card {
+    background:#fff; border:1.5px solid #e9d5ff; border-radius:10px;
+    padding:.9rem 1rem; cursor:pointer; transition:border-color .15s ease, box-shadow .15s ease;
+    user-select:none;
+  }
+  .sim-card:hover {
+    border-color:#8b5cf6; box-shadow:0 0 0 3px rgba(139,92,246,.12);
+  }
+  .sim-card-title { font-weight:700; font-size:.84rem; color:var(--en-slate); margin-bottom:.25rem; }
+  .sim-card-desc  { font-size:.76rem; color:var(--en-muted); line-height:1.5; }
+  .sim-result {
+    margin-top:.55rem; padding:.45rem .65rem; border-radius:7px;
+    font-size:.77rem; display:none;
+  }
+  .sim-result.show { display:block; }
+  .sim-green  { background:#f0fdf4; color:#166534; }
+  .sim-blue   { background:#eff6ff; color:#1e40af; }
+  .sim-amber  { background:#fef3c7; color:#92400e; }
+
+  /* ── CHART TOGGLE PILLS ── */
+  .chart-toggles { display:flex; gap:.25rem; }
+  .ct-pill {
+    padding:.22rem .6rem; border-radius:999px; font-size:.7rem; font-weight:600;
+    cursor:pointer; border:1px solid #e2e8f0; background:transparent;
+    color:#64748b; transition:all .12s ease;
+  }
+  .ct-pill.active { background:#059669; color:#fff; border-color:#059669; }
+  .ct-pill:hover:not(.active) { border-color:#059669; color:#059669; }
+
+  /* ── TREND BADGE ── */
+  .trend-badge {
+    display:inline-flex; align-items:center; gap:.2rem;
+    font-size:.7rem; font-weight:700; padding:.15rem .45rem; border-radius:999px;
+  }
+  .trend-up   { background:#f0fdf4; color:#059669; }
+  .trend-down { background:#fef2f2; color:#dc2626; }
+</style>
+
+<style>
+  .en-tools{display:grid;gap:.6rem;grid-template-columns:repeat(auto-fill,minmax(min(190px,100%),1fr))}
+  .en-tool{display:flex;gap:.65rem;align-items:center;padding:.7rem .8rem;border:1px solid var(--en-border);border-radius:12px;text-decoration:none;color:var(--en-slate);background:#fff}
+  .en-tool:hover{border-color:#93c5fd;background:#f8fbff}
+  .en-tool .ti{width:34px;height:34px;border-radius:9px;background:#eff6ff;color:#1d4ed8;display:grid;place-items:center;font-size:1.05rem;flex:0 0 34px}
+  .en-tool b{display:block;font-size:.84rem}
+  .en-tool small{display:block;font-size:.7rem;color:var(--en-muted)}
+  .en-chipset{display:flex;flex-wrap:wrap;gap:.45rem;margin-top:.8rem;padding-top:.8rem;border-top:1px solid #f1f5f9}
+  .en-chip{display:inline-flex;align-items:center;gap:.35rem;font-size:.76rem;font-weight:600;padding:.35rem .7rem;border:1px solid var(--en-border);border-radius:999px;text-decoration:none;color:#334155;background:#fff}
+  .en-chip:hover{border-color:#93c5fd;color:#1d4ed8}
+  .en-setup{display:grid;gap:.6rem;grid-template-columns:repeat(auto-fill,minmax(min(200px,100%),1fr))}
+  .en-step{display:flex;gap:.6rem;align-items:center;padding:.7rem .8rem;border:1px solid var(--en-border);border-radius:12px;text-decoration:none;color:var(--en-slate);font-size:.84rem;font-weight:600;background:#fff}
+  .en-step .n{width:26px;height:26px;border-radius:50%;border:2px solid #cbd5e1;display:grid;place-items:center;flex:0 0 26px;font-size:.75rem}
+  .en-step.done{color:var(--en-muted)} .en-step.done .n{background:var(--en-green);border-color:var(--en-green);color:#fff}
+  .en-attn{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:.45rem}
+  .en-attn li{display:flex;gap:.55rem;align-items:flex-start;padding:.55rem .7rem;border-radius:9px;font-size:.82rem;background:#f8fafc;color:#334155}
+  .en-attn li.risk{background:#fff1f2;color:#991b1b} .en-attn li.warning{background:#fff7ed;color:#9a3412} .en-attn li.success{background:#f0fdf4;color:#166534}
+  .en-mini{display:grid;gap:.75rem;grid-template-columns:repeat(4,minmax(0,1fr))}
+  @media(max-width:768px){.en-mini{grid-template-columns:repeat(2,minmax(0,1fr))}}
+  .en-mini .v{font-size:1.15rem;font-weight:800;color:var(--en-slate)} .en-mini .l{font-size:.66rem;font-weight:700;color:var(--en-muted);text-transform:uppercase;letter-spacing:.04em}
+  .en-mini .s{font-size:.7rem;color:#94a3b8}
+</style>
+
+<div class="container-fluid py-4" data-vertical="energy" data-testid="energy-dashboard">
+
+  {# ── 1. HERO ── #}
+  <div class="en-hero mb-4">
+    <div class="en-hero-inner">
+      <div class="d-flex align-items-start justify-content-between gap-3 flex-wrap">
+        <div style="flex:1; min-width:220px;">
+          <div class="en-hero-eyebrow">{{ business.name }} &nbsp;·&nbsp; {% now "j F Y" %}</div>
+          <h1 class="en-hero-title">Energy Command Center</h1>
+          <div class="en-hero-sub">Sites, systems and sales in one place</div>
+          <div class="en-hero-stats">
+            <div><div class="en-hero-stat-val">{{ stats.active_sites|default:0 }}</div><div class="en-hero-stat-lbl">Active sites</div></div>
+            <div><div class="en-hero-stat-val">{{ stats.installed_capacity|default:0|floatformat:1 }} kW</div><div class="en-hero-stat-lbl">Installed</div></div>
+            <div><div class="en-hero-stat-val">{{ stats.generation_this_month|default:0|floatformat:0|intcomma }} kWh</div><div class="en-hero-stat-lbl">Generated this month</div></div>
+            {% if commerce %}<div><div class="en-hero-stat-val">MWK {{ commerce.revenue_this_month|default:0|floatformat:0|intcomma }}</div><div class="en-hero-stat-lbl">Sales this month</div></div>{% endif %}
+          </div>
+          <div class="en-hero-actions">
+            <a href="{% url 'verticals:energy_sell' %}" class="en-hero-btn-primary"><i class="bi bi-cart-plus"></i> Sell</a>
+            <a href="{% url 'verticals:energy_site_create' %}" class="en-hero-btn-ghost"><i class="bi bi-geo-alt"></i> Add site</a>
+            <a href="{% url 'verticals:energy_sizing_create' %}" class="en-hero-btn-ghost"><i class="bi bi-calculator"></i> Size a system</a>
+            <a href="{% url 'verticals:energy_alerts' %}" class="en-hero-btn-ghost"><i class="bi bi-bell"></i> Alerts{% if stats.critical_alerts %}<span style="background:#ef4444;color:#fff;font-size:.6rem;font-weight:700;padding:.1rem .4rem;border-radius:999px;margin-left:.3rem;">{{ stats.critical_alerts }}</span>{% endif %}</a>
+          </div>
+        </div>
+        {% if recent_readings %}
+        <div style="width:200px; flex-shrink:0; display:flex; flex-direction:column; align-items:flex-end;">
+          <canvas id="heroMiniChart" height="80" style="width:200px;max-width:200px;"></canvas>
+          <div style="font-size:.68rem;color:rgba(255,255,255,.55);margin-top:.35rem;">Last 7 days generation (kWh)</div>
+        </div>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+
+  {# ── 2. SETUP (until the four basics exist) ── #}
+  {% if setup_done < 4 %}
+  <div class="en-card mb-4" data-testid="energy-setup">
+    <div class="en-section-hdr"><p class="en-section-title mb-0"><i class="bi bi-flag"></i> Set up your workspace</p><span style="font-size:.75rem;color:var(--en-muted)">{{ setup_done }} of 4 done</span></div>
+    <div class="en-setup">
+      {% for st in setup_steps %}
+      <a class="en-step{% if st.done %} done{% endif %}" href="{% url st.url %}"><span class="n">{% if st.done %}<i class="bi bi-check-lg"></i>{% else %}{{ forloop.counter }}{% endif %}</span>{{ st.label }}</a>
+      {% endfor %}
+    </div>
+  </div>
+  {% endif %}
+
+  {# ── 3. KEY FIGURES ── #}
+  {% if not is_new_workspace %}
+  <div class="en-kpi3 mb-4">
+    <div class="en-kpi3-card accent-green">
+      <div class="kv green">{{ stats.active_sites|default:0 }}</div>
+      <div class="kl">Active sites</div>
+      <div class="ks">of {{ stats.total_sites|default:0 }} · {{ stats.operational_assets|default:0 }} assets running</div>
+    </div>
+    <div class="en-kpi3-card accent-green">
+      <div class="kv money green">MWK {{ stats.savings_this_month|default:0|floatformat:0|intcomma }}</div>
+      <div class="kl">Customer savings this month</div>
+      <div class="ks">MWK {{ stats.cumulative_savings|default:0|floatformat:0|intcomma }} to date</div>
+    </div>
+    <div class="en-kpi3-card {% if stats.critical_alerts > 0 %}accent-red{% elif stats.maintenance_overdue > 0 %}accent-amber{% else %}accent-green{% endif %}">
+      <div class="kv {% if stats.critical_alerts > 0 %}red{% elif stats.maintenance_overdue > 0 %}amber{% else %}green{% endif %}">{% if stats.critical_alerts > 0 %}{{ stats.critical_alerts }}{% else %}{{ stats.maintenance_overdue|default:0 }}{% endif %}</div>
+      <div class="kl">{% if stats.critical_alerts > 0 %}Critical alerts{% elif stats.maintenance_overdue > 0 %}Maintenance due{% else %}All clear{% endif %}</div>
+      <div class="ks">Battery {{ stats.avg_battery_health|default:0 }}% · assets {{ stats.avg_asset_health|default:0 }}% healthy</div>
+    </div>
+  </div>
+  {% endif %}
+
+  {# ── 4. WHAT NEEDS ATTENTION + ALERTS ── #}
+  {% if intelligent_insights or decision_recommendations or recent_alerts %}
+  <div class="row g-4 mb-4">
+    <div class="col-12 col-lg-6">
+      <div class="en-card h-100">
+        <div class="en-section-hdr"><p class="en-section-title mb-0"><i class="bi bi-bullseye"></i> What needs attention</p><a href="{% url 'verticals:energy_copilot' %}" class="en-section-link">Copilot →</a></div>
+        <ul class="en-attn">
+          {% for rec in decision_recommendations %}<li class="{{ rec.type }}"><i class="bi {% if rec.type == 'risk' %}bi-exclamation-octagon{% elif rec.type == 'warning' %}bi-exclamation-triangle{% else %}bi-lightbulb{% endif %}"></i><span>{{ rec.text }}</span></li>{% endfor %}
+          {% for ins in intelligent_insights %}<li class="{{ ins.type }}"><i class="bi {% if ins.type == 'warning' %}bi-exclamation-triangle{% elif ins.type == 'success' %}bi-check-circle{% else %}bi-lightbulb{% endif %}"></i><span>{{ ins.text }}</span></li>{% endfor %}
+          {% if not decision_recommendations and not intelligent_insights %}<li class="success"><i class="bi bi-check-circle"></i><span>Nothing needs action right now.</span></li>{% endif %}
+        </ul>
+      </div>
+    </div>
+    <div class="col-12 col-lg-6">
+      <div class="en-card h-100">
+        <div class="en-section-hdr">
+          <p class="en-section-title mb-0"><i class="bi bi-bell"></i> Active alerts</p>
+          <div class="d-flex align-items-center gap-2">
+            <form method="post" action="{% url 'verticals:energy_trigger_alerts' %}" style="display:inline;">{% csrf_token %}
+              <button type="submit" class="btn btn-outline-secondary btn-sm rounded-pill" style="font-size:.7rem;padding:.2rem .65rem;"><i class="bi bi-arrow-clockwise me-1"></i>Scan</button>
+            </form>
+            <a href="{% url 'verticals:energy_alerts' %}" class="en-section-link">View all →</a>
+          </div>
+        </div>
+        {% if recent_alerts %}
+          {% for alert in recent_alerts %}
+          <div class="al-row">
+            <span class="al-sev {{ alert.severity }}"></span>
+            <div class="al-icon {{ alert.severity }}">{% if alert.severity == "critical" %}{% icon "dot-red" %}{% elif alert.severity == "high" %}{% icon "dot-orange" %}{% elif alert.severity == "medium" %}{% icon "dot-amber" %}{% else %}{% icon "dot-green" %}{% endif %}</div>
+            <div style="flex:1;min-width:0;"><div class="al-msg">{{ alert.title }}</div>{% if alert.site %}<div class="al-sub">{{ alert.site.name }}</div>{% endif %}</div>
+            <div class="al-time">{{ alert.created_at|timesince }} ago</div>
+          </div>
+          {% endfor %}
+        {% else %}
+          <div class="cc-empty-state"><div class="cc-empty-icon"><i class="bi bi-check-circle"></i></div><div class="cc-empty-msg">No active alerts</div></div>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+  {% endif %}
+
+  {# ── 5. SALES GAME (energy product sales) ── #}
+  {% include "partials/dashboard_game.html" %}
+
+  {# ── 6. OUTPUT + SYSTEM HEALTH ── #}
+  <div class="row g-4 mb-4">
+    <div class="col-12 {% if not is_new_workspace %}col-lg-7{% endif %}">
+      <div class="en-card h-100">
+        <div class="en-section-hdr mb-3">
+          <div>
+            <p class="en-section-title mb-0">Energy output</p>
+            <div style="font-size:.72rem;color:#64748b;margin-top:.2rem;">Generation and consumption from meter readings, last 30 days</div>
+          </div>
+          {% if recent_readings %}
+          <div class="chart-toggles">
+            <button class="ct-pill active" onclick="setChartPeriod('month',this)">Month</button>
+            <button class="ct-pill" onclick="setChartPeriod('week',this)">Week</button>
+            <button class="ct-pill" onclick="setChartPeriod('day',this)">Day</button>
+          </div>
+          {% endif %}
+        </div>
+        <div class="chart-container-lg"><canvas id="energyOutputChart"></canvas></div>
+        {% if forecast_summary.next_7_day_demand_kwh %}
+        <div class="en-mini mt-3 pt-3 border-top">
+          <div><div class="v">{{ forecast_summary.next_7_day_demand_kwh }} kWh</div><div class="l">Next 7 days</div></div>
+          <div><div class="v">{{ forecast_summary.next_30_day_demand_kwh }} kWh</div><div class="l">Next 30 days</div></div>
+          <div style="grid-column:span 2"><div class="s">{{ forecast_summary.explanation }} <a href="{% url 'verticals:energy_forecasting' %}">Forecasting →</a></div></div>
+        </div>
+        {% endif %}
+      </div>
+    </div>
+
+    {% if not is_new_workspace %}
+    <div class="col-12 col-lg-5">
+      <div class="en-card h-100">
+        <div class="en-section-hdr"><p class="en-section-title mb-0">System health</p><a href="{% url 'verticals:energy_assets' %}" class="en-section-link">All assets →</a></div>
+        {% with health=stats.avg_asset_health %}
+        <div class="health-row">
+          <span class="health-name">Overall system</span>
+          <div class="health-bar"><div class="health-bar-fill" style="width:{{ health }}%;background:{% if health >= 80 %}#10b981{% elif health >= 60 %}#f59e0b{% else %}#ef4444{% endif %};"></div></div>
+          <span class="health-pct">{{ health }}%</span>
+        </div>
+        {% endwith %}
+        {% with bh=stats.avg_battery_health %}
+        <div class="health-row">
+          <span class="health-name"><i class="bi bi-battery-half"></i> Battery banks</span>
+          <div class="health-bar"><div class="health-bar-fill" style="width:{{ bh }}%;background:{% if bh >= 80 %}#10b981{% elif bh >= 60 %}#f59e0b{% else %}#ef4444{% endif %};"></div></div>
+          <span class="health-pct">{{ bh }}%</span>
+        </div>
+        {% endwith %}
+        {% for site in sites_needing_attention %}
+        <div class="health-row">
+          <span class="health-name"><a href="{% url 'verticals:energy_site_detail' site.id %}" style="color:inherit;text-decoration:none;"><i class="bi bi-geo-alt"></i> {{ site.name }}</a></span>
+          <span class="health-pct" style="color:#dc2626;">{{ site.alert_count }} alert{{ site.alert_count|pluralize }}</span>
+          <span class="health-badge hb-offline">Attention</span>
+        </div>
+        {% endfor %}
+        {% for asset in high_risk_assets %}
+        <div class="risk-row">
+          <div class="risk-icon"><i class="bi {% if asset.asset_type == 'solar_panel' %}bi-sun{% elif asset.asset_type == 'battery' %}bi-battery-half{% elif asset.asset_type == 'inverter' %}bi-lightning-charge{% elif asset.asset_type == 'charge_controller' %}bi-plug{% else %}bi-cpu{% endif %}"></i></div>
+          <div style="flex:1;min-width:0;">
+            <div style="font-size:.82rem;font-weight:600;color:#0f172a;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">{{ asset }}</div>
+            <div class="risk-bar mt-1"><div class="risk-fill" style="width:{{ asset.risk_score }}%;background:{% if asset.risk_score >= 75 %}#ef4444{% elif asset.risk_score >= 50 %}#f97316{% else %}#f59e0b{% endif %};"></div></div>
+          </div>
+          <span style="font-size:.68rem;font-weight:700;color:#475569;">{{ asset.risk_score }}% risk</span>
+        </div>
+        {% endfor %}
+        {% if not sites_needing_attention and not high_risk_assets %}<div style="padding:.75rem .5rem;font-size:.82rem;color:#64748b;"><i class="bi bi-check-circle text-success"></i> No sites or assets at risk.</div>{% endif %}
+      </div>
+    </div>
+    {% endif %}
+  </div>
+
+  {# ── 7. SHOP: products, stock and recent sales ── #}
+  {% if commerce %}
+  <div class="en-card mb-4" data-testid="energy-shop">
+    <div class="en-section-hdr"><p class="en-section-title mb-0"><i class="bi bi-shop"></i> Shop</p><a href="{% url 'verticals:energy_catalog' %}" class="en-section-link">Products →</a></div>
+    <div class="en-mini mb-3">
+      <div><div class="v">MWK {{ commerce.revenue_this_month|default:0|floatformat:0|intcomma }}</div><div class="l">Sales this month</div><div class="s">{{ commerce.sales_this_month }} sale{{ commerce.sales_this_month|pluralize }}</div></div>
+      <div><div class="v">MWK {{ commerce.profit_this_month|default:0|floatformat:0|intcomma }}</div><div class="l">Gross profit</div></div>
+      <div><div class="v">{{ commerce.total_products|default:0 }}</div><div class="l">Products</div>{% if commerce.low_stock_products %}<div class="s" style="color:#d97706">{{ commerce.low_stock_products }} low stock</div>{% endif %}</div>
+      <div><div class="v">MWK {{ commerce.inventory_value|default:0|floatformat:0|intcomma }}</div><div class="l">Stock at cost</div></div>
+    </div>
+    {% if recent_energy_sales %}
+    {% for sale in recent_energy_sales|slice:":5" %}
+    <div class="al-row">
+      <div class="al-icon"><i class="bi bi-receipt"></i></div>
+      <div style="flex:1;min-width:0;"><div class="al-msg">{{ sale.product.name }}</div><div class="al-sub">×{{ sale.quantity }} {{ sale.product.unit }} · {{ sale.payment_method }}{% if sale.sold_by %} · {{ sale.sold_by.get_full_name|default:sale.sold_by.username }}{% endif %}</div></div>
+      <div style="text-align:right"><div style="font-size:.84rem;font-weight:700;color:#059669;">MWK {{ sale.total_amount|floatformat:0|intcomma }}</div><div class="al-time">{{ sale.sold_at|timesince }} ago</div></div>
+    </div>
+    {% endfor %}
+    {% else %}<div style="font-size:.82rem;color:#64748b;">No sales yet. <a href="{% url 'verticals:energy_sell' %}">Record the first one</a>.</div>{% endif %}
+  </div>
+  {% endif %}
+
+  {# ── 8. TOOLS (one place) ── #}
+  <div class="en-card mb-4" data-testid="energy-tools">
+    <div class="en-section-hdr"><p class="en-section-title mb-0"><i class="bi bi-tools"></i> Engineering tools</p></div>
+    <div class="en-tools">
+      <a class="en-tool" href="{% url 'verticals:energy_sizing_create' %}"><span class="ti"><i class="bi bi-calculator"></i></span><span><b>System sizing</b><small>Loads to panels, battery, inverter</small></span></a>
+      <a class="en-tool" href="{% url 'verticals:energy_wiring_intelligence' %}"><span class="ti"><i class="bi bi-diagram-3"></i></span><span><b>Wiring</b><small>12/24/48 V, series and parallel</small></span></a>
+      <a class="en-tool" href="{% url 'verticals:energy_cable_sizing' %}"><span class="ti"><i class="bi bi-rulers"></i></span><span><b>Cable sizing</b><small>Voltage drop to IEC</small></span></a>
+      <a class="en-tool" href="{% url 'verticals:energy_simulations' %}"><span class="ti"><i class="bi bi-sliders"></i></span><span><b>Simulations</b><small>What-if on your own systems</small></span></a>
+      <a class="en-tool" href="{% url 'verticals:energy_smart_grid' %}"><span class="ti"><i class="bi bi-grid-3x3-gap"></i></span><span><b>Mini-grid planner</b><small>Feeders and reliability</small></span></a>
+      <a class="en-tool" href="{% url 'verticals:energy_monitoring' %}"><span class="ti"><i class="bi bi-activity"></i></span><span><b>Monitoring</b><small>Live site readings</small></span></a>
+    </div>
+    <div class="en-chipset" aria-label="Register equipment">
+      <span style="font-size:.74rem;color:var(--en-muted);align-self:center">Register equipment:</span>
+      <a class="en-chip" href="{% url 'verticals:energy_asset_create' %}?prefill_type=solar_panel"><i class="bi bi-sun"></i> Solar panel</a>
+      <a class="en-chip" href="{% url 'verticals:energy_asset_create' %}?prefill_type=battery"><i class="bi bi-battery-charging"></i> Battery</a>
+      <a class="en-chip" href="{% url 'verticals:energy_asset_create' %}?prefill_type=inverter"><i class="bi bi-lightning-charge"></i> Inverter</a>
+      <a class="en-chip" href="{% url 'verticals:energy_asset_create' %}?prefill_type=charge_controller"><i class="bi bi-plug"></i> Charge controller</a>
+      <a class="en-chip" href="{% url 'verticals:energy_maintenance_create' %}"><i class="bi bi-wrench-adjustable"></i> Log maintenance</a>
+    </div>
+  </div>
+
+</div>
+
+{# ── SCRIPTS ── #}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<script>
+(function(){
+  'use strict';
+
+  /* ─── DATA from backend (guard against empty/null) ─── */
+  var labels   = {% if recent_readings %}{{ reading_dates_json|safe }}{% else %}[]{% endif %};
+  var genData  = {% if recent_readings %}{{ gen_data_json|safe }}{% else %}[]{% endif %};
+  var consData = {% if recent_readings %}{{ cons_data_json|safe }}{% else %}[]{% endif %};
+
+  /* No readings -> empty state (never invented readings). */
+  var hasReal = labels && labels.length > 0;
+  if (!hasReal) {
+    var c0 = document.getElementById('energyOutputChart');
+    if (c0) c0.parentElement.innerHTML = '<div style="display:flex;align-items:center;justify-content:center;min-height:160px;color:#64748b;font-size:14px;text-align:center;padding:16px">No meter readings yet. Add a reading to see generation and consumption.</div>';
+  }
+
+  /* ─── MAIN ENERGY OUTPUT CHART ─── */
+  var ctxMain = document.getElementById('energyOutputChart');
+  if (ctxMain) {
+    var mainChart = new Chart(ctxMain, {
+      type: 'line',
+      data: {
+        labels: labels,
+        datasets: [
+          {
+            label: 'Generation (kWh)',
+            data: genData,
+            borderColor: '#059669',
+            backgroundColor: 'rgba(5,150,105,.1)',
+            fill: true,
+            tension: .35,
+            borderWidth: 2.5,
+            pointRadius: 0,
+            pointHoverRadius: 4
+          },
+          {
+            label: 'Consumption (kWh)',
+            data: consData,
+            borderColor: '#6366f1',
+            backgroundColor: 'rgba(99,102,241,.06)',
+            fill: true,
+            tension: .35,
+            borderWidth: 1.5,
+            borderDash: [4,3],
+            pointRadius: 0,
+            pointHoverRadius: 4
+          }
+        ]
+      },
+      options: {
+        responsive: true, maintainAspectRatio: false,
+        animation: { duration: 700, easing: 'easeInOutQuart' },
+        interaction: { mode: 'index', intersect: false },
+        plugins: {
+          legend: { position: 'top', labels: { font: { size: 11 }, usePointStyle: true, pointStyle: 'circle', padding: 14 } },
+          tooltip: {
+            backgroundColor: '#0f172a', padding: 10,
+            titleFont: { size: 11 }, bodyFont: { size: 11 },
+            callbacks: {
+              label: function(ctx) { return ' ' + ctx.dataset.label + ': ' + ctx.parsed.y + ' kWh'; }
+            }
+          }
+        },
+        scales: {
+          y: {
+            beginAtZero: true,
+            grid: { color: '#f1f5f9' },
+            ticks: { font: { size: 10 }, callback: function(v) { return v + ' kWh'; } }
+          },
+          x: {
+            grid: { display: false },
+            ticks: { font: { size: 9 }, maxRotation: 40, maxTicksLimit: 10 }
+          }
+        }
+      }
+    });
+
+    /* Chart period toggle */
+    window.setChartPeriod = function(period, btn) {
+      document.querySelectorAll('.ct-pill').forEach(function(p) { p.classList.remove('active'); });
+      btn.classList.add('active');
+      var slice = period === 'week' ? 7 : period === 'day' ? 1 : labels.length;
+      mainChart.data.labels   = labels.slice(-slice);
+      mainChart.data.datasets[0].data = genData.slice(-slice);
+      mainChart.data.datasets[1].data = consData.slice(-slice);
+      mainChart.update();
+    };
+  }
+
+  /* ─── HERO MINI CHART ─── */
+  var ctxMini = document.getElementById('heroMiniChart');
+  if (ctxMini) {
+    var miniLabels = labels.slice(-7);
+    var miniData   = genData.slice(-7);
+    new Chart(ctxMini, {
+      type: 'line',
+      data: {
+        labels: miniLabels,
+        datasets: [{
+          data: miniData,
+          borderColor: 'rgba(52,211,153,.9)',
+          backgroundColor: 'rgba(52,211,153,.15)',
+          fill: true,
+          tension: .4,
+          borderWidth: 2,
+          pointRadius: 0
+        }]
+      },
+      options: {
+        responsive: false,
+        animation: { duration: 600 },
+        plugins: { legend: { display: false }, tooltip: { enabled: false } },
+        scales: { x: { display: false }, y: { display: false, beginAtZero: true } }
+      }
+    });
+  }
+
+})();
+
+
+</script>
+
+{% endblock %}

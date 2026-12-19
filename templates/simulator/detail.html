@@ -10,7 +10,7 @@
       {% csrf_token %}
       <button class="btn btn-light"><i class="bi bi-play"></i> Run simulation</button>
     </form>
-    <a href="{% url 'simulator:home' %}" class="btn btn-light">Back</a>
+    <a href="{% url 'simulator:business_home' %}" class="btn btn-light">Back</a>
   </div>
 </div>
 
@@ -43,7 +43,7 @@
 {% endblock %}
 
 {% block extra_js %}
-<script src="https://cdn.jsdelivr.net/npm/chart.js@4"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
 <script>
 /* ========= Initial data from server (provided by the view) ========= */
 const INITIAL = {{ latest_payload|default:"{}"|safe }};

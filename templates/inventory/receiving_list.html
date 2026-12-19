@@ -1,0 +1,78 @@
+{% extends "base.html" %}
+{% load humanize %}
+
+{% block title %}Stock received{% endblock %}
+{% block header_title %}Stock received{% endblock %}
+
+{% block content %}
+<style>
+.rv{max-width:900px;margin:0 auto;padding:12px 14px 96px;color:#0f172a}
+.rv h1{font-size:clamp(1.3rem,4.5vw,1.7rem);font-weight:800;margin:4px 0 4px}
+.rv-sub{color:#64748b;margin:0 0 14px;font-size:.92rem}
+.rv-kpis{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:14px}
+.rv-kpis div{background:#fff;border:1px solid #e2e8f0;border-radius:14px;padding:10px 12px;min-width:0}
+.rv-kpis small{display:block;color:#64748b;font-size:.72rem;font-weight:700;text-transform:uppercase;letter-spacing:.03em}
+.rv-kpis b{display:block;font-size:1.05rem;overflow-wrap:anywhere}
+.rv-search{display:flex;gap:8px;margin-bottom:12px}
+.rv-search input{flex:1;min-width:0;border:1.5px solid #cbd5e1;border-radius:12px;padding:11px 12px;font-size:1rem}
+.rv-search button{border:0;border-radius:12px;padding:0 16px;font-weight:700;background:#16a34a;color:#fff;min-height:44px}
+.rv-list{display:grid;gap:10px}
+.rv-card{display:flex;gap:12px;align-items:center;padding:12px 14px;border:1px solid #e2e8f0;border-radius:16px;background:#fff;color:inherit;text-decoration:none;transition:border-color .12s,box-shadow .12s}
+.rv-card:hover,.rv-card:focus-visible{border-color:#86efac;box-shadow:0 6px 16px rgba(22,163,74,.10);outline:none}
+.rv-ic{flex:none;width:42px;height:42px;border-radius:12px;background:#dcfce7;color:#16a34a;display:grid;place-items:center;font-size:1.2rem}
+.rv-main{flex:1;min-width:0}
+.rv-main b{display:block;overflow-wrap:anywhere}
+.rv-main small{display:block;color:#64748b;overflow-wrap:anywhere}
+.rv-amt{text-align:right;flex:none}
+.rv-amt b{display:block}
+.rv-amt small{color:#b45309;font-weight:600}
+.rv-amt .unk{color:#b45309;font-size:.9rem}
+.rv-empty{padding:28px 16px;text-align:center;color:#64748b;border:1px dashed #cbd5e1;border-radius:16px;background:#fff}
+.rv-pages{display:flex;justify-content:center;gap:10px;margin-top:14px}
+.rv-pages a{padding:10px 14px;border:1px solid #cbd5e1;border-radius:12px;text-decoration:none;font-weight:700;color:#0f172a}
+@media (max-width:480px){.rv-kpis{grid-template-columns:1fr 1fr}.rv-kpis div:last-child{grid-column:span 2}}
+</style>
+
+<div class="rv" data-testid="receiving-list">
+  <h1>Stock received</h1>
+  <p class="rv-sub">Every delivery you saved, with what came in and what you paid.</p>
+
+  <div class="rv-kpis">
+    <div><small>Deliveries</small><b>{{ count }}</b></div>
+    <div><small>Paid for stock</small><b>MWK {{ goods|floatformat:0|intcomma }}</b></div>
+    <div><small>Transport &amp; extras</small><b>MWK {{ extra|floatformat:0|intcomma }}</b></div>
+  </div>
+  {% if uncosted %}<p class="rv-sub"><i class="bi bi-info-circle"></i> {{ uncosted }} deliver{{ uncosted|pluralize:"y includes,ies include" }} items with no cost entered; those items are not counted above.</p>{% endif %}
+
+  <form class="rv-search" method="get" role="search">
+    <input type="search" name="q" value="{{ q }}" placeholder="Supplier, invoice no., product or barcode" aria-label="Search deliveries">
+    <button type="submit">Search</button>
+  </form>
+
+  <div class="rv-list">
+    {% for r in page %}
+    <a class="rv-card" href="{% url 'inventory:receiving_detail' r.pk %}">
+      <span class="rv-ic"><i class="bi bi-truck"></i></span>
+      <span class="rv-main">
+        <b>{{ r.supplier_name|default:"No supplier entered" }}{% if r.invoice_ref %} · {{ r.invoice_ref }}{% endif %}</b>
+        <small>{{ r.received_on|date:"j M Y" }} · {{ r.total_units|floatformat:"-3" }} items{% if r.location %} · {{ r.location.name }}{% endif %}{% if r.received_by %} · {{ r.received_by.get_full_name|default:r.received_by.username }}{% endif %}</small>
+      </span>
+      <span class="rv-amt">
+        {% if r.uncosted_lines and not r.goods_cost %}<b class="unk">Cost not entered</b>
+        {% else %}<b>MWK {{ r.total_cost|floatformat:0|intcomma }}</b>
+        {% if r.uncosted_lines %}<small>+ {{ r.uncosted_lines }} without cost</small>{% endif %}{% endif %}
+      </span>
+    </a>
+    {% empty %}
+    <div class="rv-empty">{% if q %}No delivery matches “{{ q }}”.{% else %}No deliveries yet. Stock you receive will be listed here.{% endif %}</div>
+    {% endfor %}
+  </div>
+
+  {% if page.has_other_pages %}
+  <nav class="rv-pages" aria-label="Pages">
+    {% if page.has_previous %}<a href="?page={{ page.previous_page_number }}{% if q %}&q={{ q|urlencode }}{% endif %}">Newer</a>{% endif %}
+    {% if page.has_next %}<a href="?page={{ page.next_page_number }}{% if q %}&q={{ q|urlencode }}{% endif %}">Older</a>{% endif %}
+  </nav>
+  {% endif %}
+</div>
+{% endblock %}

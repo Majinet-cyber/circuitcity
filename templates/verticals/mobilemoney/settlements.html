@@ -1,0 +1,103 @@
+{% extends "verticals/mobilemoney/base.html" %}
+{% load mm_display %}
+{% block mm_title %}Inter-agent settlements{% endblock %}{% block ledger %}<header class="em-head">
+  <h1>Inter-agent settlements</h1>
+  <a class="mm-link" href="{% url 'mobilemoney:credits' %}">Credits &amp; debts</a>
+  </header>
+  <div class="mm-balances">
+    <article class="mm-balance cash">
+      <span>Owed to you</span>
+      <strong>{{ pending_owed_us|kwacha }}</strong>
+    </article>
+    <article class="mm-balance">
+      <span>You owe</span>
+      <strong>{{ pending_we_owe|kwacha }}</strong>
+    </article>
+  </div>
+  <details class="mm-section" {% if not pending_settlements %}open{% endif %}>
+    <summary>Record an inter-agent entry</summary>
+    <form method="post" class="mm-form">
+      {% csrf_token %}
+      <input type="hidden" name="request_id" value="{{ request_id }}">
+      <input type="hidden" name="action" value="create">
+      <div class="em-row">
+        <label class="em-field">
+          Type<select class="em-select" name="settlement_type">
+          {% for k,v in settlement_types %}
+            <option value="{{ k }}">{{ v }}</option>
+          {% endfor %}
+          </select>
+        </label>
+        <label class="em-field">
+          Direction<select class="em-select" name="direction">
+          {% for k,v in direction_choices %}
+            <option value="{{ k }}" {% if k == 'received' %}selected{% endif %}>{{ v }}</option>
+          {% endfor %}
+          </select>
+        </label>
+        <label class="em-field">
+          Agent name<input class="em-input" name="agent_name" maxlength="150" required>
+        </label>
+        <label class="em-field">
+          Amount (MWK)<input class="em-input"
+                             type="number"
+                             inputmode="decimal"
+                             name="amount"
+                             min="0.01"
+                             step="0.01"
+                             required>
+        </label>
+      </div>
+      <details class="mm-more">
+        <summary>Phone &amp; notes</summary>
+        <label class="em-field">
+          Phone<input class="em-input" type="tel" name="agent_phone" maxlength="20">
+        </label>
+        <label class="em-field">
+          Notes<textarea class="em-textarea" name="notes" rows="2">
+</textarea>
+        </label>
+      </details>
+      <button class="em-btn em-btn-primary">Save entry</button>
+    </form>
+  </details>
+  <section class="mm-section">
+    <h2>Open settlements</h2>
+    {% for s in pending_settlements %}
+      <article class="mm-entry">
+        <div class="mm-line">
+          <span>
+            <strong>{{ s.agent_name }}</strong>
+            <small>{{ s.get_settlement_type_display }} · {{ s.get_direction_display }} · {{ s.created_at|date:"j M" }}</small>
+          </span>
+          <b>{{ s.amount|kwacha }}</b>
+        </div>{% if s.notes %}<p>{{ s.notes }}</p>{% endif %}{% if s.agent_phone %}<small>{{ s.agent_phone }}</small>{% endif %}
+        <form method="post">
+          {% csrf_token %}
+          <input type="hidden" name="action" value="mark_settled">
+          <input type="hidden" name="settlement_id" value="{{ s.pk }}">
+          <button class="em-btn">Mark settled</button>
+        </form>
+      </article>
+    {% empty %}
+      <p class="mm-empty">No open settlements.</p>
+    {% endfor %}
+  </section>
+  <details class="mm-section">
+    <summary>Settled history</summary>
+    <ul class="mm-list">
+      {% for s in settled_settlements %}
+        <li class="mm-line">
+          <span>
+            <strong>{{ s.agent_name }}</strong>
+            <small>{{ s.get_settlement_type_display }} · {{ s.settled_at|date:"j M Y, H:i" }}{% if s.settled_by %} · {{ s.settled_by.get_username }}{% endif %}
+            </small>
+          </span>
+          <b>{{ s.amount|kwacha }}</b>
+        </li>
+      {% empty %}
+        <li class="mm-empty">No settled entries yet.</li>
+      {% endfor %}
+    </ul>
+  </details>
+{% endblock %}

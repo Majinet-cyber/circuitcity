@@ -99,7 +99,49 @@ def _unpack_value(value: str) -> Tuple[str, str, Decimal]:
     return sku, name, price
 
 
+def _business_stock_rows(business) -> List[StockRow]:
+    """In-stock items of one business: phones by IMEI, laptops / desktops by serial,
+    then (for other verticals) active products of that business."""
+    if business is None:
+        return []
+    rows: List[StockRow] = []
+    try:
+        from inventory.models import InventoryItem
+
+        for it in (InventoryItem.objects.filter(business=business, is_active=True, status="IN_STOCK",
+                                                sold_at__isnull=True)
+                   .select_related("product").order_by("product__brand", "product__model")[:500]):
+            price = it.selling_price or getattr(it.product, "sale_price", None) or Decimal("0")
+            rows.append(StockRow(name=str(it.product), sku=it.imei or f"ITEM-{it.pk}", price=Decimal(price)))
+    except Exception:
+        pass
+    try:
+        from inventory.models_phone_products import ElectronicsStockItem
+
+        for it in (ElectronicsStockItem.objects.filter(business=business, is_active=True, status="IN_STOCK")
+                   .select_related("catalog_product")[:300]):
+            p = it.catalog_product
+            price = it.selling_price or getattr(p, "default_selling_price", None) or Decimal("0")
+            name = f"{p.brand} {p.model_name}".strip()
+            rows.append(StockRow(name=name, sku=it.serial_number or f"PC-{it.pk}", price=Decimal(price)))
+    except Exception:
+        pass
+    if not rows:
+        try:
+            from inventory.models import Product
+
+            for p in Product.objects.filter(business=business, is_active=True)[:500]:
+                price = _first_attr(p, _PRICE_FIELDS + ("sale_price",), Decimal("0")) or Decimal("0")
+                rows.append(StockRow(name=str(p), sku=str(_first_attr(p, _SKU_FIELDS, "") or p.pk),
+                                     price=Decimal(price)))
+        except Exception:
+            pass
+    return rows
+
+
 # -------- form --------
+# -------- form --------
+
 
 class LaybyOrderForm(forms.ModelForm):
     """
@@ -117,16 +159,18 @@ class LaybyOrderForm(forms.ModelForm):
         fields = [
             "customer_name",
             "customer_phone",
-            "product",        # virtual field (ChoiceField) â€“ not on model
-            "item_name",      # hidden; set from product
-            "sku",            # hidden; set from product
+            "product",  # virtual field (ChoiceField), not on the model
+            "item_name",  # hidden; set from product
+            "sku",  # hidden; set from product
             "term_months",
-            "total_price",    # hidden; set from product
+            "total_price",  # hidden; set from product
             "deposit_amount",
         ]
         widgets = {
             "customer_name": forms.TextInput(attrs={"class": "form-control", "placeholder": "Customer full name"}),
-            "customer_phone": forms.TextInput(attrs={"class": "form-control", "placeholder": "e.g. 0999 000 000", "inputmode": "tel"}),
+            "customer_phone": forms.TextInput(
+                attrs={"class": "form-control", "placeholder": "e.g. 0999 000 000", "inputmode": "tel"}
+            ),
             "item_name": forms.HiddenInput(),
             "sku": forms.HiddenInput(),
             "term_months": forms.NumberInput(attrs={"class": "form-control", "min": 1, "max": 12}),
@@ -139,33 +183,42 @@ class LaybyOrderForm(forms.ModelForm):
         ("id_number", forms.TextInput(attrs={"class": "form-control", "placeholder": "National ID / Passport"})),
         ("id_photo", forms.ClearableFileInput(attrs={"class": "form-control"})),
         ("kin1_name", forms.TextInput(attrs={"class": "form-control", "placeholder": "Kin #1 full name"})),
-        ("kin1_phone", forms.TextInput(attrs={"class": "form-control", "placeholder": "Kin #1 phone", "inputmode": "tel"})),
+        (
+            "kin1_phone",
+            forms.TextInput(attrs={"class": "form-control", "placeholder": "Kin #1 phone", "inputmode": "tel"}),
+        ),
         ("kin2_name", forms.TextInput(attrs={"class": "form-control", "placeholder": "Kin #2 full name"})),
-        ("kin2_phone", forms.TextInput(attrs={"class": "form-control", "placeholder": "Kin #2 phone", "inputmode": "tel"})),
+        (
+            "kin2_phone",
+            forms.TextInput(attrs={"class": "form-control", "placeholder": "Kin #2 phone", "inputmode": "tel"}),
+        ),
     ]
 
-    def __init__(self, *args, **kwargs):
+    def __init__(self, *args, business=None, **kwargs):
         super().__init__(*args, **kwargs)
 
-        # Populate product choices from inventory
-        qs, _model = _discover_inventory_queryset()
-        choices: List[Tuple[str, str]] = [("", "â€” Select a product â€”")]
-        if qs is not None:
-            rows = _rows_from_qs(qs)
-            for r in rows:
-                label = f"{r.name} ({r.sku}) â€“ {r.price}"
-                choices.append((_pack_value(r), label))
-        else:
-            self.fields["product"].disabled = True
-            choices = [("", "No stock list found (install inventory app)")]
+        # Product choices: only this business's own stock, never another shop's.
+        rows = _business_stock_rows(business)
+        choices: List[Tuple[str, str]] = [("", "Choose an item from your stock")]
+        for r in rows:
+            choices.append((_pack_value(r), f"{r.name} ({r.sku}) · MK {r.price:,.0f}"))
+        if not rows:
+            choices = [("", "Nothing in stock to put on layby")]
         self.fields["product"].choices = choices
+        self.fields["product"].widget.attrs.update({"class": "form-select", "data-testid": "layby-product"})
+        # Filled from the chosen item, so the browser must not demand them.
+        for hidden in ("item_name", "sku", "total_price"):
+            if hidden in self.fields:
+                self.fields[hidden].required = False
 
         # If LaybyOrder has any of the optional fields, add them to the form
         model_field_names = {f.name for f in LaybyOrder._meta.get_fields()}
         for fname, widget in self.OPTIONAL_FIELDS:
             if fname in model_field_names:
                 # Insert just before term_months for a nicer flow
-                self.fields[fname] = forms.CharField(required=(fname != "id_photo"), widget=widget, label=fname.replace("_", " ").title())
+                self.fields[fname] = forms.CharField(
+                    required=(fname != "id_photo"), widget=widget, label=fname.replace("_", " ").title()
+                )
                 if fname == "id_photo":
                     # Use FileField when present on model; required=False to allow mobile-first capture later
                     self.fields[fname] = forms.FileField(required=False, widget=widget, label="Photo of ID")
@@ -195,7 +248,9 @@ class LaybyOrderForm(forms.ModelForm):
             cleaned["item_name"] = name
         if sku:
             cleaned["sku"] = sku
-        if price and (cleaned.get("total_price") in (None, "", 0, Decimal("0"))):
+        if price:
+            # The price always comes from the chosen stock item (a choice validated
+            # against this business's own stock), never from the hidden input.
             cleaned["total_price"] = price
 
         total = cleaned.get("total_price") or Decimal("0")
@@ -244,5 +299,3 @@ class LaybyOrderForm(forms.ModelForm):
             # No extra work needed here because ModelForm took care of model-bound fields.
 
         return inst
-
-

@@ -1,5 +1,6 @@
 {% extends "base.html" %}
 {% load static %}
+{% load brand_icons %}
 
 {% block title %}Scan Sell Phones · Inventory{% endblock %}
 {% block header_title %}💸 Scan Sell Phones{% endblock %}
@@ -67,7 +68,7 @@
   /* ===== Brand Cards ===== */
   .brand-cards{
     display:grid;
-    grid-template-columns:repeat(auto-fit,minmax(280px,1fr));
+    grid-template-columns:repeat(auto-fit,minmax(min(280px, 100%),1fr));
     gap:16px;
     margin:24px 0;
   }
@@ -80,6 +81,10 @@
     transition:all 0.25s ease;
     box-shadow:var(--cc-shadow);
     text-align:center;
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    min-height:180px;
   }
   .brand-card:hover{
     transform:translateY(-4px);
@@ -90,11 +95,28 @@
     background:linear-gradient(135deg,rgba(16,185,129,0.05),rgba(16,185,129,0.02));
     box-shadow:0 0 0 4px rgba(16,185,129,.15),var(--cc-shadow);
   }
-  .brand-card img{
-    max-height:48px;
-    width:auto;
+  /* Fixed aspect ratio container for brand images - prevents warping (Samsung, etc.) */
+  .brand-card .brand-img-wrap{
+    width:100%;
+    max-width:80px;
+    aspect-ratio:1/1;
+    display:flex;
+    align-items:center;
+    justify-content:center;
     margin:0 auto 12px;
+    flex-shrink:0;
+  }
+  .brand-card img{
+    width:100%;
+    height:100%;
+    object-fit:contain;
+    object-position:center;
     display:block;
+  }
+  /* Fallback for missing images */
+  .brand-card img[src=""],
+  .brand-card img:not([src]){
+    display:none;
   }
   .brand-card h3{
     font-size:20px;
@@ -127,45 +149,50 @@
     box-shadow:var(--cc-shadow);
     margin-bottom:24px;
   }
+  /* Stacked fields: label above, input with its own border, help text below.
+     (The old floating label sat on top of the input border and the help text
+     shared the input's flex row, hiding labels and squeezing the price input.) */
   .field{
-    position:relative;
-    background:var(--cc-panel-2);
-    border:1px solid var(--cc-border);
-    border-radius:12px;
-    display:flex;
-    align-items:center;
-    box-shadow:0 2px 8px rgba(2,6,23,.04);
+    display:block;
     margin-bottom:16px;
+    min-width:0;
   }
   .field > label{
-    position:absolute;
-    top:-8px;
-    left:12px;
-    background:var(--cc-panel);
-    padding:0 6px;
-    font-size:12px;
+    display:block;
+    position:static;
+    margin:0 0 6px;
+    padding:0;
+    background:none;
+    font-size:13px;
     font-weight:700;
-    color:var(--cc-muted);
+    color:var(--cc-text);
   }
   .field > input,.field > select{
-    flex:1;
-    background:transparent;
+    display:block;
+    width:100%;
+    box-sizing:border-box;
+    background:var(--cc-panel-2);
     color:var(--cc-text);
-    border:0;
-    padding:14px 14px;
+    border:1px solid var(--cc-border);
+    border-radius:12px;
+    padding:12px 14px;
     outline:none;
     font-size:16px;
-    width:100%;
     min-height:48px;
+    box-shadow:0 2px 8px rgba(2,6,23,.04);
   }
+  .field > small{display:block;margin-top:6px;color:var(--cc-muted);font-size:.8rem}
   input:focus,select:focus{
     outline:none;
   }
-  .field:focus-within{
+  .field > input:focus,.field > select:focus{
     border-color:var(--cc-accent);
     box-shadow:0 0 0 3px rgba(16,185,129,.18);
   }
 
+
+  .imei-phone{display:flex;flex-direction:column;gap:2px;border-radius:12px;padding:10px 12px;margin:-6px 0 14px;font-size:.9rem}
+  .imei-phone b{font-size:1rem}.imei-phone.ok{background:#ecfdf5;color:#065f46}.imei-phone.bad{background:#fef2f2;color:#991b1b}
   .row{
     display:grid;
     grid-template-columns:1fr 1fr;
@@ -207,6 +234,37 @@
     background:linear-gradient(135deg,var(--cc-accent-600),#047857);
   }
 
+  /* ===== IMEI Scan Button (Below Input) ===== */
+  .btn-scan-below{
+    appearance:none;
+    background:var(--cc-accent);
+    color:#fff;
+    border:none;
+    border-radius:10px;
+    padding:12px 18px;
+    display:inline-flex;
+    align-items:center;
+    justify-content:center;
+    gap:8px;
+    cursor:pointer;
+    transition:all 0.2s ease;
+    font-size:15px;
+    font-weight:600;
+    min-height:44px;
+    touch-action:manipulation;
+  }
+  .btn-scan-below:hover{
+    background:var(--cc-accent-600);
+    transform:translateY(-2px);
+    box-shadow:0 4px 12px rgba(16,185,129,.25);
+  }
+  .btn-scan-below:active{
+    transform:translateY(0);
+  }
+  @media (max-width:430px){
+    .btn-scan-below{font-size:14px;padding:10px 16px;}
+  }
+
   /* ===== Mobile Responsive ===== */
   @media (max-width:640px){
     .brand-cards{
@@ -219,10 +277,16 @@
     }
   }
 </style>
+
+<link rel="stylesheet" href="{% static 'css/imei-scanner-modal.css' %}?v={% firstof BUILD_ID STATIC_VERSION "1" %}">
+<link rel="stylesheet" href="{% static 'css/pricing-intelligence.css' %}?v={% firstof BUILD_ID STATIC_VERSION "1" %}">
 {% endblock %}
 
 {% block content %}
 <div class="page">
+  {% if show_category_selector %}
+  {% url "verticals:phones_accessories_sell" as acc_url %}{% include "partials/electronics_cat_switch.html" with base_url=scan_sell_url active="phones" counts=cat_counts acc_url=acc_url %}
+  {% endif %}
   <!-- Gamification Bar (Sales Target) -->
   <div class="gamification-bar">
     <div class="stats-row">
@@ -245,7 +309,13 @@
   <div class="brand-cards">
     {% for brand in brands %}
     <div class="brand-card" data-brand="{{ brand.key }}" onclick="selectBrand('{{ brand.key }}', '{{ brand.name }}')">
-      <img src="{% static brand.logo %}" alt="{{ brand.name }}" onerror="this.style.display='none'">
+      <div class="brand-img-wrap">
+        {% if brand.logo %}
+        <img src="{% brand_icon_path brand.logo %}" alt="{{ brand.name }}" onerror="this.style.display='none'; this.parentElement.style.display='none';">
+        {% else %}
+        <div style="width:100%;height:100%;background:linear-gradient(135deg,#e2e8f0,#cbd5e1);border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:24px;color:#64748b;">{{ brand.name|slice:":2" }}</div>
+        {% endif %}
+      </div>
       <h3>{{ brand.name }}</h3>
       <p class="tagline">{{ brand.tagline }}</p>
       <p class="tap-hint">👆 Tap to select</p>
@@ -262,20 +332,29 @@
       💸 Sell <span id="selected-brand-name"></span> Phone
     </h3>
 
-    <div class="field">
+    <div class="field" style="min-width:0;">
       <label>IMEI (15 digits)</label>
-      <input type="text" name="imei" id="imei-input" maxlength="15" pattern="\d{15}" placeholder="Enter 15-digit IMEI" required>
+      <input type="text" name="imei" id="imei-input" maxlength="15" pattern="\d{15}" placeholder="Enter 15-digit IMEI" inputmode="numeric" required>
     </div>
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-top:-8px;margin-bottom:16px;gap:12px;flex-wrap:wrap;">
+      <button type="button" class="btn-scan-below" data-imei-scan-trigger="imei-input" title="Scan IMEI with camera">
+        <i class="bi bi-upc-scan"></i> Scan IMEI
+      </button>
+      <div class="imei-counter" id="imei-counter" style="font-size:11px;color:#64748b;font-weight:600;margin:0;">0 / 15 digits</div>
+    </div>
+
+    <div id="imei-phone" class="imei-phone" hidden aria-live="polite"></div>
 
     <div class="row">
       <div class="field">
         <label>Selling Price (MWK)</label>
-        <input type="number" name="selling_price" id="selling-price-input" step="0.01" min="0" placeholder="0.00" required>
+        <input type="number" name="selling_price" id="selling-price-input" step="0.01" min="0" inputmode="decimal" placeholder="e.g. 374000" required>
+        <small style="display:block;margin-top:4px;color:#64748b;font-size:0.875rem;">Enter full amount in MK (no commas). Minimum: MK 10,000</small>
       </div>
 
       <div class="field">
         <label>Payment Method</label>
-        <select name="payment_method" id="payment-method-select">
+        <select name="payment_method" id="payment-method-select" required>
           <option value="CASH">Cash</option>
           <option value="BANK">Bank</option>
           <option value="MOBILE_MONEY">Mobile Money</option>
@@ -283,7 +362,10 @@
       </div>
     </div>
 
-    <button type="submit" class="btn btn-primary" style="width:100%;">
+    <!-- Pricing Intelligence Feedback -->
+    <div id="price-feedback" class="pricing-feedback" style="display:none;"></div>
+
+    <button type="submit" class="btn btn-primary" id="submit-button" style="width:100%;" disabled>
       💰 Complete Sale
     </button>
   </form>
@@ -312,24 +394,99 @@
     document.getElementById('sell-form').scrollIntoView({ behavior: 'smooth', block: 'start' });
   }
 
-  // IMEI input: auto-format as digits only
+  // IMEI input: auto-format as digits only + live counter
   const imeiInput = document.getElementById('imei-input');
+  const imeiCounter = document.getElementById('imei-counter');
+  const submitButton = document.getElementById('submit-button');
+  
   imeiInput.addEventListener('input', function(e) {
     let value = e.target.value.replace(/\D/g, '');  // digits only
     if (value.length > 15) {
-      value = value.slice(-15);  // last 15 digits
+      value = value.slice(0, 15);  // block beyond 15 digits
     }
     e.target.value = value;
+    
+    // Update counter
+    const len = value.length;
+    imeiCounter.textContent = `${len} / 15 digits`;
+    
+    // Visual feedback & validation
+    imeiCounter.classList.remove('valid', 'invalid');
+    if (len === 15) {
+      imeiCounter.classList.add('valid');
+      imeiCounter.textContent = '✅ 15 / 15 digits';
+      imeiCounter.style.color = '#10b981';
+      // IMEI check digit (Luhn). A mismatch is usually a typo: warn, do not block.
+      (function (d) { var sum = 0; for (var i = 0; i < 15; i++) { var n = +d[i]; if (i % 2 === 1) { n *= 2; if (n > 9) n -= 9; } sum += n; }
+        if (sum % 10 !== 0) { imeiCounter.textContent = '⚠️ 15 digits, but the check digit does not match. Re-check the IMEI.'; imeiCounter.style.color = '#b45309'; return true; } return false; })(value) || null;
+      submitButton.disabled = false;
+    } else if (len > 0) {
+      imeiCounter.classList.add('invalid');
+      imeiCounter.style.color = '#ef4444';
+      submitButton.disabled = true;
+    } else {
+      imeiCounter.style.color = '#64748b';
+      submitButton.disabled = true;
+    }
   });
 
-  // Selling price: format with commas on blur
-  const priceInput = document.getElementById('selling-price-input');
-  priceInput.addEventListener('blur', function(e) {
-    const value = parseFloat(e.target.value);
-    if (!isNaN(value)) {
-      e.target.value = value.toFixed(2);
+  // ========== PRICING INTELLIGENCE ==========
+  let pricingValidator = null;
+  let currentItemCost = null;
+
+  // Fetch cost price when IMEI is entered (for intelligent pricing)
+  imeiInput.addEventListener('input', function(e) {
+    const imeiValue = e.target.value;
+    
+    if (imeiValue.length === 15) {
+      // Fetch cost price for this IMEI
+      fetch(`/inventory/api/phone-cost-by-imei/?imei=${imeiValue}`)
+        .then(response => response.json())
+        .then(data => {
+          var box = document.getElementById('imei-phone');
+          if (box) {
+            if (data.ok) {
+              box.hidden = false;
+              box.className = 'imei-phone ' + (data.in_stock ? 'ok' : 'bad');
+              box.innerHTML = '<b></b><span></span>';
+              box.children[0].textContent = (data.product_name || (data.brand + ' ' + data.model)) + (data.variant ? ' · ' + data.variant : '');
+              box.children[1].textContent = data.in_stock ? 'In your stock · ready to sell' : 'Not in stock (' + String(data.status || '').toLowerCase() + ') — check the IMEI';
+              submitButton.disabled = !data.in_stock;
+              var sp = document.getElementById('selling-price-input');
+              if (sp && !sp.value && data.suggested_price) { sp.value = Math.round(data.suggested_price); sp.dispatchEvent(new Event('input')); }
+            } else {
+              box.hidden = false; box.className = 'imei-phone bad'; box.innerHTML = '<b>Not found in your stock</b><span>Check the number, or scan it in first.</span>';
+              submitButton.disabled = true;
+            }
+          }
+          if (data.ok && data.cost_price) {
+            currentItemCost = parseFloat(data.cost_price);
+            
+            // Initialize or update pricing validator
+            if (!pricingValidator) {
+              pricingValidator = new PricingIntelligence({
+                sellingPriceInput: '#selling-price-input',
+                costPrice: currentItemCost,
+                feedbackContainer: '#price-feedback',
+                currency: 'MWK'
+              });
+            } else {
+              pricingValidator.updateCostPrice(currentItemCost);
+            }
+          }
+        })
+        .catch(err => {
+          console.error('Failed to look up IMEI:', err);
+          var box = document.getElementById('imei-phone');
+          if (box) { box.hidden = false; box.className = 'imei-phone bad'; box.innerHTML = '<b>Not found in your stock</b><span>Check the number, or scan it in first.</span>'; }
+          submitButton.disabled = true;
+        });
     }
   });
 </script>
+
+<link rel="stylesheet" href="{% static 'css/imei-scanner-modal.css' %}?v={% firstof BUILD_ID STATIC_VERSION "1" %}">
+<script src="{% static 'js/phones-imei-scanner.js' %}?v={% firstof BUILD_ID STATIC_VERSION "1" %}"></script>
+<script src="{% static 'js/pricing-intelligence.js' %}?v={% firstof BUILD_ID STATIC_VERSION "1" %}"></script>
 {% endblock %}
 

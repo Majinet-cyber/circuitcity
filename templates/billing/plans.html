@@ -19,7 +19,7 @@
   .kpi{display:flex;gap:10px;flex-wrap:wrap;margin:8px 0 18px}
   .kpi .chip{display:inline-flex;align-items:center;gap:.5rem;padding:.4rem .6rem;border-radius:999px;
     border:1px solid #e2e8f0;background:#fff;color:#0f172a;font-weight:700;font-size:12px}
-  .grid{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(250px,1fr))}
+  .grid{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(min(250px, 100%),1fr))}
   .plan{background:#fff;border:1px solid #e2e8f0;border-radius:14px;padding:14px;display:flex;flex-direction:column}
   .plan .head{display:flex;align-items:center;justify-content:space-between}
   .plan .name{font-weight:800}
@@ -75,14 +75,13 @@
 
     <div class="grid">
       {% for p in plans %}
-      {% with is_current=sub.plan_id == p.id %}
-      <label class="plan {% if is_current %}current{% endif %}">
+      <label class="plan {% if sub.plan_id == p.id %}current{% endif %}">
         <div class="head">
           <div class="name">
             <i class="bi bi-lightning-charge" style="-webkit-text-fill-color:transparent;background:linear-gradient(120deg,#22d3ee,#10b981);-webkit-background-clip:text"></i>
             {{ p.name }}
           </div>
-          {% if is_current %}
+          {% if sub.plan_id == p.id %}
             <span class="badge"><i class="bi bi-check2-circle"></i> Current</span>
           {% endif %}
         </div>
@@ -96,7 +95,7 @@
           {% if form and form.plan %}
             {{ form.plan.as_widget }}
           {% else %}
-            <input type="radio" name="plan" value="{{ p.id }}" {% if is_current %}checked{% endif %} id="plan-{{ p.id }}">
+            <input type="radio" name="plan" value="{{ p.id }}" {% if sub.plan_id == p.id %}checked{% endif %} id="plan-{{ p.id }}">
           {% endif %}
           <label for="plan-{{ p.id }}" class="subtle">Select {{ p.name }}</label>
         </div>
@@ -124,14 +123,13 @@
           <button class="btn" type="submit" name="plan" value="{{ p.id }}">
             <i class="bi bi-bag-check"></i> Continue with {{ p.name }}
           </button>
-          {% if not is_current %}
+          {% if sub.plan_id != p.id %}
             <span class="btn-ghost" onclick="document.getElementById('plan-{{ p.id }}')?.click()" role="button">
               <i class="bi bi-hand-index-thumb"></i> Select
             </span>
           {% endif %}
         </div>
       </label>
-      {% endwith %}
       {% empty %}
         <div class="plan">
           <div class="name">No active plans</div>
