@@ -426,3 +426,33 @@
     font-size: clamp(1.2rem, 4.5vw, 1.75rem) !important;
   }
 }
+
+/* Canonical dashboard value contract. Keep all digits and the sign visible,
+   even when a vertical or older mobile stylesheet requests truncation. */
+body :is(.kpi-value, .kpi-val, .stat-value, .metric-value, .dashboard-kpi-value,
+         .cc-amount, .cc-money, .cc-metric, .dashboard-amount,
+         .cc-text-kpi-value, .cc-text-metric-value, .model-revenue, .model-amount) {
+  min-width: 0;
+  max-width: 100%;
+  white-space: normal !important;
+  overflow: visible !important;
+  text-overflow: clip !important;
+  overflow-wrap: anywhere;
+  word-break: normal;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.2;
+}
+
+/* Currency is a separate, smaller unit, not part of an oversized digit run. */
+.kpi-value.kpi-money {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 2px 6px;
+}
+.kpi-money .money-currency { font-size: .64em; font-weight: 600; }
+.kpi-card .kpi-money .money-amount { min-width: 0; max-width: 100%; overflow-wrap: anywhere; color: inherit !important; }
+@media (max-width: 768px) {
+  body .kpi-card .kpi-value.kpi-money { font-size: clamp(1.125rem, 4.6vw, 1.65rem); }
+  .kpi-money .money-currency { flex-basis: 100%; }
+}
