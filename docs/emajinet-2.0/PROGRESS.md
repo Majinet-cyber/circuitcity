@@ -272,3 +272,8 @@ Extended the existing Chart.js sales trend and tenant-scoped JSON endpoint with 
 ### Clothing More dropdown — 2026-12-18
 
 Fixed the Clothing hero's clipping and stacking relative to the date-filter card. The highlight is contained within the rounded banner; the expanded hero is at layer 40, above the filter (30) and below the sticky shell header (60). Existing Bootstrap dropdown, links, and role-conditioned visibility unchanged. Added Cypress hit-test coverage at desktop and mobile widths. Local Chromium executable unavailable; rendered verification pending CI and release approval.
+
+### December 19 2026 — responsive dashboard readability
+
+- Fixed legacy KPI and amount ellipsis rules at source in `mobile-fixes.css`, `mobile-system.css`, and `numeric-display.css`. Welding uses separate currency/amount spans without changing its accounting data. Farm presets use existing registered colored animal SVG illustrations, separate label/hint rows, keyboard-operable selection, and no autofocus on the batch name. No data or schema changes.
+- Regression spec: `cypress/e2e/regression/dashboard-money-livestock-presets.cy.js` covers six viewport widths and long signed amounts, livestock SVGs, layout and selection. Implemented; live browser and critical suite verification pending (local browser binary unavailable). Not released.
